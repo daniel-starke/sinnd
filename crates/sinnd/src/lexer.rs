@@ -249,10 +249,15 @@ impl Lexer<'_> {
 			let start = self.pos;
 			match byte {
 				b' ' | b'\t' => self.pos += 1,
-				b'\r' if bytes.get(self.pos + 1) == Some(&b'\n') => self.pos += 1,
+				// a `\r\n` line break is one token that starts at the `\r`, so diagnostics at the
+				// end of a line point at the same column for LF and CRLF input
+				b'\r' if bytes.get(self.pos + 1) == Some(&b'\n') => {
+					self.pos += 2;
+					self.line_break(start, self.pos);
+				}
 				b'\n' => {
 					self.pos += 1;
-					self.line_break(start);
+					self.line_break(start, self.pos);
 				}
 				b'#' => self.comment(),
 				b'"' => self.string(),
@@ -302,7 +307,7 @@ impl Lexer<'_> {
 	/// Spec §3.2: a line break ends a statement unless it is inside `(`/`[`, follows a token that
 	/// continues the line, or the next non-blank line starts with `->` (definition header).
 	/// Line breaks at the start of the file and runs of them give no extra token.
-	fn line_break(&mut self, start: usize) {
+	fn line_break(&mut self, start: usize, end: usize) {
 		if matches!(self.brackets.last(), Some((Bracket::Paren | Bracket::Square, _))) {
 			return;
 		}
@@ -314,7 +319,7 @@ impl Lexer<'_> {
 		if !self.line_mode && self.next_line_starts_with_arrow() {
 			return;
 		}
-		self.push(TokenKind::Newline, start, start + 1);
+		self.push(TokenKind::Newline, start, end);
 	}
 
 	/// Returns `true` if the next token, skipping blanks, line breaks and comments, is `->`. The
@@ -1137,6 +1142,23 @@ mod tests {
 			[id("x"), T::Assign, T::Int(1), T::Newline, id("y"), T::Assign, T::Int(2), T::Newline]
 		);
 		assert_eq!(kinds("x\r\ny"), [id("x"), T::Newline, id("y")]);
+	}
+
+	#[test]
+	fn crlf_line_break_spans_from_the_carriage_return() {
+		let mut map = SourceMap::new();
+		let lf = map.add("lf", "x\ny");
+		let crlf = map.add("crlf", "x\r\ny");
+		let mut diagnostics = Diagnostics::new();
+		let newline_span = |lexed: Lexed| {
+			lexed
+				.tokens
+				.into_iter()
+				.find(|t| t.kind == T::Newline)
+				.map(|t| (t.span.start, t.span.end))
+		};
+		assert_eq!(newline_span(lex(lf, map.text(lf), &mut diagnostics)), Some((1, 2)));
+		assert_eq!(newline_span(lex(crlf, map.text(crlf), &mut diagnostics)), Some((1, 3)));
 	}
 
 	#[test]
