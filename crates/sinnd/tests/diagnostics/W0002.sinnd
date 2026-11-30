@@ -1,0 +1,9 @@
+layer A(x) -> y {
+    """Docstring of `A`."""
+    if true {
+        "No effect here."
+        y = x
+    } else {
+        y = x
+    }
+}

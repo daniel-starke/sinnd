@@ -1,0 +1,5 @@
+E0027.sinnd:1:28: error[E0027]: `_Helper` is private to `lib/blocks.sinnd`
+  |
+1 | import "lib/blocks.sinnd": _Helper
+  |                            ^^^^^^^
+  = note: names starting with `_` are visible only in their own file

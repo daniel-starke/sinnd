@@ -1,0 +1,9 @@
+# elaborate:
+model M(x: [N, 4]) -> (y) {
+    for i in 0:4096 {
+        for j in 0:64 {
+            x = abs(x)
+        }
+    }
+    y = x
+}

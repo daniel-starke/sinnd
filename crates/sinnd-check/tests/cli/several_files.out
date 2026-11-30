@@ -1,0 +1,21 @@
+exit: 0
+--- stdout
+==> lib.sinnd <==
+layer Deep
+  x: [N, D]
+  y: [N, D]
+  y#2: [...]
+  Block(y, out=width) -> Block
+  y#3: [...]
+  Scale(y, factor=0.5) -> Scale
+==> two_models.sinnd <==
+model A
+  x: [N, 4]
+  y: [N, 4]
+  ReLU(x) -> ReLU
+
+model B
+  x: [N, 4]
+  y: [N, 2]
+  Linear(x, out=2) -> Linear
+--- stderr

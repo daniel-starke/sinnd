@@ -1,0 +1,2 @@
+checkpoint.safetensors: warning[W0010]: the model does not use 2 tensors of the checkpoint: `extra`, `w`
+checkpoint.safetensors: warning[W0011]: converting the checkpoint tensor `half` from `float16` to `float`

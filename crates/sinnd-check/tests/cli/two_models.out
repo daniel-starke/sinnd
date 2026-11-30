@@ -1,0 +1,13 @@
+exit: 0
+--- stdout
+model A
+  input A/x: [N, 4]
+  op A/y = ReLU(x=A/x) -> A/y: [N, 4]
+  output y = A/y: [N, 4]
+model B
+  input B/x: [N, 4]
+  param y.weight -> B/y/weight: [4, 2]
+  param y.bias -> B/y/bias: [2]
+  op B/y = Linear(x=B/x; out=2, use_bias=true) params(weight=B/y/weight, bias=B/y/bias) -> B/y: [N, 2]
+  output y = B/y: [N, 2]
+--- stderr

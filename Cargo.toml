@@ -1,0 +1,48 @@
+[workspace]
+resolver = "3"
+members = [
+	"crates/sinnd",
+	"crates/sinnd-cli",
+	"crates/sinnd-render",
+	"crates/sinnd-check",
+	"crates/sinnd-viz",
+	"crates/sinnd-onnx",
+	"crates/sinnd-testing",
+	"crates/xtask",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+authors = ["Daniel Starke"]
+readme = "README.md"
+publish = false
+
+[workspace.dependencies]
+sinnd = { path = "crates/sinnd" }
+sinnd-cli = { path = "crates/sinnd-cli" }
+sinnd-render = { path = "crates/sinnd-render" }
+sinnd-onnx = { path = "crates/sinnd-onnx" }
+sinnd-testing = { path = "crates/sinnd-testing" }
+# PNG output of sinnd-viz: no system fonts, no raster images, text from the embedded font.
+resvg = { version = "0.50.0", default-features = false, features = ["text"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# No unwinding and no backtraces anywhere (AGENTS.md, hard rules).
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true
+
+# `cargo test --release` (random input tests): optimized, but without the slow LTO build.
+[profile.bench]
+lto = false
+codegen-units = 16

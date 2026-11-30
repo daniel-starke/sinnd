@@ -1,0 +1,5 @@
+import std.nn
+
+layer A(x: [N, 3, H, W]) -> y {
+    y = Conv2d(x, out=4, kernel=1, groups=2)
+}

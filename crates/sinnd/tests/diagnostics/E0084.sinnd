@@ -1,0 +1,5 @@
+layer A(a: [N, 4, D], b: [N, 5, D]) -> ys {
+    ys = scan (x, z) in (a, b), axis=1 {
+        yield x .+ z
+    }
+}

@@ -1,0 +1,1 @@
+checkpoint.safetensors: warning[W0010]: the model does not use 2 tensors of the checkpoint: `extra`, `half`

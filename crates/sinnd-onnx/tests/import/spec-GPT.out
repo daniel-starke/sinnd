@@ -1,0 +1,732 @@
+##### import
+import std.nn
+
+model GPT(@dtype(:int64) tokens: [N, T], pos: [1024, 768], @onnx_name("embed.weight") embed_weight: [50257, 768], @onnx_name("for[0]/Block/Attention/Linear.weight") for_0_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[0]/Block/Attention/Linear.bias") for_0_Block_Attention_Linear_bias: [768], @onnx_name("for[0]/Block/Attention/Linear#2.weight") for_0_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[0]/Block/Attention/Linear#2.bias") for_0_Block_Attention_Linear_2_bias: [768], @onnx_name("for[0]/Block/Attention/Linear#3.weight") for_0_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[0]/Block/Attention/Linear#3.bias") for_0_Block_Attention_Linear_3_bias: [768], @onnx_name("for[0]/Block/Attention/y.weight") for_0_Block_Attention_y_weight: [768, 768], @onnx_name("for[0]/Block/Attention/y.bias") for_0_Block_Attention_y_bias: [768], @onnx_name("for[0]/Block/MLP/Linear.weight") for_0_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[0]/Block/MLP/Linear.bias") for_0_Block_MLP_Linear_bias: [3072], @onnx_name("for[0]/Block/MLP/y.weight") for_0_Block_MLP_y_weight: [3072, 768], @onnx_name("for[0]/Block/MLP/y.bias") for_0_Block_MLP_y_bias: [768], @onnx_name("for[1]/Block/Attention/Linear.weight") for_1_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[1]/Block/Attention/Linear.bias") for_1_Block_Attention_Linear_bias: [768], @onnx_name("for[1]/Block/Attention/Linear#2.weight") for_1_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[1]/Block/Attention/Linear#2.bias") for_1_Block_Attention_Linear_2_bias: [768], @onnx_name("for[1]/Block/Attention/Linear#3.weight") for_1_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[1]/Block/Attention/Linear#3.bias") for_1_Block_Attention_Linear_3_bias: [768], @onnx_name("for[1]/Block/Attention/y.weight") for_1_Block_Attention_y_weight: [768, 768], @onnx_name("for[1]/Block/Attention/y.bias") for_1_Block_Attention_y_bias: [768], @onnx_name("for[1]/Block/MLP/Linear.weight") for_1_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[1]/Block/MLP/Linear.bias") for_1_Block_MLP_Linear_bias: [3072], @onnx_name("for[1]/Block/MLP/y.weight") for_1_Block_MLP_y_weight: [3072, 768], @onnx_name("for[1]/Block/MLP/y.bias") for_1_Block_MLP_y_bias: [768], @onnx_name("for[2]/Block/Attention/Linear.weight") for_2_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[2]/Block/Attention/Linear.bias") for_2_Block_Attention_Linear_bias: [768], @onnx_name("for[2]/Block/Attention/Linear#2.weight") for_2_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[2]/Block/Attention/Linear#2.bias") for_2_Block_Attention_Linear_2_bias: [768], @onnx_name("for[2]/Block/Attention/Linear#3.weight") for_2_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[2]/Block/Attention/Linear#3.bias") for_2_Block_Attention_Linear_3_bias: [768], @onnx_name("for[2]/Block/Attention/y.weight") for_2_Block_Attention_y_weight: [768, 768], @onnx_name("for[2]/Block/Attention/y.bias") for_2_Block_Attention_y_bias: [768], @onnx_name("for[2]/Block/MLP/Linear.weight") for_2_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[2]/Block/MLP/Linear.bias") for_2_Block_MLP_Linear_bias: [3072], @onnx_name("for[2]/Block/MLP/y.weight") for_2_Block_MLP_y_weight: [3072, 768], @onnx_name("for[2]/Block/MLP/y.bias") for_2_Block_MLP_y_bias: [768], @onnx_name("for[3]/Block/Attention/Linear.weight") for_3_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[3]/Block/Attention/Linear.bias") for_3_Block_Attention_Linear_bias: [768], @onnx_name("for[3]/Block/Attention/Linear#2.weight") for_3_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[3]/Block/Attention/Linear#2.bias") for_3_Block_Attention_Linear_2_bias: [768], @onnx_name("for[3]/Block/Attention/Linear#3.weight") for_3_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[3]/Block/Attention/Linear#3.bias") for_3_Block_Attention_Linear_3_bias: [768], @onnx_name("for[3]/Block/Attention/y.weight") for_3_Block_Attention_y_weight: [768, 768], @onnx_name("for[3]/Block/Attention/y.bias") for_3_Block_Attention_y_bias: [768], @onnx_name("for[3]/Block/MLP/Linear.weight") for_3_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[3]/Block/MLP/Linear.bias") for_3_Block_MLP_Linear_bias: [3072], @onnx_name("for[3]/Block/MLP/y.weight") for_3_Block_MLP_y_weight: [3072, 768], @onnx_name("for[3]/Block/MLP/y.bias") for_3_Block_MLP_y_bias: [768], @onnx_name("for[4]/Block/Attention/Linear.weight") for_4_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[4]/Block/Attention/Linear.bias") for_4_Block_Attention_Linear_bias: [768], @onnx_name("for[4]/Block/Attention/Linear#2.weight") for_4_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[4]/Block/Attention/Linear#2.bias") for_4_Block_Attention_Linear_2_bias: [768], @onnx_name("for[4]/Block/Attention/Linear#3.weight") for_4_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[4]/Block/Attention/Linear#3.bias") for_4_Block_Attention_Linear_3_bias: [768], @onnx_name("for[4]/Block/Attention/y.weight") for_4_Block_Attention_y_weight: [768, 768], @onnx_name("for[4]/Block/Attention/y.bias") for_4_Block_Attention_y_bias: [768], @onnx_name("for[4]/Block/MLP/Linear.weight") for_4_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[4]/Block/MLP/Linear.bias") for_4_Block_MLP_Linear_bias: [3072], @onnx_name("for[4]/Block/MLP/y.weight") for_4_Block_MLP_y_weight: [3072, 768], @onnx_name("for[4]/Block/MLP/y.bias") for_4_Block_MLP_y_bias: [768], @onnx_name("for[5]/Block/Attention/Linear.weight") for_5_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[5]/Block/Attention/Linear.bias") for_5_Block_Attention_Linear_bias: [768], @onnx_name("for[5]/Block/Attention/Linear#2.weight") for_5_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[5]/Block/Attention/Linear#2.bias") for_5_Block_Attention_Linear_2_bias: [768], @onnx_name("for[5]/Block/Attention/Linear#3.weight") for_5_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[5]/Block/Attention/Linear#3.bias") for_5_Block_Attention_Linear_3_bias: [768], @onnx_name("for[5]/Block/Attention/y.weight") for_5_Block_Attention_y_weight: [768, 768], @onnx_name("for[5]/Block/Attention/y.bias") for_5_Block_Attention_y_bias: [768], @onnx_name("for[5]/Block/MLP/Linear.weight") for_5_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[5]/Block/MLP/Linear.bias") for_5_Block_MLP_Linear_bias: [3072], @onnx_name("for[5]/Block/MLP/y.weight") for_5_Block_MLP_y_weight: [3072, 768], @onnx_name("for[5]/Block/MLP/y.bias") for_5_Block_MLP_y_bias: [768], @onnx_name("for[6]/Block/Attention/Linear.weight") for_6_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[6]/Block/Attention/Linear.bias") for_6_Block_Attention_Linear_bias: [768], @onnx_name("for[6]/Block/Attention/Linear#2.weight") for_6_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[6]/Block/Attention/Linear#2.bias") for_6_Block_Attention_Linear_2_bias: [768], @onnx_name("for[6]/Block/Attention/Linear#3.weight") for_6_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[6]/Block/Attention/Linear#3.bias") for_6_Block_Attention_Linear_3_bias: [768], @onnx_name("for[6]/Block/Attention/y.weight") for_6_Block_Attention_y_weight: [768, 768], @onnx_name("for[6]/Block/Attention/y.bias") for_6_Block_Attention_y_bias: [768], @onnx_name("for[6]/Block/MLP/Linear.weight") for_6_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[6]/Block/MLP/Linear.bias") for_6_Block_MLP_Linear_bias: [3072], @onnx_name("for[6]/Block/MLP/y.weight") for_6_Block_MLP_y_weight: [3072, 768], @onnx_name("for[6]/Block/MLP/y.bias") for_6_Block_MLP_y_bias: [768], @onnx_name("for[7]/Block/Attention/Linear.weight") for_7_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[7]/Block/Attention/Linear.bias") for_7_Block_Attention_Linear_bias: [768], @onnx_name("for[7]/Block/Attention/Linear#2.weight") for_7_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[7]/Block/Attention/Linear#2.bias") for_7_Block_Attention_Linear_2_bias: [768], @onnx_name("for[7]/Block/Attention/Linear#3.weight") for_7_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[7]/Block/Attention/Linear#3.bias") for_7_Block_Attention_Linear_3_bias: [768], @onnx_name("for[7]/Block/Attention/y.weight") for_7_Block_Attention_y_weight: [768, 768], @onnx_name("for[7]/Block/Attention/y.bias") for_7_Block_Attention_y_bias: [768], @onnx_name("for[7]/Block/MLP/Linear.weight") for_7_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[7]/Block/MLP/Linear.bias") for_7_Block_MLP_Linear_bias: [3072], @onnx_name("for[7]/Block/MLP/y.weight") for_7_Block_MLP_y_weight: [3072, 768], @onnx_name("for[7]/Block/MLP/y.bias") for_7_Block_MLP_y_bias: [768], @onnx_name("for[8]/Block/Attention/Linear.weight") for_8_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[8]/Block/Attention/Linear.bias") for_8_Block_Attention_Linear_bias: [768], @onnx_name("for[8]/Block/Attention/Linear#2.weight") for_8_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[8]/Block/Attention/Linear#2.bias") for_8_Block_Attention_Linear_2_bias: [768], @onnx_name("for[8]/Block/Attention/Linear#3.weight") for_8_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[8]/Block/Attention/Linear#3.bias") for_8_Block_Attention_Linear_3_bias: [768], @onnx_name("for[8]/Block/Attention/y.weight") for_8_Block_Attention_y_weight: [768, 768], @onnx_name("for[8]/Block/Attention/y.bias") for_8_Block_Attention_y_bias: [768], @onnx_name("for[8]/Block/MLP/Linear.weight") for_8_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[8]/Block/MLP/Linear.bias") for_8_Block_MLP_Linear_bias: [3072], @onnx_name("for[8]/Block/MLP/y.weight") for_8_Block_MLP_y_weight: [3072, 768], @onnx_name("for[8]/Block/MLP/y.bias") for_8_Block_MLP_y_bias: [768], @onnx_name("for[9]/Block/Attention/Linear.weight") for_9_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[9]/Block/Attention/Linear.bias") for_9_Block_Attention_Linear_bias: [768], @onnx_name("for[9]/Block/Attention/Linear#2.weight") for_9_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[9]/Block/Attention/Linear#2.bias") for_9_Block_Attention_Linear_2_bias: [768], @onnx_name("for[9]/Block/Attention/Linear#3.weight") for_9_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[9]/Block/Attention/Linear#3.bias") for_9_Block_Attention_Linear_3_bias: [768], @onnx_name("for[9]/Block/Attention/y.weight") for_9_Block_Attention_y_weight: [768, 768], @onnx_name("for[9]/Block/Attention/y.bias") for_9_Block_Attention_y_bias: [768], @onnx_name("for[9]/Block/MLP/Linear.weight") for_9_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[9]/Block/MLP/Linear.bias") for_9_Block_MLP_Linear_bias: [3072], @onnx_name("for[9]/Block/MLP/y.weight") for_9_Block_MLP_y_weight: [3072, 768], @onnx_name("for[9]/Block/MLP/y.bias") for_9_Block_MLP_y_bias: [768], @onnx_name("for[10]/Block/Attention/Linear.weight") for_10_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[10]/Block/Attention/Linear.bias") for_10_Block_Attention_Linear_bias: [768], @onnx_name("for[10]/Block/Attention/Linear#2.weight") for_10_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[10]/Block/Attention/Linear#2.bias") for_10_Block_Attention_Linear_2_bias: [768], @onnx_name("for[10]/Block/Attention/Linear#3.weight") for_10_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[10]/Block/Attention/Linear#3.bias") for_10_Block_Attention_Linear_3_bias: [768], @onnx_name("for[10]/Block/Attention/y.weight") for_10_Block_Attention_y_weight: [768, 768], @onnx_name("for[10]/Block/Attention/y.bias") for_10_Block_Attention_y_bias: [768], @onnx_name("for[10]/Block/MLP/Linear.weight") for_10_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[10]/Block/MLP/Linear.bias") for_10_Block_MLP_Linear_bias: [3072], @onnx_name("for[10]/Block/MLP/y.weight") for_10_Block_MLP_y_weight: [3072, 768], @onnx_name("for[10]/Block/MLP/y.bias") for_10_Block_MLP_y_bias: [768], @onnx_name("for[11]/Block/Attention/Linear.weight") for_11_Block_Attention_Linear_weight: [768, 768], @onnx_name("for[11]/Block/Attention/Linear.bias") for_11_Block_Attention_Linear_bias: [768], @onnx_name("for[11]/Block/Attention/Linear#2.weight") for_11_Block_Attention_Linear_2_weight: [768, 768], @onnx_name("for[11]/Block/Attention/Linear#2.bias") for_11_Block_Attention_Linear_2_bias: [768], @onnx_name("for[11]/Block/Attention/Linear#3.weight") for_11_Block_Attention_Linear_3_weight: [768, 768], @onnx_name("for[11]/Block/Attention/Linear#3.bias") for_11_Block_Attention_Linear_3_bias: [768], @onnx_name("for[11]/Block/Attention/y.weight") for_11_Block_Attention_y_weight: [768, 768], @onnx_name("for[11]/Block/Attention/y.bias") for_11_Block_Attention_y_bias: [768], @onnx_name("for[11]/Block/MLP/Linear.weight") for_11_Block_MLP_Linear_weight: [768, 3072], @onnx_name("for[11]/Block/MLP/Linear.bias") for_11_Block_MLP_Linear_bias: [3072], @onnx_name("for[11]/Block/MLP/y.weight") for_11_Block_MLP_y_weight: [3072, 768], @onnx_name("for[11]/Block/MLP/y.bias") for_11_Block_MLP_y_bias: [768]) -> (logits: [N, T, 50257]) {
+    """Decoder-only language model with tied input/output embeddings."""
+    y = Gather(embed_weight, tokens)
+    x = pos[0:T]
+    x = y .+ x
+    @onnx_name(scale="for[0]/Block/LayerNorm.scale", bias="for[0]/Block/LayerNorm.bias") layerNorm = LayerNorm(x)
+    y = layerNorm * for_0_Block_Attention_Linear_weight
+    y = y .+ for_0_Block_Attention_Linear_bias
+    q = Reshape(y, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y = layerNorm * for_0_Block_Attention_Linear_2_weight
+    y = y .+ for_0_Block_Attention_Linear_2_bias
+    k = Reshape(y, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y = layerNorm * for_0_Block_Attention_Linear_3_weight
+    y = y .+ for_0_Block_Attention_Linear_3_bias
+    a = Reshape(y, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y = full(shape=[T, T], value=-inf)
+    y = Trilu(y, k=1)
+    s = s .+ y
+    a_2 = Softmax(s)
+    a = a_2 * a
+    y = Permute(a, perm=(0, 2, 1, 3))
+    y = Reshape(y, shape=[N, T, 768])
+    y = y * for_0_Block_Attention_y_weight
+    y = y .+ for_0_Block_Attention_y_bias
+    x = x + y
+    @onnx_name(scale="for[0]/Block/LayerNorm#2.scale", bias="for[0]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_0_Block_MLP_Linear_weight
+    y = y .+ for_0_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_0_Block_MLP_y_weight
+    y = y .+ for_0_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[1]/Block/LayerNorm.scale", bias="for[1]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_2 = layerNorm * for_1_Block_Attention_Linear_weight
+    y_3 = y_2 .+ for_1_Block_Attention_Linear_bias
+    q = Reshape(y_3, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_4 = layerNorm * for_1_Block_Attention_Linear_2_weight
+    y_5 = y_4 .+ for_1_Block_Attention_Linear_2_bias
+    k = Reshape(y_5, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_6 = layerNorm * for_1_Block_Attention_Linear_3_weight
+    y_7 = y_6 .+ for_1_Block_Attention_Linear_3_bias
+    a = Reshape(y_7, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_8 = full(shape=[T, T], value=-inf)
+    y_9 = Trilu(y_8, k=1)
+    s = s .+ y_9
+    a_3 = Softmax(s)
+    a = a_3 * a
+    y_10 = Permute(a, perm=(0, 2, 1, 3))
+    y_11 = Reshape(y_10, shape=[N, T, 768])
+    y_12 = y_11 * for_1_Block_Attention_y_weight
+    y_13 = y_12 .+ for_1_Block_Attention_y_bias
+    x = y + y_13
+    @onnx_name(scale="for[1]/Block/LayerNorm#2.scale", bias="for[1]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_1_Block_MLP_Linear_weight
+    y = y .+ for_1_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_1_Block_MLP_y_weight
+    y = y .+ for_1_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[2]/Block/LayerNorm.scale", bias="for[2]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_14 = layerNorm * for_2_Block_Attention_Linear_weight
+    y_15 = y_14 .+ for_2_Block_Attention_Linear_bias
+    q = Reshape(y_15, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_16 = layerNorm * for_2_Block_Attention_Linear_2_weight
+    y_17 = y_16 .+ for_2_Block_Attention_Linear_2_bias
+    k = Reshape(y_17, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_18 = layerNorm * for_2_Block_Attention_Linear_3_weight
+    y_19 = y_18 .+ for_2_Block_Attention_Linear_3_bias
+    a = Reshape(y_19, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_20 = full(shape=[T, T], value=-inf)
+    y_21 = Trilu(y_20, k=1)
+    s = s .+ y_21
+    a_4 = Softmax(s)
+    a = a_4 * a
+    y_22 = Permute(a, perm=(0, 2, 1, 3))
+    y_23 = Reshape(y_22, shape=[N, T, 768])
+    y_24 = y_23 * for_2_Block_Attention_y_weight
+    y_25 = y_24 .+ for_2_Block_Attention_y_bias
+    x = y + y_25
+    @onnx_name(scale="for[2]/Block/LayerNorm#2.scale", bias="for[2]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_2_Block_MLP_Linear_weight
+    y = y .+ for_2_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_2_Block_MLP_y_weight
+    y = y .+ for_2_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[3]/Block/LayerNorm.scale", bias="for[3]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_26 = layerNorm * for_3_Block_Attention_Linear_weight
+    y_27 = y_26 .+ for_3_Block_Attention_Linear_bias
+    q = Reshape(y_27, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_28 = layerNorm * for_3_Block_Attention_Linear_2_weight
+    y_29 = y_28 .+ for_3_Block_Attention_Linear_2_bias
+    k = Reshape(y_29, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_30 = layerNorm * for_3_Block_Attention_Linear_3_weight
+    y_31 = y_30 .+ for_3_Block_Attention_Linear_3_bias
+    a = Reshape(y_31, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_32 = full(shape=[T, T], value=-inf)
+    y_33 = Trilu(y_32, k=1)
+    s = s .+ y_33
+    a_5 = Softmax(s)
+    a = a_5 * a
+    y_34 = Permute(a, perm=(0, 2, 1, 3))
+    y_35 = Reshape(y_34, shape=[N, T, 768])
+    y_36 = y_35 * for_3_Block_Attention_y_weight
+    y_37 = y_36 .+ for_3_Block_Attention_y_bias
+    x = y + y_37
+    @onnx_name(scale="for[3]/Block/LayerNorm#2.scale", bias="for[3]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_3_Block_MLP_Linear_weight
+    y = y .+ for_3_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_3_Block_MLP_y_weight
+    y = y .+ for_3_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[4]/Block/LayerNorm.scale", bias="for[4]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_38 = layerNorm * for_4_Block_Attention_Linear_weight
+    y_39 = y_38 .+ for_4_Block_Attention_Linear_bias
+    q = Reshape(y_39, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_40 = layerNorm * for_4_Block_Attention_Linear_2_weight
+    y_41 = y_40 .+ for_4_Block_Attention_Linear_2_bias
+    k = Reshape(y_41, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_42 = layerNorm * for_4_Block_Attention_Linear_3_weight
+    y_43 = y_42 .+ for_4_Block_Attention_Linear_3_bias
+    a = Reshape(y_43, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_44 = full(shape=[T, T], value=-inf)
+    y_45 = Trilu(y_44, k=1)
+    s = s .+ y_45
+    a_6 = Softmax(s)
+    a = a_6 * a
+    y_46 = Permute(a, perm=(0, 2, 1, 3))
+    y_47 = Reshape(y_46, shape=[N, T, 768])
+    y_48 = y_47 * for_4_Block_Attention_y_weight
+    y_49 = y_48 .+ for_4_Block_Attention_y_bias
+    x = y + y_49
+    @onnx_name(scale="for[4]/Block/LayerNorm#2.scale", bias="for[4]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_4_Block_MLP_Linear_weight
+    y = y .+ for_4_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_4_Block_MLP_y_weight
+    y = y .+ for_4_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[5]/Block/LayerNorm.scale", bias="for[5]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_50 = layerNorm * for_5_Block_Attention_Linear_weight
+    y_51 = y_50 .+ for_5_Block_Attention_Linear_bias
+    q = Reshape(y_51, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_52 = layerNorm * for_5_Block_Attention_Linear_2_weight
+    y_53 = y_52 .+ for_5_Block_Attention_Linear_2_bias
+    k = Reshape(y_53, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_54 = layerNorm * for_5_Block_Attention_Linear_3_weight
+    y_55 = y_54 .+ for_5_Block_Attention_Linear_3_bias
+    a = Reshape(y_55, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_56 = full(shape=[T, T], value=-inf)
+    y_57 = Trilu(y_56, k=1)
+    s = s .+ y_57
+    a_7 = Softmax(s)
+    a = a_7 * a
+    y_58 = Permute(a, perm=(0, 2, 1, 3))
+    y_59 = Reshape(y_58, shape=[N, T, 768])
+    y_60 = y_59 * for_5_Block_Attention_y_weight
+    y_61 = y_60 .+ for_5_Block_Attention_y_bias
+    x = y + y_61
+    @onnx_name(scale="for[5]/Block/LayerNorm#2.scale", bias="for[5]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_5_Block_MLP_Linear_weight
+    y = y .+ for_5_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_5_Block_MLP_y_weight
+    y = y .+ for_5_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[6]/Block/LayerNorm.scale", bias="for[6]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_62 = layerNorm * for_6_Block_Attention_Linear_weight
+    y_63 = y_62 .+ for_6_Block_Attention_Linear_bias
+    q = Reshape(y_63, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_64 = layerNorm * for_6_Block_Attention_Linear_2_weight
+    y_65 = y_64 .+ for_6_Block_Attention_Linear_2_bias
+    k = Reshape(y_65, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_66 = layerNorm * for_6_Block_Attention_Linear_3_weight
+    y_67 = y_66 .+ for_6_Block_Attention_Linear_3_bias
+    a = Reshape(y_67, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_68 = full(shape=[T, T], value=-inf)
+    y_69 = Trilu(y_68, k=1)
+    s = s .+ y_69
+    a_8 = Softmax(s)
+    a = a_8 * a
+    y_70 = Permute(a, perm=(0, 2, 1, 3))
+    y_71 = Reshape(y_70, shape=[N, T, 768])
+    y_72 = y_71 * for_6_Block_Attention_y_weight
+    y_73 = y_72 .+ for_6_Block_Attention_y_bias
+    x = y + y_73
+    @onnx_name(scale="for[6]/Block/LayerNorm#2.scale", bias="for[6]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_6_Block_MLP_Linear_weight
+    y = y .+ for_6_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_6_Block_MLP_y_weight
+    y = y .+ for_6_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[7]/Block/LayerNorm.scale", bias="for[7]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_74 = layerNorm * for_7_Block_Attention_Linear_weight
+    y_75 = y_74 .+ for_7_Block_Attention_Linear_bias
+    q = Reshape(y_75, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_76 = layerNorm * for_7_Block_Attention_Linear_2_weight
+    y_77 = y_76 .+ for_7_Block_Attention_Linear_2_bias
+    k = Reshape(y_77, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_78 = layerNorm * for_7_Block_Attention_Linear_3_weight
+    y_79 = y_78 .+ for_7_Block_Attention_Linear_3_bias
+    a = Reshape(y_79, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_80 = full(shape=[T, T], value=-inf)
+    y_81 = Trilu(y_80, k=1)
+    s = s .+ y_81
+    a_9 = Softmax(s)
+    a = a_9 * a
+    y_82 = Permute(a, perm=(0, 2, 1, 3))
+    y_83 = Reshape(y_82, shape=[N, T, 768])
+    y_84 = y_83 * for_7_Block_Attention_y_weight
+    y_85 = y_84 .+ for_7_Block_Attention_y_bias
+    x = y + y_85
+    @onnx_name(scale="for[7]/Block/LayerNorm#2.scale", bias="for[7]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_7_Block_MLP_Linear_weight
+    y = y .+ for_7_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_7_Block_MLP_y_weight
+    y = y .+ for_7_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[8]/Block/LayerNorm.scale", bias="for[8]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_86 = layerNorm * for_8_Block_Attention_Linear_weight
+    y_87 = y_86 .+ for_8_Block_Attention_Linear_bias
+    q = Reshape(y_87, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_88 = layerNorm * for_8_Block_Attention_Linear_2_weight
+    y_89 = y_88 .+ for_8_Block_Attention_Linear_2_bias
+    k = Reshape(y_89, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_90 = layerNorm * for_8_Block_Attention_Linear_3_weight
+    y_91 = y_90 .+ for_8_Block_Attention_Linear_3_bias
+    a = Reshape(y_91, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_92 = full(shape=[T, T], value=-inf)
+    y_93 = Trilu(y_92, k=1)
+    s = s .+ y_93
+    a_10 = Softmax(s)
+    a = a_10 * a
+    y_94 = Permute(a, perm=(0, 2, 1, 3))
+    y_95 = Reshape(y_94, shape=[N, T, 768])
+    y_96 = y_95 * for_8_Block_Attention_y_weight
+    y_97 = y_96 .+ for_8_Block_Attention_y_bias
+    x = y + y_97
+    @onnx_name(scale="for[8]/Block/LayerNorm#2.scale", bias="for[8]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_8_Block_MLP_Linear_weight
+    y = y .+ for_8_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_8_Block_MLP_y_weight
+    y = y .+ for_8_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[9]/Block/LayerNorm.scale", bias="for[9]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_98 = layerNorm * for_9_Block_Attention_Linear_weight
+    y_99 = y_98 .+ for_9_Block_Attention_Linear_bias
+    q = Reshape(y_99, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_100 = layerNorm * for_9_Block_Attention_Linear_2_weight
+    y_101 = y_100 .+ for_9_Block_Attention_Linear_2_bias
+    k = Reshape(y_101, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_102 = layerNorm * for_9_Block_Attention_Linear_3_weight
+    y_103 = y_102 .+ for_9_Block_Attention_Linear_3_bias
+    a = Reshape(y_103, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_104 = full(shape=[T, T], value=-inf)
+    y_105 = Trilu(y_104, k=1)
+    s = s .+ y_105
+    a_11 = Softmax(s)
+    a = a_11 * a
+    y_106 = Permute(a, perm=(0, 2, 1, 3))
+    y_107 = Reshape(y_106, shape=[N, T, 768])
+    y_108 = y_107 * for_9_Block_Attention_y_weight
+    y_109 = y_108 .+ for_9_Block_Attention_y_bias
+    x = y + y_109
+    @onnx_name(scale="for[9]/Block/LayerNorm#2.scale", bias="for[9]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_9_Block_MLP_Linear_weight
+    y = y .+ for_9_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_9_Block_MLP_y_weight
+    y = y .+ for_9_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[10]/Block/LayerNorm.scale", bias="for[10]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_110 = layerNorm * for_10_Block_Attention_Linear_weight
+    y_111 = y_110 .+ for_10_Block_Attention_Linear_bias
+    q = Reshape(y_111, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_112 = layerNorm * for_10_Block_Attention_Linear_2_weight
+    y_113 = y_112 .+ for_10_Block_Attention_Linear_2_bias
+    k = Reshape(y_113, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_114 = layerNorm * for_10_Block_Attention_Linear_3_weight
+    y_115 = y_114 .+ for_10_Block_Attention_Linear_3_bias
+    a = Reshape(y_115, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_116 = full(shape=[T, T], value=-inf)
+    y_117 = Trilu(y_116, k=1)
+    s = s .+ y_117
+    a_12 = Softmax(s)
+    a = a_12 * a
+    y_118 = Permute(a, perm=(0, 2, 1, 3))
+    y_119 = Reshape(y_118, shape=[N, T, 768])
+    y_120 = y_119 * for_10_Block_Attention_y_weight
+    y_121 = y_120 .+ for_10_Block_Attention_y_bias
+    x = y + y_121
+    @onnx_name(scale="for[10]/Block/LayerNorm#2.scale", bias="for[10]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_10_Block_MLP_Linear_weight
+    y = y .+ for_10_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_10_Block_MLP_y_weight
+    y = y .+ for_10_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[11]/Block/LayerNorm.scale", bias="for[11]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_122 = layerNorm * for_11_Block_Attention_Linear_weight
+    y_123 = y_122 .+ for_11_Block_Attention_Linear_bias
+    q = Reshape(y_123, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    y_124 = layerNorm * for_11_Block_Attention_Linear_2_weight
+    y_125 = y_124 .+ for_11_Block_Attention_Linear_2_bias
+    k = Reshape(y_125, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    y_126 = layerNorm * for_11_Block_Attention_Linear_3_weight
+    y_127 = y_126 .+ for_11_Block_Attention_Linear_3_bias
+    a = Reshape(y_127, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    y_128 = full(shape=[T, T], value=-inf)
+    y_129 = Trilu(y_128, k=1)
+    s = s .+ y_129
+    a_13 = Softmax(s)
+    a = a_13 * a
+    y_130 = Permute(a, perm=(0, 2, 1, 3))
+    y_131 = Reshape(y_130, shape=[N, T, 768])
+    y_132 = y_131 * for_11_Block_Attention_y_weight
+    y_133 = y_132 .+ for_11_Block_Attention_y_bias
+    x = y + y_133
+    @onnx_name(scale="for[11]/Block/LayerNorm#2.scale", bias="for[11]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_11_Block_MLP_Linear_weight
+    y = y .+ for_11_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_11_Block_MLP_y_weight
+    y = y .+ for_11_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="x#2.scale", bias="x#2.bias") x = LayerNorm(y)
+    logits = embed_weight'
+    logits = x * logits
+}
+##### import --raise
+import std.nn
+
+model GPT(@dtype(:int64) tokens: [N, T], pos: [1024, 768], @onnx_name("embed.weight") embed_weight: [50257, 768]) -> (logits: [N, T, 50257]) {
+    """Decoder-only language model with tied input/output embeddings."""
+    y = Gather(embed_weight, tokens)
+    x = pos[0:T]
+    x = y .+ x
+    @onnx_name(scale="for[0]/Block/LayerNorm.scale", bias="for[0]/Block/LayerNorm.bias") layerNorm = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[0]/Block/Attention/Linear.weight", bias="for[0]/Block/Attention/Linear.bias") y = Linear(layerNorm, out=768)
+    q = Reshape(y, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[0]/Block/Attention/Linear#2.weight", bias="for[0]/Block/Attention/Linear#2.bias") y = Linear(layerNorm, out=768)
+    k = Reshape(y, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[0]/Block/Attention/Linear#3.weight", bias="for[0]/Block/Attention/Linear#3.bias") y = Linear(layerNorm, out=768)
+    a = Reshape(y, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y = CausalMask(rows=T)
+    s = s .+ y
+    a_2 = Softmax(s)
+    a = a_2 * a
+    y = Permute(a, perm=(0, 2, 1, 3))
+    y = Reshape(y, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[0]/Block/Attention/y.weight", bias="for[0]/Block/Attention/y.bias") y = Linear(y, out=768)
+    x = x + y
+    @onnx_name(scale="for[0]/Block/LayerNorm#2.scale", bias="for[0]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[0]/Block/MLP/Linear.weight", bias="for[0]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[0]/Block/MLP/y.weight", bias="for[0]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[1]/Block/LayerNorm.scale", bias="for[1]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[1]/Block/Attention/Linear.weight", bias="for[1]/Block/Attention/Linear.bias") y_2 = Linear(layerNorm, out=768)
+    q = Reshape(y_2, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[1]/Block/Attention/Linear#2.weight", bias="for[1]/Block/Attention/Linear#2.bias") y_3 = Linear(layerNorm, out=768)
+    k = Reshape(y_3, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[1]/Block/Attention/Linear#3.weight", bias="for[1]/Block/Attention/Linear#3.bias") y_4 = Linear(layerNorm, out=768)
+    a = Reshape(y_4, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_5 = CausalMask(rows=T)
+    s = s .+ y_5
+    a_3 = Softmax(s)
+    a = a_3 * a
+    y_6 = Permute(a, perm=(0, 2, 1, 3))
+    y_7 = Reshape(y_6, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[1]/Block/Attention/y.weight", bias="for[1]/Block/Attention/y.bias") y_8 = Linear(y_7, out=768)
+    x = y + y_8
+    @onnx_name(scale="for[1]/Block/LayerNorm#2.scale", bias="for[1]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[1]/Block/MLP/Linear.weight", bias="for[1]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[1]/Block/MLP/y.weight", bias="for[1]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[2]/Block/LayerNorm.scale", bias="for[2]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[2]/Block/Attention/Linear.weight", bias="for[2]/Block/Attention/Linear.bias") y_9 = Linear(layerNorm, out=768)
+    q = Reshape(y_9, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[2]/Block/Attention/Linear#2.weight", bias="for[2]/Block/Attention/Linear#2.bias") y_10 = Linear(layerNorm, out=768)
+    k = Reshape(y_10, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[2]/Block/Attention/Linear#3.weight", bias="for[2]/Block/Attention/Linear#3.bias") y_11 = Linear(layerNorm, out=768)
+    a = Reshape(y_11, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_12 = CausalMask(rows=T)
+    s = s .+ y_12
+    a_4 = Softmax(s)
+    a = a_4 * a
+    y_13 = Permute(a, perm=(0, 2, 1, 3))
+    y_14 = Reshape(y_13, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[2]/Block/Attention/y.weight", bias="for[2]/Block/Attention/y.bias") y_15 = Linear(y_14, out=768)
+    x = y + y_15
+    @onnx_name(scale="for[2]/Block/LayerNorm#2.scale", bias="for[2]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[2]/Block/MLP/Linear.weight", bias="for[2]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[2]/Block/MLP/y.weight", bias="for[2]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[3]/Block/LayerNorm.scale", bias="for[3]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[3]/Block/Attention/Linear.weight", bias="for[3]/Block/Attention/Linear.bias") y_16 = Linear(layerNorm, out=768)
+    q = Reshape(y_16, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[3]/Block/Attention/Linear#2.weight", bias="for[3]/Block/Attention/Linear#2.bias") y_17 = Linear(layerNorm, out=768)
+    k = Reshape(y_17, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[3]/Block/Attention/Linear#3.weight", bias="for[3]/Block/Attention/Linear#3.bias") y_18 = Linear(layerNorm, out=768)
+    a = Reshape(y_18, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_19 = CausalMask(rows=T)
+    s = s .+ y_19
+    a_5 = Softmax(s)
+    a = a_5 * a
+    y_20 = Permute(a, perm=(0, 2, 1, 3))
+    y_21 = Reshape(y_20, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[3]/Block/Attention/y.weight", bias="for[3]/Block/Attention/y.bias") y_22 = Linear(y_21, out=768)
+    x = y + y_22
+    @onnx_name(scale="for[3]/Block/LayerNorm#2.scale", bias="for[3]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[3]/Block/MLP/Linear.weight", bias="for[3]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[3]/Block/MLP/y.weight", bias="for[3]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[4]/Block/LayerNorm.scale", bias="for[4]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[4]/Block/Attention/Linear.weight", bias="for[4]/Block/Attention/Linear.bias") y_23 = Linear(layerNorm, out=768)
+    q = Reshape(y_23, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[4]/Block/Attention/Linear#2.weight", bias="for[4]/Block/Attention/Linear#2.bias") y_24 = Linear(layerNorm, out=768)
+    k = Reshape(y_24, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[4]/Block/Attention/Linear#3.weight", bias="for[4]/Block/Attention/Linear#3.bias") y_25 = Linear(layerNorm, out=768)
+    a = Reshape(y_25, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_26 = CausalMask(rows=T)
+    s = s .+ y_26
+    a_6 = Softmax(s)
+    a = a_6 * a
+    y_27 = Permute(a, perm=(0, 2, 1, 3))
+    y_28 = Reshape(y_27, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[4]/Block/Attention/y.weight", bias="for[4]/Block/Attention/y.bias") y_29 = Linear(y_28, out=768)
+    x = y + y_29
+    @onnx_name(scale="for[4]/Block/LayerNorm#2.scale", bias="for[4]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[4]/Block/MLP/Linear.weight", bias="for[4]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[4]/Block/MLP/y.weight", bias="for[4]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[5]/Block/LayerNorm.scale", bias="for[5]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[5]/Block/Attention/Linear.weight", bias="for[5]/Block/Attention/Linear.bias") y_30 = Linear(layerNorm, out=768)
+    q = Reshape(y_30, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[5]/Block/Attention/Linear#2.weight", bias="for[5]/Block/Attention/Linear#2.bias") y_31 = Linear(layerNorm, out=768)
+    k = Reshape(y_31, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[5]/Block/Attention/Linear#3.weight", bias="for[5]/Block/Attention/Linear#3.bias") y_32 = Linear(layerNorm, out=768)
+    a = Reshape(y_32, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_33 = CausalMask(rows=T)
+    s = s .+ y_33
+    a_7 = Softmax(s)
+    a = a_7 * a
+    y_34 = Permute(a, perm=(0, 2, 1, 3))
+    y_35 = Reshape(y_34, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[5]/Block/Attention/y.weight", bias="for[5]/Block/Attention/y.bias") y_36 = Linear(y_35, out=768)
+    x = y + y_36
+    @onnx_name(scale="for[5]/Block/LayerNorm#2.scale", bias="for[5]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[5]/Block/MLP/Linear.weight", bias="for[5]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[5]/Block/MLP/y.weight", bias="for[5]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[6]/Block/LayerNorm.scale", bias="for[6]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[6]/Block/Attention/Linear.weight", bias="for[6]/Block/Attention/Linear.bias") y_37 = Linear(layerNorm, out=768)
+    q = Reshape(y_37, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[6]/Block/Attention/Linear#2.weight", bias="for[6]/Block/Attention/Linear#2.bias") y_38 = Linear(layerNorm, out=768)
+    k = Reshape(y_38, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[6]/Block/Attention/Linear#3.weight", bias="for[6]/Block/Attention/Linear#3.bias") y_39 = Linear(layerNorm, out=768)
+    a = Reshape(y_39, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_40 = CausalMask(rows=T)
+    s = s .+ y_40
+    a_8 = Softmax(s)
+    a = a_8 * a
+    y_41 = Permute(a, perm=(0, 2, 1, 3))
+    y_42 = Reshape(y_41, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[6]/Block/Attention/y.weight", bias="for[6]/Block/Attention/y.bias") y_43 = Linear(y_42, out=768)
+    x = y + y_43
+    @onnx_name(scale="for[6]/Block/LayerNorm#2.scale", bias="for[6]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[6]/Block/MLP/Linear.weight", bias="for[6]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[6]/Block/MLP/y.weight", bias="for[6]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[7]/Block/LayerNorm.scale", bias="for[7]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[7]/Block/Attention/Linear.weight", bias="for[7]/Block/Attention/Linear.bias") y_44 = Linear(layerNorm, out=768)
+    q = Reshape(y_44, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[7]/Block/Attention/Linear#2.weight", bias="for[7]/Block/Attention/Linear#2.bias") y_45 = Linear(layerNorm, out=768)
+    k = Reshape(y_45, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[7]/Block/Attention/Linear#3.weight", bias="for[7]/Block/Attention/Linear#3.bias") y_46 = Linear(layerNorm, out=768)
+    a = Reshape(y_46, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_47 = CausalMask(rows=T)
+    s = s .+ y_47
+    a_9 = Softmax(s)
+    a = a_9 * a
+    y_48 = Permute(a, perm=(0, 2, 1, 3))
+    y_49 = Reshape(y_48, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[7]/Block/Attention/y.weight", bias="for[7]/Block/Attention/y.bias") y_50 = Linear(y_49, out=768)
+    x = y + y_50
+    @onnx_name(scale="for[7]/Block/LayerNorm#2.scale", bias="for[7]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[7]/Block/MLP/Linear.weight", bias="for[7]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[7]/Block/MLP/y.weight", bias="for[7]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[8]/Block/LayerNorm.scale", bias="for[8]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[8]/Block/Attention/Linear.weight", bias="for[8]/Block/Attention/Linear.bias") y_51 = Linear(layerNorm, out=768)
+    q = Reshape(y_51, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[8]/Block/Attention/Linear#2.weight", bias="for[8]/Block/Attention/Linear#2.bias") y_52 = Linear(layerNorm, out=768)
+    k = Reshape(y_52, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[8]/Block/Attention/Linear#3.weight", bias="for[8]/Block/Attention/Linear#3.bias") y_53 = Linear(layerNorm, out=768)
+    a = Reshape(y_53, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_54 = CausalMask(rows=T)
+    s = s .+ y_54
+    a_10 = Softmax(s)
+    a = a_10 * a
+    y_55 = Permute(a, perm=(0, 2, 1, 3))
+    y_56 = Reshape(y_55, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[8]/Block/Attention/y.weight", bias="for[8]/Block/Attention/y.bias") y_57 = Linear(y_56, out=768)
+    x = y + y_57
+    @onnx_name(scale="for[8]/Block/LayerNorm#2.scale", bias="for[8]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[8]/Block/MLP/Linear.weight", bias="for[8]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[8]/Block/MLP/y.weight", bias="for[8]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[9]/Block/LayerNorm.scale", bias="for[9]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[9]/Block/Attention/Linear.weight", bias="for[9]/Block/Attention/Linear.bias") y_58 = Linear(layerNorm, out=768)
+    q = Reshape(y_58, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[9]/Block/Attention/Linear#2.weight", bias="for[9]/Block/Attention/Linear#2.bias") y_59 = Linear(layerNorm, out=768)
+    k = Reshape(y_59, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[9]/Block/Attention/Linear#3.weight", bias="for[9]/Block/Attention/Linear#3.bias") y_60 = Linear(layerNorm, out=768)
+    a = Reshape(y_60, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_61 = CausalMask(rows=T)
+    s = s .+ y_61
+    a_11 = Softmax(s)
+    a = a_11 * a
+    y_62 = Permute(a, perm=(0, 2, 1, 3))
+    y_63 = Reshape(y_62, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[9]/Block/Attention/y.weight", bias="for[9]/Block/Attention/y.bias") y_64 = Linear(y_63, out=768)
+    x = y + y_64
+    @onnx_name(scale="for[9]/Block/LayerNorm#2.scale", bias="for[9]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[9]/Block/MLP/Linear.weight", bias="for[9]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[9]/Block/MLP/y.weight", bias="for[9]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[10]/Block/LayerNorm.scale", bias="for[10]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[10]/Block/Attention/Linear.weight", bias="for[10]/Block/Attention/Linear.bias") y_65 = Linear(layerNorm, out=768)
+    q = Reshape(y_65, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[10]/Block/Attention/Linear#2.weight", bias="for[10]/Block/Attention/Linear#2.bias") y_66 = Linear(layerNorm, out=768)
+    k = Reshape(y_66, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[10]/Block/Attention/Linear#3.weight", bias="for[10]/Block/Attention/Linear#3.bias") y_67 = Linear(layerNorm, out=768)
+    a = Reshape(y_67, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_68 = CausalMask(rows=T)
+    s = s .+ y_68
+    a_12 = Softmax(s)
+    a = a_12 * a
+    y_69 = Permute(a, perm=(0, 2, 1, 3))
+    y_70 = Reshape(y_69, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[10]/Block/Attention/y.weight", bias="for[10]/Block/Attention/y.bias") y_71 = Linear(y_70, out=768)
+    x = y + y_71
+    @onnx_name(scale="for[10]/Block/LayerNorm#2.scale", bias="for[10]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[10]/Block/MLP/Linear.weight", bias="for[10]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[10]/Block/MLP/y.weight", bias="for[10]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="for[11]/Block/LayerNorm.scale", bias="for[11]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[11]/Block/Attention/Linear.weight", bias="for[11]/Block/Attention/Linear.bias") y_72 = Linear(layerNorm, out=768)
+    q = Reshape(y_72, shape=[N, T, 12, 64])
+    q = Permute(q, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[11]/Block/Attention/Linear#2.weight", bias="for[11]/Block/Attention/Linear#2.bias") y_73 = Linear(layerNorm, out=768)
+    k = Reshape(y_73, shape=[N, T, 12, 64])
+    k = Permute(k, perm=(0, 2, 1, 3))
+    @note("raised") @onnx_name(weight="for[11]/Block/Attention/Linear#3.weight", bias="for[11]/Block/Attention/Linear#3.bias") y_74 = Linear(layerNorm, out=768)
+    a = Reshape(y_74, shape=[N, T, 12, 64])
+    a = Permute(a, perm=(0, 2, 1, 3))
+    s = k'
+    s = q * s
+    s = s / 8.0
+    @note("raised") y_75 = CausalMask(rows=T)
+    s = s .+ y_75
+    a_13 = Softmax(s)
+    a = a_13 * a
+    y_76 = Permute(a, perm=(0, 2, 1, 3))
+    y_77 = Reshape(y_76, shape=[N, T, 768])
+    @note("raised") @onnx_name(weight="for[11]/Block/Attention/y.weight", bias="for[11]/Block/Attention/y.bias") y_78 = Linear(y_77, out=768)
+    x = y + y_78
+    @onnx_name(scale="for[11]/Block/LayerNorm#2.scale", bias="for[11]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[11]/Block/MLP/Linear.weight", bias="for[11]/Block/MLP/Linear.bias") y = Linear(y, out=3072)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[11]/Block/MLP/y.weight", bias="for[11]/Block/MLP/y.bias") y = Linear(y, out=768)
+    y = x + y
+    @onnx_name(scale="x#2.scale", bias="x#2.bias") x = LayerNorm(y)
+    logits = embed_weight'
+    logits = x * logits
+}

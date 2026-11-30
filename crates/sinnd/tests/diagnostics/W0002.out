@@ -1,0 +1,6 @@
+W0002.sinnd:4:9: warning[W0002]: string literal has no effect
+  |
+4 |         "No effect here."
+  |         ^^^^^^^^^^^^^^^^^
+  = note: a docstring is the first statement of a body or follows a `param`, `state`, `let` or assignment
+  = help: use `#` for a comment

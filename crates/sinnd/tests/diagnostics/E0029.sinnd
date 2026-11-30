@@ -1,0 +1,6 @@
+import std.nn as nn
+import "lib/blocks.sinnd" as nn
+
+layer Net(x) -> y {
+    y = nn.ReLU(x)
+}

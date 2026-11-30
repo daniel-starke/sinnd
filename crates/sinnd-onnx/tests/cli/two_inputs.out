@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: unexpected argument `model.sinnd`; sinnd-onnx converts one file
+try `sinnd-onnx --help` for more information

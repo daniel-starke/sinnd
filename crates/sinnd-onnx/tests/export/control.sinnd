@@ -1,0 +1,59 @@
+import std.nn
+
+# control flow (interop §3.2)
+# options: --functions
+
+layer Step(x: [N, D]) -> (y: [N, D]) {
+    y = tanh(Linear(x, out=D))
+}
+
+model Branches(x: [N, 4], flag: []) -> (y, z) {
+    y = x
+    z = x .* 2
+    cond flag .> 0 {
+        y = Step(x)
+    } else cond flag .< -1 {
+        y = -x
+        z = x
+    }
+}
+
+model Scans(x: [N, T, 4]) -> (ys, h, rs) {
+    let cell = GRUCell(; hidden=5)
+    h = zeros([N, 5])
+    ys = scan xt in x, axis=1 {
+        h = cell(xt, h)
+        yield h
+    }
+    acc = zeros([N, 4])
+    rs = scan xt in x, axis=1, reverse=true {
+        acc = acc + xt
+        yield acc
+    }
+}
+
+model Loops(@dtype(:int64) start: [N]) -> (tokens, count) {
+    tok = start
+    done = full([N], false)
+    count = zeros([N])
+    tokens = while !All(done), max=6, axis=1 {
+        tok = ArgMax(Linear(Embedding(tok, num=8, dim=4), out=5), axis=-1)
+        done = done .| (tok .== 3)
+        count = count .+ 1
+        yield tok
+    }
+}
+
+model Repeats(x: [N, 4]) -> (y, feats) {
+    @label("stack")
+    group "Blocks" {
+        for i in 0:3 {
+            x = Step(x)
+        }
+    }
+    y = x
+    parts = for i in 0:2 {
+        yield Step(x)
+    }
+    feats = Concat(parts..., axis=1)
+}

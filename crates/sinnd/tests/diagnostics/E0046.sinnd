@@ -1,0 +1,4 @@
+layer A(x; name: string = "a") -> y {
+    let n = name + 1
+    y = x
+}

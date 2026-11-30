@@ -1,0 +1,5 @@
+E0077.sinnd:4:20: error[E0077]: dim 1 of input `h` of `RNNCell` must be `hidden` = 6, found 8
+  |
+4 |     y = RNNCell(x, h, hidden=6)
+  |                    ^
+  = note: `RNNCell` declares `h: [N, hidden]`

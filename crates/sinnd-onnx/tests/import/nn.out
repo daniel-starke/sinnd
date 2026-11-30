@@ -1,0 +1,550 @@
+##### Convolutions: import
+import std.nn
+
+model Convolutions(img: [N, 3, 16, 16], seq: [N, 3, 10], vol: [N, 2, 6, 6, 6]) -> (a: [N, 8, 8, 8], b: [N, 4, 8], c: [N, 2, 4, 4, 4], d: [N, 3, 16, 16], e: [N, 3, 8, 8], f: [N, 3, 9, 9], g: [N, 8], h: [N, 3, 36, 36]) {
+    @onnx_name(weight="a.weight", bias="a.bias") a = Conv2d(img, out=8, kernel=3, stride=2, pad=1)
+    @onnx_name(weight="b.weight") b = Conv1d(seq, out=4, kernel=3, use_bias=false)
+    @onnx_name(weight="c.weight", bias="c.bias") c = Conv3d(vol, out=2, kernel=3, groups=2)
+    @onnx_name(weight="d.weight", bias="d.bias") d = ConvTranspose2d(a, out=3, kernel=2, stride=2)
+    e = MaxPool2d(img, kernel=2)
+    f = AvgPool2d(img, kernel=3, stride=2, pad=1, ceil=true)
+    g = Mean(a, axes=(2, 3))
+    h = Pad(img, pads=(0, 0, 1, 1, 0, 0, 1, 1), mode=:reflect)
+    h = Resize(h, scale=2)
+}
+##### Convolutions: import --raise
+import std.nn
+
+model Convolutions(img: [N, 3, 16, 16], seq: [N, 3, 10], vol: [N, 2, 6, 6, 6]) -> (a: [N, 8, 8, 8], b: [N, 4, 8], c: [N, 2, 4, 4, 4], d: [N, 3, 16, 16], e: [N, 3, 8, 8], f: [N, 3, 9, 9], g: [N, 8], h: [N, 3, 36, 36]) {
+    @onnx_name(weight="a.weight", bias="a.bias") a = Conv2d(img, out=8, kernel=3, stride=2, pad=1)
+    @onnx_name(weight="b.weight") b = Conv1d(seq, out=4, kernel=3, use_bias=false)
+    @onnx_name(weight="c.weight", bias="c.bias") c = Conv3d(vol, out=2, kernel=3, groups=2)
+    @onnx_name(weight="d.weight", bias="d.bias") d = ConvTranspose2d(a, out=3, kernel=2, stride=2)
+    e = MaxPool2d(img, kernel=2)
+    f = AvgPool2d(img, kernel=3, stride=2, pad=1, ceil=true)
+    @note("raised") g = GlobalAvgPool2d(a)
+    h = Pad(img, pads=(0, 0, 1, 1, 0, 0, 1, 1), mode=:reflect)
+    h = Resize(h, scale=2)
+}
+##### Norms: import
+import std.nn
+
+model Norms(x: [N, 8, 4, 4], t: [N, T, 8]) -> (bn: [N, 8, 4, 4], gn: [N, 8, 4, 4], ln: [N, T, 8], rn: [N, T, 8]) {
+    @onnx_name(scale="bn.scale", bias="bn.bias", mean="bn.mean", var="bn.var") bn = BatchNorm(x)
+    @onnx_name(scale="gn.scale", bias="gn.bias") gn = GroupNorm(x, groups=2)
+    @onnx_name(scale="ln.scale", bias="ln.bias") ln = LayerNorm(t)
+    @onnx_name(scale="rn.scale") rn = RMSNorm(t, eps=1e-6)
+}
+##### Norms: import --raise
+import std.nn
+
+model Norms(x: [N, 8, 4, 4], t: [N, T, 8]) -> (bn: [N, 8, 4, 4], gn: [N, 8, 4, 4], ln: [N, T, 8], rn: [N, T, 8]) {
+    @onnx_name(scale="bn.scale", bias="bn.bias", mean="bn.mean", var="bn.var") bn = BatchNorm(x)
+    @onnx_name(scale="gn.scale", bias="gn.bias") gn = GroupNorm(x, groups=2)
+    @onnx_name(scale="ln.scale", bias="ln.bias") ln = LayerNorm(t)
+    @onnx_name(scale="rn.scale") rn = RMSNorm(t, eps=1e-6)
+}
+##### Activations: import
+import std.nn
+
+model Activations(x: [N, 8]) -> (r: [N, 8], l: [N, 8], g: [N, 8], gt: [N, 8], s: [N, 8], sg: [N, 8], th: [N, 8], sm: [N, 8], ls: [N, 8], dr: [N, 8], sized: [N, 1, 4, 8]) {
+    r = ReLU(x)
+    l = LeakyReLU(x, slope=0.2)
+    g = GELU(x)
+    gt = GELU(x, approximate=:tanh)
+    s = sigmoid(x)
+    s = x .* s
+    sg = sigmoid(x)
+    th = tanh(x)
+    sm = Softmax(x)
+    ls = LogSoftmax(x, axis=0)
+    dr = Dropout(x, p=0.1)
+    sized = Reshape(x, shape=[N, 1, 2, 4])
+    sized = Resize(sized, size=(4, 8), mode=:linear)
+}
+##### Activations: import --raise
+import std.nn
+
+model Activations(x: [N, 8]) -> (r: [N, 8], l: [N, 8], g: [N, 8], gt: [N, 8], s: [N, 8], sg: [N, 8], th: [N, 8], sm: [N, 8], ls: [N, 8], dr: [N, 8], sized: [N, 1, 4, 8]) {
+    r = ReLU(x)
+    l = LeakyReLU(x, slope=0.2)
+    g = GELU(x)
+    gt = GELU(x, approximate=:tanh)
+    @note("raised") s = SiLU(x)
+    sg = sigmoid(x)
+    th = tanh(x)
+    sm = Softmax(x)
+    ls = LogSoftmax(x, axis=0)
+    dr = Dropout(x, p=0.1)
+    sized = Reshape(x, shape=[N, 1, 2, 4])
+    sized = Resize(sized, size=(4, 8), mode=:linear)
+}
+##### Embeddings: import
+import std.nn
+
+model Embeddings(@dtype(:int64) tokens: [N, T], @onnx_name("y.weight") y_weight: [100, 8], @onnx_name("Linear.weight") Linear_weight: [8, 4], @onnx_name("Linear.bias") Linear_bias: [4], @onnx_name("z.weight") z_weight: [4, 2]) -> (y: [N, T, 8], z: [N, T, 2]) {
+    y = Gather(y_weight, tokens)
+    y_2 = y * Linear_weight
+    y_3 = y_2 .+ Linear_bias
+    z = y_3 * z_weight
+}
+##### Embeddings: import --raise
+import std.nn
+
+model Embeddings(@dtype(:int64) tokens: [N, T]) -> (y: [N, T, 8], z: [N, T, 2]) {
+    @note("raised") @onnx_name(weight="y.weight") y = Embedding(tokens, num=100, dim=8)
+    @note("raised") @onnx_name(weight="Linear.weight", bias="Linear.bias") y_2 = Linear(y, out=4)
+    @note("raised") @onnx_name(weight="z.weight") z = Linear(y_2, out=2, use_bias=false)
+}
+##### Attention: import
+import std.nn
+
+model Attention(q: [N, T, 16], kv: [N, S, 16], mask: [T, S], @onnx_name("MultiHeadAttention.q_proj.weight") MultiHeadAttention_q_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.q_proj.bias") MultiHeadAttention_q_proj_bias: [16], @onnx_name("MultiHeadAttention.k_proj.weight") MultiHeadAttention_k_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.k_proj.bias") MultiHeadAttention_k_proj_bias: [16], @onnx_name("MultiHeadAttention.v_proj.weight") MultiHeadAttention_v_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.v_proj.bias") MultiHeadAttention_v_proj_bias: [16], @onnx_name("MultiHeadAttention.out_proj.weight") MultiHeadAttention_out_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.out_proj.bias") MultiHeadAttention_out_proj_bias: [16]) -> (a: [N, T, 16], b: [N, T, 16], c: [N, T, 16], m: [T, T]) {
+    a = ScaledDotProductAttention(q, kv, kv, heads=4)
+    b = ScaledDotProductAttention(q, kv, kv, mask, heads=2, causal=true)
+    y = q * MultiHeadAttention_q_proj_weight
+    y = y .+ MultiHeadAttention_q_proj_bias
+    y_2 = kv * MultiHeadAttention_k_proj_weight
+    y_3 = y_2 .+ MultiHeadAttention_k_proj_bias
+    y_4 = kv * MultiHeadAttention_v_proj_weight
+    y_5 = y_4 .+ MultiHeadAttention_v_proj_bias
+    a_2 = ScaledDotProductAttention(y, y_3, y_5, heads=4)
+    y = a_2 * MultiHeadAttention_out_proj_weight
+    c = y .+ MultiHeadAttention_out_proj_bias
+    m = full(shape=[T, T], value=-inf)
+    m = Trilu(m, k=1)
+}
+##### Attention: import --raise
+import std.nn
+
+model Attention(q: [N, T, 16], kv: [N, S, 16], mask: [T, S]) -> (a: [N, T, 16], b: [N, T, 16], c: [N, T, 16], m: [T, T]) {
+    a = ScaledDotProductAttention(q, kv, kv, heads=4)
+    b = ScaledDotProductAttention(q, kv, kv, mask, heads=2, causal=true)
+    @note("raised") @onnx_name(weight="MultiHeadAttention.q_proj.weight", bias="MultiHeadAttention.q_proj.bias") y = Linear(q, out=16)
+    @note("raised") @onnx_name(weight="MultiHeadAttention.k_proj.weight", bias="MultiHeadAttention.k_proj.bias") y_2 = Linear(kv, out=16)
+    @note("raised") @onnx_name(weight="MultiHeadAttention.v_proj.weight", bias="MultiHeadAttention.v_proj.bias") y_3 = Linear(kv, out=16)
+    a_2 = ScaledDotProductAttention(y, y_2, y_3, heads=4)
+    @note("raised") @onnx_name(weight="MultiHeadAttention.out_proj.weight", bias="MultiHeadAttention.out_proj.bias") c = Linear(a_2, out=16)
+    @note("raised") m = CausalMask(rows=T)
+}
+##### Recurrent: import
+import std.nn
+
+model Recurrent(x: [N, T, 4], h0: [N, 6], c0: [N, 6]) -> (ys: [N, T, 6], h: [N, 6], gys: [N, T, 6], gh: [N, 6], lys: [N, T, 6], lh: [N, 6], lc: [N, 6]) {
+    @onnx_name(weight_ih="RNN.weight_ih", weight_hh="RNN.weight_hh", bias_ih="RNN.bias_ih", bias_hh="RNN.bias_hh") (ys, h) = RNN(x, hidden=6, act=:relu)
+    @onnx_name(weight_ih="GRU.weight_ih", weight_hh="GRU.weight_hh", bias_ih="GRU.bias_ih", bias_hh="GRU.bias_hh") (gys, gh) = GRU(x, h0, hidden=6)
+    @onnx_name(weight_ih="LSTM.weight_ih", weight_hh="LSTM.weight_hh") (lys, lh, lc) = LSTM(x, h0, c0, hidden=6, use_bias=false)
+}
+##### Recurrent: import --raise
+import std.nn
+
+model Recurrent(x: [N, T, 4], h0: [N, 6], c0: [N, 6]) -> (ys: [N, T, 6], h: [N, 6], gys: [N, T, 6], gh: [N, 6], lys: [N, T, 6], lh: [N, 6], lc: [N, 6]) {
+    @onnx_name(weight_ih="RNN.weight_ih", weight_hh="RNN.weight_hh", bias_ih="RNN.bias_ih", bias_hh="RNN.bias_hh") (ys, h) = RNN(x, hidden=6, act=:relu)
+    @onnx_name(weight_ih="GRU.weight_ih", weight_hh="GRU.weight_hh", bias_ih="GRU.bias_ih", bias_hh="GRU.bias_hh") (gys, gh) = GRU(x, h0, hidden=6)
+    @onnx_name(weight_ih="LSTM.weight_ih", weight_hh="LSTM.weight_hh") (lys, lh, lc) = LSTM(x, h0, c0, hidden=6, use_bias=false)
+}
+##### Cells: import
+import std.nn
+
+model Cells(x: [N, 4], h: [N, 6], c: [N, 6], @onnx_name("r.weight_ih") r_weight_ih: [4, 6], @onnx_name("r.weight_hh") r_weight_hh: [6, 6], @onnx_name("r.bias_ih") r_bias_ih: [6], @onnx_name("r.bias_hh") r_bias_hh: [6], @onnx_name("g.weight_ih") g_weight_ih: [4, 18], @onnx_name("g.weight_hh") g_weight_hh: [6, 18], @onnx_name("g.bias_ih") g_bias_ih: [18], @onnx_name("g.bias_hh") g_bias_hh: [18], @onnx_name("LSTMCell.weight_ih") LSTMCell_weight_ih: [4, 24], @onnx_name("LSTMCell.weight_hh") LSTMCell_weight_hh: [6, 24], @onnx_name("LSTMCell.bias_ih") LSTMCell_bias_ih: [24], @onnx_name("LSTMCell.bias_hh") LSTMCell_bias_hh: [24], @onnx_name("MLP/Linear.weight") MLP_Linear_weight: [4, 16], @onnx_name("MLP/Linear.bias") MLP_Linear_bias: [16], @onnx_name("MLP/y.weight") MLP_y_weight: [16, 4], @onnx_name("MLP/y.bias") MLP_y_bias: [4]) -> (r: [N, 6], g: [N, 6], lh: [N, 6], lc: [N, 6], y: [N, 4]) {
+    g = x * r_weight_ih
+    g_2 = h * r_weight_hh
+    g = g + g_2
+    g = g .+ r_bias_ih
+    g = g .+ r_bias_hh
+    r = tanh(g)
+    gx = x * g_weight_ih
+    gh = h * g_weight_hh
+    gx = gx .+ g_bias_ih
+    gh = gh .+ g_bias_hh
+    r_2 = gx[:, 0:6]
+    r_3 = gh[:, 0:6]
+    r_4 = r_2 + r_3
+    r_5 = sigmoid(r_4)
+    z = gx[:, 6:12]
+    z_2 = gh[:, 6:12]
+    z = z + z_2
+    z = sigmoid(z)
+    n = gx[:, 12:18]
+    n_2 = gh[:, 12:18]
+    n_3 = r_5 .* n_2
+    n = n + n_3
+    n = tanh(n)
+    g = 1.0 .- z
+    g = g .* n
+    g_3 = z .* h
+    g = g + g_3
+    g_4 = x * LSTMCell_weight_ih
+    g_5 = h * LSTMCell_weight_hh
+    g_6 = g_4 + g_5
+    g_7 = g_6 .+ LSTMCell_bias_ih
+    g_8 = g_7 .+ LSTMCell_bias_hh
+    i = g_8[:, 0:6]
+    i = sigmoid(i)
+    f = g_8[:, 6:12]
+    f = sigmoid(f)
+    u = g_8[:, 12:18]
+    u = tanh(u)
+    o = g_8[:, 18:24]
+    o = sigmoid(o)
+    lc = f .* c
+    lc_2 = i .* u
+    lc = lc + lc_2
+    lh = tanh(lc)
+    lh = o .* lh
+    y = x * MLP_Linear_weight
+    y = y .+ MLP_Linear_bias
+    y = GELU(y)
+    y = y * MLP_y_weight
+    y = y .+ MLP_y_bias
+}
+##### Cells: import --raise
+import std.nn
+
+model Cells(x: [N, 4], h: [N, 6], c: [N, 6]) -> (r: [N, 6], g: [N, 6], lh: [N, 6], lc: [N, 6], y: [N, 4]) {
+    @note("raised") @onnx_name(weight_ih="r.weight_ih", weight_hh="r.weight_hh", bias_ih="r.bias_ih", bias_hh="r.bias_hh") r = RNNCell(x, h, hidden=6)
+    @note("raised") @onnx_name(weight_ih="g.weight_ih", weight_hh="g.weight_hh", bias_ih="g.bias_ih", bias_hh="g.bias_hh") g = GRUCell(x, h, hidden=6)
+    @note("raised") @onnx_name(weight_ih="LSTMCell.weight_ih", weight_hh="LSTMCell.weight_hh", bias_ih="LSTMCell.bias_ih", bias_hh="LSTMCell.bias_hh") (lh, lc) = LSTMCell(x, h, c, hidden=6)
+    @note("raised") @onnx_name(weight="MLP/Linear.weight", bias="MLP/Linear.bias") y = Linear(x, out=16)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="MLP/y.weight", bias="MLP/y.bias") y = Linear(y, out=4)
+}
+##### Convolutions (options: --opset 18): import
+import std.nn
+
+model Convolutions(img: [N, 3, 16, 16], seq: [N, 3, 10], vol: [N, 2, 6, 6, 6]) -> (a: [N, 8, 8, 8], b: [N, 4, 8], c: [N, 2, 4, 4, 4], d: [N, 3, 16, 16], e: [N, 3, 8, 8], f: [N, 3, 9, 9], g: [N, 8], h: [N, 3, 36, 36]) {
+    @onnx_name(weight="a.weight", bias="a.bias") a = Conv2d(img, out=8, kernel=3, stride=2, pad=1)
+    @onnx_name(weight="b.weight") b = Conv1d(seq, out=4, kernel=3, use_bias=false)
+    @onnx_name(weight="c.weight", bias="c.bias") c = Conv3d(vol, out=2, kernel=3, groups=2)
+    @onnx_name(weight="d.weight", bias="d.bias") d = ConvTranspose2d(a, out=3, kernel=2, stride=2)
+    e = MaxPool2d(img, kernel=2)
+    f = AvgPool2d(img, kernel=3, stride=2, pad=1, ceil=true)
+    g = Mean(a, axes=(2, 3))
+    h = Pad(img, pads=(0, 0, 1, 1, 0, 0, 1, 1), mode=:reflect)
+    h = Resize(h, scale=2)
+}
+##### Convolutions (options: --opset 18): import --raise
+import std.nn
+
+model Convolutions(img: [N, 3, 16, 16], seq: [N, 3, 10], vol: [N, 2, 6, 6, 6]) -> (a: [N, 8, 8, 8], b: [N, 4, 8], c: [N, 2, 4, 4, 4], d: [N, 3, 16, 16], e: [N, 3, 8, 8], f: [N, 3, 9, 9], g: [N, 8], h: [N, 3, 36, 36]) {
+    @onnx_name(weight="a.weight", bias="a.bias") a = Conv2d(img, out=8, kernel=3, stride=2, pad=1)
+    @onnx_name(weight="b.weight") b = Conv1d(seq, out=4, kernel=3, use_bias=false)
+    @onnx_name(weight="c.weight", bias="c.bias") c = Conv3d(vol, out=2, kernel=3, groups=2)
+    @onnx_name(weight="d.weight", bias="d.bias") d = ConvTranspose2d(a, out=3, kernel=2, stride=2)
+    e = MaxPool2d(img, kernel=2)
+    f = AvgPool2d(img, kernel=3, stride=2, pad=1, ceil=true)
+    @note("raised") g = GlobalAvgPool2d(a)
+    h = Pad(img, pads=(0, 0, 1, 1, 0, 0, 1, 1), mode=:reflect)
+    h = Resize(h, scale=2)
+}
+##### Norms (options: --opset 18): import
+import std.nn
+
+model Norms(x: [N, 8, 4, 4], t: [N, T, 8], @onnx_name("gn.scale") gn_scale: [8], @onnx_name("gn.bias") gn_bias: [8], @onnx_name("rn.scale") rn_scale: [8]) -> (bn: [N, 8, 4, 4], gn: [N, 8, 4, 4], ln: [N, T, 8], rn: [N, T, 8]) {
+    @onnx_name(scale="bn.scale", bias="bn.bias", mean="bn.mean", var="bn.var") bn = BatchNorm(x)
+    grouped = Reshape(x, shape=[N, 2, _])
+    centered = Mean(grouped, axes=(-1,))
+    centered = Unsqueeze(centered, axis=-1)
+    centered = grouped .- centered
+    variance = centered .* centered
+    variance = Mean(variance, axes=(-1,))
+    variance = Unsqueeze(variance, axis=-1)
+    normalized = variance .+ 1e-5
+    normalized = sqrt(normalized)
+    normalized = centered ./ normalized
+    normalized = Reshape(normalized, shape=[N, 8, 4, 4])
+    gn = Reshape(gn_scale, shape=[8, 1, 1])
+    gn = normalized .* gn
+    gn_2 = Reshape(gn_bias, shape=[8, 1, 1])
+    gn = gn .+ gn_2
+    @onnx_name(scale="ln.scale", bias="ln.bias") ln = LayerNorm(t)
+    rn = t .* t
+    rn = Mean(rn, axes=(-1,))
+    rn = Unsqueeze(rn, axis=-1)
+    rn = rn .+ 1e-6
+    rn = sqrt(rn)
+    rn = t ./ rn
+    rn = rn .* rn_scale
+}
+##### Norms (options: --opset 18): import --raise
+import std.nn
+
+model Norms(x: [N, 8, 4, 4], t: [N, T, 8], @onnx_name("gn.scale") gn_scale: [8], @onnx_name("gn.bias") gn_bias: [8]) -> (bn: [N, 8, 4, 4], gn: [N, 8, 4, 4], ln: [N, T, 8], rn: [N, T, 8]) {
+    @onnx_name(scale="bn.scale", bias="bn.bias", mean="bn.mean", var="bn.var") bn = BatchNorm(x)
+    grouped = Reshape(x, shape=[N, 2, _])
+    centered = Mean(grouped, axes=(-1,))
+    centered = Unsqueeze(centered, axis=-1)
+    centered = grouped .- centered
+    variance = centered .* centered
+    variance = Mean(variance, axes=(-1,))
+    variance = Unsqueeze(variance, axis=-1)
+    normalized = variance .+ 1e-5
+    normalized = sqrt(normalized)
+    normalized = centered ./ normalized
+    normalized = Reshape(normalized, shape=[N, 8, 4, 4])
+    gn = Reshape(gn_scale, shape=[8, 1, 1])
+    gn = normalized .* gn
+    gn_2 = Reshape(gn_bias, shape=[8, 1, 1])
+    gn = gn .+ gn_2
+    @onnx_name(scale="ln.scale", bias="ln.bias") ln = LayerNorm(t)
+    @note("raised") @onnx_name(scale="rn.scale") rn = RMSNorm(t, eps=1e-6)
+}
+##### Activations (options: --opset 18): import
+import std.nn
+
+model Activations(x: [N, 8]) -> (r: [N, 8], l: [N, 8], g: [N, 8], gt: [N, 8], s: [N, 8], sg: [N, 8], th: [N, 8], sm: [N, 8], ls: [N, 8], dr: [N, 8], sized: [N, 1, 4, 8]) {
+    r = ReLU(x)
+    l = LeakyReLU(x, slope=0.2)
+    g = 0.5 * x
+    g_2 = x / 1.4142135
+    g_3 = Erf(g_2)
+    g_4 = 1.0 .+ g_3
+    g = g .* g_4
+    gt = 0.5 * x
+    gt_2 = x.^3.0
+    gt_3 = 0.044715 * gt_2
+    gt_4 = x + gt_3
+    gt_5 = 0.7978846 * gt_4
+    gt_6 = tanh(gt_5)
+    gt_7 = 1.0 .+ gt_6
+    gt = gt .* gt_7
+    s = sigmoid(x)
+    s = x .* s
+    sg = sigmoid(x)
+    th = tanh(x)
+    sm = Softmax(x)
+    ls = LogSoftmax(x, axis=0)
+    dr = Dropout(x, p=0.1)
+    sized = Reshape(x, shape=[N, 1, 2, 4])
+    sized = Resize(sized, size=(4, 8), mode=:linear)
+}
+##### Activations (options: --opset 18): import --raise
+import std.nn
+
+model Activations(x: [N, 8]) -> (r: [N, 8], l: [N, 8], g: [N, 8], gt: [N, 8], s: [N, 8], sg: [N, 8], th: [N, 8], sm: [N, 8], ls: [N, 8], dr: [N, 8], sized: [N, 1, 4, 8]) {
+    r = ReLU(x)
+    l = LeakyReLU(x, slope=0.2)
+    @note("raised") g = GELU(x)
+    @note("raised") gt = GELU(x, approximate=:tanh)
+    @note("raised") s = SiLU(x)
+    sg = sigmoid(x)
+    th = tanh(x)
+    sm = Softmax(x)
+    ls = LogSoftmax(x, axis=0)
+    dr = Dropout(x, p=0.1)
+    sized = Reshape(x, shape=[N, 1, 2, 4])
+    sized = Resize(sized, size=(4, 8), mode=:linear)
+}
+##### Embeddings (options: --opset 18): import
+import std.nn
+
+model Embeddings(@dtype(:int64) tokens: [N, T], @onnx_name("y.weight") y_weight: [100, 8], @onnx_name("Linear.weight") Linear_weight: [8, 4], @onnx_name("Linear.bias") Linear_bias: [4], @onnx_name("z.weight") z_weight: [4, 2]) -> (y: [N, T, 8], z: [N, T, 2]) {
+    y = Gather(y_weight, tokens)
+    y_2 = y * Linear_weight
+    y_3 = y_2 .+ Linear_bias
+    z = y_3 * z_weight
+}
+##### Embeddings (options: --opset 18): import --raise
+import std.nn
+
+model Embeddings(@dtype(:int64) tokens: [N, T]) -> (y: [N, T, 8], z: [N, T, 2]) {
+    @note("raised") @onnx_name(weight="y.weight") y = Embedding(tokens, num=100, dim=8)
+    @note("raised") @onnx_name(weight="Linear.weight", bias="Linear.bias") y_2 = Linear(y, out=4)
+    @note("raised") @onnx_name(weight="z.weight") z = Linear(y_2, out=2, use_bias=false)
+}
+##### Attention (options: --opset 18): import
+import std.nn
+
+model Attention(q: [N, T, 16], kv: [N, S, 16], mask: [T, S], @onnx_name("MultiHeadAttention.q_proj.weight") MultiHeadAttention_q_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.q_proj.bias") MultiHeadAttention_q_proj_bias: [16], @onnx_name("MultiHeadAttention.k_proj.weight") MultiHeadAttention_k_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.k_proj.bias") MultiHeadAttention_k_proj_bias: [16], @onnx_name("MultiHeadAttention.v_proj.weight") MultiHeadAttention_v_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.v_proj.bias") MultiHeadAttention_v_proj_bias: [16], @onnx_name("MultiHeadAttention.out_proj.weight") MultiHeadAttention_out_proj_weight: [16, 16], @onnx_name("MultiHeadAttention.out_proj.bias") MultiHeadAttention_out_proj_bias: [16]) -> (a: [N, T, 16], b: [N, T, 16], c: [N, T, 16], m: [T, T]) {
+    qh = Reshape(q, shape=[N, T, 4, 4])
+    qh = Permute(qh, perm=(0, 2, 1, 3))
+    kh = Reshape(kv, shape=[N, S, 4, 4])
+    kh = Permute(kh, perm=(0, 2, 1, 3))
+    vh = Reshape(kv, shape=[N, S, 4, 4])
+    vh = Permute(vh, perm=(0, 2, 1, 3))
+    scores = kh'
+    scores = qh * scores
+    scores = scores / 2.0
+    a = Softmax(scores)
+    a = a * vh
+    a = Permute(a, perm=(0, 2, 1, 3))
+    a = Reshape(a, shape=[N, T, 16])
+    qh = Reshape(q, shape=[N, T, 2, 8])
+    qh = Permute(qh, perm=(0, 2, 1, 3))
+    kh = Reshape(kv, shape=[N, S, 2, 8])
+    kh = Permute(kh, perm=(0, 2, 1, 3))
+    vh = Reshape(kv, shape=[N, S, 2, 8])
+    vh = Permute(vh, perm=(0, 2, 1, 3))
+    scores = kh'
+    scores = qh * scores
+    scores = scores / 2.828427
+    y = full(shape=[T, S], value=-inf)
+    y = Trilu(y, k=1)
+    scores = scores .+ y
+    scores = scores .+ mask
+    a_2 = Softmax(scores)
+    a_3 = a_2 * vh
+    b = Permute(a_3, perm=(0, 2, 1, 3))
+    b = Reshape(b, shape=[N, T, 16])
+    y = q * MultiHeadAttention_q_proj_weight
+    y = y .+ MultiHeadAttention_q_proj_bias
+    y_2 = kv * MultiHeadAttention_k_proj_weight
+    y_3 = y_2 .+ MultiHeadAttention_k_proj_bias
+    y_4 = kv * MultiHeadAttention_v_proj_weight
+    y_5 = y_4 .+ MultiHeadAttention_v_proj_bias
+    qh = Reshape(y, shape=[N, T, 4, 4])
+    qh = Permute(qh, perm=(0, 2, 1, 3))
+    kh = Reshape(y_3, shape=[N, S, 4, 4])
+    kh = Permute(kh, perm=(0, 2, 1, 3))
+    vh = Reshape(y_5, shape=[N, S, 4, 4])
+    vh = Permute(vh, perm=(0, 2, 1, 3))
+    scores = kh'
+    scores = qh * scores
+    scores = scores / 2.0
+    a_4 = Softmax(scores)
+    a_5 = a_4 * vh
+    y = Permute(a_5, perm=(0, 2, 1, 3))
+    y = Reshape(y, shape=[N, T, 16])
+    y = y * MultiHeadAttention_out_proj_weight
+    c = y .+ MultiHeadAttention_out_proj_bias
+    m = full(shape=[T, T], value=-inf)
+    m = Trilu(m, k=1)
+}
+##### Attention (options: --opset 18): import --raise
+import std.nn
+
+model Attention(q: [N, T, 16], kv: [N, S, 16], mask: [T, S]) -> (a: [N, T, 16], b: [N, T, 16], c: [N, T, 16], m: [T, T]) {
+    qh = Reshape(q, shape=[N, T, 4, 4])
+    qh = Permute(qh, perm=(0, 2, 1, 3))
+    kh = Reshape(kv, shape=[N, S, 4, 4])
+    kh = Permute(kh, perm=(0, 2, 1, 3))
+    vh = Reshape(kv, shape=[N, S, 4, 4])
+    vh = Permute(vh, perm=(0, 2, 1, 3))
+    scores = kh'
+    scores = qh * scores
+    scores = scores / 2.0
+    a = Softmax(scores)
+    a = a * vh
+    a = Permute(a, perm=(0, 2, 1, 3))
+    a = Reshape(a, shape=[N, T, 16])
+    qh = Reshape(q, shape=[N, T, 2, 8])
+    qh = Permute(qh, perm=(0, 2, 1, 3))
+    kh = Reshape(kv, shape=[N, S, 2, 8])
+    kh = Permute(kh, perm=(0, 2, 1, 3))
+    vh = Reshape(kv, shape=[N, S, 2, 8])
+    vh = Permute(vh, perm=(0, 2, 1, 3))
+    scores = kh'
+    scores = qh * scores
+    scores = scores / 2.828427
+    @note("raised") y = CausalMask(rows=T, cols=S)
+    scores = scores .+ y
+    scores = scores .+ mask
+    a_2 = Softmax(scores)
+    a_3 = a_2 * vh
+    b = Permute(a_3, perm=(0, 2, 1, 3))
+    b = Reshape(b, shape=[N, T, 16])
+    @note("raised") @onnx_name(weight="MultiHeadAttention.q_proj.weight", bias="MultiHeadAttention.q_proj.bias") y = Linear(q, out=16)
+    @note("raised") @onnx_name(weight="MultiHeadAttention.k_proj.weight", bias="MultiHeadAttention.k_proj.bias") y_2 = Linear(kv, out=16)
+    @note("raised") @onnx_name(weight="MultiHeadAttention.v_proj.weight", bias="MultiHeadAttention.v_proj.bias") y_3 = Linear(kv, out=16)
+    qh = Reshape(y, shape=[N, T, 4, 4])
+    qh = Permute(qh, perm=(0, 2, 1, 3))
+    kh = Reshape(y_2, shape=[N, S, 4, 4])
+    kh = Permute(kh, perm=(0, 2, 1, 3))
+    vh = Reshape(y_3, shape=[N, S, 4, 4])
+    vh = Permute(vh, perm=(0, 2, 1, 3))
+    scores = kh'
+    scores = qh * scores
+    scores = scores / 2.0
+    a_4 = Softmax(scores)
+    a_5 = a_4 * vh
+    y = Permute(a_5, perm=(0, 2, 1, 3))
+    y = Reshape(y, shape=[N, T, 16])
+    @note("raised") @onnx_name(weight="MultiHeadAttention.out_proj.weight", bias="MultiHeadAttention.out_proj.bias") c = Linear(y, out=16)
+    @note("raised") m = CausalMask(rows=T)
+}
+##### Recurrent (options: --opset 18): import
+import std.nn
+
+model Recurrent(x: [N, T, 4], h0: [N, 6], c0: [N, 6]) -> (ys: [N, T, 6], h: [N, 6], gys: [N, T, 6], gh: [N, 6], lys: [N, T, 6], lh: [N, 6], lc: [N, 6]) {
+    @onnx_name(weight_ih="RNN.weight_ih", weight_hh="RNN.weight_hh", bias_ih="RNN.bias_ih", bias_hh="RNN.bias_hh") (ys, h) = RNN(x, hidden=6, act=:relu)
+    @onnx_name(weight_ih="GRU.weight_ih", weight_hh="GRU.weight_hh", bias_ih="GRU.bias_ih", bias_hh="GRU.bias_hh") (gys, gh) = GRU(x, h0, hidden=6)
+    @onnx_name(weight_ih="LSTM.weight_ih", weight_hh="LSTM.weight_hh") (lys, lh, lc) = LSTM(x, h0, c0, hidden=6, use_bias=false)
+}
+##### Recurrent (options: --opset 18): import --raise
+import std.nn
+
+model Recurrent(x: [N, T, 4], h0: [N, 6], c0: [N, 6]) -> (ys: [N, T, 6], h: [N, 6], gys: [N, T, 6], gh: [N, 6], lys: [N, T, 6], lh: [N, 6], lc: [N, 6]) {
+    @onnx_name(weight_ih="RNN.weight_ih", weight_hh="RNN.weight_hh", bias_ih="RNN.bias_ih", bias_hh="RNN.bias_hh") (ys, h) = RNN(x, hidden=6, act=:relu)
+    @onnx_name(weight_ih="GRU.weight_ih", weight_hh="GRU.weight_hh", bias_ih="GRU.bias_ih", bias_hh="GRU.bias_hh") (gys, gh) = GRU(x, h0, hidden=6)
+    @onnx_name(weight_ih="LSTM.weight_ih", weight_hh="LSTM.weight_hh") (lys, lh, lc) = LSTM(x, h0, c0, hidden=6, use_bias=false)
+}
+##### Cells (options: --opset 18): import
+import std.nn
+
+model Cells(x: [N, 4], h: [N, 6], c: [N, 6], @onnx_name("r.weight_ih") r_weight_ih: [4, 6], @onnx_name("r.weight_hh") r_weight_hh: [6, 6], @onnx_name("r.bias_ih") r_bias_ih: [6], @onnx_name("r.bias_hh") r_bias_hh: [6], @onnx_name("g.weight_ih") g_weight_ih: [4, 18], @onnx_name("g.weight_hh") g_weight_hh: [6, 18], @onnx_name("g.bias_ih") g_bias_ih: [18], @onnx_name("g.bias_hh") g_bias_hh: [18], @onnx_name("LSTMCell.weight_ih") LSTMCell_weight_ih: [4, 24], @onnx_name("LSTMCell.weight_hh") LSTMCell_weight_hh: [6, 24], @onnx_name("LSTMCell.bias_ih") LSTMCell_bias_ih: [24], @onnx_name("LSTMCell.bias_hh") LSTMCell_bias_hh: [24], @onnx_name("MLP/Linear.weight") MLP_Linear_weight: [4, 16], @onnx_name("MLP/Linear.bias") MLP_Linear_bias: [16], @onnx_name("MLP/y.weight") MLP_y_weight: [16, 4], @onnx_name("MLP/y.bias") MLP_y_bias: [4]) -> (r: [N, 6], g: [N, 6], lh: [N, 6], lc: [N, 6], y: [N, 4]) {
+    g = x * r_weight_ih
+    g_2 = h * r_weight_hh
+    g = g + g_2
+    g = g .+ r_bias_ih
+    g = g .+ r_bias_hh
+    r = tanh(g)
+    gx = x * g_weight_ih
+    gh = h * g_weight_hh
+    gx = gx .+ g_bias_ih
+    gh = gh .+ g_bias_hh
+    r_2 = gx[:, 0:6]
+    r_3 = gh[:, 0:6]
+    r_4 = r_2 + r_3
+    r_5 = sigmoid(r_4)
+    z = gx[:, 6:12]
+    z_2 = gh[:, 6:12]
+    z = z + z_2
+    z = sigmoid(z)
+    n = gx[:, 12:18]
+    n_2 = gh[:, 12:18]
+    n_3 = r_5 .* n_2
+    n = n + n_3
+    n = tanh(n)
+    g = 1.0 .- z
+    g = g .* n
+    g_3 = z .* h
+    g = g + g_3
+    g_4 = x * LSTMCell_weight_ih
+    g_5 = h * LSTMCell_weight_hh
+    g_6 = g_4 + g_5
+    g_7 = g_6 .+ LSTMCell_bias_ih
+    g_8 = g_7 .+ LSTMCell_bias_hh
+    i = g_8[:, 0:6]
+    i = sigmoid(i)
+    f = g_8[:, 6:12]
+    f = sigmoid(f)
+    u = g_8[:, 12:18]
+    u = tanh(u)
+    o = g_8[:, 18:24]
+    o = sigmoid(o)
+    lc = f .* c
+    lc_2 = i .* u
+    lc = lc + lc_2
+    lh = tanh(lc)
+    lh = o .* lh
+    y = x * MLP_Linear_weight
+    y = y .+ MLP_Linear_bias
+    y_2 = 0.5 * y
+    y = y / 1.4142135
+    y = Erf(y)
+    y = 1.0 .+ y
+    y = y_2 .* y
+    y = y * MLP_y_weight
+    y = y .+ MLP_y_bias
+}
+##### Cells (options: --opset 18): import --raise
+import std.nn
+
+model Cells(x: [N, 4], h: [N, 6], c: [N, 6]) -> (r: [N, 6], g: [N, 6], lh: [N, 6], lc: [N, 6], y: [N, 4]) {
+    @note("raised") @onnx_name(weight_ih="r.weight_ih", weight_hh="r.weight_hh", bias_ih="r.bias_ih", bias_hh="r.bias_hh") r = RNNCell(x, h, hidden=6)
+    @note("raised") @onnx_name(weight_ih="g.weight_ih", weight_hh="g.weight_hh", bias_ih="g.bias_ih", bias_hh="g.bias_hh") g = GRUCell(x, h, hidden=6)
+    @note("raised") @onnx_name(weight_ih="LSTMCell.weight_ih", weight_hh="LSTMCell.weight_hh", bias_ih="LSTMCell.bias_ih", bias_hh="LSTMCell.bias_hh") (lh, lc) = LSTMCell(x, h, c, hidden=6)
+    @note("raised") @onnx_name(weight="MLP/Linear.weight", bias="MLP/Linear.bias") y = Linear(x, out=16)
+    @note("raised") y = GELU(y)
+    @note("raised") @onnx_name(weight="MLP/y.weight", bias="MLP/y.bias") y = Linear(y, out=4)
+}

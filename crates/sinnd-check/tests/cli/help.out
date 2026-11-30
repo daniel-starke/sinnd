@@ -1,0 +1,20 @@
+exit: 0
+--- stdout
+usage: sinnd-check [options] <file>...
+
+Validates SiNND files: loads each file with its imports, checks it and elaborates its models
+(the one -m names, else all of them). Diagnostics go to stderr. A file `-` is stdin.
+Exit codes: 0 success, 1 errors in the input, 2 invalid command line, 3 I/O failure.
+
+options:
+  -h, --help            print this help and exit
+  -V, --version         print the version and exit
+  -m, --model <name>    elaborate only the model <name> of each file
+  -D <name=value>       set a hyper-parameter of the model (a static expression)
+  -W <error>            `-W error` turns warnings into errors
+      --dump <form>     print the `ast`, `definition` views or elaborated `graph` (repeatable)
+      --detail <level>  `--dump definition` shows `brief`, `normal` (default) or `full` (with ops)
+      --format          print the formatted file after checking that it parses to the same AST
+  -o, --output <file>   write the dumps or the formatted text to <file> instead of stdout
+      --rewrite <file>  apply the `@rewrite` rules of <file> to `--dump graph` (repeatable)
+--- stderr

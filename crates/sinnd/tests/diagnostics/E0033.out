@@ -1,0 +1,5 @@
+E0033.sinnd:2:7: error[E0033]: `Block` is a `layer`, not a `model`
+  |
+2 | layer Block(x) -> y {
+  |       ^^^^^
+  = note: models in `E0033.sinnd`: `Net`

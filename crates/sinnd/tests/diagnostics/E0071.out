@@ -1,0 +1,4 @@
+E0071.sinnd:2:13: error[E0071]: `end` is only allowed inside an index
+  |
+2 |     let n = end
+  |             ^^^

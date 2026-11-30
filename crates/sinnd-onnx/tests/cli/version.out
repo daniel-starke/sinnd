@@ -1,0 +1,4 @@
+exit: 0
+--- stderr
+--- stdout
+sinnd-onnx 1.0.0

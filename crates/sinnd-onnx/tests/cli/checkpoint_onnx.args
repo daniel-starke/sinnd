@@ -1,0 +1,7 @@
+checkpoint.sinnd
+--weights
+checkpoint.onnx
+--real-type
+float16
+-o
+out.onnx

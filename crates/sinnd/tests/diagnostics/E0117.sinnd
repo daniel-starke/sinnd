@@ -1,0 +1,5 @@
+# rewrite:
+# spec §15.3: rewrite rules are layers
+
+@rewrite
+op Fancy(x: [S...]) -> (y: [S...])

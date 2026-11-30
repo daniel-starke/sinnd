@@ -1,0 +1,306 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="433.32" height="693.35" viewBox="0 0 433.32 693.35" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12">
+<title>GPT</title>
+<desc>Decoder-only language model with tied input/output embeddings.</desc>
+<rect width="433.32" height="693.35" fill="#0d1117"/>
+<g fill="#e6edf3">
+<g font-size="14" font-weight="bold"><text x="12" y="26">GPT</text>
+</g>
+</g>
+<g id="containers">
+<g id="n-GPT_2f_for">
+<title>GPT/for</title>
+<rect x="69.21" y="173.23" width="235.79" height="363.3" rx="8" fill="#1a160a" stroke="#8e6f2a"/>
+<rect x="66.21" y="176.23" width="235.79" height="363.3" rx="8" fill="#1a160a" stroke="#8e6f2a"/>
+<rect x="63.21" y="179.23" width="235.79" height="363.3" rx="8" fill="#1a160a" stroke="#8e6f2a"/>
+<g fill="#e6edf3">
+<rect x="71.21" y="183.23" width="33.78" height="13.64" rx="6.82" fill="#d29922"/>
+<g font-size="10" font-weight="bold" fill="#0d1117"><text x="75.21" y="193.51">× 12</text>
+</g>
+<g font-size="10" font-weight="bold"><text x="108.99" y="193.51">for</text>
+</g>
+</g>
+</g>
+<g id="n-GPT_2f_for_5b_0_5d__2f_Block">
+<title>GPT/for[0]/Block
+Block(heads=12, causal=true, act=&lt;layer value&gt;)</title>
+<rect x="86.65" y="201.87" width="204.36" height="328.66" rx="8" fill="#101824" stroke="#2f5d91"/>
+<g fill="#e6edf3">
+<g font-size="10" font-weight="bold"><text x="94.65" y="216.15">Block</text>
+</g>
+</g>
+</g>
+</g>
+<g id="edges" fill="none" stroke-width="1.25">
+<g>
+<title>tokens: [N, T]</title>
+<path d="M78.4,58.37L78.4,71.51" stroke="#8b949e"/>
+<path d="M78.4,78.01L75.65,71.51L81.15,71.51Z" fill="#8b949e"/>
+</g>
+<g>
+<title>pos: [1024, 768]</title>
+<path d="M183.88,58.37L183.88,71.51" stroke="#8b949e"/>
+<path d="M183.88,78.01L181.13,71.51L186.63,71.51Z" fill="#8b949e"/>
+</g>
+<g>
+<title>embed: [N, T, 768]</title>
+<path d="M78.4,101.98L78.4,118.62Q78.4,123.62 83.4,123.62L124.14,123.62" stroke="#8b949e"/>
+<path d="M124.14,129.62L121.39,123.62L126.89,123.62Z" fill="#8b949e"/>
+</g>
+<g>
+<title>[T, 768]</title>
+<path d="M183.88,101.98L183.88,118.62Q183.88,123.62 178.88,123.62L138.14,123.62" stroke="#8b949e"/>
+<path d="M138.14,129.62L135.39,123.62L140.89,123.62Z" fill="#8b949e"/>
+</g>
+<g>
+<title>x: [N, T, 768]</title>
+<path d="M131.14,153.59L131.14,173.23" stroke="#8b949e"/>
+</g>
+<g>
+<title>x: [N, T, 768]</title>
+<path d="M131.14,173.23L131.14,201.87" stroke="#8b949e"/>
+</g>
+<g>
+<title>x: [N, T, 768]</title>
+<path d="M131.14,201.87L131.14,227.51Q131.14,232.51 136.14,232.51L197.07,232.51" stroke="#8b949e"/>
+<path d="M197.07,238.51L194.32,232.51L199.82,232.51Z" fill="#8b949e"/>
+</g>
+<g>
+<title>[N, T, 768]</title>
+<path d="M197.07,262.48L197.07,275.62" stroke="#8b949e"/>
+<path d="M197.07,282.12L194.32,275.62L199.82,275.62Z" fill="#8b949e"/>
+</g>
+<g>
+<title>x: [N, T, 768]</title>
+<path d="M131.14,201.87L131.14,333.23" stroke="#8b949e"/>
+<path d="M131.14,339.73L128.39,333.23L133.89,333.23Z" fill="#8b949e"/>
+</g>
+<g>
+<title>y: [N, T, 768]</title>
+<path d="M197.07,306.09L197.07,328.73Q197.07,333.73 192.07,333.73L145.14,333.73" stroke="#8b949e"/>
+<path d="M145.14,339.73L142.39,333.73L147.89,333.73Z" fill="#8b949e"/>
+</g>
+<g>
+<title>x: [N, T, 768]</title>
+<path d="M138.14,363.7L138.14,380.34Q138.14,385.34 143.14,385.34L188.9,385.34" stroke="#8b949e"/>
+<path d="M188.9,391.34L186.15,385.34L191.65,385.34Z" fill="#8b949e"/>
+</g>
+<g>
+<title>[N, T, 768]</title>
+<path d="M188.9,415.31L188.9,428.45" stroke="#8b949e"/>
+<path d="M188.9,434.95L186.15,428.45L191.65,428.45Z" fill="#8b949e"/>
+</g>
+<g>
+<title>x: [N, T, 768]</title>
+<path d="M138.14,363.7L138.14,480.06" stroke="#8b949e"/>
+<path d="M138.14,486.56L135.39,480.06L140.89,480.06Z" fill="#8b949e"/>
+</g>
+<g>
+<title>y: [N, T, 768]</title>
+<path d="M188.9,458.92L188.9,475.56Q188.9,480.56 183.9,480.56L152.14,480.56" stroke="#8b949e"/>
+<path d="M152.14,486.56L149.39,480.56L154.89,480.56Z" fill="#8b949e"/>
+</g>
+<g>
+<title>y: [N, T, 768]</title>
+<path d="M145.14,510.53L145.14,513.53Q145.14,516.53 148.14,516.53L278,516.53Q283,516.53 283,511.53L283,231.51Q283,226.51 278,226.51L199.82,226.51Q197.07,226.51 197.07,229.26L197.07,232.01" stroke="#bc8cff" stroke-dasharray="4 3"/>
+<path d="M197.07,238.51L194.32,232.01L199.82,232.01Z" fill="#bc8cff"/>
+</g>
+<g>
+<title>y: [N, T, 768]</title>
+<path d="M145.14,516.53L270,516.53Q275,516.53 275,511.53L275,332.73Q275,327.73 270,327.73L201.07,327.73A4,4 0 0 0 193.07,327.73L133.89,327.73Q131.14,327.73 131.14,330.48L131.14,333.23" stroke="#bc8cff" stroke-dasharray="4 3"/>
+<path d="M131.14,339.73L128.39,333.23L133.89,333.23Z" fill="#bc8cff"/>
+</g>
+<g>
+<title>y: [N, T, 768]</title>
+<path d="M145.14,510.53L145.14,530.53" stroke="#8b949e"/>
+</g>
+<g>
+<title>y: [N, T, 768]</title>
+<path d="M145.14,530.53L145.14,542.53" stroke="#8b949e"/>
+</g>
+<g>
+<title>y: [N, T, 768]</title>
+<path d="M145.14,542.53L145.14,555.67" stroke="#8b949e"/>
+<path d="M145.14,562.17L142.39,555.67L147.89,555.67Z" fill="#8b949e"/>
+</g>
+<g>
+<title>weight: [50257, 768]</title>
+<path d="M311,58.37L311,71.51" stroke="#8b949e"/>
+<path d="M311,78.01L308.25,71.51L313.75,71.51Z" fill="#8b949e"/>
+</g>
+<g>
+<title>x: [N, T, 768]</title>
+<path d="M145.14,586.13L145.14,602.78Q145.14,607.78 150.14,607.78L247.83,607.78" stroke="#8b949e"/>
+<path d="M247.83,613.78L245.08,607.78L250.58,607.78Z" fill="#8b949e"/>
+</g>
+<g>
+<title>[768, 50257]</title>
+<path d="M311,101.98L311,602.78Q311,607.78 306,607.78L261.83,607.78" stroke="#8b949e"/>
+<path d="M261.83,613.78L259.08,607.78L264.58,607.78Z" fill="#8b949e"/>
+</g>
+<g>
+<title>logits: [N, T, 50257]</title>
+<path d="M254.83,637.74L254.83,650.88" stroke="#8b949e"/>
+<path d="M254.83,657.38L252.08,650.88L257.58,650.88Z" fill="#8b949e"/>
+</g>
+<circle cx="131.14" cy="232.51" r="2.4" fill="#8b949e"/>
+<circle cx="138.14" cy="385.34" r="2.4" fill="#8b949e"/>
+<circle cx="145.14" cy="516.53" r="2.4" fill="#bc8cff"/>
+<circle cx="275" cy="516.53" r="2.4" fill="#bc8cff"/>
+</g>
+<g id="labels" font-size="10" fill="#9198a1">
+<rect x="80.4" y="61.37" width="73.47" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="83.4" y="71.65">tokens: [N, T]</text>
+<rect x="185.88" y="61.37" width="88.92" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="188.88" y="71.65">pos: [1024, 768]</text>
+<rect x="80.4" y="104.98" width="100.48" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="83.4" y="115.26">embed: [N, T, 768]</text>
+<rect x="185.88" y="104.98" width="45.36" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="188.88" y="115.26">[T, 768]</text>
+<rect x="133.14" y="156.59" width="71.66" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="136.14" y="166.87">x: [N, T, 768]</text>
+<rect x="199.07" y="265.48" width="59.19" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="202.07" y="275.76">[N, T, 768]</text>
+<rect x="199.07" y="309.09" width="70.93" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="202.07" y="319.37">y: [N, T, 768]</text>
+<rect x="140.14" y="366.7" width="71.66" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="143.14" y="376.98">x: [N, T, 768]</text>
+<rect x="190.9" y="418.31" width="59.19" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="193.9" y="428.59">[N, T, 768]</text>
+<rect x="190.9" y="461.92" width="70.93" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="193.9" y="472.2">y: [N, T, 768]</text>
+<rect x="147.14" y="545.53" width="70.93" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="150.14" y="555.81">y: [N, T, 768]</text>
+<rect x="313" y="61.37" width="111.32" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="316" y="71.65">weight: [50257, 768]</text>
+<rect x="147.14" y="589.13" width="71.66" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="150.14" y="599.42">x: [N, T, 768]</text>
+<rect x="313" y="104.98" width="71.06" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="316" y="115.26">[768, 50257]</text>
+<rect x="256.83" y="640.74" width="105.62" height="13.64" rx="3" fill="#0d1117" fill-opacity="0.9"/>
+<text x="259.83" y="651.03">logits: [N, T, 50257]</text>
+</g>
+<g id="nodes" fill="#e6edf3">
+<g id="n-GPT_2f_tokens">
+<title>GPT/tokens</title>
+<rect x="46.67" y="35.4" width="63.46" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="46.67" y="34.4" width="63.46" height="23.97" rx="11.98" fill="#332a0a" stroke="#c69026"/>
+<g font-weight="bold"><text x="78.4" y="50.54" text-anchor="middle">tokens</text>
+</g>
+</g>
+<g id="n-GPT_2f_embed_2f_weight">
+<title>GPT/embed/weight
+embed.weight</title>
+<rect x="281.77" y="35.4" width="58.46" height="23.97" rx="2" fill="#000000" fill-opacity="0.35"/>
+<rect x="281.77" y="34.4" width="58.46" height="23.97" rx="2" fill="#0f3320" stroke="#3fa35a"/>
+<text x="311" y="50.54" text-anchor="middle">weight</text>
+</g>
+<g id="n-GPT_2f_pos">
+<title>GPT/pos
+pos</title>
+<rect x="163.88" y="35.4" width="40" height="23.97" rx="2" fill="#000000" fill-opacity="0.35"/>
+<rect x="163.88" y="34.4" width="40" height="23.97" rx="2" fill="#0f3320" stroke="#3fa35a"/>
+<text x="183.88" y="50.54" text-anchor="middle">pos</text>
+</g>
+<g id="n-GPT_2f_embed">
+<title>GPT/embed
+Embedding(num=50257, dim=768)</title>
+<rect x="12" y="79.01" width="132.8" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
+<rect x="12" y="78.01" width="132.8" height="23.97" rx="6" fill="#0f2742" stroke="#4d8fd8"/>
+<text x="55.03" y="94.15" text-anchor="middle">Embedding</text>
+<rect x="98.06" y="81.01" width="42.74" height="13.64" rx="6.82" fill="#1f6feb"/>
+<g font-size="10" fill="#ffffff">
+<text x="119.43" y="91.29" text-anchor="middle">embed</text>
+</g>
+</g>
+<g id="n-GPT_2f_Index">
+<title>GPT/Index</title>
+<rect x="158.86" y="79.01" width="50.04" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="158.86" y="78.01" width="50.04" height="23.97" rx="11.98" fill="#35210f" stroke="#d9824a"/>
+<text x="183.88" y="94.15" text-anchor="middle">[0:T, :]</text>
+</g>
+<g id="n-GPT_2f_x">
+<title>GPT/x
+Add</title>
+<rect x="110.14" y="130.62" width="42" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="110.14" y="129.62" width="42" height="23.97" rx="11.98" fill="#35210f" stroke="#d9824a"/>
+<text x="131.14" y="145.76" text-anchor="middle">.+</text>
+</g>
+<g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_LayerNorm">
+<title>GPT/for[0]/Block/LayerNorm
+LayerNorm(eps=1e-5)</title>
+<rect x="154.98" y="239.51" width="84.19" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
+<rect x="154.98" y="238.51" width="84.19" height="23.97" rx="6" fill="#0f2742" stroke="#4d8fd8"/>
+<text x="197.07" y="254.65" text-anchor="middle">LayerNorm</text>
+</g>
+<g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_Attention">
+<title>GPT/for[0]/Block/Attention
+Attention(heads=12, causal=true)</title>
+<rect x="140.14" y="279.12" width="119.85" height="23.97" rx="6" fill="#12345a" stroke="#6cb0f7"/>
+<rect x="137.14" y="283.12" width="119.85" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
+<rect x="137.14" y="282.12" width="119.85" height="23.97" rx="6" fill="#12345a" stroke="#6cb0f7"/>
+<g font-weight="bold"><text x="215.96" y="298.26" text-anchor="middle">Attention</text>
+</g>
+<rect x="141.14" y="285.12" width="33.78" height="13.64" rx="6.82" fill="#d29922"/>
+<g font-size="10" font-weight="bold" fill="#0d1117">
+<text x="158.03" y="295.4" text-anchor="middle">× 12</text>
+</g>
+</g>
+<g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_x_23_2">
+<title>GPT/for[0]/Block/x#2
+Add</title>
+<rect x="117.14" y="340.73" width="42" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="117.14" y="339.73" width="42" height="23.97" rx="11.98" fill="#35210f" stroke="#d9824a"/>
+<text x="138.14" y="355.87" text-anchor="middle">+</text>
+</g>
+<g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_LayerNorm_23_2">
+<title>GPT/for[0]/Block/LayerNorm#2
+LayerNorm(eps=1e-5)</title>
+<rect x="146.81" y="392.34" width="84.19" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
+<rect x="146.81" y="391.34" width="84.19" height="23.97" rx="6" fill="#0f2742" stroke="#4d8fd8"/>
+<text x="188.9" y="407.48" text-anchor="middle">LayerNorm</text>
+</g>
+<g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_MLP">
+<title>GPT/for[0]/Block/MLP
+MLP(hidden=3072, act=&lt;layer value&gt;)</title>
+<rect x="168.71" y="431.95" width="46.38" height="23.97" rx="6" fill="#12345a" stroke="#6cb0f7"/>
+<rect x="165.71" y="435.95" width="46.38" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
+<rect x="165.71" y="434.95" width="46.38" height="23.97" rx="6" fill="#12345a" stroke="#6cb0f7"/>
+<g font-weight="bold"><text x="188.9" y="451.09" text-anchor="middle">MLP</text>
+</g>
+</g>
+<g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_y">
+<title>GPT/for[0]/Block/y
+Add</title>
+<rect x="124.14" y="487.56" width="42" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="124.14" y="486.56" width="42" height="23.97" rx="11.98" fill="#35210f" stroke="#d9824a"/>
+<text x="145.14" y="502.69" text-anchor="middle">+</text>
+</g>
+<g id="n-GPT_2f_x_23_2">
+<title>GPT/x#2
+LayerNorm(eps=1e-5)</title>
+<rect x="103.05" y="563.17" width="84.19" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
+<rect x="103.05" y="562.17" width="84.19" height="23.97" rx="6" fill="#0f2742" stroke="#4d8fd8"/>
+<text x="145.14" y="578.3" text-anchor="middle">LayerNorm</text>
+</g>
+<g id="n-GPT_2f_Transpose">
+<title>GPT/Transpose
+Transpose</title>
+<rect x="297" y="79.01" width="28" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="297" y="78.01" width="28" height="23.97" rx="11.98" fill="#35210f" stroke="#d9824a"/>
+<text x="311" y="94.15" text-anchor="middle">'</text>
+</g>
+<g id="n-GPT_2f_logits">
+<title>GPT/logits
+MatMul</title>
+<rect x="233.83" y="614.78" width="42" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="233.83" y="613.78" width="42" height="23.97" rx="11.98" fill="#35210f" stroke="#d9824a"/>
+<text x="254.83" y="629.91" text-anchor="middle">*</text>
+</g>
+<g id="n-GPT_2f_output_3a_logits">
+<rect x="226.86" y="658.38" width="55.94" height="23.97" rx="11.98" fill="#000000" fill-opacity="0.35"/>
+<rect x="226.86" y="657.38" width="55.94" height="23.97" rx="11.98" fill="#332a0a" stroke="#c69026"/>
+<g font-weight="bold"><text x="254.83" y="673.52" text-anchor="middle">logits</text>
+</g>
+</g>
+</g>
+</svg>

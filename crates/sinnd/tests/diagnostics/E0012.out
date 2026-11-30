@@ -1,0 +1,5 @@
+E0012.sinnd:2:14: error[E0012]: expected named argument `name=value`, found identifier `out`
+  |
+2 |     y = f(x; out)
+  |              ^^^
+  = help: only named arguments may follow the `;`

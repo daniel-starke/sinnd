@@ -1,0 +1,6 @@
+layer A(x) -> y {
+    for v in (x, 1) {
+        x = Identity(x)
+    }
+    y = x
+}

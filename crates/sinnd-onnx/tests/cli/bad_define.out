@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: `-D vocab` needs the form `name=value`
+try `sinnd-onnx --help` for more information

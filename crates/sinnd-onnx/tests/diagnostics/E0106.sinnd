@@ -1,0 +1,7 @@
+@onnx("Window", domain="com.example")
+op Window(x: [N, T]; size: int) -> (y: [N, T]) {
+}
+
+model M(x: [N, T]) -> (y) {
+    y = Window(x, size=T)
+}

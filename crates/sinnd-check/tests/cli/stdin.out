@@ -1,0 +1,10 @@
+exit: 0
+--- stdout
+layer Deep
+  x: [N, D]
+  y: [N, D]
+  y#2: [...]
+  Block(y, out=width) -> Block
+  y#3: [...]
+  Scale(y, factor=0.5) -> Scale
+--- stderr

@@ -1,0 +1,5 @@
+layer A(x) -> y {
+    param w: [4]
+    param w: [8]
+    y = x .* w
+}

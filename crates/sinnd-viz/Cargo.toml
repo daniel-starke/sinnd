@@ -1,0 +1,24 @@
+[package]
+name = "sinnd-viz"
+description = "Visualizer for SiNND model descriptions (SVG, PNG)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+readme.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["png"]
+# PNG output through resvg; without it, sinnd-viz writes SVG only.
+png = ["dep:resvg"]
+
+[dependencies]
+sinnd.workspace = true
+sinnd-cli.workspace = true
+sinnd-render.workspace = true
+resvg = { workspace = true, optional = true }

@@ -1,0 +1,4 @@
+exit: 3
+--- stdout
+--- stderr
+sinnd-check: error: cannot read rewrite/missing.sinnd: file not found

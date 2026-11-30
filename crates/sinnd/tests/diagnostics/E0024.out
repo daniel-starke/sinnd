@@ -1,0 +1,6 @@
+E0024.sinnd:2:8: error[E0024]: unknown module `std.vision`
+  |
+2 | import std.vision: ResNet
+  |        ^^^^^^^^^^
+  = note: the standard library modules are `std.core` and `std.nn`
+  = help: import a file with a string, e.g. `import "blocks.sinnd"`

@@ -1,0 +1,7 @@
+model.sinnd
+-m
+Tagger
+-W
+error
+-o
+out.onnx

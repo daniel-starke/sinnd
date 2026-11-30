@@ -1,0 +1,36 @@
+exit: 0
+--- stderr
+checkpoint.onnx: warning[W0011]: converting the checkpoint tensors `w` and 2 more from `float` to `float16`
+checkpoint.sinnd:5:9: warning[W0004]: `MatMul` needs `float` here; casting `w` from `float16`
+  |
+5 |     y = x * w .+ b .+ s
+  |         ^^^^^
+checkpoint.sinnd:5:9: warning[W0004]: `Add` needs `float` here; casting `bias` from `float16`
+  |
+5 |     y = x * w .+ b .+ s
+  |         ^^^^^^^^^^
+checkpoint.sinnd:5:9: warning[W0004]: `Add` needs `float` here; casting `s` from `float16`
+  |
+5 |     y = x * w .+ b .+ s
+  |         ^^^^^^^^^^^^^^^
+--- file out.onnx
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+metadata: sinnd.state:s = ""
+
+graph Small (
+    x: float[N, 2]
+) => (
+    y: float[N, 3]
+) {
+    initializer w: float16[2, 3] {0x3800, 0xbc00, 0x4000, 0x3400, 0x3e00, 0xc200}
+    initializer bias: float16[3] {0x3c00, 0x4000, 0xb800}
+    initializer s: float16[3] {0x0000, 0x2e66, 0x3266}
+    ["w~cast"] "w~cast" = Cast<to: 1>(w)
+    [Small/MatMul] Small/MatMul = MatMul(x, "w~cast")
+    ["bias~cast"] "bias~cast" = Cast<to: 1>(bias)
+    [Small/Add] Small/Add = Add(Small/MatMul, "bias~cast")
+    ["s~cast"] "s~cast" = Cast<to: 1>(s)
+    [Small/y] y = Add(Small/Add, "s~cast")
+}

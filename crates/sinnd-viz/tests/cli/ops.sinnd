@@ -1,0 +1,5 @@
+op Twice(x: [N]) -> y: [N]
+
+layer Double(x: [N]) -> y {
+    y = Twice(x)
+}

@@ -1,0 +1,6 @@
+# rewrite:
+# spec §15.3: a file of rewrite rules marks them with `@rewrite`
+
+layer Plain(x) -> (y) {
+    y = tanh(x)
+}

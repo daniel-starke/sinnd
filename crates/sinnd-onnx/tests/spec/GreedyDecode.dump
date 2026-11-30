@@ -1,0 +1,274 @@
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph GreedyDecode (
+    memory: float[N, S, 512]
+    bos: int64[N]
+    decoder/x.weight: float[32000, 512]
+    decoder/for[0]/LayerNorm.scale: float[512]
+    decoder/for[0]/LayerNorm.bias: float[512]
+    decoder/for[0]/CrossAttention/Linear.weight: float[512, 512]
+    decoder/for[0]/CrossAttention/Linear.bias: float[512]
+    decoder/for[0]/CrossAttention/k.weight: float[512, 512]
+    decoder/for[0]/CrossAttention/k.bias: float[512]
+    decoder/for[0]/CrossAttention/v.weight: float[512, 512]
+    decoder/for[0]/CrossAttention/v.bias: float[512]
+    decoder/for[0]/LayerNorm#2.scale: float[512]
+    decoder/for[0]/LayerNorm#2.bias: float[512]
+    decoder/for[0]/MLP/Linear.weight: float[512, 2048]
+    decoder/for[0]/MLP/Linear.bias: float[2048]
+    decoder/for[0]/MLP/y.weight: float[2048, 512]
+    decoder/for[0]/MLP/y.bias: float[512]
+    decoder/for[1]/LayerNorm.scale: float[512]
+    decoder/for[1]/LayerNorm.bias: float[512]
+    decoder/for[1]/CrossAttention/Linear.weight: float[512, 512]
+    decoder/for[1]/CrossAttention/Linear.bias: float[512]
+    decoder/for[1]/CrossAttention/k.weight: float[512, 512]
+    decoder/for[1]/CrossAttention/k.bias: float[512]
+    decoder/for[1]/CrossAttention/v.weight: float[512, 512]
+    decoder/for[1]/CrossAttention/v.bias: float[512]
+    decoder/for[1]/LayerNorm#2.scale: float[512]
+    decoder/for[1]/LayerNorm#2.bias: float[512]
+    decoder/for[1]/MLP/Linear.weight: float[512, 2048]
+    decoder/for[1]/MLP/Linear.bias: float[2048]
+    decoder/for[1]/MLP/y.weight: float[2048, 512]
+    decoder/for[1]/MLP/y.bias: float[512]
+    decoder/for[2]/LayerNorm.scale: float[512]
+    decoder/for[2]/LayerNorm.bias: float[512]
+    decoder/for[2]/CrossAttention/Linear.weight: float[512, 512]
+    decoder/for[2]/CrossAttention/Linear.bias: float[512]
+    decoder/for[2]/CrossAttention/k.weight: float[512, 512]
+    decoder/for[2]/CrossAttention/k.bias: float[512]
+    decoder/for[2]/CrossAttention/v.weight: float[512, 512]
+    decoder/for[2]/CrossAttention/v.bias: float[512]
+    decoder/for[2]/LayerNorm#2.scale: float[512]
+    decoder/for[2]/LayerNorm#2.bias: float[512]
+    decoder/for[2]/MLP/Linear.weight: float[512, 2048]
+    decoder/for[2]/MLP/Linear.bias: float[2048]
+    decoder/for[2]/MLP/y.weight: float[2048, 512]
+    decoder/for[2]/MLP/y.bias: float[512]
+    decoder/for[3]/LayerNorm.scale: float[512]
+    decoder/for[3]/LayerNorm.bias: float[512]
+    decoder/for[3]/CrossAttention/Linear.weight: float[512, 512]
+    decoder/for[3]/CrossAttention/Linear.bias: float[512]
+    decoder/for[3]/CrossAttention/k.weight: float[512, 512]
+    decoder/for[3]/CrossAttention/k.bias: float[512]
+    decoder/for[3]/CrossAttention/v.weight: float[512, 512]
+    decoder/for[3]/CrossAttention/v.bias: float[512]
+    decoder/for[3]/LayerNorm#2.scale: float[512]
+    decoder/for[3]/LayerNorm#2.bias: float[512]
+    decoder/for[3]/MLP/Linear.weight: float[512, 2048]
+    decoder/for[3]/MLP/Linear.bias: float[2048]
+    decoder/for[3]/MLP/y.weight: float[2048, 512]
+    decoder/for[3]/MLP/y.bias: float[512]
+    decoder/for[4]/LayerNorm.scale: float[512]
+    decoder/for[4]/LayerNorm.bias: float[512]
+    decoder/for[4]/CrossAttention/Linear.weight: float[512, 512]
+    decoder/for[4]/CrossAttention/Linear.bias: float[512]
+    decoder/for[4]/CrossAttention/k.weight: float[512, 512]
+    decoder/for[4]/CrossAttention/k.bias: float[512]
+    decoder/for[4]/CrossAttention/v.weight: float[512, 512]
+    decoder/for[4]/CrossAttention/v.bias: float[512]
+    decoder/for[4]/LayerNorm#2.scale: float[512]
+    decoder/for[4]/LayerNorm#2.bias: float[512]
+    decoder/for[4]/MLP/Linear.weight: float[512, 2048]
+    decoder/for[4]/MLP/Linear.bias: float[2048]
+    decoder/for[4]/MLP/y.weight: float[2048, 512]
+    decoder/for[4]/MLP/y.bias: float[512]
+    decoder/for[5]/LayerNorm.scale: float[512]
+    decoder/for[5]/LayerNorm.bias: float[512]
+    decoder/for[5]/CrossAttention/Linear.weight: float[512, 512]
+    decoder/for[5]/CrossAttention/Linear.bias: float[512]
+    decoder/for[5]/CrossAttention/k.weight: float[512, 512]
+    decoder/for[5]/CrossAttention/k.bias: float[512]
+    decoder/for[5]/CrossAttention/v.weight: float[512, 512]
+    decoder/for[5]/CrossAttention/v.bias: float[512]
+    decoder/for[5]/LayerNorm#2.scale: float[512]
+    decoder/for[5]/LayerNorm#2.bias: float[512]
+    decoder/for[5]/MLP/Linear.weight: float[512, 2048]
+    decoder/for[5]/MLP/Linear.bias: float[2048]
+    decoder/for[5]/MLP/y.weight: float[2048, 512]
+    decoder/for[5]/MLP/y.bias: float[512]
+    decoder/LayerNorm.scale: float[512]
+    decoder/LayerNorm.bias: float[512]
+    decoder/logits.weight: float[512, 32000]
+    decoder/logits.bias: float[32000]
+) => (
+    tokens: int64[N, ?]
+) {
+    ["memory~shape"] "memory~shape" = Shape(memory)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("memory~shape", "~const")
+    [GreedyDecode/done] GreedyDecode/done = ConstantOfShape<value: bool[1] {0}>("~N")
+    ["GreedyDecode/done~cast"] "GreedyDecode/done~cast" = Cast<to: 1>(GreedyDecode/done)
+    [GreedyDecode/while/All/y] "GreedyDecode/while/All/y~reduced" = ReduceMin<keepdims: 0>("GreedyDecode/done~cast")
+    ["GreedyDecode/while/All/y~cast"] GreedyDecode/while/All/y = Cast<to: 9>("GreedyDecode/while/All/y~reduced")
+    [GreedyDecode/while/Not] GreedyDecode/while/Not = Not(GreedyDecode/while/All/y)
+    ["~const~2"] "~const~2" = Constant<value: int64[] {128}>()
+    [GreedyDecode/while] GreedyDecode/while:tok, GreedyDecode/while:done, "tokens~stacked" = Loop("~const~2", GreedyDecode/while/Not, bos, GreedyDecode/done)
+        body: graph "GreedyDecode/while~body" (
+            "GreedyDecode/while~iteration": int64[]
+            "GreedyDecode/while~condition": bool[]
+            GreedyDecode/while/tok: int64[N]
+            GreedyDecode/while/done: bool[N]
+        ) => (
+            "GreedyDecode/while/Not~3": bool[]
+            GreedyDecode/while/tok#2: int64[N]
+            GreedyDecode/while/done#2: bool[N]
+            "GreedyDecode/while/tok#2~out": int64[N]
+        ) {
+            ["GreedyDecode/while/done~cast"] "GreedyDecode/while/done~cast" = Cast<to: 1>(GreedyDecode/while/done)
+            ["GreedyDecode/while/All/y~2"] "GreedyDecode/while/All/y~2~reduced" = ReduceMin<keepdims: 0>("GreedyDecode/while/done~cast")
+            ["GreedyDecode/while/All/y~2~cast"] "GreedyDecode/while/All/y~2" = Cast<to: 9>("GreedyDecode/while/All/y~2~reduced")
+            ["GreedyDecode/while/Not~2"] "GreedyDecode/while/Not~2" = Not("GreedyDecode/while/All/y~2")
+            [GreedyDecode/while/decoder/x/y] GreedyDecode/while/decoder/x/y = Gather<axis: 0>(decoder/x.weight, GreedyDecode/while/tok)
+            [GreedyDecode/while/decoder/for[0]/LayerNorm] GreedyDecode/while/decoder/for[0]/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/x/y, decoder/for[0]/LayerNorm.scale, decoder/for[0]/LayerNorm.bias)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/y] GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/y = MatMul(GreedyDecode/while/decoder/for[0]/LayerNorm, decoder/for[0]/CrossAttention/Linear.weight)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/y#2] GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/y#2 = Add(GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/y, decoder/for[0]/CrossAttention/Linear.bias)
+            ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/q] GreedyDecode/while/decoder/for[0]/CrossAttention/q = Unsqueeze(GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/y#2, "~const~3")
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/k/y] GreedyDecode/while/decoder/for[0]/CrossAttention/k/y = MatMul(memory, decoder/for[0]/CrossAttention/k.weight)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/k/y#2] GreedyDecode/while/decoder/for[0]/CrossAttention/k/y#2 = Add(GreedyDecode/while/decoder/for[0]/CrossAttention/k/y, decoder/for[0]/CrossAttention/k.bias)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/v/y] GreedyDecode/while/decoder/for[0]/CrossAttention/v/y = MatMul(memory, decoder/for[0]/CrossAttention/v.weight)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/v/y#2] GreedyDecode/while/decoder/for[0]/CrossAttention/v/y#2 = Add(GreedyDecode/while/decoder/for[0]/CrossAttention/v/y, decoder/for[0]/CrossAttention/v.bias)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/Transpose] GreedyDecode/while/decoder/for[0]/CrossAttention/Transpose = Transpose<perm: [0, 2, 1]>(GreedyDecode/while/decoder/for[0]/CrossAttention/k/y#2)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/MatMul] GreedyDecode/while/decoder/for[0]/CrossAttention/MatMul = MatMul(GreedyDecode/while/decoder/for[0]/CrossAttention/q, GreedyDecode/while/decoder/for[0]/CrossAttention/Transpose)
+            ["~const~4"] "~const~4" = Constant<value: float[] {22.627417}>()
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/Div] GreedyDecode/while/decoder/for[0]/CrossAttention/Div = Div(GreedyDecode/while/decoder/for[0]/CrossAttention/MatMul, "~const~4")
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/Softmax] GreedyDecode/while/decoder/for[0]/CrossAttention/Softmax = Softmax<axis: -1>(GreedyDecode/while/decoder/for[0]/CrossAttention/Div)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/a] GreedyDecode/while/decoder/for[0]/CrossAttention/a = MatMul(GreedyDecode/while/decoder/for[0]/CrossAttention/Softmax, GreedyDecode/while/decoder/for[0]/CrossAttention/v/y#2)
+            [GreedyDecode/while/decoder/for[0]/CrossAttention/y] GreedyDecode/while/decoder/for[0]/CrossAttention/y = Squeeze(GreedyDecode/while/decoder/for[0]/CrossAttention/a, "~const~3")
+            [GreedyDecode/while/decoder/for[0]/x] GreedyDecode/while/decoder/for[0]/x = Add(GreedyDecode/while/decoder/x/y, GreedyDecode/while/decoder/for[0]/CrossAttention/y)
+            [GreedyDecode/while/decoder/for[0]/LayerNorm#2] GreedyDecode/while/decoder/for[0]/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[0]/x, decoder/for[0]/LayerNorm#2.scale, decoder/for[0]/LayerNorm#2.bias)
+            [GreedyDecode/while/decoder/for[0]/MLP/Linear/y] GreedyDecode/while/decoder/for[0]/MLP/Linear/y = MatMul(GreedyDecode/while/decoder/for[0]/LayerNorm#2, decoder/for[0]/MLP/Linear.weight)
+            [GreedyDecode/while/decoder/for[0]/MLP/Linear/y#2] GreedyDecode/while/decoder/for[0]/MLP/Linear/y#2 = Add(GreedyDecode/while/decoder/for[0]/MLP/Linear/y, decoder/for[0]/MLP/Linear.bias)
+            [GreedyDecode/while/decoder/for[0]/MLP/GELU] GreedyDecode/while/decoder/for[0]/MLP/GELU = Gelu<approximate: "none">(GreedyDecode/while/decoder/for[0]/MLP/Linear/y#2)
+            [GreedyDecode/while/decoder/for[0]/MLP/y/y] GreedyDecode/while/decoder/for[0]/MLP/y/y = MatMul(GreedyDecode/while/decoder/for[0]/MLP/GELU, decoder/for[0]/MLP/y.weight)
+            [GreedyDecode/while/decoder/for[0]/MLP/y/y#2] GreedyDecode/while/decoder/for[0]/MLP/y/y#2 = Add(GreedyDecode/while/decoder/for[0]/MLP/y/y, decoder/for[0]/MLP/y.bias)
+            [GreedyDecode/while/decoder/for[0]/x#2] GreedyDecode/while/decoder/for[0]/x#2 = Add(GreedyDecode/while/decoder/for[0]/x, GreedyDecode/while/decoder/for[0]/MLP/y/y#2)
+            [GreedyDecode/while/decoder/for[1]/LayerNorm] GreedyDecode/while/decoder/for[1]/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[0]/x#2, decoder/for[1]/LayerNorm.scale, decoder/for[1]/LayerNorm.bias)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/y] GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/y = MatMul(GreedyDecode/while/decoder/for[1]/LayerNorm, decoder/for[1]/CrossAttention/Linear.weight)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/y#2] GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/y#2 = Add(GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/y, decoder/for[1]/CrossAttention/Linear.bias)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/q] GreedyDecode/while/decoder/for[1]/CrossAttention/q = Unsqueeze(GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/y#2, "~const~3")
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/k/y] GreedyDecode/while/decoder/for[1]/CrossAttention/k/y = MatMul(memory, decoder/for[1]/CrossAttention/k.weight)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/k/y#2] GreedyDecode/while/decoder/for[1]/CrossAttention/k/y#2 = Add(GreedyDecode/while/decoder/for[1]/CrossAttention/k/y, decoder/for[1]/CrossAttention/k.bias)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/v/y] GreedyDecode/while/decoder/for[1]/CrossAttention/v/y = MatMul(memory, decoder/for[1]/CrossAttention/v.weight)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/v/y#2] GreedyDecode/while/decoder/for[1]/CrossAttention/v/y#2 = Add(GreedyDecode/while/decoder/for[1]/CrossAttention/v/y, decoder/for[1]/CrossAttention/v.bias)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/Transpose] GreedyDecode/while/decoder/for[1]/CrossAttention/Transpose = Transpose<perm: [0, 2, 1]>(GreedyDecode/while/decoder/for[1]/CrossAttention/k/y#2)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/MatMul] GreedyDecode/while/decoder/for[1]/CrossAttention/MatMul = MatMul(GreedyDecode/while/decoder/for[1]/CrossAttention/q, GreedyDecode/while/decoder/for[1]/CrossAttention/Transpose)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/Div] GreedyDecode/while/decoder/for[1]/CrossAttention/Div = Div(GreedyDecode/while/decoder/for[1]/CrossAttention/MatMul, "~const~4")
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/Softmax] GreedyDecode/while/decoder/for[1]/CrossAttention/Softmax = Softmax<axis: -1>(GreedyDecode/while/decoder/for[1]/CrossAttention/Div)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/a] GreedyDecode/while/decoder/for[1]/CrossAttention/a = MatMul(GreedyDecode/while/decoder/for[1]/CrossAttention/Softmax, GreedyDecode/while/decoder/for[1]/CrossAttention/v/y#2)
+            [GreedyDecode/while/decoder/for[1]/CrossAttention/y] GreedyDecode/while/decoder/for[1]/CrossAttention/y = Squeeze(GreedyDecode/while/decoder/for[1]/CrossAttention/a, "~const~3")
+            [GreedyDecode/while/decoder/for[1]/x] GreedyDecode/while/decoder/for[1]/x = Add(GreedyDecode/while/decoder/for[0]/x#2, GreedyDecode/while/decoder/for[1]/CrossAttention/y)
+            [GreedyDecode/while/decoder/for[1]/LayerNorm#2] GreedyDecode/while/decoder/for[1]/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[1]/x, decoder/for[1]/LayerNorm#2.scale, decoder/for[1]/LayerNorm#2.bias)
+            [GreedyDecode/while/decoder/for[1]/MLP/Linear/y] GreedyDecode/while/decoder/for[1]/MLP/Linear/y = MatMul(GreedyDecode/while/decoder/for[1]/LayerNorm#2, decoder/for[1]/MLP/Linear.weight)
+            [GreedyDecode/while/decoder/for[1]/MLP/Linear/y#2] GreedyDecode/while/decoder/for[1]/MLP/Linear/y#2 = Add(GreedyDecode/while/decoder/for[1]/MLP/Linear/y, decoder/for[1]/MLP/Linear.bias)
+            [GreedyDecode/while/decoder/for[1]/MLP/GELU] GreedyDecode/while/decoder/for[1]/MLP/GELU = Gelu<approximate: "none">(GreedyDecode/while/decoder/for[1]/MLP/Linear/y#2)
+            [GreedyDecode/while/decoder/for[1]/MLP/y/y] GreedyDecode/while/decoder/for[1]/MLP/y/y = MatMul(GreedyDecode/while/decoder/for[1]/MLP/GELU, decoder/for[1]/MLP/y.weight)
+            [GreedyDecode/while/decoder/for[1]/MLP/y/y#2] GreedyDecode/while/decoder/for[1]/MLP/y/y#2 = Add(GreedyDecode/while/decoder/for[1]/MLP/y/y, decoder/for[1]/MLP/y.bias)
+            [GreedyDecode/while/decoder/for[1]/x#2] GreedyDecode/while/decoder/for[1]/x#2 = Add(GreedyDecode/while/decoder/for[1]/x, GreedyDecode/while/decoder/for[1]/MLP/y/y#2)
+            [GreedyDecode/while/decoder/for[2]/LayerNorm] GreedyDecode/while/decoder/for[2]/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[1]/x#2, decoder/for[2]/LayerNorm.scale, decoder/for[2]/LayerNorm.bias)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/y] GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/y = MatMul(GreedyDecode/while/decoder/for[2]/LayerNorm, decoder/for[2]/CrossAttention/Linear.weight)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/y#2] GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/y#2 = Add(GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/y, decoder/for[2]/CrossAttention/Linear.bias)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/q] GreedyDecode/while/decoder/for[2]/CrossAttention/q = Unsqueeze(GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/y#2, "~const~3")
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/k/y] GreedyDecode/while/decoder/for[2]/CrossAttention/k/y = MatMul(memory, decoder/for[2]/CrossAttention/k.weight)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/k/y#2] GreedyDecode/while/decoder/for[2]/CrossAttention/k/y#2 = Add(GreedyDecode/while/decoder/for[2]/CrossAttention/k/y, decoder/for[2]/CrossAttention/k.bias)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/v/y] GreedyDecode/while/decoder/for[2]/CrossAttention/v/y = MatMul(memory, decoder/for[2]/CrossAttention/v.weight)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/v/y#2] GreedyDecode/while/decoder/for[2]/CrossAttention/v/y#2 = Add(GreedyDecode/while/decoder/for[2]/CrossAttention/v/y, decoder/for[2]/CrossAttention/v.bias)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/Transpose] GreedyDecode/while/decoder/for[2]/CrossAttention/Transpose = Transpose<perm: [0, 2, 1]>(GreedyDecode/while/decoder/for[2]/CrossAttention/k/y#2)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/MatMul] GreedyDecode/while/decoder/for[2]/CrossAttention/MatMul = MatMul(GreedyDecode/while/decoder/for[2]/CrossAttention/q, GreedyDecode/while/decoder/for[2]/CrossAttention/Transpose)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/Div] GreedyDecode/while/decoder/for[2]/CrossAttention/Div = Div(GreedyDecode/while/decoder/for[2]/CrossAttention/MatMul, "~const~4")
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/Softmax] GreedyDecode/while/decoder/for[2]/CrossAttention/Softmax = Softmax<axis: -1>(GreedyDecode/while/decoder/for[2]/CrossAttention/Div)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/a] GreedyDecode/while/decoder/for[2]/CrossAttention/a = MatMul(GreedyDecode/while/decoder/for[2]/CrossAttention/Softmax, GreedyDecode/while/decoder/for[2]/CrossAttention/v/y#2)
+            [GreedyDecode/while/decoder/for[2]/CrossAttention/y] GreedyDecode/while/decoder/for[2]/CrossAttention/y = Squeeze(GreedyDecode/while/decoder/for[2]/CrossAttention/a, "~const~3")
+            [GreedyDecode/while/decoder/for[2]/x] GreedyDecode/while/decoder/for[2]/x = Add(GreedyDecode/while/decoder/for[1]/x#2, GreedyDecode/while/decoder/for[2]/CrossAttention/y)
+            [GreedyDecode/while/decoder/for[2]/LayerNorm#2] GreedyDecode/while/decoder/for[2]/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[2]/x, decoder/for[2]/LayerNorm#2.scale, decoder/for[2]/LayerNorm#2.bias)
+            [GreedyDecode/while/decoder/for[2]/MLP/Linear/y] GreedyDecode/while/decoder/for[2]/MLP/Linear/y = MatMul(GreedyDecode/while/decoder/for[2]/LayerNorm#2, decoder/for[2]/MLP/Linear.weight)
+            [GreedyDecode/while/decoder/for[2]/MLP/Linear/y#2] GreedyDecode/while/decoder/for[2]/MLP/Linear/y#2 = Add(GreedyDecode/while/decoder/for[2]/MLP/Linear/y, decoder/for[2]/MLP/Linear.bias)
+            [GreedyDecode/while/decoder/for[2]/MLP/GELU] GreedyDecode/while/decoder/for[2]/MLP/GELU = Gelu<approximate: "none">(GreedyDecode/while/decoder/for[2]/MLP/Linear/y#2)
+            [GreedyDecode/while/decoder/for[2]/MLP/y/y] GreedyDecode/while/decoder/for[2]/MLP/y/y = MatMul(GreedyDecode/while/decoder/for[2]/MLP/GELU, decoder/for[2]/MLP/y.weight)
+            [GreedyDecode/while/decoder/for[2]/MLP/y/y#2] GreedyDecode/while/decoder/for[2]/MLP/y/y#2 = Add(GreedyDecode/while/decoder/for[2]/MLP/y/y, decoder/for[2]/MLP/y.bias)
+            [GreedyDecode/while/decoder/for[2]/x#2] GreedyDecode/while/decoder/for[2]/x#2 = Add(GreedyDecode/while/decoder/for[2]/x, GreedyDecode/while/decoder/for[2]/MLP/y/y#2)
+            [GreedyDecode/while/decoder/for[3]/LayerNorm] GreedyDecode/while/decoder/for[3]/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[2]/x#2, decoder/for[3]/LayerNorm.scale, decoder/for[3]/LayerNorm.bias)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/y] GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/y = MatMul(GreedyDecode/while/decoder/for[3]/LayerNorm, decoder/for[3]/CrossAttention/Linear.weight)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/y#2] GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/y#2 = Add(GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/y, decoder/for[3]/CrossAttention/Linear.bias)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/q] GreedyDecode/while/decoder/for[3]/CrossAttention/q = Unsqueeze(GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/y#2, "~const~3")
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/k/y] GreedyDecode/while/decoder/for[3]/CrossAttention/k/y = MatMul(memory, decoder/for[3]/CrossAttention/k.weight)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/k/y#2] GreedyDecode/while/decoder/for[3]/CrossAttention/k/y#2 = Add(GreedyDecode/while/decoder/for[3]/CrossAttention/k/y, decoder/for[3]/CrossAttention/k.bias)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/v/y] GreedyDecode/while/decoder/for[3]/CrossAttention/v/y = MatMul(memory, decoder/for[3]/CrossAttention/v.weight)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/v/y#2] GreedyDecode/while/decoder/for[3]/CrossAttention/v/y#2 = Add(GreedyDecode/while/decoder/for[3]/CrossAttention/v/y, decoder/for[3]/CrossAttention/v.bias)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/Transpose] GreedyDecode/while/decoder/for[3]/CrossAttention/Transpose = Transpose<perm: [0, 2, 1]>(GreedyDecode/while/decoder/for[3]/CrossAttention/k/y#2)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/MatMul] GreedyDecode/while/decoder/for[3]/CrossAttention/MatMul = MatMul(GreedyDecode/while/decoder/for[3]/CrossAttention/q, GreedyDecode/while/decoder/for[3]/CrossAttention/Transpose)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/Div] GreedyDecode/while/decoder/for[3]/CrossAttention/Div = Div(GreedyDecode/while/decoder/for[3]/CrossAttention/MatMul, "~const~4")
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/Softmax] GreedyDecode/while/decoder/for[3]/CrossAttention/Softmax = Softmax<axis: -1>(GreedyDecode/while/decoder/for[3]/CrossAttention/Div)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/a] GreedyDecode/while/decoder/for[3]/CrossAttention/a = MatMul(GreedyDecode/while/decoder/for[3]/CrossAttention/Softmax, GreedyDecode/while/decoder/for[3]/CrossAttention/v/y#2)
+            [GreedyDecode/while/decoder/for[3]/CrossAttention/y] GreedyDecode/while/decoder/for[3]/CrossAttention/y = Squeeze(GreedyDecode/while/decoder/for[3]/CrossAttention/a, "~const~3")
+            [GreedyDecode/while/decoder/for[3]/x] GreedyDecode/while/decoder/for[3]/x = Add(GreedyDecode/while/decoder/for[2]/x#2, GreedyDecode/while/decoder/for[3]/CrossAttention/y)
+            [GreedyDecode/while/decoder/for[3]/LayerNorm#2] GreedyDecode/while/decoder/for[3]/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[3]/x, decoder/for[3]/LayerNorm#2.scale, decoder/for[3]/LayerNorm#2.bias)
+            [GreedyDecode/while/decoder/for[3]/MLP/Linear/y] GreedyDecode/while/decoder/for[3]/MLP/Linear/y = MatMul(GreedyDecode/while/decoder/for[3]/LayerNorm#2, decoder/for[3]/MLP/Linear.weight)
+            [GreedyDecode/while/decoder/for[3]/MLP/Linear/y#2] GreedyDecode/while/decoder/for[3]/MLP/Linear/y#2 = Add(GreedyDecode/while/decoder/for[3]/MLP/Linear/y, decoder/for[3]/MLP/Linear.bias)
+            [GreedyDecode/while/decoder/for[3]/MLP/GELU] GreedyDecode/while/decoder/for[3]/MLP/GELU = Gelu<approximate: "none">(GreedyDecode/while/decoder/for[3]/MLP/Linear/y#2)
+            [GreedyDecode/while/decoder/for[3]/MLP/y/y] GreedyDecode/while/decoder/for[3]/MLP/y/y = MatMul(GreedyDecode/while/decoder/for[3]/MLP/GELU, decoder/for[3]/MLP/y.weight)
+            [GreedyDecode/while/decoder/for[3]/MLP/y/y#2] GreedyDecode/while/decoder/for[3]/MLP/y/y#2 = Add(GreedyDecode/while/decoder/for[3]/MLP/y/y, decoder/for[3]/MLP/y.bias)
+            [GreedyDecode/while/decoder/for[3]/x#2] GreedyDecode/while/decoder/for[3]/x#2 = Add(GreedyDecode/while/decoder/for[3]/x, GreedyDecode/while/decoder/for[3]/MLP/y/y#2)
+            [GreedyDecode/while/decoder/for[4]/LayerNorm] GreedyDecode/while/decoder/for[4]/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[3]/x#2, decoder/for[4]/LayerNorm.scale, decoder/for[4]/LayerNorm.bias)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/y] GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/y = MatMul(GreedyDecode/while/decoder/for[4]/LayerNorm, decoder/for[4]/CrossAttention/Linear.weight)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/y#2] GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/y#2 = Add(GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/y, decoder/for[4]/CrossAttention/Linear.bias)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/q] GreedyDecode/while/decoder/for[4]/CrossAttention/q = Unsqueeze(GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/y#2, "~const~3")
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/k/y] GreedyDecode/while/decoder/for[4]/CrossAttention/k/y = MatMul(memory, decoder/for[4]/CrossAttention/k.weight)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/k/y#2] GreedyDecode/while/decoder/for[4]/CrossAttention/k/y#2 = Add(GreedyDecode/while/decoder/for[4]/CrossAttention/k/y, decoder/for[4]/CrossAttention/k.bias)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/v/y] GreedyDecode/while/decoder/for[4]/CrossAttention/v/y = MatMul(memory, decoder/for[4]/CrossAttention/v.weight)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/v/y#2] GreedyDecode/while/decoder/for[4]/CrossAttention/v/y#2 = Add(GreedyDecode/while/decoder/for[4]/CrossAttention/v/y, decoder/for[4]/CrossAttention/v.bias)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/Transpose] GreedyDecode/while/decoder/for[4]/CrossAttention/Transpose = Transpose<perm: [0, 2, 1]>(GreedyDecode/while/decoder/for[4]/CrossAttention/k/y#2)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/MatMul] GreedyDecode/while/decoder/for[4]/CrossAttention/MatMul = MatMul(GreedyDecode/while/decoder/for[4]/CrossAttention/q, GreedyDecode/while/decoder/for[4]/CrossAttention/Transpose)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/Div] GreedyDecode/while/decoder/for[4]/CrossAttention/Div = Div(GreedyDecode/while/decoder/for[4]/CrossAttention/MatMul, "~const~4")
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/Softmax] GreedyDecode/while/decoder/for[4]/CrossAttention/Softmax = Softmax<axis: -1>(GreedyDecode/while/decoder/for[4]/CrossAttention/Div)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/a] GreedyDecode/while/decoder/for[4]/CrossAttention/a = MatMul(GreedyDecode/while/decoder/for[4]/CrossAttention/Softmax, GreedyDecode/while/decoder/for[4]/CrossAttention/v/y#2)
+            [GreedyDecode/while/decoder/for[4]/CrossAttention/y] GreedyDecode/while/decoder/for[4]/CrossAttention/y = Squeeze(GreedyDecode/while/decoder/for[4]/CrossAttention/a, "~const~3")
+            [GreedyDecode/while/decoder/for[4]/x] GreedyDecode/while/decoder/for[4]/x = Add(GreedyDecode/while/decoder/for[3]/x#2, GreedyDecode/while/decoder/for[4]/CrossAttention/y)
+            [GreedyDecode/while/decoder/for[4]/LayerNorm#2] GreedyDecode/while/decoder/for[4]/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[4]/x, decoder/for[4]/LayerNorm#2.scale, decoder/for[4]/LayerNorm#2.bias)
+            [GreedyDecode/while/decoder/for[4]/MLP/Linear/y] GreedyDecode/while/decoder/for[4]/MLP/Linear/y = MatMul(GreedyDecode/while/decoder/for[4]/LayerNorm#2, decoder/for[4]/MLP/Linear.weight)
+            [GreedyDecode/while/decoder/for[4]/MLP/Linear/y#2] GreedyDecode/while/decoder/for[4]/MLP/Linear/y#2 = Add(GreedyDecode/while/decoder/for[4]/MLP/Linear/y, decoder/for[4]/MLP/Linear.bias)
+            [GreedyDecode/while/decoder/for[4]/MLP/GELU] GreedyDecode/while/decoder/for[4]/MLP/GELU = Gelu<approximate: "none">(GreedyDecode/while/decoder/for[4]/MLP/Linear/y#2)
+            [GreedyDecode/while/decoder/for[4]/MLP/y/y] GreedyDecode/while/decoder/for[4]/MLP/y/y = MatMul(GreedyDecode/while/decoder/for[4]/MLP/GELU, decoder/for[4]/MLP/y.weight)
+            [GreedyDecode/while/decoder/for[4]/MLP/y/y#2] GreedyDecode/while/decoder/for[4]/MLP/y/y#2 = Add(GreedyDecode/while/decoder/for[4]/MLP/y/y, decoder/for[4]/MLP/y.bias)
+            [GreedyDecode/while/decoder/for[4]/x#2] GreedyDecode/while/decoder/for[4]/x#2 = Add(GreedyDecode/while/decoder/for[4]/x, GreedyDecode/while/decoder/for[4]/MLP/y/y#2)
+            [GreedyDecode/while/decoder/for[5]/LayerNorm] GreedyDecode/while/decoder/for[5]/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[4]/x#2, decoder/for[5]/LayerNorm.scale, decoder/for[5]/LayerNorm.bias)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/y] GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/y = MatMul(GreedyDecode/while/decoder/for[5]/LayerNorm, decoder/for[5]/CrossAttention/Linear.weight)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/y#2] GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/y#2 = Add(GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/y, decoder/for[5]/CrossAttention/Linear.bias)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/q] GreedyDecode/while/decoder/for[5]/CrossAttention/q = Unsqueeze(GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/y#2, "~const~3")
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/k/y] GreedyDecode/while/decoder/for[5]/CrossAttention/k/y = MatMul(memory, decoder/for[5]/CrossAttention/k.weight)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/k/y#2] GreedyDecode/while/decoder/for[5]/CrossAttention/k/y#2 = Add(GreedyDecode/while/decoder/for[5]/CrossAttention/k/y, decoder/for[5]/CrossAttention/k.bias)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/v/y] GreedyDecode/while/decoder/for[5]/CrossAttention/v/y = MatMul(memory, decoder/for[5]/CrossAttention/v.weight)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/v/y#2] GreedyDecode/while/decoder/for[5]/CrossAttention/v/y#2 = Add(GreedyDecode/while/decoder/for[5]/CrossAttention/v/y, decoder/for[5]/CrossAttention/v.bias)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/Transpose] GreedyDecode/while/decoder/for[5]/CrossAttention/Transpose = Transpose<perm: [0, 2, 1]>(GreedyDecode/while/decoder/for[5]/CrossAttention/k/y#2)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/MatMul] GreedyDecode/while/decoder/for[5]/CrossAttention/MatMul = MatMul(GreedyDecode/while/decoder/for[5]/CrossAttention/q, GreedyDecode/while/decoder/for[5]/CrossAttention/Transpose)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/Div] GreedyDecode/while/decoder/for[5]/CrossAttention/Div = Div(GreedyDecode/while/decoder/for[5]/CrossAttention/MatMul, "~const~4")
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/Softmax] GreedyDecode/while/decoder/for[5]/CrossAttention/Softmax = Softmax<axis: -1>(GreedyDecode/while/decoder/for[5]/CrossAttention/Div)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/a] GreedyDecode/while/decoder/for[5]/CrossAttention/a = MatMul(GreedyDecode/while/decoder/for[5]/CrossAttention/Softmax, GreedyDecode/while/decoder/for[5]/CrossAttention/v/y#2)
+            [GreedyDecode/while/decoder/for[5]/CrossAttention/y] GreedyDecode/while/decoder/for[5]/CrossAttention/y = Squeeze(GreedyDecode/while/decoder/for[5]/CrossAttention/a, "~const~3")
+            [GreedyDecode/while/decoder/for[5]/x] GreedyDecode/while/decoder/for[5]/x = Add(GreedyDecode/while/decoder/for[4]/x#2, GreedyDecode/while/decoder/for[5]/CrossAttention/y)
+            [GreedyDecode/while/decoder/for[5]/LayerNorm#2] GreedyDecode/while/decoder/for[5]/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[5]/x, decoder/for[5]/LayerNorm#2.scale, decoder/for[5]/LayerNorm#2.bias)
+            [GreedyDecode/while/decoder/for[5]/MLP/Linear/y] GreedyDecode/while/decoder/for[5]/MLP/Linear/y = MatMul(GreedyDecode/while/decoder/for[5]/LayerNorm#2, decoder/for[5]/MLP/Linear.weight)
+            [GreedyDecode/while/decoder/for[5]/MLP/Linear/y#2] GreedyDecode/while/decoder/for[5]/MLP/Linear/y#2 = Add(GreedyDecode/while/decoder/for[5]/MLP/Linear/y, decoder/for[5]/MLP/Linear.bias)
+            [GreedyDecode/while/decoder/for[5]/MLP/GELU] GreedyDecode/while/decoder/for[5]/MLP/GELU = Gelu<approximate: "none">(GreedyDecode/while/decoder/for[5]/MLP/Linear/y#2)
+            [GreedyDecode/while/decoder/for[5]/MLP/y/y] GreedyDecode/while/decoder/for[5]/MLP/y/y = MatMul(GreedyDecode/while/decoder/for[5]/MLP/GELU, decoder/for[5]/MLP/y.weight)
+            [GreedyDecode/while/decoder/for[5]/MLP/y/y#2] GreedyDecode/while/decoder/for[5]/MLP/y/y#2 = Add(GreedyDecode/while/decoder/for[5]/MLP/y/y, decoder/for[5]/MLP/y.bias)
+            [GreedyDecode/while/decoder/for[5]/x#2] GreedyDecode/while/decoder/for[5]/x#2 = Add(GreedyDecode/while/decoder/for[5]/x, GreedyDecode/while/decoder/for[5]/MLP/y/y#2)
+            [GreedyDecode/while/decoder/LayerNorm] GreedyDecode/while/decoder/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GreedyDecode/while/decoder/for[5]/x#2, decoder/LayerNorm.scale, decoder/LayerNorm.bias)
+            [GreedyDecode/while/decoder/logits/y] GreedyDecode/while/decoder/logits/y = MatMul(GreedyDecode/while/decoder/LayerNorm, decoder/logits.weight)
+            [GreedyDecode/while/decoder/logits/y#2] GreedyDecode/while/decoder/logits/y#2 = Add(GreedyDecode/while/decoder/logits/y, decoder/logits.bias)
+            [GreedyDecode/while/tok#2] GreedyDecode/while/tok#2 = ArgMax<axis: -1, keepdims: 0>(GreedyDecode/while/decoder/logits/y#2)
+            ["~const~5"] "~const~5" = Constant<value: int64[] {2}>()
+            [GreedyDecode/while/Equal] GreedyDecode/while/Equal = Equal(GreedyDecode/while/tok#2, "~const~5")
+            [GreedyDecode/while/done#2] GreedyDecode/while/done#2 = Or(GreedyDecode/while/done, GreedyDecode/while/Equal)
+            ["GreedyDecode/while/done#2~cast"] "GreedyDecode/while/done#2~cast" = Cast<to: 1>(GreedyDecode/while/done#2)
+            ["GreedyDecode/while/All/y~3"] "GreedyDecode/while/All/y~3~reduced" = ReduceMin<keepdims: 0>("GreedyDecode/while/done#2~cast")
+            ["GreedyDecode/while/All/y~3~cast"] "GreedyDecode/while/All/y~3" = Cast<to: 9>("GreedyDecode/while/All/y~3~reduced")
+            ["GreedyDecode/while/Not~3"] "GreedyDecode/while/Not~3" = Not("GreedyDecode/while/All/y~3")
+            ["GreedyDecode/while/tok#2~out"] "GreedyDecode/while/tok#2~out" = Identity(GreedyDecode/while/tok#2)
+        }
+    ["tokens~transpose"] tokens = Transpose<perm: [1, 0]>("tokens~stacked")
+}

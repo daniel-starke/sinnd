@@ -1,0 +1,5 @@
+E0001.sinnd:2:11: error[E0001]: file is not valid UTF-8
+  |
+2 |     y = x ��
+  |           ^
+  = note: SiNND files are UTF-8 text

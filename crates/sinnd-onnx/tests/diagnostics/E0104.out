@@ -1,0 +1,5 @@
+E0104.sinnd:6:9: error[E0104]: op `DeformConv` has no ONNX mapping and custom ops are disabled
+  |
+6 |     y = DeformConv(x)
+  |         ^^^^^^^^^^^^^
+  = help: add `@onnx(...)` to the op, or export without `--no-custom-ops`

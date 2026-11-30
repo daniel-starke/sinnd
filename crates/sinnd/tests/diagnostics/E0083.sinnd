@@ -1,0 +1,7 @@
+layer A(x: [N, T, D], c) -> y {
+    cond c {
+        y = x
+    } else {
+        y = x[:, 0, :]
+    }
+}

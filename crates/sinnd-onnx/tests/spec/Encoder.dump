@@ -1,0 +1,220 @@
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Encoder (
+    tokens: int64[N, T]
+    x.weight: float[32000, 512]
+    for[0]/Block/LayerNorm.scale: float[512]
+    for[0]/Block/LayerNorm.bias: float[512]
+    for[0]/Block/MultiHeadAttention.q_proj.weight: float[512, 512]
+    for[0]/Block/MultiHeadAttention.q_proj.bias: float[512]
+    for[0]/Block/MultiHeadAttention.k_proj.weight: float[512, 512]
+    for[0]/Block/MultiHeadAttention.k_proj.bias: float[512]
+    for[0]/Block/MultiHeadAttention.v_proj.weight: float[512, 512]
+    for[0]/Block/MultiHeadAttention.v_proj.bias: float[512]
+    for[0]/Block/MultiHeadAttention.out_proj.weight: float[512, 512]
+    for[0]/Block/MultiHeadAttention.out_proj.bias: float[512]
+    for[0]/Block/LayerNorm#2.scale: float[512]
+    for[0]/Block/LayerNorm#2.bias: float[512]
+    for[0]/Block/MLP/Linear.weight: float[512, 2048]
+    for[0]/Block/MLP/Linear.bias: float[2048]
+    for[0]/Block/MLP/y.weight: float[2048, 512]
+    for[0]/Block/MLP/y.bias: float[512]
+    for[1]/Block/LayerNorm.scale: float[512]
+    for[1]/Block/LayerNorm.bias: float[512]
+    for[1]/Block/MultiHeadAttention.q_proj.weight: float[512, 512]
+    for[1]/Block/MultiHeadAttention.q_proj.bias: float[512]
+    for[1]/Block/MultiHeadAttention.k_proj.weight: float[512, 512]
+    for[1]/Block/MultiHeadAttention.k_proj.bias: float[512]
+    for[1]/Block/MultiHeadAttention.v_proj.weight: float[512, 512]
+    for[1]/Block/MultiHeadAttention.v_proj.bias: float[512]
+    for[1]/Block/MultiHeadAttention.out_proj.weight: float[512, 512]
+    for[1]/Block/MultiHeadAttention.out_proj.bias: float[512]
+    for[1]/Block/LayerNorm#2.scale: float[512]
+    for[1]/Block/LayerNorm#2.bias: float[512]
+    for[1]/Block/MLP/Linear.weight: float[512, 2048]
+    for[1]/Block/MLP/Linear.bias: float[2048]
+    for[1]/Block/MLP/y.weight: float[2048, 512]
+    for[1]/Block/MLP/y.bias: float[512]
+    for[2]/Block/LayerNorm.scale: float[512]
+    for[2]/Block/LayerNorm.bias: float[512]
+    for[2]/Block/MultiHeadAttention.q_proj.weight: float[512, 512]
+    for[2]/Block/MultiHeadAttention.q_proj.bias: float[512]
+    for[2]/Block/MultiHeadAttention.k_proj.weight: float[512, 512]
+    for[2]/Block/MultiHeadAttention.k_proj.bias: float[512]
+    for[2]/Block/MultiHeadAttention.v_proj.weight: float[512, 512]
+    for[2]/Block/MultiHeadAttention.v_proj.bias: float[512]
+    for[2]/Block/MultiHeadAttention.out_proj.weight: float[512, 512]
+    for[2]/Block/MultiHeadAttention.out_proj.bias: float[512]
+    for[2]/Block/LayerNorm#2.scale: float[512]
+    for[2]/Block/LayerNorm#2.bias: float[512]
+    for[2]/Block/MLP/Linear.weight: float[512, 2048]
+    for[2]/Block/MLP/Linear.bias: float[2048]
+    for[2]/Block/MLP/y.weight: float[2048, 512]
+    for[2]/Block/MLP/y.bias: float[512]
+    for[3]/Block/LayerNorm.scale: float[512]
+    for[3]/Block/LayerNorm.bias: float[512]
+    for[3]/Block/MultiHeadAttention.q_proj.weight: float[512, 512]
+    for[3]/Block/MultiHeadAttention.q_proj.bias: float[512]
+    for[3]/Block/MultiHeadAttention.k_proj.weight: float[512, 512]
+    for[3]/Block/MultiHeadAttention.k_proj.bias: float[512]
+    for[3]/Block/MultiHeadAttention.v_proj.weight: float[512, 512]
+    for[3]/Block/MultiHeadAttention.v_proj.bias: float[512]
+    for[3]/Block/MultiHeadAttention.out_proj.weight: float[512, 512]
+    for[3]/Block/MultiHeadAttention.out_proj.bias: float[512]
+    for[3]/Block/LayerNorm#2.scale: float[512]
+    for[3]/Block/LayerNorm#2.bias: float[512]
+    for[3]/Block/MLP/Linear.weight: float[512, 2048]
+    for[3]/Block/MLP/Linear.bias: float[2048]
+    for[3]/Block/MLP/y.weight: float[2048, 512]
+    for[3]/Block/MLP/y.bias: float[512]
+    for[4]/Block/LayerNorm.scale: float[512]
+    for[4]/Block/LayerNorm.bias: float[512]
+    for[4]/Block/MultiHeadAttention.q_proj.weight: float[512, 512]
+    for[4]/Block/MultiHeadAttention.q_proj.bias: float[512]
+    for[4]/Block/MultiHeadAttention.k_proj.weight: float[512, 512]
+    for[4]/Block/MultiHeadAttention.k_proj.bias: float[512]
+    for[4]/Block/MultiHeadAttention.v_proj.weight: float[512, 512]
+    for[4]/Block/MultiHeadAttention.v_proj.bias: float[512]
+    for[4]/Block/MultiHeadAttention.out_proj.weight: float[512, 512]
+    for[4]/Block/MultiHeadAttention.out_proj.bias: float[512]
+    for[4]/Block/LayerNorm#2.scale: float[512]
+    for[4]/Block/LayerNorm#2.bias: float[512]
+    for[4]/Block/MLP/Linear.weight: float[512, 2048]
+    for[4]/Block/MLP/Linear.bias: float[2048]
+    for[4]/Block/MLP/y.weight: float[2048, 512]
+    for[4]/Block/MLP/y.bias: float[512]
+    for[5]/Block/LayerNorm.scale: float[512]
+    for[5]/Block/LayerNorm.bias: float[512]
+    for[5]/Block/MultiHeadAttention.q_proj.weight: float[512, 512]
+    for[5]/Block/MultiHeadAttention.q_proj.bias: float[512]
+    for[5]/Block/MultiHeadAttention.k_proj.weight: float[512, 512]
+    for[5]/Block/MultiHeadAttention.k_proj.bias: float[512]
+    for[5]/Block/MultiHeadAttention.v_proj.weight: float[512, 512]
+    for[5]/Block/MultiHeadAttention.v_proj.bias: float[512]
+    for[5]/Block/MultiHeadAttention.out_proj.weight: float[512, 512]
+    for[5]/Block/MultiHeadAttention.out_proj.bias: float[512]
+    for[5]/Block/LayerNorm#2.scale: float[512]
+    for[5]/Block/LayerNorm#2.bias: float[512]
+    for[5]/Block/MLP/Linear.weight: float[512, 2048]
+    for[5]/Block/MLP/Linear.bias: float[2048]
+    for[5]/Block/MLP/y.weight: float[2048, 512]
+    for[5]/Block/MLP/y.bias: float[512]
+    h.scale: float[512]
+    h.bias: float[512]
+) => (
+    h: float[N, T, 512]
+) {
+    doc_string: "Stack of `depth` transformer blocks on top of a token embedding."
+    [Encoder/x/y] Encoder/x/y = Gather<axis: 0>(x.weight, tokens)
+    [Encoder/for[0]/Block/LayerNorm] Encoder/for[0]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/x/y, for[0]/Block/LayerNorm.scale, for[0]/Block/LayerNorm.bias)
+    [Encoder/for[0]/Block/MultiHeadAttention/q_proj/y] Encoder/for[0]/Block/MultiHeadAttention/q_proj/y = MatMul(Encoder/for[0]/Block/LayerNorm, for[0]/Block/MultiHeadAttention.q_proj.weight)
+    [Encoder/for[0]/Block/MultiHeadAttention/q_proj/y#2] Encoder/for[0]/Block/MultiHeadAttention/q_proj/y#2 = Add(Encoder/for[0]/Block/MultiHeadAttention/q_proj/y, for[0]/Block/MultiHeadAttention.q_proj.bias)
+    [Encoder/for[0]/Block/MultiHeadAttention/k_proj/y] Encoder/for[0]/Block/MultiHeadAttention/k_proj/y = MatMul(Encoder/for[0]/Block/LayerNorm, for[0]/Block/MultiHeadAttention.k_proj.weight)
+    [Encoder/for[0]/Block/MultiHeadAttention/k_proj/y#2] Encoder/for[0]/Block/MultiHeadAttention/k_proj/y#2 = Add(Encoder/for[0]/Block/MultiHeadAttention/k_proj/y, for[0]/Block/MultiHeadAttention.k_proj.bias)
+    [Encoder/for[0]/Block/MultiHeadAttention/v_proj/y] Encoder/for[0]/Block/MultiHeadAttention/v_proj/y = MatMul(Encoder/for[0]/Block/LayerNorm, for[0]/Block/MultiHeadAttention.v_proj.weight)
+    [Encoder/for[0]/Block/MultiHeadAttention/v_proj/y#2] Encoder/for[0]/Block/MultiHeadAttention/v_proj/y#2 = Add(Encoder/for[0]/Block/MultiHeadAttention/v_proj/y, for[0]/Block/MultiHeadAttention.v_proj.bias)
+    [Encoder/for[0]/Block/MultiHeadAttention/a] Encoder/for[0]/Block/MultiHeadAttention/a = Attention<q_num_heads: 8, kv_num_heads: 8, is_causal: 0>(Encoder/for[0]/Block/MultiHeadAttention/q_proj/y#2, Encoder/for[0]/Block/MultiHeadAttention/k_proj/y#2, Encoder/for[0]/Block/MultiHeadAttention/v_proj/y#2)
+    [Encoder/for[0]/Block/MultiHeadAttention/y/y] Encoder/for[0]/Block/MultiHeadAttention/y/y = MatMul(Encoder/for[0]/Block/MultiHeadAttention/a, for[0]/Block/MultiHeadAttention.out_proj.weight)
+    [Encoder/for[0]/Block/MultiHeadAttention/y/y#2] Encoder/for[0]/Block/MultiHeadAttention/y/y#2 = Add(Encoder/for[0]/Block/MultiHeadAttention/y/y, for[0]/Block/MultiHeadAttention.out_proj.bias)
+    [Encoder/for[0]/Block/x#2] Encoder/for[0]/Block/x#2 = Add(Encoder/x/y, Encoder/for[0]/Block/MultiHeadAttention/y/y#2)
+    [Encoder/for[0]/Block/LayerNorm#2] Encoder/for[0]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[0]/Block/x#2, for[0]/Block/LayerNorm#2.scale, for[0]/Block/LayerNorm#2.bias)
+    [Encoder/for[0]/Block/MLP/Linear/y] Encoder/for[0]/Block/MLP/Linear/y = MatMul(Encoder/for[0]/Block/LayerNorm#2, for[0]/Block/MLP/Linear.weight)
+    [Encoder/for[0]/Block/MLP/Linear/y#2] Encoder/for[0]/Block/MLP/Linear/y#2 = Add(Encoder/for[0]/Block/MLP/Linear/y, for[0]/Block/MLP/Linear.bias)
+    [Encoder/for[0]/Block/MLP/GELU] Encoder/for[0]/Block/MLP/GELU = Gelu<approximate: "none">(Encoder/for[0]/Block/MLP/Linear/y#2)
+    [Encoder/for[0]/Block/MLP/y/y] Encoder/for[0]/Block/MLP/y/y = MatMul(Encoder/for[0]/Block/MLP/GELU, for[0]/Block/MLP/y.weight)
+    [Encoder/for[0]/Block/MLP/y/y#2] Encoder/for[0]/Block/MLP/y/y#2 = Add(Encoder/for[0]/Block/MLP/y/y, for[0]/Block/MLP/y.bias)
+    [Encoder/for[0]/Block/y] Encoder/for[0]/Block/y = Add(Encoder/for[0]/Block/x#2, Encoder/for[0]/Block/MLP/y/y#2)
+    [Encoder/for[1]/Block/LayerNorm] Encoder/for[1]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[0]/Block/y, for[1]/Block/LayerNorm.scale, for[1]/Block/LayerNorm.bias)
+    [Encoder/for[1]/Block/MultiHeadAttention/q_proj/y] Encoder/for[1]/Block/MultiHeadAttention/q_proj/y = MatMul(Encoder/for[1]/Block/LayerNorm, for[1]/Block/MultiHeadAttention.q_proj.weight)
+    [Encoder/for[1]/Block/MultiHeadAttention/q_proj/y#2] Encoder/for[1]/Block/MultiHeadAttention/q_proj/y#2 = Add(Encoder/for[1]/Block/MultiHeadAttention/q_proj/y, for[1]/Block/MultiHeadAttention.q_proj.bias)
+    [Encoder/for[1]/Block/MultiHeadAttention/k_proj/y] Encoder/for[1]/Block/MultiHeadAttention/k_proj/y = MatMul(Encoder/for[1]/Block/LayerNorm, for[1]/Block/MultiHeadAttention.k_proj.weight)
+    [Encoder/for[1]/Block/MultiHeadAttention/k_proj/y#2] Encoder/for[1]/Block/MultiHeadAttention/k_proj/y#2 = Add(Encoder/for[1]/Block/MultiHeadAttention/k_proj/y, for[1]/Block/MultiHeadAttention.k_proj.bias)
+    [Encoder/for[1]/Block/MultiHeadAttention/v_proj/y] Encoder/for[1]/Block/MultiHeadAttention/v_proj/y = MatMul(Encoder/for[1]/Block/LayerNorm, for[1]/Block/MultiHeadAttention.v_proj.weight)
+    [Encoder/for[1]/Block/MultiHeadAttention/v_proj/y#2] Encoder/for[1]/Block/MultiHeadAttention/v_proj/y#2 = Add(Encoder/for[1]/Block/MultiHeadAttention/v_proj/y, for[1]/Block/MultiHeadAttention.v_proj.bias)
+    [Encoder/for[1]/Block/MultiHeadAttention/a] Encoder/for[1]/Block/MultiHeadAttention/a = Attention<q_num_heads: 8, kv_num_heads: 8, is_causal: 0>(Encoder/for[1]/Block/MultiHeadAttention/q_proj/y#2, Encoder/for[1]/Block/MultiHeadAttention/k_proj/y#2, Encoder/for[1]/Block/MultiHeadAttention/v_proj/y#2)
+    [Encoder/for[1]/Block/MultiHeadAttention/y/y] Encoder/for[1]/Block/MultiHeadAttention/y/y = MatMul(Encoder/for[1]/Block/MultiHeadAttention/a, for[1]/Block/MultiHeadAttention.out_proj.weight)
+    [Encoder/for[1]/Block/MultiHeadAttention/y/y#2] Encoder/for[1]/Block/MultiHeadAttention/y/y#2 = Add(Encoder/for[1]/Block/MultiHeadAttention/y/y, for[1]/Block/MultiHeadAttention.out_proj.bias)
+    [Encoder/for[1]/Block/x#2] Encoder/for[1]/Block/x#2 = Add(Encoder/for[0]/Block/y, Encoder/for[1]/Block/MultiHeadAttention/y/y#2)
+    [Encoder/for[1]/Block/LayerNorm#2] Encoder/for[1]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[1]/Block/x#2, for[1]/Block/LayerNorm#2.scale, for[1]/Block/LayerNorm#2.bias)
+    [Encoder/for[1]/Block/MLP/Linear/y] Encoder/for[1]/Block/MLP/Linear/y = MatMul(Encoder/for[1]/Block/LayerNorm#2, for[1]/Block/MLP/Linear.weight)
+    [Encoder/for[1]/Block/MLP/Linear/y#2] Encoder/for[1]/Block/MLP/Linear/y#2 = Add(Encoder/for[1]/Block/MLP/Linear/y, for[1]/Block/MLP/Linear.bias)
+    [Encoder/for[1]/Block/MLP/GELU] Encoder/for[1]/Block/MLP/GELU = Gelu<approximate: "none">(Encoder/for[1]/Block/MLP/Linear/y#2)
+    [Encoder/for[1]/Block/MLP/y/y] Encoder/for[1]/Block/MLP/y/y = MatMul(Encoder/for[1]/Block/MLP/GELU, for[1]/Block/MLP/y.weight)
+    [Encoder/for[1]/Block/MLP/y/y#2] Encoder/for[1]/Block/MLP/y/y#2 = Add(Encoder/for[1]/Block/MLP/y/y, for[1]/Block/MLP/y.bias)
+    [Encoder/for[1]/Block/y] Encoder/for[1]/Block/y = Add(Encoder/for[1]/Block/x#2, Encoder/for[1]/Block/MLP/y/y#2)
+    [Encoder/for[2]/Block/LayerNorm] Encoder/for[2]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[1]/Block/y, for[2]/Block/LayerNorm.scale, for[2]/Block/LayerNorm.bias)
+    [Encoder/for[2]/Block/MultiHeadAttention/q_proj/y] Encoder/for[2]/Block/MultiHeadAttention/q_proj/y = MatMul(Encoder/for[2]/Block/LayerNorm, for[2]/Block/MultiHeadAttention.q_proj.weight)
+    [Encoder/for[2]/Block/MultiHeadAttention/q_proj/y#2] Encoder/for[2]/Block/MultiHeadAttention/q_proj/y#2 = Add(Encoder/for[2]/Block/MultiHeadAttention/q_proj/y, for[2]/Block/MultiHeadAttention.q_proj.bias)
+    [Encoder/for[2]/Block/MultiHeadAttention/k_proj/y] Encoder/for[2]/Block/MultiHeadAttention/k_proj/y = MatMul(Encoder/for[2]/Block/LayerNorm, for[2]/Block/MultiHeadAttention.k_proj.weight)
+    [Encoder/for[2]/Block/MultiHeadAttention/k_proj/y#2] Encoder/for[2]/Block/MultiHeadAttention/k_proj/y#2 = Add(Encoder/for[2]/Block/MultiHeadAttention/k_proj/y, for[2]/Block/MultiHeadAttention.k_proj.bias)
+    [Encoder/for[2]/Block/MultiHeadAttention/v_proj/y] Encoder/for[2]/Block/MultiHeadAttention/v_proj/y = MatMul(Encoder/for[2]/Block/LayerNorm, for[2]/Block/MultiHeadAttention.v_proj.weight)
+    [Encoder/for[2]/Block/MultiHeadAttention/v_proj/y#2] Encoder/for[2]/Block/MultiHeadAttention/v_proj/y#2 = Add(Encoder/for[2]/Block/MultiHeadAttention/v_proj/y, for[2]/Block/MultiHeadAttention.v_proj.bias)
+    [Encoder/for[2]/Block/MultiHeadAttention/a] Encoder/for[2]/Block/MultiHeadAttention/a = Attention<q_num_heads: 8, kv_num_heads: 8, is_causal: 0>(Encoder/for[2]/Block/MultiHeadAttention/q_proj/y#2, Encoder/for[2]/Block/MultiHeadAttention/k_proj/y#2, Encoder/for[2]/Block/MultiHeadAttention/v_proj/y#2)
+    [Encoder/for[2]/Block/MultiHeadAttention/y/y] Encoder/for[2]/Block/MultiHeadAttention/y/y = MatMul(Encoder/for[2]/Block/MultiHeadAttention/a, for[2]/Block/MultiHeadAttention.out_proj.weight)
+    [Encoder/for[2]/Block/MultiHeadAttention/y/y#2] Encoder/for[2]/Block/MultiHeadAttention/y/y#2 = Add(Encoder/for[2]/Block/MultiHeadAttention/y/y, for[2]/Block/MultiHeadAttention.out_proj.bias)
+    [Encoder/for[2]/Block/x#2] Encoder/for[2]/Block/x#2 = Add(Encoder/for[1]/Block/y, Encoder/for[2]/Block/MultiHeadAttention/y/y#2)
+    [Encoder/for[2]/Block/LayerNorm#2] Encoder/for[2]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[2]/Block/x#2, for[2]/Block/LayerNorm#2.scale, for[2]/Block/LayerNorm#2.bias)
+    [Encoder/for[2]/Block/MLP/Linear/y] Encoder/for[2]/Block/MLP/Linear/y = MatMul(Encoder/for[2]/Block/LayerNorm#2, for[2]/Block/MLP/Linear.weight)
+    [Encoder/for[2]/Block/MLP/Linear/y#2] Encoder/for[2]/Block/MLP/Linear/y#2 = Add(Encoder/for[2]/Block/MLP/Linear/y, for[2]/Block/MLP/Linear.bias)
+    [Encoder/for[2]/Block/MLP/GELU] Encoder/for[2]/Block/MLP/GELU = Gelu<approximate: "none">(Encoder/for[2]/Block/MLP/Linear/y#2)
+    [Encoder/for[2]/Block/MLP/y/y] Encoder/for[2]/Block/MLP/y/y = MatMul(Encoder/for[2]/Block/MLP/GELU, for[2]/Block/MLP/y.weight)
+    [Encoder/for[2]/Block/MLP/y/y#2] Encoder/for[2]/Block/MLP/y/y#2 = Add(Encoder/for[2]/Block/MLP/y/y, for[2]/Block/MLP/y.bias)
+    [Encoder/for[2]/Block/y] Encoder/for[2]/Block/y = Add(Encoder/for[2]/Block/x#2, Encoder/for[2]/Block/MLP/y/y#2)
+    [Encoder/for[3]/Block/LayerNorm] Encoder/for[3]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[2]/Block/y, for[3]/Block/LayerNorm.scale, for[3]/Block/LayerNorm.bias)
+    [Encoder/for[3]/Block/MultiHeadAttention/q_proj/y] Encoder/for[3]/Block/MultiHeadAttention/q_proj/y = MatMul(Encoder/for[3]/Block/LayerNorm, for[3]/Block/MultiHeadAttention.q_proj.weight)
+    [Encoder/for[3]/Block/MultiHeadAttention/q_proj/y#2] Encoder/for[3]/Block/MultiHeadAttention/q_proj/y#2 = Add(Encoder/for[3]/Block/MultiHeadAttention/q_proj/y, for[3]/Block/MultiHeadAttention.q_proj.bias)
+    [Encoder/for[3]/Block/MultiHeadAttention/k_proj/y] Encoder/for[3]/Block/MultiHeadAttention/k_proj/y = MatMul(Encoder/for[3]/Block/LayerNorm, for[3]/Block/MultiHeadAttention.k_proj.weight)
+    [Encoder/for[3]/Block/MultiHeadAttention/k_proj/y#2] Encoder/for[3]/Block/MultiHeadAttention/k_proj/y#2 = Add(Encoder/for[3]/Block/MultiHeadAttention/k_proj/y, for[3]/Block/MultiHeadAttention.k_proj.bias)
+    [Encoder/for[3]/Block/MultiHeadAttention/v_proj/y] Encoder/for[3]/Block/MultiHeadAttention/v_proj/y = MatMul(Encoder/for[3]/Block/LayerNorm, for[3]/Block/MultiHeadAttention.v_proj.weight)
+    [Encoder/for[3]/Block/MultiHeadAttention/v_proj/y#2] Encoder/for[3]/Block/MultiHeadAttention/v_proj/y#2 = Add(Encoder/for[3]/Block/MultiHeadAttention/v_proj/y, for[3]/Block/MultiHeadAttention.v_proj.bias)
+    [Encoder/for[3]/Block/MultiHeadAttention/a] Encoder/for[3]/Block/MultiHeadAttention/a = Attention<q_num_heads: 8, kv_num_heads: 8, is_causal: 0>(Encoder/for[3]/Block/MultiHeadAttention/q_proj/y#2, Encoder/for[3]/Block/MultiHeadAttention/k_proj/y#2, Encoder/for[3]/Block/MultiHeadAttention/v_proj/y#2)
+    [Encoder/for[3]/Block/MultiHeadAttention/y/y] Encoder/for[3]/Block/MultiHeadAttention/y/y = MatMul(Encoder/for[3]/Block/MultiHeadAttention/a, for[3]/Block/MultiHeadAttention.out_proj.weight)
+    [Encoder/for[3]/Block/MultiHeadAttention/y/y#2] Encoder/for[3]/Block/MultiHeadAttention/y/y#2 = Add(Encoder/for[3]/Block/MultiHeadAttention/y/y, for[3]/Block/MultiHeadAttention.out_proj.bias)
+    [Encoder/for[3]/Block/x#2] Encoder/for[3]/Block/x#2 = Add(Encoder/for[2]/Block/y, Encoder/for[3]/Block/MultiHeadAttention/y/y#2)
+    [Encoder/for[3]/Block/LayerNorm#2] Encoder/for[3]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[3]/Block/x#2, for[3]/Block/LayerNorm#2.scale, for[3]/Block/LayerNorm#2.bias)
+    [Encoder/for[3]/Block/MLP/Linear/y] Encoder/for[3]/Block/MLP/Linear/y = MatMul(Encoder/for[3]/Block/LayerNorm#2, for[3]/Block/MLP/Linear.weight)
+    [Encoder/for[3]/Block/MLP/Linear/y#2] Encoder/for[3]/Block/MLP/Linear/y#2 = Add(Encoder/for[3]/Block/MLP/Linear/y, for[3]/Block/MLP/Linear.bias)
+    [Encoder/for[3]/Block/MLP/GELU] Encoder/for[3]/Block/MLP/GELU = Gelu<approximate: "none">(Encoder/for[3]/Block/MLP/Linear/y#2)
+    [Encoder/for[3]/Block/MLP/y/y] Encoder/for[3]/Block/MLP/y/y = MatMul(Encoder/for[3]/Block/MLP/GELU, for[3]/Block/MLP/y.weight)
+    [Encoder/for[3]/Block/MLP/y/y#2] Encoder/for[3]/Block/MLP/y/y#2 = Add(Encoder/for[3]/Block/MLP/y/y, for[3]/Block/MLP/y.bias)
+    [Encoder/for[3]/Block/y] Encoder/for[3]/Block/y = Add(Encoder/for[3]/Block/x#2, Encoder/for[3]/Block/MLP/y/y#2)
+    [Encoder/for[4]/Block/LayerNorm] Encoder/for[4]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[3]/Block/y, for[4]/Block/LayerNorm.scale, for[4]/Block/LayerNorm.bias)
+    [Encoder/for[4]/Block/MultiHeadAttention/q_proj/y] Encoder/for[4]/Block/MultiHeadAttention/q_proj/y = MatMul(Encoder/for[4]/Block/LayerNorm, for[4]/Block/MultiHeadAttention.q_proj.weight)
+    [Encoder/for[4]/Block/MultiHeadAttention/q_proj/y#2] Encoder/for[4]/Block/MultiHeadAttention/q_proj/y#2 = Add(Encoder/for[4]/Block/MultiHeadAttention/q_proj/y, for[4]/Block/MultiHeadAttention.q_proj.bias)
+    [Encoder/for[4]/Block/MultiHeadAttention/k_proj/y] Encoder/for[4]/Block/MultiHeadAttention/k_proj/y = MatMul(Encoder/for[4]/Block/LayerNorm, for[4]/Block/MultiHeadAttention.k_proj.weight)
+    [Encoder/for[4]/Block/MultiHeadAttention/k_proj/y#2] Encoder/for[4]/Block/MultiHeadAttention/k_proj/y#2 = Add(Encoder/for[4]/Block/MultiHeadAttention/k_proj/y, for[4]/Block/MultiHeadAttention.k_proj.bias)
+    [Encoder/for[4]/Block/MultiHeadAttention/v_proj/y] Encoder/for[4]/Block/MultiHeadAttention/v_proj/y = MatMul(Encoder/for[4]/Block/LayerNorm, for[4]/Block/MultiHeadAttention.v_proj.weight)
+    [Encoder/for[4]/Block/MultiHeadAttention/v_proj/y#2] Encoder/for[4]/Block/MultiHeadAttention/v_proj/y#2 = Add(Encoder/for[4]/Block/MultiHeadAttention/v_proj/y, for[4]/Block/MultiHeadAttention.v_proj.bias)
+    [Encoder/for[4]/Block/MultiHeadAttention/a] Encoder/for[4]/Block/MultiHeadAttention/a = Attention<q_num_heads: 8, kv_num_heads: 8, is_causal: 0>(Encoder/for[4]/Block/MultiHeadAttention/q_proj/y#2, Encoder/for[4]/Block/MultiHeadAttention/k_proj/y#2, Encoder/for[4]/Block/MultiHeadAttention/v_proj/y#2)
+    [Encoder/for[4]/Block/MultiHeadAttention/y/y] Encoder/for[4]/Block/MultiHeadAttention/y/y = MatMul(Encoder/for[4]/Block/MultiHeadAttention/a, for[4]/Block/MultiHeadAttention.out_proj.weight)
+    [Encoder/for[4]/Block/MultiHeadAttention/y/y#2] Encoder/for[4]/Block/MultiHeadAttention/y/y#2 = Add(Encoder/for[4]/Block/MultiHeadAttention/y/y, for[4]/Block/MultiHeadAttention.out_proj.bias)
+    [Encoder/for[4]/Block/x#2] Encoder/for[4]/Block/x#2 = Add(Encoder/for[3]/Block/y, Encoder/for[4]/Block/MultiHeadAttention/y/y#2)
+    [Encoder/for[4]/Block/LayerNorm#2] Encoder/for[4]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[4]/Block/x#2, for[4]/Block/LayerNorm#2.scale, for[4]/Block/LayerNorm#2.bias)
+    [Encoder/for[4]/Block/MLP/Linear/y] Encoder/for[4]/Block/MLP/Linear/y = MatMul(Encoder/for[4]/Block/LayerNorm#2, for[4]/Block/MLP/Linear.weight)
+    [Encoder/for[4]/Block/MLP/Linear/y#2] Encoder/for[4]/Block/MLP/Linear/y#2 = Add(Encoder/for[4]/Block/MLP/Linear/y, for[4]/Block/MLP/Linear.bias)
+    [Encoder/for[4]/Block/MLP/GELU] Encoder/for[4]/Block/MLP/GELU = Gelu<approximate: "none">(Encoder/for[4]/Block/MLP/Linear/y#2)
+    [Encoder/for[4]/Block/MLP/y/y] Encoder/for[4]/Block/MLP/y/y = MatMul(Encoder/for[4]/Block/MLP/GELU, for[4]/Block/MLP/y.weight)
+    [Encoder/for[4]/Block/MLP/y/y#2] Encoder/for[4]/Block/MLP/y/y#2 = Add(Encoder/for[4]/Block/MLP/y/y, for[4]/Block/MLP/y.bias)
+    [Encoder/for[4]/Block/y] Encoder/for[4]/Block/y = Add(Encoder/for[4]/Block/x#2, Encoder/for[4]/Block/MLP/y/y#2)
+    [Encoder/for[5]/Block/LayerNorm] Encoder/for[5]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[4]/Block/y, for[5]/Block/LayerNorm.scale, for[5]/Block/LayerNorm.bias)
+    [Encoder/for[5]/Block/MultiHeadAttention/q_proj/y] Encoder/for[5]/Block/MultiHeadAttention/q_proj/y = MatMul(Encoder/for[5]/Block/LayerNorm, for[5]/Block/MultiHeadAttention.q_proj.weight)
+    [Encoder/for[5]/Block/MultiHeadAttention/q_proj/y#2] Encoder/for[5]/Block/MultiHeadAttention/q_proj/y#2 = Add(Encoder/for[5]/Block/MultiHeadAttention/q_proj/y, for[5]/Block/MultiHeadAttention.q_proj.bias)
+    [Encoder/for[5]/Block/MultiHeadAttention/k_proj/y] Encoder/for[5]/Block/MultiHeadAttention/k_proj/y = MatMul(Encoder/for[5]/Block/LayerNorm, for[5]/Block/MultiHeadAttention.k_proj.weight)
+    [Encoder/for[5]/Block/MultiHeadAttention/k_proj/y#2] Encoder/for[5]/Block/MultiHeadAttention/k_proj/y#2 = Add(Encoder/for[5]/Block/MultiHeadAttention/k_proj/y, for[5]/Block/MultiHeadAttention.k_proj.bias)
+    [Encoder/for[5]/Block/MultiHeadAttention/v_proj/y] Encoder/for[5]/Block/MultiHeadAttention/v_proj/y = MatMul(Encoder/for[5]/Block/LayerNorm, for[5]/Block/MultiHeadAttention.v_proj.weight)
+    [Encoder/for[5]/Block/MultiHeadAttention/v_proj/y#2] Encoder/for[5]/Block/MultiHeadAttention/v_proj/y#2 = Add(Encoder/for[5]/Block/MultiHeadAttention/v_proj/y, for[5]/Block/MultiHeadAttention.v_proj.bias)
+    [Encoder/for[5]/Block/MultiHeadAttention/a] Encoder/for[5]/Block/MultiHeadAttention/a = Attention<q_num_heads: 8, kv_num_heads: 8, is_causal: 0>(Encoder/for[5]/Block/MultiHeadAttention/q_proj/y#2, Encoder/for[5]/Block/MultiHeadAttention/k_proj/y#2, Encoder/for[5]/Block/MultiHeadAttention/v_proj/y#2)
+    [Encoder/for[5]/Block/MultiHeadAttention/y/y] Encoder/for[5]/Block/MultiHeadAttention/y/y = MatMul(Encoder/for[5]/Block/MultiHeadAttention/a, for[5]/Block/MultiHeadAttention.out_proj.weight)
+    [Encoder/for[5]/Block/MultiHeadAttention/y/y#2] Encoder/for[5]/Block/MultiHeadAttention/y/y#2 = Add(Encoder/for[5]/Block/MultiHeadAttention/y/y, for[5]/Block/MultiHeadAttention.out_proj.bias)
+    [Encoder/for[5]/Block/x#2] Encoder/for[5]/Block/x#2 = Add(Encoder/for[4]/Block/y, Encoder/for[5]/Block/MultiHeadAttention/y/y#2)
+    [Encoder/for[5]/Block/LayerNorm#2] Encoder/for[5]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[5]/Block/x#2, for[5]/Block/LayerNorm#2.scale, for[5]/Block/LayerNorm#2.bias)
+    [Encoder/for[5]/Block/MLP/Linear/y] Encoder/for[5]/Block/MLP/Linear/y = MatMul(Encoder/for[5]/Block/LayerNorm#2, for[5]/Block/MLP/Linear.weight)
+    [Encoder/for[5]/Block/MLP/Linear/y#2] Encoder/for[5]/Block/MLP/Linear/y#2 = Add(Encoder/for[5]/Block/MLP/Linear/y, for[5]/Block/MLP/Linear.bias)
+    [Encoder/for[5]/Block/MLP/GELU] Encoder/for[5]/Block/MLP/GELU = Gelu<approximate: "none">(Encoder/for[5]/Block/MLP/Linear/y#2)
+    [Encoder/for[5]/Block/MLP/y/y] Encoder/for[5]/Block/MLP/y/y = MatMul(Encoder/for[5]/Block/MLP/GELU, for[5]/Block/MLP/y.weight)
+    [Encoder/for[5]/Block/MLP/y/y#2] Encoder/for[5]/Block/MLP/y/y#2 = Add(Encoder/for[5]/Block/MLP/y/y, for[5]/Block/MLP/y.bias)
+    [Encoder/for[5]/Block/y] Encoder/for[5]/Block/y = Add(Encoder/for[5]/Block/x#2, Encoder/for[5]/Block/MLP/y/y#2)
+    [Encoder/h] h = LayerNormalization<axis: -1, epsilon: 1e-5>(Encoder/for[5]/Block/y, h.scale, h.bias)
+}

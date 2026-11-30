@@ -1,0 +1,4 @@
+E0075.sinnd:2:16: error[E0075]: only a tuple of tensors can be splatted into a call, found `(int...)`
+  |
+2 |     y = Concat(sizes..., axis=0)
+  |                ^^^^^^^^

@@ -1,0 +1,799 @@
+=== Convolutions
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Convolutions (
+    img: float[N, 3, 16, 16]
+    seq: float[N, 3, 10]
+    vol: float[N, 2, 6, 6, 6]
+    a.weight: float[8, 3, 3, 3]
+    a.bias: float[8]
+    b.weight: float[4, 3, 3]
+    c.weight: float[2, 1, 3, 3, 3]
+    c.bias: float[2]
+    d.weight: float[8, 3, 2, 2]
+    d.bias: float[3]
+) => (
+    a: float[N, 8, 8, 8]
+    b: float[N, 4, 8]
+    c: float[N, 2, 4, 4, 4]
+    d: float[N, 3, 16, 16]
+    e: float[N, 3, 8, 8]
+    f: float[N, 3, 9, 9]
+    g: float[N, 8]
+    h: float[N, 3, 36, 36]
+) {
+    [Convolutions/a] a = Conv<kernel_shape: [3, 3], strides: [2, 2], pads: [1, 1, 1, 1], dilations: [1, 1], group: 1>(img, a.weight, a.bias)
+    [Convolutions/b] b = Conv<kernel_shape: [3], strides: [1], pads: [0, 0], dilations: [1], group: 1>(seq, b.weight)
+    [Convolutions/c] c = Conv<kernel_shape: [3, 3, 3], strides: [1, 1, 1], pads: [0, 0, 0, 0, 0, 0], dilations: [1, 1, 1], group: 2>(vol, c.weight, c.bias)
+    [Convolutions/d] d = ConvTranspose<kernel_shape: [2, 2], strides: [2, 2], pads: [0, 0, 0, 0], output_padding: [0, 0], dilations: [1, 1], group: 1>(a, d.weight, d.bias)
+    [Convolutions/e] e = MaxPool<kernel_shape: [2, 2], strides: [2, 2], pads: [0, 0, 0, 0], dilations: [1, 1], ceil_mode: 0>(img)
+    [Convolutions/f] f = AveragePool<kernel_shape: [3, 3], strides: [2, 2], pads: [1, 1, 1, 1], ceil_mode: 1, count_include_pad: 0>(img)
+    ["~const"] "~const" = Constant<value: int64[2] {2, 3}>()
+    [Convolutions/g/y] g = ReduceMean<keepdims: 0>(a, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[8] {0, 0, 1, 1, 0, 0, 1, 1}>()
+    ["~const~3"] "~const~3" = Constant<value: float[] {0.0}>()
+    [Convolutions/Pad] Convolutions/Pad = Pad<mode: "reflect">(img, "~const~2", "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: float[4] {1.0, 1.0, 2.0, 2.0}>()
+    [Convolutions/h] h = Resize<mode: "nearest">(Convolutions/Pad, "", "~const~4")
+}
+=== Norms
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Norms (
+    x: float[N, 8, 4, 4]
+    t: float[N, T, 8]
+    bn.scale: float[8]
+    bn.bias: float[8]
+    gn.scale: float[8]
+    gn.bias: float[8]
+    ln.scale: float[8]
+    ln.bias: float[8]
+    rn.scale: float[8]
+) => (
+    bn: float[N, 8, 4, 4]
+    gn: float[N, 8, 4, 4]
+    ln: float[N, T, 8]
+    rn: float[N, T, 8]
+) {
+    initializer bn.mean: float[8] {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}
+        doc_string: "Running mean."
+    initializer bn.var: float[8] {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}
+        doc_string: "Running variance."
+    [Norms/bn] bn = BatchNormalization<epsilon: 1e-5, momentum: 0.9>(x, bn.scale, bn.bias, bn.mean, bn.var)
+    [Norms/gn] gn = GroupNormalization<epsilon: 1e-5, num_groups: 2>(x, gn.scale, gn.bias)
+    [Norms/ln] ln = LayerNormalization<axis: -1, epsilon: 1e-5>(t, ln.scale, ln.bias)
+    [Norms/rn] rn = RMSNormalization<axis: -1, epsilon: 1e-6>(t, rn.scale)
+}
+=== Activations
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Activations (
+    x: float[N, 8]
+) => (
+    r: float[N, 8]
+    l: float[N, 8]
+    g: float[N, 8]
+    gt: float[N, 8]
+    s: float[N, 8]
+    sg: float[N, 8]
+    th: float[N, 8]
+    sm: float[N, 8]
+    ls: float[N, 8]
+    dr: float[N, 8]
+    sized: float[N, 1, 4, 8]
+) {
+    [Activations/r] r = Relu(x)
+    [Activations/l] l = LeakyRelu<alpha: 0.2>(x)
+    [Activations/g] g = Gelu<approximate: "none">(x)
+    [Activations/gt] gt = Gelu<approximate: "tanh">(x)
+    [Activations/s/sigmoid] Activations/s/sigmoid = Sigmoid(x)
+    [Activations/s/y] s = Mul(x, Activations/s/sigmoid)
+    [Activations/sg] sg = Sigmoid(x)
+    [Activations/th] th = Tanh(x)
+    [Activations/sm] sm = Softmax<axis: -1>(x)
+    [Activations/ls] ls = LogSoftmax<axis: 0>(x)
+    ["~const"] "~const" = Constant<value: float[] {0.1}>()
+    [Activations/dr] dr = Dropout(x, "~const")
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {1, 2, 4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~3")
+    [Activations/Reshape] Activations/Reshape = Reshape(x, "~dims")
+    ["~const~4"] "~const~4" = Constant<value: int64[3] {1, 4, 8}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~4")
+    [Activations/sized] sized = Resize<mode: "linear">(Activations/Reshape, "", "", "~dims~2")
+}
+=== Embeddings
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Embeddings (
+    tokens: int64[N, T]
+    y.weight: float[100, 8]
+    Linear.weight: float[8, 4]
+    Linear.bias: float[4]
+    z.weight: float[4, 2]
+) => (
+    y: float[N, T, 8]
+    z: float[N, T, 2]
+) {
+    [Embeddings/y/y] y = Gather<axis: 0>(y.weight, tokens)
+    [Embeddings/Linear/y] Embeddings/Linear/y = MatMul(y, Linear.weight)
+    [Embeddings/Linear/y#2] Embeddings/Linear/y#2 = Add(Embeddings/Linear/y, Linear.bias)
+    [Embeddings/z/y] z = MatMul(Embeddings/Linear/y#2, z.weight)
+}
+=== Attention
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Attention (
+    q: float[N, T, 16]
+    kv: float[N, S, 16]
+    mask: float[T, S]
+    MultiHeadAttention.q_proj.weight: float[16, 16]
+    MultiHeadAttention.q_proj.bias: float[16]
+    MultiHeadAttention.k_proj.weight: float[16, 16]
+    MultiHeadAttention.k_proj.bias: float[16]
+    MultiHeadAttention.v_proj.weight: float[16, 16]
+    MultiHeadAttention.v_proj.bias: float[16]
+    MultiHeadAttention.out_proj.weight: float[16, 16]
+    MultiHeadAttention.out_proj.bias: float[16]
+) => (
+    a: float[N, T, 16]
+    b: float[N, T, 16]
+    c: float[N, T, 16]
+    m: float[T, T]
+) {
+    [Attention/a] a = Attention<q_num_heads: 4, kv_num_heads: 4, is_causal: 0>(q, kv, kv)
+    [Attention/b] b = Attention<q_num_heads: 2, kv_num_heads: 2, is_causal: 1>(q, kv, kv, mask)
+    [Attention/MultiHeadAttention/q_proj/y] Attention/MultiHeadAttention/q_proj/y = MatMul(q, MultiHeadAttention.q_proj.weight)
+    [Attention/MultiHeadAttention/q_proj/y#2] Attention/MultiHeadAttention/q_proj/y#2 = Add(Attention/MultiHeadAttention/q_proj/y, MultiHeadAttention.q_proj.bias)
+    [Attention/MultiHeadAttention/k_proj/y] Attention/MultiHeadAttention/k_proj/y = MatMul(kv, MultiHeadAttention.k_proj.weight)
+    [Attention/MultiHeadAttention/k_proj/y#2] Attention/MultiHeadAttention/k_proj/y#2 = Add(Attention/MultiHeadAttention/k_proj/y, MultiHeadAttention.k_proj.bias)
+    [Attention/MultiHeadAttention/v_proj/y] Attention/MultiHeadAttention/v_proj/y = MatMul(kv, MultiHeadAttention.v_proj.weight)
+    [Attention/MultiHeadAttention/v_proj/y#2] Attention/MultiHeadAttention/v_proj/y#2 = Add(Attention/MultiHeadAttention/v_proj/y, MultiHeadAttention.v_proj.bias)
+    [Attention/MultiHeadAttention/a] Attention/MultiHeadAttention/a = Attention<q_num_heads: 4, kv_num_heads: 4, is_causal: 0>(Attention/MultiHeadAttention/q_proj/y#2, Attention/MultiHeadAttention/k_proj/y#2, Attention/MultiHeadAttention/v_proj/y#2)
+    [Attention/MultiHeadAttention/y/y] Attention/MultiHeadAttention/y/y = MatMul(Attention/MultiHeadAttention/a, MultiHeadAttention.out_proj.weight)
+    [Attention/MultiHeadAttention/y/y#2] c = Add(Attention/MultiHeadAttention/y/y, MultiHeadAttention.out_proj.bias)
+    ["q~shape"] "q~shape" = Shape(q)
+    ["~const"] "~const" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("q~shape", "~const")
+    ["~dims"] "~dims" = Concat<axis: 0>("~T", "~T")
+    [Attention/m/full] Attention/m/full = ConstantOfShape<value: float[1] {-inf}>("~dims")
+    ["~const~2"] "~const~2" = Constant<value: int64[] {1}>()
+    [Attention/m/y] m = Trilu<upper: 1>(Attention/m/full, "~const~2")
+}
+=== Recurrent
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Recurrent (
+    x: float[N, T, 4]
+    h0: float[N, 6]
+    c0: float[N, 6]
+    RNN.weight_ih: float[4, 6]
+    RNN.weight_hh: float[6, 6]
+    RNN.bias_ih: float[6]
+    RNN.bias_hh: float[6]
+    GRU.weight_ih: float[4, 18]
+    GRU.weight_hh: float[6, 18]
+    GRU.bias_ih: float[18]
+    GRU.bias_hh: float[18]
+    LSTM.weight_ih: float[4, 24]
+    LSTM.weight_hh: float[6, 24]
+) => (
+    ys: float[N, T, 6]
+    h: float[N, 6]
+    gys: float[N, T, 6]
+    gh: float[N, 6]
+    lys: float[N, T, 6]
+    lh: float[N, 6]
+    lc: float[N, 6]
+) {
+    ["Recurrent/RNN/x~time_first"] "Recurrent/RNN/x~time_first" = Transpose<perm: [1, 0, 2]>(x)
+    ["Recurrent/RNN/W~transposed"] "Recurrent/RNN/W~transposed" = Transpose<perm: [1, 0]>(RNN.weight_ih)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["Recurrent/RNN/W~unsqueezed"] "Recurrent/RNN/W~unsqueezed" = Unsqueeze("Recurrent/RNN/W~transposed", "~const")
+    ["Recurrent/RNN/R~transposed"] "Recurrent/RNN/R~transposed" = Transpose<perm: [1, 0]>(RNN.weight_hh)
+    ["Recurrent/RNN/R~unsqueezed"] "Recurrent/RNN/R~unsqueezed" = Unsqueeze("Recurrent/RNN/R~transposed", "~const")
+    ["Recurrent/RNN/B~both"] "Recurrent/RNN/B~both" = Concat<axis: 0>(RNN.bias_ih, RNN.bias_hh)
+    ["Recurrent/RNN/B~unsqueezed"] "Recurrent/RNN/B~unsqueezed" = Unsqueeze("Recurrent/RNN/B~both", "~const")
+    [Recurrent/RNN] "ys~directions", "h~directions" = RNN<hidden_size: 6, activations: ["Relu"]>("Recurrent/RNN/x~time_first", "Recurrent/RNN/W~unsqueezed", "Recurrent/RNN/R~unsqueezed", "Recurrent/RNN/B~unsqueezed")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["ys~squeeze"] "ys~time_first" = Squeeze("ys~directions", "~const~2")
+    ["ys~transpose"] ys = Transpose<perm: [1, 0, 2]>("ys~time_first")
+    ["h~squeeze"] h = Squeeze("h~directions", "~const")
+    ["Recurrent/GRU/x~time_first"] "Recurrent/GRU/x~time_first" = Transpose<perm: [1, 0, 2]>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {6, 6, 6}>()
+    ["Recurrent/GRU/W~split"] "Recurrent/GRU/W~gate0", "Recurrent/GRU/W~gate1", "Recurrent/GRU/W~gate2" = Split<axis: 1>(GRU.weight_ih, "~const~3")
+    ["Recurrent/GRU/W~gates"] "Recurrent/GRU/W~gates" = Concat<axis: 1>("Recurrent/GRU/W~gate1", "Recurrent/GRU/W~gate0", "Recurrent/GRU/W~gate2")
+    ["Recurrent/GRU/W~transposed"] "Recurrent/GRU/W~transposed" = Transpose<perm: [1, 0]>("Recurrent/GRU/W~gates")
+    ["Recurrent/GRU/W~unsqueezed"] "Recurrent/GRU/W~unsqueezed" = Unsqueeze("Recurrent/GRU/W~transposed", "~const")
+    ["Recurrent/GRU/R~split"] "Recurrent/GRU/R~gate0", "Recurrent/GRU/R~gate1", "Recurrent/GRU/R~gate2" = Split<axis: 1>(GRU.weight_hh, "~const~3")
+    ["Recurrent/GRU/R~gates"] "Recurrent/GRU/R~gates" = Concat<axis: 1>("Recurrent/GRU/R~gate1", "Recurrent/GRU/R~gate0", "Recurrent/GRU/R~gate2")
+    ["Recurrent/GRU/R~transposed"] "Recurrent/GRU/R~transposed" = Transpose<perm: [1, 0]>("Recurrent/GRU/R~gates")
+    ["Recurrent/GRU/R~unsqueezed"] "Recurrent/GRU/R~unsqueezed" = Unsqueeze("Recurrent/GRU/R~transposed", "~const")
+    ["Recurrent/GRU/B_ih~split"] "Recurrent/GRU/B_ih~gate0", "Recurrent/GRU/B_ih~gate1", "Recurrent/GRU/B_ih~gate2" = Split<axis: 0>(GRU.bias_ih, "~const~3")
+    ["Recurrent/GRU/B_ih~gates"] "Recurrent/GRU/B_ih~gates" = Concat<axis: 0>("Recurrent/GRU/B_ih~gate1", "Recurrent/GRU/B_ih~gate0", "Recurrent/GRU/B_ih~gate2")
+    ["Recurrent/GRU/B_hh~split"] "Recurrent/GRU/B_hh~gate0", "Recurrent/GRU/B_hh~gate1", "Recurrent/GRU/B_hh~gate2" = Split<axis: 0>(GRU.bias_hh, "~const~3")
+    ["Recurrent/GRU/B_hh~gates"] "Recurrent/GRU/B_hh~gates" = Concat<axis: 0>("Recurrent/GRU/B_hh~gate1", "Recurrent/GRU/B_hh~gate0", "Recurrent/GRU/B_hh~gate2")
+    ["Recurrent/GRU/B~both"] "Recurrent/GRU/B~both" = Concat<axis: 0>("Recurrent/GRU/B_ih~gates", "Recurrent/GRU/B_hh~gates")
+    ["Recurrent/GRU/B~unsqueezed"] "Recurrent/GRU/B~unsqueezed" = Unsqueeze("Recurrent/GRU/B~both", "~const")
+    ["Recurrent/GRU/h0~unsqueezed"] "Recurrent/GRU/h0~unsqueezed" = Unsqueeze(h0, "~const")
+    [Recurrent/GRU] "gys~directions", "gh~directions" = GRU<hidden_size: 6, linear_before_reset: 1>("Recurrent/GRU/x~time_first", "Recurrent/GRU/W~unsqueezed", "Recurrent/GRU/R~unsqueezed", "Recurrent/GRU/B~unsqueezed", "", "Recurrent/GRU/h0~unsqueezed")
+    ["gys~squeeze"] "gys~time_first" = Squeeze("gys~directions", "~const~2")
+    ["gys~transpose"] gys = Transpose<perm: [1, 0, 2]>("gys~time_first")
+    ["gh~squeeze"] gh = Squeeze("gh~directions", "~const")
+    ["Recurrent/LSTM/x~time_first"] "Recurrent/LSTM/x~time_first" = Transpose<perm: [1, 0, 2]>(x)
+    ["~const~4"] "~const~4" = Constant<value: int64[4] {6, 6, 6, 6}>()
+    ["Recurrent/LSTM/W~split"] "Recurrent/LSTM/W~gate0", "Recurrent/LSTM/W~gate1", "Recurrent/LSTM/W~gate2", "Recurrent/LSTM/W~gate3" = Split<axis: 1>(LSTM.weight_ih, "~const~4")
+    ["Recurrent/LSTM/W~gates"] "Recurrent/LSTM/W~gates" = Concat<axis: 1>("Recurrent/LSTM/W~gate0", "Recurrent/LSTM/W~gate3", "Recurrent/LSTM/W~gate1", "Recurrent/LSTM/W~gate2")
+    ["Recurrent/LSTM/W~transposed"] "Recurrent/LSTM/W~transposed" = Transpose<perm: [1, 0]>("Recurrent/LSTM/W~gates")
+    ["Recurrent/LSTM/W~unsqueezed"] "Recurrent/LSTM/W~unsqueezed" = Unsqueeze("Recurrent/LSTM/W~transposed", "~const")
+    ["Recurrent/LSTM/R~split"] "Recurrent/LSTM/R~gate0", "Recurrent/LSTM/R~gate1", "Recurrent/LSTM/R~gate2", "Recurrent/LSTM/R~gate3" = Split<axis: 1>(LSTM.weight_hh, "~const~4")
+    ["Recurrent/LSTM/R~gates"] "Recurrent/LSTM/R~gates" = Concat<axis: 1>("Recurrent/LSTM/R~gate0", "Recurrent/LSTM/R~gate3", "Recurrent/LSTM/R~gate1", "Recurrent/LSTM/R~gate2")
+    ["Recurrent/LSTM/R~transposed"] "Recurrent/LSTM/R~transposed" = Transpose<perm: [1, 0]>("Recurrent/LSTM/R~gates")
+    ["Recurrent/LSTM/R~unsqueezed"] "Recurrent/LSTM/R~unsqueezed" = Unsqueeze("Recurrent/LSTM/R~transposed", "~const")
+    ["Recurrent/LSTM/h0~unsqueezed"] "Recurrent/LSTM/h0~unsqueezed" = Unsqueeze(h0, "~const")
+    ["Recurrent/LSTM/c0~unsqueezed"] "Recurrent/LSTM/c0~unsqueezed" = Unsqueeze(c0, "~const")
+    [Recurrent/LSTM] "lys~directions", "lh~directions", "lc~directions" = LSTM<hidden_size: 6>("Recurrent/LSTM/x~time_first", "Recurrent/LSTM/W~unsqueezed", "Recurrent/LSTM/R~unsqueezed", "", "", "Recurrent/LSTM/h0~unsqueezed", "Recurrent/LSTM/c0~unsqueezed")
+    ["lys~squeeze"] "lys~time_first" = Squeeze("lys~directions", "~const~2")
+    ["lys~transpose"] lys = Transpose<perm: [1, 0, 2]>("lys~time_first")
+    ["lh~squeeze"] lh = Squeeze("lh~directions", "~const")
+    ["lc~squeeze"] lc = Squeeze("lc~directions", "~const")
+}
+=== Cells
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Cells (
+    x: float[N, 4]
+    h: float[N, 6]
+    c: float[N, 6]
+    r.weight_ih: float[4, 6]
+    r.weight_hh: float[6, 6]
+    r.bias_ih: float[6]
+    r.bias_hh: float[6]
+    g.weight_ih: float[4, 18]
+    g.weight_hh: float[6, 18]
+    g.bias_ih: float[18]
+    g.bias_hh: float[18]
+    LSTMCell.weight_ih: float[4, 24]
+    LSTMCell.weight_hh: float[6, 24]
+    LSTMCell.bias_ih: float[24]
+    LSTMCell.bias_hh: float[24]
+    MLP/Linear.weight: float[4, 16]
+    MLP/Linear.bias: float[16]
+    MLP/y.weight: float[16, 4]
+    MLP/y.bias: float[4]
+) => (
+    r: float[N, 6]
+    g: float[N, 6]
+    lh: float[N, 6]
+    lc: float[N, 6]
+    y: float[N, 4]
+) {
+    [Cells/r/MatMul] Cells/r/MatMul = MatMul(x, r.weight_ih)
+    [Cells/r/MatMul#2] Cells/r/MatMul#2 = MatMul(h, r.weight_hh)
+    [Cells/r/g] Cells/r/g = Add(Cells/r/MatMul, Cells/r/MatMul#2)
+    [Cells/r/Add] Cells/r/Add = Add(Cells/r/g, r.bias_ih)
+    [Cells/r/g#2] Cells/r/g#2 = Add(Cells/r/Add, r.bias_hh)
+    [Cells/r/h#2] r = Tanh(Cells/r/g#2)
+    [Cells/g/gx] Cells/g/gx = MatMul(x, g.weight_ih)
+    [Cells/g/gh] Cells/g/gh = MatMul(h, g.weight_hh)
+    [Cells/g/gx#2] Cells/g/gx#2 = Add(Cells/g/gx, g.bias_ih)
+    [Cells/g/gh#2] Cells/g/gh#2 = Add(Cells/g/gh, g.bias_hh)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {6}>()
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    [Cells/g/Index] Cells/g/Index = Slice(Cells/g/gx#2, "~const", "~const~2", "~const~3")
+    [Cells/g/Index#2] Cells/g/Index#2 = Slice(Cells/g/gh#2, "~const", "~const~2", "~const~3")
+    [Cells/g/Add] Cells/g/Add = Add(Cells/g/Index, Cells/g/Index#2)
+    [Cells/g/r] Cells/g/r = Sigmoid(Cells/g/Add)
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {12}>()
+    [Cells/g/Index#3] Cells/g/Index#3 = Slice(Cells/g/gx#2, "~const~2", "~const~4", "~const~3")
+    [Cells/g/Index#4] Cells/g/Index#4 = Slice(Cells/g/gh#2, "~const~2", "~const~4", "~const~3")
+    [Cells/g/Add#2] Cells/g/Add#2 = Add(Cells/g/Index#3, Cells/g/Index#4)
+    [Cells/g/z] Cells/g/z = Sigmoid(Cells/g/Add#2)
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {18}>()
+    [Cells/g/Index#5] Cells/g/Index#5 = Slice(Cells/g/gx#2, "~const~4", "~const~5", "~const~3")
+    [Cells/g/Index#6] Cells/g/Index#6 = Slice(Cells/g/gh#2, "~const~4", "~const~5", "~const~3")
+    [Cells/g/Mul] Cells/g/Mul = Mul(Cells/g/r, Cells/g/Index#6)
+    [Cells/g/Add#3] Cells/g/Add#3 = Add(Cells/g/Index#5, Cells/g/Mul)
+    [Cells/g/n] Cells/g/n = Tanh(Cells/g/Add#3)
+    ["~const~6"] "~const~6" = Constant<value: float[] {1.0}>()
+    [Cells/g/Sub] Cells/g/Sub = Sub("~const~6", Cells/g/z)
+    [Cells/g/Mul#2] Cells/g/Mul#2 = Mul(Cells/g/Sub, Cells/g/n)
+    [Cells/g/Mul#3] Cells/g/Mul#3 = Mul(Cells/g/z, h)
+    [Cells/g/h#2] g = Add(Cells/g/Mul#2, Cells/g/Mul#3)
+    [Cells/LSTMCell/MatMul] Cells/LSTMCell/MatMul = MatMul(x, LSTMCell.weight_ih)
+    [Cells/LSTMCell/MatMul#2] Cells/LSTMCell/MatMul#2 = MatMul(h, LSTMCell.weight_hh)
+    [Cells/LSTMCell/g] Cells/LSTMCell/g = Add(Cells/LSTMCell/MatMul, Cells/LSTMCell/MatMul#2)
+    [Cells/LSTMCell/Add] Cells/LSTMCell/Add = Add(Cells/LSTMCell/g, LSTMCell.bias_ih)
+    [Cells/LSTMCell/g#2] Cells/LSTMCell/g#2 = Add(Cells/LSTMCell/Add, LSTMCell.bias_hh)
+    [Cells/LSTMCell/Index] Cells/LSTMCell/Index = Slice(Cells/LSTMCell/g#2, "~const", "~const~2", "~const~3")
+    [Cells/LSTMCell/i] Cells/LSTMCell/i = Sigmoid(Cells/LSTMCell/Index)
+    [Cells/LSTMCell/Index#2] Cells/LSTMCell/Index#2 = Slice(Cells/LSTMCell/g#2, "~const~2", "~const~4", "~const~3")
+    [Cells/LSTMCell/f] Cells/LSTMCell/f = Sigmoid(Cells/LSTMCell/Index#2)
+    [Cells/LSTMCell/Index#3] Cells/LSTMCell/Index#3 = Slice(Cells/LSTMCell/g#2, "~const~4", "~const~5", "~const~3")
+    [Cells/LSTMCell/u] Cells/LSTMCell/u = Tanh(Cells/LSTMCell/Index#3)
+    ["~const~7"] "~const~7" = Constant<value: int64[1] {24}>()
+    [Cells/LSTMCell/Index#4] Cells/LSTMCell/Index#4 = Slice(Cells/LSTMCell/g#2, "~const~5", "~const~7", "~const~3")
+    [Cells/LSTMCell/o] Cells/LSTMCell/o = Sigmoid(Cells/LSTMCell/Index#4)
+    [Cells/LSTMCell/Mul] Cells/LSTMCell/Mul = Mul(Cells/LSTMCell/f, c)
+    [Cells/LSTMCell/Mul#2] Cells/LSTMCell/Mul#2 = Mul(Cells/LSTMCell/i, Cells/LSTMCell/u)
+    [Cells/LSTMCell/c#2] lc = Add(Cells/LSTMCell/Mul, Cells/LSTMCell/Mul#2)
+    [Cells/LSTMCell/tanh] Cells/LSTMCell/tanh = Tanh(lc)
+    [Cells/LSTMCell/h#2] lh = Mul(Cells/LSTMCell/o, Cells/LSTMCell/tanh)
+    [Cells/MLP/Linear/y] Cells/MLP/Linear/y = MatMul(x, MLP/Linear.weight)
+    [Cells/MLP/Linear/y#2] Cells/MLP/Linear/y#2 = Add(Cells/MLP/Linear/y, MLP/Linear.bias)
+    [Cells/MLP/GELU] Cells/MLP/GELU = Gelu<approximate: "none">(Cells/MLP/Linear/y#2)
+    [Cells/MLP/y/y] Cells/MLP/y/y = MatMul(Cells/MLP/GELU, MLP/y.weight)
+    [Cells/MLP/y/y#2] y = Add(Cells/MLP/y/y, MLP/y.bias)
+}
+
+##### options: --opset 18
+=== Convolutions
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Convolutions (
+    img: float[N, 3, 16, 16]
+    seq: float[N, 3, 10]
+    vol: float[N, 2, 6, 6, 6]
+    a.weight: float[8, 3, 3, 3]
+    a.bias: float[8]
+    b.weight: float[4, 3, 3]
+    c.weight: float[2, 1, 3, 3, 3]
+    c.bias: float[2]
+    d.weight: float[8, 3, 2, 2]
+    d.bias: float[3]
+) => (
+    a: float[N, 8, 8, 8]
+    b: float[N, 4, 8]
+    c: float[N, 2, 4, 4, 4]
+    d: float[N, 3, 16, 16]
+    e: float[N, 3, 8, 8]
+    f: float[N, 3, 9, 9]
+    g: float[N, 8]
+    h: float[N, 3, 36, 36]
+) {
+    [Convolutions/a] a = Conv<kernel_shape: [3, 3], strides: [2, 2], pads: [1, 1, 1, 1], dilations: [1, 1], group: 1>(img, a.weight, a.bias)
+    [Convolutions/b] b = Conv<kernel_shape: [3], strides: [1], pads: [0, 0], dilations: [1], group: 1>(seq, b.weight)
+    [Convolutions/c] c = Conv<kernel_shape: [3, 3, 3], strides: [1, 1, 1], pads: [0, 0, 0, 0, 0, 0], dilations: [1, 1, 1], group: 2>(vol, c.weight, c.bias)
+    [Convolutions/d] d = ConvTranspose<kernel_shape: [2, 2], strides: [2, 2], pads: [0, 0, 0, 0], output_padding: [0, 0], dilations: [1, 1], group: 1>(a, d.weight, d.bias)
+    [Convolutions/e] e = MaxPool<kernel_shape: [2, 2], strides: [2, 2], pads: [0, 0, 0, 0], dilations: [1, 1], ceil_mode: 0>(img)
+    [Convolutions/f] f = AveragePool<kernel_shape: [3, 3], strides: [2, 2], pads: [1, 1, 1, 1], ceil_mode: 1, count_include_pad: 0>(img)
+    ["~const"] "~const" = Constant<value: int64[2] {2, 3}>()
+    [Convolutions/g/y] g = ReduceMean<keepdims: 0>(a, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[8] {0, 0, 1, 1, 0, 0, 1, 1}>()
+    ["~const~3"] "~const~3" = Constant<value: float[] {0.0}>()
+    [Convolutions/Pad] Convolutions/Pad = Pad<mode: "reflect">(img, "~const~2", "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: float[4] {1.0, 1.0, 2.0, 2.0}>()
+    [Convolutions/h] h = Resize<mode: "nearest">(Convolutions/Pad, "", "~const~4")
+}
+=== Norms
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Norms (
+    x: float[N, 8, 4, 4]
+    t: float[N, T, 8]
+    bn.scale: float[8]
+    bn.bias: float[8]
+    gn.scale: float[8]
+    gn.bias: float[8]
+    ln.scale: float[8]
+    ln.bias: float[8]
+    rn.scale: float[8]
+) => (
+    bn: float[N, 8, 4, 4]
+    gn: float[N, 8, 4, 4]
+    ln: float[N, T, 8]
+    rn: float[N, T, 8]
+) {
+    initializer bn.mean: float[8] {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}
+        doc_string: "Running mean."
+    initializer bn.var: float[8] {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}
+        doc_string: "Running variance."
+    [Norms/bn] bn = BatchNormalization<epsilon: 1e-5, momentum: 0.9>(x, bn.scale, bn.bias, bn.mean, bn.var)
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[2] {2, -1}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Norms/gn/grouped] Norms/gn/grouped = Reshape(x, "~dims")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {-1}>()
+    [Norms/gn/Mean] Norms/gn/Mean = ReduceMean<keepdims: 0>(Norms/gn/grouped, "~const~3")
+    [Norms/gn/Unsqueeze] Norms/gn/Unsqueeze = Unsqueeze(Norms/gn/Mean, "~const~3")
+    [Norms/gn/centered] Norms/gn/centered = Sub(Norms/gn/grouped, Norms/gn/Unsqueeze)
+    [Norms/gn/Mul] Norms/gn/Mul = Mul(Norms/gn/centered, Norms/gn/centered)
+    [Norms/gn/Mean#2] Norms/gn/Mean#2 = ReduceMean<keepdims: 0>(Norms/gn/Mul, "~const~3")
+    [Norms/gn/variance] Norms/gn/variance = Unsqueeze(Norms/gn/Mean#2, "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: float[] {1e-5}>()
+    [Norms/gn/Add] Norms/gn/Add = Add(Norms/gn/variance, "~const~4")
+    [Norms/gn/sqrt] Norms/gn/sqrt = Sqrt(Norms/gn/Add)
+    [Norms/gn/Div] Norms/gn/Div = Div(Norms/gn/centered, Norms/gn/sqrt)
+    ["~const~5"] "~const~5" = Constant<value: int64[3] {8, 4, 4}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~5")
+    [Norms/gn/normalized] Norms/gn/normalized = Reshape(Norms/gn/Div, "~dims~2")
+    ["~const~6"] "~const~6" = Constant<value: int64[3] {8, 1, 1}>()
+    [Norms/gn/Reshape] Norms/gn/Reshape = Reshape(gn.scale, "~const~6")
+    [Norms/gn/Mul#2] Norms/gn/Mul#2 = Mul(Norms/gn/normalized, Norms/gn/Reshape)
+    [Norms/gn/Reshape#2] Norms/gn/Reshape#2 = Reshape(gn.bias, "~const~6")
+    [Norms/gn/y] gn = Add(Norms/gn/Mul#2, Norms/gn/Reshape#2)
+    [Norms/ln] ln = LayerNormalization<axis: -1, epsilon: 1e-5>(t, ln.scale, ln.bias)
+    [Norms/rn/Mul] Norms/rn/Mul = Mul(t, t)
+    [Norms/rn/Mean] Norms/rn/Mean = ReduceMean<keepdims: 0>(Norms/rn/Mul, "~const~3")
+    [Norms/rn/Unsqueeze] Norms/rn/Unsqueeze = Unsqueeze(Norms/rn/Mean, "~const~3")
+    ["~const~7"] "~const~7" = Constant<value: float[] {1e-6}>()
+    [Norms/rn/Add] Norms/rn/Add = Add(Norms/rn/Unsqueeze, "~const~7")
+    [Norms/rn/sqrt] Norms/rn/sqrt = Sqrt(Norms/rn/Add)
+    [Norms/rn/Div] Norms/rn/Div = Div(t, Norms/rn/sqrt)
+    [Norms/rn/y] rn = Mul(Norms/rn/Div, rn.scale)
+}
+=== Activations
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Activations (
+    x: float[N, 8]
+) => (
+    r: float[N, 8]
+    l: float[N, 8]
+    g: float[N, 8]
+    gt: float[N, 8]
+    s: float[N, 8]
+    sg: float[N, 8]
+    th: float[N, 8]
+    sm: float[N, 8]
+    ls: float[N, 8]
+    dr: float[N, 8]
+    sized: float[N, 1, 4, 8]
+) {
+    [Activations/r] r = Relu(x)
+    [Activations/l] l = LeakyRelu<alpha: 0.2>(x)
+    ["~const"] "~const" = Constant<value: float[] {0.5}>()
+    [Activations/g/Mul] Activations/g/Mul = Mul("~const", x)
+    ["~const~2"] "~const~2" = Constant<value: float[] {1.4142135}>()
+    [Activations/g/Div] Activations/g/Div = Div(x, "~const~2")
+    [Activations/g/Erf] Activations/g/Erf = Erf(Activations/g/Div)
+    ["~const~3"] "~const~3" = Constant<value: float[] {1.0}>()
+    [Activations/g/Add] Activations/g/Add = Add("~const~3", Activations/g/Erf)
+    [Activations/g/y] g = Mul(Activations/g/Mul, Activations/g/Add)
+    [Activations/gt/Mul] Activations/gt/Mul = Mul("~const", x)
+    ["~const~4"] "~const~4" = Constant<value: float[] {3.0}>()
+    [Activations/gt/Pow] Activations/gt/Pow = Pow(x, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: float[] {0.044715}>()
+    [Activations/gt/Mul#2] Activations/gt/Mul#2 = Mul("~const~5", Activations/gt/Pow)
+    [Activations/gt/Add] Activations/gt/Add = Add(x, Activations/gt/Mul#2)
+    ["~const~6"] "~const~6" = Constant<value: float[] {0.7978846}>()
+    [Activations/gt/Mul#3] Activations/gt/Mul#3 = Mul("~const~6", Activations/gt/Add)
+    [Activations/gt/tanh] Activations/gt/tanh = Tanh(Activations/gt/Mul#3)
+    [Activations/gt/Add#2] Activations/gt/Add#2 = Add("~const~3", Activations/gt/tanh)
+    [Activations/gt/y] gt = Mul(Activations/gt/Mul, Activations/gt/Add#2)
+    [Activations/s/sigmoid] Activations/s/sigmoid = Sigmoid(x)
+    [Activations/s/y] s = Mul(x, Activations/s/sigmoid)
+    [Activations/sg] sg = Sigmoid(x)
+    [Activations/th] th = Tanh(x)
+    [Activations/sm] sm = Softmax<axis: -1>(x)
+    [Activations/ls] ls = LogSoftmax<axis: 0>(x)
+    ["~const~7"] "~const~7" = Constant<value: float[] {0.1}>()
+    [Activations/dr] dr = Dropout(x, "~const~7")
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~8"] "~const~8" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const~8")
+    ["~const~9"] "~const~9" = Constant<value: int64[3] {1, 2, 4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~9")
+    [Activations/Reshape] Activations/Reshape = Reshape(x, "~dims")
+    ["~const~10"] "~const~10" = Constant<value: int64[3] {1, 4, 8}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~10")
+    [Activations/sized] sized = Resize<mode: "linear">(Activations/Reshape, "", "", "~dims~2")
+}
+=== Embeddings
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Embeddings (
+    tokens: int64[N, T]
+    y.weight: float[100, 8]
+    Linear.weight: float[8, 4]
+    Linear.bias: float[4]
+    z.weight: float[4, 2]
+) => (
+    y: float[N, T, 8]
+    z: float[N, T, 2]
+) {
+    [Embeddings/y/y] y = Gather<axis: 0>(y.weight, tokens)
+    [Embeddings/Linear/y] Embeddings/Linear/y = MatMul(y, Linear.weight)
+    [Embeddings/Linear/y#2] Embeddings/Linear/y#2 = Add(Embeddings/Linear/y, Linear.bias)
+    [Embeddings/z/y] z = MatMul(Embeddings/Linear/y#2, z.weight)
+}
+=== Attention
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Attention (
+    q: float[N, T, 16]
+    kv: float[N, S, 16]
+    mask: float[T, S]
+    MultiHeadAttention.q_proj.weight: float[16, 16]
+    MultiHeadAttention.q_proj.bias: float[16]
+    MultiHeadAttention.k_proj.weight: float[16, 16]
+    MultiHeadAttention.k_proj.bias: float[16]
+    MultiHeadAttention.v_proj.weight: float[16, 16]
+    MultiHeadAttention.v_proj.bias: float[16]
+    MultiHeadAttention.out_proj.weight: float[16, 16]
+    MultiHeadAttention.out_proj.bias: float[16]
+) => (
+    a: float[N, T, 16]
+    b: float[N, T, 16]
+    c: float[N, T, 16]
+    m: float[T, T]
+) {
+    ["q~shape"] "q~shape" = Shape(q)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("q~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("q~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {4, 4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~T", "~const~3")
+    [Attention/a/Reshape] Attention/a/Reshape = Reshape(q, "~dims")
+    [Attention/a/qh] Attention/a/qh = Transpose<perm: [0, 2, 1, 3]>(Attention/a/Reshape)
+    ["kv~shape"] "kv~shape" = Shape(kv)
+    ["~S"] "~S" = Gather("kv~shape", "~const~2")
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~S", "~const~3")
+    [Attention/a/Reshape#2] Attention/a/Reshape#2 = Reshape(kv, "~dims~2")
+    [Attention/a/kh] Attention/a/kh = Transpose<perm: [0, 2, 1, 3]>(Attention/a/Reshape#2)
+    [Attention/a/Reshape#3] Attention/a/Reshape#3 = Reshape(kv, "~dims~2")
+    [Attention/a/vh] Attention/a/vh = Transpose<perm: [0, 2, 1, 3]>(Attention/a/Reshape#3)
+    [Attention/a/Transpose] Attention/a/Transpose = Transpose<perm: [0, 1, 3, 2]>(Attention/a/kh)
+    [Attention/a/MatMul] Attention/a/MatMul = MatMul(Attention/a/qh, Attention/a/Transpose)
+    ["~const~4"] "~const~4" = Constant<value: float[] {2.0}>()
+    [Attention/a/scores] Attention/a/scores = Div(Attention/a/MatMul, "~const~4")
+    [Attention/a/Softmax] Attention/a/Softmax = Softmax<axis: -1>(Attention/a/scores)
+    [Attention/a/a] Attention/a/a = MatMul(Attention/a/Softmax, Attention/a/vh)
+    [Attention/a/Permute] Attention/a/Permute = Transpose<perm: [0, 2, 1, 3]>(Attention/a/a)
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {16}>()
+    ["~dims~3"] "~dims~3" = Concat<axis: 0>("~N", "~T", "~const~5")
+    [Attention/a/y] a = Reshape(Attention/a/Permute, "~dims~3")
+    ["~const~6"] "~const~6" = Constant<value: int64[2] {2, 8}>()
+    ["~dims~4"] "~dims~4" = Concat<axis: 0>("~N", "~T", "~const~6")
+    [Attention/b/Reshape] Attention/b/Reshape = Reshape(q, "~dims~4")
+    [Attention/b/qh] Attention/b/qh = Transpose<perm: [0, 2, 1, 3]>(Attention/b/Reshape)
+    ["~dims~5"] "~dims~5" = Concat<axis: 0>("~N", "~S", "~const~6")
+    [Attention/b/Reshape#2] Attention/b/Reshape#2 = Reshape(kv, "~dims~5")
+    [Attention/b/kh] Attention/b/kh = Transpose<perm: [0, 2, 1, 3]>(Attention/b/Reshape#2)
+    [Attention/b/Reshape#3] Attention/b/Reshape#3 = Reshape(kv, "~dims~5")
+    [Attention/b/vh] Attention/b/vh = Transpose<perm: [0, 2, 1, 3]>(Attention/b/Reshape#3)
+    [Attention/b/Transpose] Attention/b/Transpose = Transpose<perm: [0, 1, 3, 2]>(Attention/b/kh)
+    [Attention/b/MatMul] Attention/b/MatMul = MatMul(Attention/b/qh, Attention/b/Transpose)
+    ["~const~7"] "~const~7" = Constant<value: float[] {2.828427}>()
+    [Attention/b/scores] Attention/b/scores = Div(Attention/b/MatMul, "~const~7")
+    ["~dims~6"] "~dims~6" = Concat<axis: 0>("~T", "~S")
+    [Attention/b/CausalMask/full] Attention/b/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~6")
+    ["~const~8"] "~const~8" = Constant<value: int64[] {1}>()
+    [Attention/b/CausalMask/y] Attention/b/CausalMask/y = Trilu<upper: 1>(Attention/b/CausalMask/full, "~const~8")
+    [Attention/b/scores#2] Attention/b/scores#2 = Add(Attention/b/scores, Attention/b/CausalMask/y)
+    [Attention/b/scores#3] Attention/b/scores#3 = Add(Attention/b/scores#2, mask)
+    [Attention/b/Softmax] Attention/b/Softmax = Softmax<axis: -1>(Attention/b/scores#3)
+    [Attention/b/a] Attention/b/a = MatMul(Attention/b/Softmax, Attention/b/vh)
+    [Attention/b/Permute] Attention/b/Permute = Transpose<perm: [0, 2, 1, 3]>(Attention/b/a)
+    [Attention/b/y] b = Reshape(Attention/b/Permute, "~dims~3")
+    [Attention/MultiHeadAttention/q_proj/y] Attention/MultiHeadAttention/q_proj/y = MatMul(q, MultiHeadAttention.q_proj.weight)
+    [Attention/MultiHeadAttention/q_proj/y#2] Attention/MultiHeadAttention/q_proj/y#2 = Add(Attention/MultiHeadAttention/q_proj/y, MultiHeadAttention.q_proj.bias)
+    [Attention/MultiHeadAttention/k_proj/y] Attention/MultiHeadAttention/k_proj/y = MatMul(kv, MultiHeadAttention.k_proj.weight)
+    [Attention/MultiHeadAttention/k_proj/y#2] Attention/MultiHeadAttention/k_proj/y#2 = Add(Attention/MultiHeadAttention/k_proj/y, MultiHeadAttention.k_proj.bias)
+    [Attention/MultiHeadAttention/v_proj/y] Attention/MultiHeadAttention/v_proj/y = MatMul(kv, MultiHeadAttention.v_proj.weight)
+    [Attention/MultiHeadAttention/v_proj/y#2] Attention/MultiHeadAttention/v_proj/y#2 = Add(Attention/MultiHeadAttention/v_proj/y, MultiHeadAttention.v_proj.bias)
+    [Attention/MultiHeadAttention/a/Reshape] Attention/MultiHeadAttention/a/Reshape = Reshape(Attention/MultiHeadAttention/q_proj/y#2, "~dims")
+    [Attention/MultiHeadAttention/a/qh] Attention/MultiHeadAttention/a/qh = Transpose<perm: [0, 2, 1, 3]>(Attention/MultiHeadAttention/a/Reshape)
+    [Attention/MultiHeadAttention/a/Reshape#2] Attention/MultiHeadAttention/a/Reshape#2 = Reshape(Attention/MultiHeadAttention/k_proj/y#2, "~dims~2")
+    [Attention/MultiHeadAttention/a/kh] Attention/MultiHeadAttention/a/kh = Transpose<perm: [0, 2, 1, 3]>(Attention/MultiHeadAttention/a/Reshape#2)
+    [Attention/MultiHeadAttention/a/Reshape#3] Attention/MultiHeadAttention/a/Reshape#3 = Reshape(Attention/MultiHeadAttention/v_proj/y#2, "~dims~2")
+    [Attention/MultiHeadAttention/a/vh] Attention/MultiHeadAttention/a/vh = Transpose<perm: [0, 2, 1, 3]>(Attention/MultiHeadAttention/a/Reshape#3)
+    [Attention/MultiHeadAttention/a/Transpose] Attention/MultiHeadAttention/a/Transpose = Transpose<perm: [0, 1, 3, 2]>(Attention/MultiHeadAttention/a/kh)
+    [Attention/MultiHeadAttention/a/MatMul] Attention/MultiHeadAttention/a/MatMul = MatMul(Attention/MultiHeadAttention/a/qh, Attention/MultiHeadAttention/a/Transpose)
+    [Attention/MultiHeadAttention/a/scores] Attention/MultiHeadAttention/a/scores = Div(Attention/MultiHeadAttention/a/MatMul, "~const~4")
+    [Attention/MultiHeadAttention/a/Softmax] Attention/MultiHeadAttention/a/Softmax = Softmax<axis: -1>(Attention/MultiHeadAttention/a/scores)
+    [Attention/MultiHeadAttention/a/a] Attention/MultiHeadAttention/a/a = MatMul(Attention/MultiHeadAttention/a/Softmax, Attention/MultiHeadAttention/a/vh)
+    [Attention/MultiHeadAttention/a/Permute] Attention/MultiHeadAttention/a/Permute = Transpose<perm: [0, 2, 1, 3]>(Attention/MultiHeadAttention/a/a)
+    [Attention/MultiHeadAttention/a/y] Attention/MultiHeadAttention/a/y = Reshape(Attention/MultiHeadAttention/a/Permute, "~dims~3")
+    [Attention/MultiHeadAttention/y/y] Attention/MultiHeadAttention/y/y = MatMul(Attention/MultiHeadAttention/a/y, MultiHeadAttention.out_proj.weight)
+    [Attention/MultiHeadAttention/y/y#2] c = Add(Attention/MultiHeadAttention/y/y, MultiHeadAttention.out_proj.bias)
+    ["~dims~7"] "~dims~7" = Concat<axis: 0>("~T", "~T")
+    [Attention/m/full] Attention/m/full = ConstantOfShape<value: float[1] {-inf}>("~dims~7")
+    [Attention/m/y] m = Trilu<upper: 1>(Attention/m/full, "~const~8")
+}
+=== Recurrent
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Recurrent (
+    x: float[N, T, 4]
+    h0: float[N, 6]
+    c0: float[N, 6]
+    RNN.weight_ih: float[4, 6]
+    RNN.weight_hh: float[6, 6]
+    RNN.bias_ih: float[6]
+    RNN.bias_hh: float[6]
+    GRU.weight_ih: float[4, 18]
+    GRU.weight_hh: float[6, 18]
+    GRU.bias_ih: float[18]
+    GRU.bias_hh: float[18]
+    LSTM.weight_ih: float[4, 24]
+    LSTM.weight_hh: float[6, 24]
+) => (
+    ys: float[N, T, 6]
+    h: float[N, 6]
+    gys: float[N, T, 6]
+    gh: float[N, 6]
+    lys: float[N, T, 6]
+    lh: float[N, 6]
+    lc: float[N, 6]
+) {
+    ["Recurrent/RNN/x~time_first"] "Recurrent/RNN/x~time_first" = Transpose<perm: [1, 0, 2]>(x)
+    ["Recurrent/RNN/W~transposed"] "Recurrent/RNN/W~transposed" = Transpose<perm: [1, 0]>(RNN.weight_ih)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["Recurrent/RNN/W~unsqueezed"] "Recurrent/RNN/W~unsqueezed" = Unsqueeze("Recurrent/RNN/W~transposed", "~const")
+    ["Recurrent/RNN/R~transposed"] "Recurrent/RNN/R~transposed" = Transpose<perm: [1, 0]>(RNN.weight_hh)
+    ["Recurrent/RNN/R~unsqueezed"] "Recurrent/RNN/R~unsqueezed" = Unsqueeze("Recurrent/RNN/R~transposed", "~const")
+    ["Recurrent/RNN/B~both"] "Recurrent/RNN/B~both" = Concat<axis: 0>(RNN.bias_ih, RNN.bias_hh)
+    ["Recurrent/RNN/B~unsqueezed"] "Recurrent/RNN/B~unsqueezed" = Unsqueeze("Recurrent/RNN/B~both", "~const")
+    [Recurrent/RNN] "ys~directions", "h~directions" = RNN<hidden_size: 6, activations: ["Relu"]>("Recurrent/RNN/x~time_first", "Recurrent/RNN/W~unsqueezed", "Recurrent/RNN/R~unsqueezed", "Recurrent/RNN/B~unsqueezed")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["ys~squeeze"] "ys~time_first" = Squeeze("ys~directions", "~const~2")
+    ["ys~transpose"] ys = Transpose<perm: [1, 0, 2]>("ys~time_first")
+    ["h~squeeze"] h = Squeeze("h~directions", "~const")
+    ["Recurrent/GRU/x~time_first"] "Recurrent/GRU/x~time_first" = Transpose<perm: [1, 0, 2]>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {6, 6, 6}>()
+    ["Recurrent/GRU/W~split"] "Recurrent/GRU/W~gate0", "Recurrent/GRU/W~gate1", "Recurrent/GRU/W~gate2" = Split<axis: 1>(GRU.weight_ih, "~const~3")
+    ["Recurrent/GRU/W~gates"] "Recurrent/GRU/W~gates" = Concat<axis: 1>("Recurrent/GRU/W~gate1", "Recurrent/GRU/W~gate0", "Recurrent/GRU/W~gate2")
+    ["Recurrent/GRU/W~transposed"] "Recurrent/GRU/W~transposed" = Transpose<perm: [1, 0]>("Recurrent/GRU/W~gates")
+    ["Recurrent/GRU/W~unsqueezed"] "Recurrent/GRU/W~unsqueezed" = Unsqueeze("Recurrent/GRU/W~transposed", "~const")
+    ["Recurrent/GRU/R~split"] "Recurrent/GRU/R~gate0", "Recurrent/GRU/R~gate1", "Recurrent/GRU/R~gate2" = Split<axis: 1>(GRU.weight_hh, "~const~3")
+    ["Recurrent/GRU/R~gates"] "Recurrent/GRU/R~gates" = Concat<axis: 1>("Recurrent/GRU/R~gate1", "Recurrent/GRU/R~gate0", "Recurrent/GRU/R~gate2")
+    ["Recurrent/GRU/R~transposed"] "Recurrent/GRU/R~transposed" = Transpose<perm: [1, 0]>("Recurrent/GRU/R~gates")
+    ["Recurrent/GRU/R~unsqueezed"] "Recurrent/GRU/R~unsqueezed" = Unsqueeze("Recurrent/GRU/R~transposed", "~const")
+    ["Recurrent/GRU/B_ih~split"] "Recurrent/GRU/B_ih~gate0", "Recurrent/GRU/B_ih~gate1", "Recurrent/GRU/B_ih~gate2" = Split<axis: 0>(GRU.bias_ih, "~const~3")
+    ["Recurrent/GRU/B_ih~gates"] "Recurrent/GRU/B_ih~gates" = Concat<axis: 0>("Recurrent/GRU/B_ih~gate1", "Recurrent/GRU/B_ih~gate0", "Recurrent/GRU/B_ih~gate2")
+    ["Recurrent/GRU/B_hh~split"] "Recurrent/GRU/B_hh~gate0", "Recurrent/GRU/B_hh~gate1", "Recurrent/GRU/B_hh~gate2" = Split<axis: 0>(GRU.bias_hh, "~const~3")
+    ["Recurrent/GRU/B_hh~gates"] "Recurrent/GRU/B_hh~gates" = Concat<axis: 0>("Recurrent/GRU/B_hh~gate1", "Recurrent/GRU/B_hh~gate0", "Recurrent/GRU/B_hh~gate2")
+    ["Recurrent/GRU/B~both"] "Recurrent/GRU/B~both" = Concat<axis: 0>("Recurrent/GRU/B_ih~gates", "Recurrent/GRU/B_hh~gates")
+    ["Recurrent/GRU/B~unsqueezed"] "Recurrent/GRU/B~unsqueezed" = Unsqueeze("Recurrent/GRU/B~both", "~const")
+    ["Recurrent/GRU/h0~unsqueezed"] "Recurrent/GRU/h0~unsqueezed" = Unsqueeze(h0, "~const")
+    [Recurrent/GRU] "gys~directions", "gh~directions" = GRU<hidden_size: 6, linear_before_reset: 1>("Recurrent/GRU/x~time_first", "Recurrent/GRU/W~unsqueezed", "Recurrent/GRU/R~unsqueezed", "Recurrent/GRU/B~unsqueezed", "", "Recurrent/GRU/h0~unsqueezed")
+    ["gys~squeeze"] "gys~time_first" = Squeeze("gys~directions", "~const~2")
+    ["gys~transpose"] gys = Transpose<perm: [1, 0, 2]>("gys~time_first")
+    ["gh~squeeze"] gh = Squeeze("gh~directions", "~const")
+    ["Recurrent/LSTM/x~time_first"] "Recurrent/LSTM/x~time_first" = Transpose<perm: [1, 0, 2]>(x)
+    ["~const~4"] "~const~4" = Constant<value: int64[4] {6, 6, 6, 6}>()
+    ["Recurrent/LSTM/W~split"] "Recurrent/LSTM/W~gate0", "Recurrent/LSTM/W~gate1", "Recurrent/LSTM/W~gate2", "Recurrent/LSTM/W~gate3" = Split<axis: 1>(LSTM.weight_ih, "~const~4")
+    ["Recurrent/LSTM/W~gates"] "Recurrent/LSTM/W~gates" = Concat<axis: 1>("Recurrent/LSTM/W~gate0", "Recurrent/LSTM/W~gate3", "Recurrent/LSTM/W~gate1", "Recurrent/LSTM/W~gate2")
+    ["Recurrent/LSTM/W~transposed"] "Recurrent/LSTM/W~transposed" = Transpose<perm: [1, 0]>("Recurrent/LSTM/W~gates")
+    ["Recurrent/LSTM/W~unsqueezed"] "Recurrent/LSTM/W~unsqueezed" = Unsqueeze("Recurrent/LSTM/W~transposed", "~const")
+    ["Recurrent/LSTM/R~split"] "Recurrent/LSTM/R~gate0", "Recurrent/LSTM/R~gate1", "Recurrent/LSTM/R~gate2", "Recurrent/LSTM/R~gate3" = Split<axis: 1>(LSTM.weight_hh, "~const~4")
+    ["Recurrent/LSTM/R~gates"] "Recurrent/LSTM/R~gates" = Concat<axis: 1>("Recurrent/LSTM/R~gate0", "Recurrent/LSTM/R~gate3", "Recurrent/LSTM/R~gate1", "Recurrent/LSTM/R~gate2")
+    ["Recurrent/LSTM/R~transposed"] "Recurrent/LSTM/R~transposed" = Transpose<perm: [1, 0]>("Recurrent/LSTM/R~gates")
+    ["Recurrent/LSTM/R~unsqueezed"] "Recurrent/LSTM/R~unsqueezed" = Unsqueeze("Recurrent/LSTM/R~transposed", "~const")
+    ["Recurrent/LSTM/h0~unsqueezed"] "Recurrent/LSTM/h0~unsqueezed" = Unsqueeze(h0, "~const")
+    ["Recurrent/LSTM/c0~unsqueezed"] "Recurrent/LSTM/c0~unsqueezed" = Unsqueeze(c0, "~const")
+    [Recurrent/LSTM] "lys~directions", "lh~directions", "lc~directions" = LSTM<hidden_size: 6>("Recurrent/LSTM/x~time_first", "Recurrent/LSTM/W~unsqueezed", "Recurrent/LSTM/R~unsqueezed", "", "", "Recurrent/LSTM/h0~unsqueezed", "Recurrent/LSTM/c0~unsqueezed")
+    ["lys~squeeze"] "lys~time_first" = Squeeze("lys~directions", "~const~2")
+    ["lys~transpose"] lys = Transpose<perm: [1, 0, 2]>("lys~time_first")
+    ["lh~squeeze"] lh = Squeeze("lh~directions", "~const")
+    ["lc~squeeze"] lc = Squeeze("lc~directions", "~const")
+}
+=== Cells
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Cells (
+    x: float[N, 4]
+    h: float[N, 6]
+    c: float[N, 6]
+    r.weight_ih: float[4, 6]
+    r.weight_hh: float[6, 6]
+    r.bias_ih: float[6]
+    r.bias_hh: float[6]
+    g.weight_ih: float[4, 18]
+    g.weight_hh: float[6, 18]
+    g.bias_ih: float[18]
+    g.bias_hh: float[18]
+    LSTMCell.weight_ih: float[4, 24]
+    LSTMCell.weight_hh: float[6, 24]
+    LSTMCell.bias_ih: float[24]
+    LSTMCell.bias_hh: float[24]
+    MLP/Linear.weight: float[4, 16]
+    MLP/Linear.bias: float[16]
+    MLP/y.weight: float[16, 4]
+    MLP/y.bias: float[4]
+) => (
+    r: float[N, 6]
+    g: float[N, 6]
+    lh: float[N, 6]
+    lc: float[N, 6]
+    y: float[N, 4]
+) {
+    [Cells/r/MatMul] Cells/r/MatMul = MatMul(x, r.weight_ih)
+    [Cells/r/MatMul#2] Cells/r/MatMul#2 = MatMul(h, r.weight_hh)
+    [Cells/r/g] Cells/r/g = Add(Cells/r/MatMul, Cells/r/MatMul#2)
+    [Cells/r/Add] Cells/r/Add = Add(Cells/r/g, r.bias_ih)
+    [Cells/r/g#2] Cells/r/g#2 = Add(Cells/r/Add, r.bias_hh)
+    [Cells/r/h#2] r = Tanh(Cells/r/g#2)
+    [Cells/g/gx] Cells/g/gx = MatMul(x, g.weight_ih)
+    [Cells/g/gh] Cells/g/gh = MatMul(h, g.weight_hh)
+    [Cells/g/gx#2] Cells/g/gx#2 = Add(Cells/g/gx, g.bias_ih)
+    [Cells/g/gh#2] Cells/g/gh#2 = Add(Cells/g/gh, g.bias_hh)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {6}>()
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    [Cells/g/Index] Cells/g/Index = Slice(Cells/g/gx#2, "~const", "~const~2", "~const~3")
+    [Cells/g/Index#2] Cells/g/Index#2 = Slice(Cells/g/gh#2, "~const", "~const~2", "~const~3")
+    [Cells/g/Add] Cells/g/Add = Add(Cells/g/Index, Cells/g/Index#2)
+    [Cells/g/r] Cells/g/r = Sigmoid(Cells/g/Add)
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {12}>()
+    [Cells/g/Index#3] Cells/g/Index#3 = Slice(Cells/g/gx#2, "~const~2", "~const~4", "~const~3")
+    [Cells/g/Index#4] Cells/g/Index#4 = Slice(Cells/g/gh#2, "~const~2", "~const~4", "~const~3")
+    [Cells/g/Add#2] Cells/g/Add#2 = Add(Cells/g/Index#3, Cells/g/Index#4)
+    [Cells/g/z] Cells/g/z = Sigmoid(Cells/g/Add#2)
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {18}>()
+    [Cells/g/Index#5] Cells/g/Index#5 = Slice(Cells/g/gx#2, "~const~4", "~const~5", "~const~3")
+    [Cells/g/Index#6] Cells/g/Index#6 = Slice(Cells/g/gh#2, "~const~4", "~const~5", "~const~3")
+    [Cells/g/Mul] Cells/g/Mul = Mul(Cells/g/r, Cells/g/Index#6)
+    [Cells/g/Add#3] Cells/g/Add#3 = Add(Cells/g/Index#5, Cells/g/Mul)
+    [Cells/g/n] Cells/g/n = Tanh(Cells/g/Add#3)
+    ["~const~6"] "~const~6" = Constant<value: float[] {1.0}>()
+    [Cells/g/Sub] Cells/g/Sub = Sub("~const~6", Cells/g/z)
+    [Cells/g/Mul#2] Cells/g/Mul#2 = Mul(Cells/g/Sub, Cells/g/n)
+    [Cells/g/Mul#3] Cells/g/Mul#3 = Mul(Cells/g/z, h)
+    [Cells/g/h#2] g = Add(Cells/g/Mul#2, Cells/g/Mul#3)
+    [Cells/LSTMCell/MatMul] Cells/LSTMCell/MatMul = MatMul(x, LSTMCell.weight_ih)
+    [Cells/LSTMCell/MatMul#2] Cells/LSTMCell/MatMul#2 = MatMul(h, LSTMCell.weight_hh)
+    [Cells/LSTMCell/g] Cells/LSTMCell/g = Add(Cells/LSTMCell/MatMul, Cells/LSTMCell/MatMul#2)
+    [Cells/LSTMCell/Add] Cells/LSTMCell/Add = Add(Cells/LSTMCell/g, LSTMCell.bias_ih)
+    [Cells/LSTMCell/g#2] Cells/LSTMCell/g#2 = Add(Cells/LSTMCell/Add, LSTMCell.bias_hh)
+    [Cells/LSTMCell/Index] Cells/LSTMCell/Index = Slice(Cells/LSTMCell/g#2, "~const", "~const~2", "~const~3")
+    [Cells/LSTMCell/i] Cells/LSTMCell/i = Sigmoid(Cells/LSTMCell/Index)
+    [Cells/LSTMCell/Index#2] Cells/LSTMCell/Index#2 = Slice(Cells/LSTMCell/g#2, "~const~2", "~const~4", "~const~3")
+    [Cells/LSTMCell/f] Cells/LSTMCell/f = Sigmoid(Cells/LSTMCell/Index#2)
+    [Cells/LSTMCell/Index#3] Cells/LSTMCell/Index#3 = Slice(Cells/LSTMCell/g#2, "~const~4", "~const~5", "~const~3")
+    [Cells/LSTMCell/u] Cells/LSTMCell/u = Tanh(Cells/LSTMCell/Index#3)
+    ["~const~7"] "~const~7" = Constant<value: int64[1] {24}>()
+    [Cells/LSTMCell/Index#4] Cells/LSTMCell/Index#4 = Slice(Cells/LSTMCell/g#2, "~const~5", "~const~7", "~const~3")
+    [Cells/LSTMCell/o] Cells/LSTMCell/o = Sigmoid(Cells/LSTMCell/Index#4)
+    [Cells/LSTMCell/Mul] Cells/LSTMCell/Mul = Mul(Cells/LSTMCell/f, c)
+    [Cells/LSTMCell/Mul#2] Cells/LSTMCell/Mul#2 = Mul(Cells/LSTMCell/i, Cells/LSTMCell/u)
+    [Cells/LSTMCell/c#2] lc = Add(Cells/LSTMCell/Mul, Cells/LSTMCell/Mul#2)
+    [Cells/LSTMCell/tanh] Cells/LSTMCell/tanh = Tanh(lc)
+    [Cells/LSTMCell/h#2] lh = Mul(Cells/LSTMCell/o, Cells/LSTMCell/tanh)
+    [Cells/MLP/Linear/y] Cells/MLP/Linear/y = MatMul(x, MLP/Linear.weight)
+    [Cells/MLP/Linear/y#2] Cells/MLP/Linear/y#2 = Add(Cells/MLP/Linear/y, MLP/Linear.bias)
+    ["~const~8"] "~const~8" = Constant<value: float[] {0.5}>()
+    [Cells/MLP/GELU/Mul] Cells/MLP/GELU/Mul = Mul("~const~8", Cells/MLP/Linear/y#2)
+    ["~const~9"] "~const~9" = Constant<value: float[] {1.4142135}>()
+    [Cells/MLP/GELU/Div] Cells/MLP/GELU/Div = Div(Cells/MLP/Linear/y#2, "~const~9")
+    [Cells/MLP/GELU/Erf] Cells/MLP/GELU/Erf = Erf(Cells/MLP/GELU/Div)
+    [Cells/MLP/GELU/Add] Cells/MLP/GELU/Add = Add("~const~6", Cells/MLP/GELU/Erf)
+    [Cells/MLP/GELU/y] Cells/MLP/GELU/y = Mul(Cells/MLP/GELU/Mul, Cells/MLP/GELU/Add)
+    [Cells/MLP/y/y] Cells/MLP/y/y = MatMul(Cells/MLP/GELU/y, MLP/y.weight)
+    [Cells/MLP/y/y#2] y = Add(Cells/MLP/y/y, MLP/y.bias)
+}

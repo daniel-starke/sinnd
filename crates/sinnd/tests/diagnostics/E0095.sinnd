@@ -1,0 +1,5 @@
+# elaborate:
+model M(x: [N, 4]) -> (y) {
+    param w: [N, 4]
+    y = x .* w
+}

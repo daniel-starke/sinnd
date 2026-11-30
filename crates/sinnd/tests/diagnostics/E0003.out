@@ -1,0 +1,11 @@
+E0003.sinnd:2:12: error[E0003]: unterminated string literal
+  |
+2 |     @label("Stem
+  |            ^
+  = note: a `"..."` string ends on the same line
+  = help: add the closing `"`, or use `"""..."""` for text over several lines
+E0003.sinnd:2:11: error[E0011]: unclosed `(`
+  |
+2 |     @label("Stem
+  |           ^
+  = help: add the closing `)`

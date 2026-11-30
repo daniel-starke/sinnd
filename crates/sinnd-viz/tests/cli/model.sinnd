@@ -1,0 +1,8 @@
+import std.nn
+import "blocks/mlp.sinnd"
+
+model Classifier(x: [N, 16]; hidden: int = 32, classes: int) -> y {
+    """A small classifier."""
+    h = Block(x, out=hidden)
+    y = Linear(h, out=classes)
+}

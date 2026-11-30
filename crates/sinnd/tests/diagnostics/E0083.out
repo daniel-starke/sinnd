@@ -1,0 +1,5 @@
+E0083.sinnd:2:10: error[E0083]: `y` has shape [N, T, D] in one branch of `cond` and [N, D] in another
+  |
+2 |     cond c {
+  |          ^
+  = note: the branches of `cond` may give a name different dims, but not different ranks

@@ -1,0 +1,5 @@
+rewrite/flat.sinnd
+--rewrite
+rewrite/bad_rules.sinnd
+--rewrite
+rewrite/no_rules.sinnd

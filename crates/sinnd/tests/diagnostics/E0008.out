@@ -1,0 +1,5 @@
+E0008.sinnd:2:11: error[E0008]: `'` must directly follow an operand
+  |
+2 |     y = x '
+  |           ^
+  = help: `'` is the transpose operator (`x'`); strings use `"`

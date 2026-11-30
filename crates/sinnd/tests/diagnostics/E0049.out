@@ -1,0 +1,5 @@
+E0049.sinnd:2:13: error[E0049]: `.*` needs a tensor operand
+  |
+2 |     let m = n .* 2
+  |             ^^^^^^
+  = help: use `*` for static values

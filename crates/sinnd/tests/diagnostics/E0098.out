@@ -1,0 +1,5 @@
+<-D>:1:1: error[E0098]: model `M` has no hyper-parameter `outs`
+  |
+1 | outs=3
+  | ^^^^
+  = note: its hyper-parameters are `out`

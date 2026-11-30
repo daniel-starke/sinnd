@@ -1,0 +1,5 @@
+E0118.sinnd:7:5: error[E0118]: rewrite rule `Twice` cannot match a loop
+  |
+7 |     for i in 0:2 {
+  |     ^^^^^^^^^^^^^^
+  = help: patterns consist of single-target assignments, shape assertions, `param`, `state`, `let`, `assert` and static `if`

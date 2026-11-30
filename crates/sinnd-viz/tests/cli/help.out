@@ -1,0 +1,26 @@
+exit: 0
+--- stdout
+usage: sinnd-viz [options] <file>
+
+Draws a chart of a SiNND model: the elaborated model (the one -m names, else the only model
+of the file) or, with --layer, the definition view of one layer. Writes SVG, or PNG if the
+output file ends in `.png`. Diagnostics go to stderr. A file `-` is stdin or stdout.
+Exit codes: 0 success, 1 errors in the input, 2 invalid command line, 3 I/O failure.
+
+options:
+  -h, --help             print this help and exit
+  -V, --version          print the version and exit
+  -o, --output <file>    write the chart to <file> (`.svg` or `.png`) instead of stdout
+      --to <format>      output format `svg` or `png`, instead of the extension of -o
+      --view <view>      `elaborated` model (default) or `definition` view of one layer
+      --layer <name>     draw the definition view of the layer or model <name>
+      --expand <depth>   expand layer calls nested less deeply than <depth> (default 1)
+  -m, --model <name>     draw the model <name> (needed if the file has several)
+  -D <name=value>        set a hyper-parameter of the model (a static expression)
+  -W <error>             `-W error` turns warnings into errors
+      --direction <dir>  flow `down` (default) or `right`
+      --theme <theme>    colors `light` (default) or `dark`
+      --embed-font       embed the font in the SVG (about 150 KB)
+      --scale <factor>   pixels per SVG unit of the PNG (default 1)
+      --rewrite <file>   draw matches of the `@rewrite` layers of <file> as calls (repeatable)
+--- stderr

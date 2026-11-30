@@ -1,0 +1,1260 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="10187.08" height="267.95" viewBox="0 0 10187.08 267.95" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12">
+<title>ResNet18</title>
+<desc>ResNet-18 image classifier.</desc>
+<rect width="10187.08" height="267.95" fill="#ffffff"/>
+<g fill="#1f2328">
+<g font-size="14" font-weight="bold"><text x="12" y="26">ResNet18</text>
+</g>
+</g>
+<g id="containers">
+<g id="n-ResNet18_2f_for">
+<title>ResNet18/for</title>
+<rect x="313.53" y="34.4" width="9395.85" height="221.55" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="321.53" y="48.68">for</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d_">
+<title>ResNet18/for[0]</title>
+<rect x="325.53" y="116.4" width="2085.99" height="114.55" rx="8" fill="#fffdf8" stroke="#e2cb98" stroke-dasharray="5 3"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="333.53" y="130.68">[0]</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock">
+<title>ResNet18/for[0]/BasicBlock
+BasicBlock(out=64, stride=1)</title>
+<rect x="337.53" y="157.68" width="984.86" height="65.27" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="345.53" y="171.96">BasicBlock</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2">
+<title>ResNet18/for[0]/BasicBlock#2
+BasicBlock(out=64, stride=1)</title>
+<rect x="1414.66" y="139.04" width="984.86" height="65.27" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="1422.66" y="153.32">BasicBlock</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d_">
+<title>ResNet18/for[1]</title>
+<rect x="2503.79" y="89.43" width="2391.49" height="158.52" rx="8" fill="#fffdf8" stroke="#e2cb98" stroke-dasharray="5 3"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="2511.79" y="103.72">[1]</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock">
+<title>ResNet18/for[1]/BasicBlock
+BasicBlock(out=128, stride=2)</title>
+<rect x="2515.79" y="112.08" width="1245.83" height="127.88" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="2523.79" y="126.36">BasicBlock</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f__40_cluster">
+<title>ResNet18/for[1]/BasicBlock/@cluster</title>
+<rect x="2535.79" y="172.68" width="259.8" height="59.27" rx="8" fill="none" stroke="#c4cbd2" stroke-dasharray="2 2"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="2543.79" y="186.97">downsample</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2">
+<title>ResNet18/for[1]/BasicBlock#2
+BasicBlock(out=128, stride=1)</title>
+<rect x="3860.24" y="122.84" width="1023.04" height="65.27" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="3868.24" y="137.12">BasicBlock</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d_">
+<title>ResNet18/for[2]</title>
+<rect x="4993.91" y="73.24" width="2391.49" height="158.52" rx="8" fill="#fffdf8" stroke="#e2cb98" stroke-dasharray="5 3"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="5001.91" y="87.52">[2]</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock">
+<title>ResNet18/for[2]/BasicBlock
+BasicBlock(out=256, stride=2)</title>
+<rect x="5005.91" y="95.88" width="1245.83" height="127.88" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="5013.91" y="110.16">BasicBlock</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f__40_cluster">
+<title>ResNet18/for[2]/BasicBlock/@cluster</title>
+<rect x="5025.91" y="156.49" width="259.8" height="59.27" rx="8" fill="none" stroke="#c4cbd2" stroke-dasharray="2 2"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="5033.91" y="170.77">downsample</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2">
+<title>ResNet18/for[2]/BasicBlock#2
+BasicBlock(out=256, stride=1)</title>
+<rect x="6350.37" y="106.64" width="1023.04" height="65.27" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="6358.37" y="120.92">BasicBlock</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d_">
+<title>ResNet18/for[3]</title>
+<rect x="7484.03" y="57.04" width="2213.35" height="158.52" rx="8" fill="#fffdf8" stroke="#e2cb98" stroke-dasharray="5 3"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="7492.03" y="71.32">[3]</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock">
+<title>ResNet18/for[3]/BasicBlock
+BasicBlock(out=512, stride=2)</title>
+<rect x="7496.03" y="79.68" width="1156.75" height="127.88" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="7504.03" y="93.96">BasicBlock</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f__40_cluster">
+<title>ResNet18/for[3]/BasicBlock/@cluster</title>
+<rect x="7516.03" y="140.29" width="247.07" height="59.27" rx="8" fill="none" stroke="#c4cbd2" stroke-dasharray="2 2"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="7524.03" y="154.57">downsample</text>
+</g>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2">
+<title>ResNet18/for[3]/BasicBlock#2
+BasicBlock(out=512, stride=1)</title>
+<rect x="8738.69" y="90.45" width="946.69" height="65.27" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="8746.69" y="104.73">BasicBlock</text>
+</g>
+</g>
+</g>
+</g>
+<g id="edges" fill="none" stroke-width="1.25">
+<g>
+<title>img: [N, 3, 224, 224]</title>
+<path d="M55.21,214.95L161.01,214.95" stroke="#6e7781"/>
+<path d="M167.51,214.95L161.01,217.7L161.01,212.2Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 64, 56, 56]</title>
+<path d="M220.54,214.95L313.53,214.95" stroke="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 64, 56, 56]</title>
+<path d="M313.53,214.95L325.53,214.95" stroke="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 64, 56, 56]</title>
+<path d="M325.53,214.95L337.53,214.95" stroke="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 64, 56, 56]</title>
+<path d="M337.53,214.95L346.53,214.95Q351.53,214.95 351.53,209.95L351.53,192.31" stroke="#6e7781"/>
+<path d="M357.53,192.31L351.53,195.06L351.53,189.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M421.21,192.31L495.24,192.31" stroke="#6e7781"/>
+<path d="M501.74,192.31L495.24,195.06L495.24,189.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M586.96,192.31L660.99,192.31" stroke="#6e7781"/>
+<path d="M667.49,192.31L660.99,195.06L660.99,189.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 64, 56, 56]</title>
+<path d="M715.55,192.31L802.46,192.31" stroke="#6e7781"/>
+<path d="M808.96,192.31L802.46,195.06L802.46,189.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M872.64,192.31L946.67,192.31" stroke="#6e7781"/>
+<path d="M953.17,192.31L946.67,195.06L946.67,189.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 64, 56, 56]</title>
+<path d="M1038.39,192.31L1133.31,192.31" stroke="#6e7781"/>
+<path d="M1139.81,192.31L1133.31,195.06L1133.31,189.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 64, 56, 56]</title>
+<path d="M337.53,214.95L1128.81,214.95Q1133.81,214.95 1133.81,209.95L1133.81,200.3" stroke="#6e7781"/>
+<path d="M1139.81,200.3L1133.81,203.05L1133.81,197.55Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M1181.81,196.3L1255.84,196.3" stroke="#6e7781"/>
+<path d="M1262.34,196.3L1255.84,199.05L1255.84,193.55Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M1310.39,196.3L1322.39,196.3" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M1322.39,196.3L1414.66,196.3" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M1414.66,196.3L1423.66,196.3Q1428.66,196.3 1428.66,191.3L1428.66,173.66" stroke="#6e7781"/>
+<path d="M1434.66,173.66L1428.66,176.41L1428.66,170.91Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M1498.34,173.66L1572.37,173.66" stroke="#6e7781"/>
+<path d="M1578.87,173.66L1572.37,176.41L1572.37,170.91Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M1664.09,173.66L1738.12,173.66" stroke="#6e7781"/>
+<path d="M1744.62,173.66L1738.12,176.41L1738.12,170.91Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 64, 56, 56]</title>
+<path d="M1792.67,173.66L1879.59,173.66" stroke="#6e7781"/>
+<path d="M1886.09,173.66L1879.59,176.41L1879.59,170.91Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M1949.77,173.66L2023.8,173.66" stroke="#6e7781"/>
+<path d="M2030.3,173.66L2023.8,176.41L2023.8,170.91Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 64, 56, 56]</title>
+<path d="M2115.52,173.66L2210.44,173.66" stroke="#6e7781"/>
+<path d="M2216.94,173.66L2210.44,176.41L2210.44,170.91Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M1414.66,196.3L2205.94,196.3Q2210.94,196.3 2210.94,191.3L2210.94,181.65" stroke="#6e7781"/>
+<path d="M2216.94,181.65L2210.94,184.4L2210.94,178.9Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 64, 56, 56]</title>
+<path d="M2258.94,177.66L2332.97,177.66" stroke="#6e7781"/>
+<path d="M2339.47,177.66L2332.97,180.41L2332.97,174.91Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M2411.52,177.66L2503.79,177.66" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M2503.79,177.66L2515.79,177.66" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M2515.79,177.66L2524.79,177.66Q2529.79,177.66 2529.79,172.66L2529.79,151.7Q2529.79,146.7 2534.79,146.7L2627.35,146.7" stroke="#6e7781"/>
+<path d="M2633.85,146.7L2627.35,149.45L2627.35,143.95Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M2387.52,177.66L2399.52,177.66" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M2399.52,177.66L2411.52,177.66" stroke="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M2697.53,146.7L2902.65,146.7" stroke="#6e7781"/>
+<path d="M2909.15,146.7L2902.65,149.45L2902.65,143.95Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M2994.38,146.7L3074.77,146.7" stroke="#6e7781"/>
+<path d="M3081.27,146.7L3074.77,149.45L3074.77,143.95Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 128, 28, 28]</title>
+<path d="M3129.32,146.7L3222.6,146.7" stroke="#6e7781"/>
+<path d="M3229.1,146.7L3222.6,149.45L3222.6,143.95Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M3292.78,146.7L3373.17,146.7" stroke="#6e7781"/>
+<path d="M3379.67,146.7L3373.17,149.45L3373.17,143.95Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M2529.79,177.66L2529.79,204.31Q2529.79,207.31 2532.79,207.31L2535.79,207.31" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 64, 56, 56]</title>
+<path d="M2535.79,207.31L2541.29,207.31" stroke="#6e7781"/>
+<path d="M2547.79,207.31L2541.29,210.06L2541.29,204.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M2611.47,207.31L2691.86,207.31" stroke="#6e7781"/>
+<path d="M2698.36,207.31L2691.86,210.06L2691.86,204.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 128, 28, 28]</title>
+<path d="M3464.89,146.7L3561.67,146.7Q3566.67,146.7 3566.67,151.7L3566.67,176.11" stroke="#6e7781"/>
+<path d="M3572.67,176.11L3566.67,178.86L3566.67,173.36Z" fill="#6e7781"/>
+</g>
+<g>
+<title>skip: [N, 128, 28, 28]</title>
+<path d="M2783.58,207.31L2795.58,207.31" stroke="#6e7781"/>
+</g>
+<g>
+<title>skip: [N, 128, 28, 28]</title>
+<path d="M2795.58,207.31L3561.67,207.31Q3566.67,207.31 3566.67,202.31L3566.67,184.1" stroke="#6e7781"/>
+<path d="M3572.67,184.1L3566.67,186.85L3566.67,181.35Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M3614.67,180.11L3695.06,180.11" stroke="#6e7781"/>
+<path d="M3701.56,180.11L3695.06,182.86L3695.06,177.36Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M3749.61,180.11L3761.61,180.11" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M3761.61,180.11L3860.24,180.11" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M3860.24,180.11L3869.24,180.11Q3874.24,180.11 3874.24,175.11L3874.24,157.46" stroke="#6e7781"/>
+<path d="M3880.24,157.46L3874.24,160.21L3874.24,154.71Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M3943.92,157.46L4024.32,157.46" stroke="#6e7781"/>
+<path d="M4030.82,157.46L4024.32,160.21L4024.32,154.71Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M4116.04,157.46L4196.43,157.46" stroke="#6e7781"/>
+<path d="M4202.93,157.46L4196.43,160.21L4196.43,154.71Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 128, 28, 28]</title>
+<path d="M4250.98,157.46L4344.26,157.46" stroke="#6e7781"/>
+<path d="M4350.76,157.46L4344.26,160.21L4344.26,154.71Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M4414.44,157.46L4494.83,157.46" stroke="#6e7781"/>
+<path d="M4501.33,157.46L4494.83,160.21L4494.83,154.71Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 128, 28, 28]</title>
+<path d="M4586.56,157.46L4687.83,157.46" stroke="#6e7781"/>
+<path d="M4694.33,157.46L4687.83,160.21L4687.83,154.71Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M3860.24,180.11L4683.33,180.11Q4688.33,180.11 4688.33,175.11L4688.33,165.45" stroke="#6e7781"/>
+<path d="M4694.33,165.45L4688.33,168.2L4688.33,162.7Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 128, 28, 28]</title>
+<path d="M4736.33,161.46L4816.73,161.46" stroke="#6e7781"/>
+<path d="M4823.23,161.46L4816.73,164.21L4816.73,158.71Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M4871.28,161.46L4883.28,161.46" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M4883.28,161.46L4895.28,161.46" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M4895.28,161.46L4993.91,161.46" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M4993.91,161.46L5005.91,161.46" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M5005.91,161.46L5014.91,161.46Q5019.91,161.46 5019.91,156.46L5019.91,135.5Q5019.91,130.5 5024.91,130.5L5117.47,130.5" stroke="#6e7781"/>
+<path d="M5123.97,130.5L5117.47,133.25L5117.47,127.75Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M5187.65,130.5L5392.77,130.5" stroke="#6e7781"/>
+<path d="M5399.27,130.5L5392.77,133.25L5392.77,127.75Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M5484.5,130.5L5564.89,130.5" stroke="#6e7781"/>
+<path d="M5571.39,130.5L5564.89,133.25L5564.89,127.75Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 256, 14, 14]</title>
+<path d="M5619.44,130.5L5712.72,130.5" stroke="#6e7781"/>
+<path d="M5719.22,130.5L5712.72,133.25L5712.72,127.75Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M5782.9,130.5L5863.29,130.5" stroke="#6e7781"/>
+<path d="M5869.79,130.5L5863.29,133.25L5863.29,127.75Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M5019.91,161.46L5019.91,188.11Q5019.91,191.11 5022.91,191.11L5025.91,191.11" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 128, 28, 28]</title>
+<path d="M5025.91,191.11L5031.41,191.11" stroke="#6e7781"/>
+<path d="M5037.91,191.11L5031.41,193.86L5031.41,188.36Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M5101.59,191.11L5181.98,191.11" stroke="#6e7781"/>
+<path d="M5188.48,191.11L5181.98,193.86L5181.98,188.36Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 256, 14, 14]</title>
+<path d="M5955.01,130.5L6051.79,130.5Q6056.79,130.5 6056.79,135.5L6056.79,159.91" stroke="#6e7781"/>
+<path d="M6062.79,159.91L6056.79,162.66L6056.79,157.16Z" fill="#6e7781"/>
+</g>
+<g>
+<title>skip: [N, 256, 14, 14]</title>
+<path d="M5273.71,191.11L5285.71,191.11" stroke="#6e7781"/>
+</g>
+<g>
+<title>skip: [N, 256, 14, 14]</title>
+<path d="M5285.71,191.11L6051.79,191.11Q6056.79,191.11 6056.79,186.11L6056.79,167.9" stroke="#6e7781"/>
+<path d="M6062.79,167.9L6056.79,170.65L6056.79,165.15Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M6104.79,163.91L6185.18,163.91" stroke="#6e7781"/>
+<path d="M6191.68,163.91L6185.18,166.66L6185.18,161.16Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M6239.74,163.91L6251.74,163.91" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M6251.74,163.91L6350.37,163.91" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M6350.37,163.91L6359.37,163.91Q6364.37,163.91 6364.37,158.91L6364.37,141.27" stroke="#6e7781"/>
+<path d="M6370.37,141.27L6364.37,144.02L6364.37,138.52Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M6434.04,141.27L6514.44,141.27" stroke="#6e7781"/>
+<path d="M6520.94,141.27L6514.44,144.02L6514.44,138.52Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M6606.16,141.27L6686.55,141.27" stroke="#6e7781"/>
+<path d="M6693.05,141.27L6686.55,144.02L6686.55,138.52Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 256, 14, 14]</title>
+<path d="M6741.11,141.27L6834.38,141.27" stroke="#6e7781"/>
+<path d="M6840.88,141.27L6834.38,144.02L6834.38,138.52Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M6904.56,141.27L6984.95,141.27" stroke="#6e7781"/>
+<path d="M6991.45,141.27L6984.95,144.02L6984.95,138.52Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 256, 14, 14]</title>
+<path d="M7076.68,141.27L7177.96,141.27" stroke="#6e7781"/>
+<path d="M7184.46,141.27L7177.96,144.02L7177.96,138.52Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M6350.37,163.91L7173.46,163.91Q7178.46,163.91 7178.46,158.91L7178.46,149.26" stroke="#6e7781"/>
+<path d="M7184.46,149.26L7178.46,152.01L7178.46,146.51Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 256, 14, 14]</title>
+<path d="M7226.46,145.26L7306.85,145.26" stroke="#6e7781"/>
+<path d="M7313.35,145.26L7306.85,148.01L7306.85,142.51Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M7361.4,145.26L7373.4,145.26" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M7373.4,145.26L7385.4,145.26" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M7385.4,145.26L7484.03,145.26" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M7484.03,145.26L7496.03,145.26" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M7496.03,145.26L7505.03,145.26Q7510.03,145.26 7510.03,140.26L7510.03,119.31Q7510.03,114.31 7515.03,114.31L7601.23,114.31" stroke="#6e7781"/>
+<path d="M7607.73,114.31L7601.23,117.06L7601.23,111.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M7671.41,114.31L7857.44,114.31" stroke="#6e7781"/>
+<path d="M7863.94,114.31L7857.44,117.06L7857.44,111.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M7949.17,114.31L8016.83,114.31" stroke="#6e7781"/>
+<path d="M8023.33,114.31L8016.83,117.06L8016.83,111.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 512, 7, 7]</title>
+<path d="M8071.39,114.31L8151.94,114.31" stroke="#6e7781"/>
+<path d="M8158.44,114.31L8151.94,117.06L8151.94,111.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M8222.12,114.31L8289.79,114.31" stroke="#6e7781"/>
+<path d="M8296.29,114.31L8289.79,117.06L8289.79,111.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M7510.03,145.26L7510.03,171.92Q7510.03,174.92 7513.03,174.92L7516.03,174.92" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 256, 14, 14]</title>
+<path d="M7516.03,174.92L7521.53,174.92" stroke="#6e7781"/>
+<path d="M7528.03,174.92L7521.53,177.67L7521.53,172.17Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M7591.71,174.92L7659.38,174.92" stroke="#6e7781"/>
+<path d="M7665.88,174.92L7659.38,177.67L7659.38,172.17Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 512, 7, 7]</title>
+<path d="M8381.51,114.31L8465.56,114.31Q8470.56,114.31 8470.56,119.31L8470.56,143.72" stroke="#6e7781"/>
+<path d="M8476.56,143.72L8470.56,146.47L8470.56,140.97Z" fill="#6e7781"/>
+</g>
+<g>
+<title>skip: [N, 512, 7, 7]</title>
+<path d="M7751.1,174.92L7763.1,174.92" stroke="#6e7781"/>
+</g>
+<g>
+<title>skip: [N, 512, 7, 7]</title>
+<path d="M7763.1,174.92L8465.56,174.92Q8470.56,174.92 8470.56,169.92L8470.56,151.71" stroke="#6e7781"/>
+<path d="M8476.56,151.71L8470.56,154.46L8470.56,148.96Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M8518.56,147.71L8586.23,147.71" stroke="#6e7781"/>
+<path d="M8592.73,147.71L8586.23,150.46L8586.23,144.96Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M8640.78,147.71L8652.78,147.71" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M8652.78,147.71L8738.69,147.71" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M8738.69,147.71L8747.69,147.71Q8752.69,147.71 8752.69,142.71L8752.69,125.07" stroke="#6e7781"/>
+<path d="M8758.69,125.07L8752.69,127.82L8752.69,122.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M8822.37,125.07L8890.04,125.07" stroke="#6e7781"/>
+<path d="M8896.54,125.07L8890.04,127.82L8890.04,122.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M8981.76,125.07L9049.43,125.07" stroke="#6e7781"/>
+<path d="M9055.93,125.07L9049.43,127.82L9049.43,122.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 512, 7, 7]</title>
+<path d="M9103.98,125.07L9184.53,125.07" stroke="#6e7781"/>
+<path d="M9191.03,125.07L9184.53,127.82L9184.53,122.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M9254.71,125.07L9322.38,125.07" stroke="#6e7781"/>
+<path d="M9328.88,125.07L9322.38,127.82L9322.38,122.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, 512, 7, 7]</title>
+<path d="M9414.1,125.07L9502.66,125.07" stroke="#6e7781"/>
+<path d="M9509.16,125.07L9502.66,127.82L9502.66,122.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M8738.69,147.71L9498.16,147.71Q9503.16,147.71 9503.16,142.71L9503.16,133.06" stroke="#6e7781"/>
+<path d="M9509.16,133.06L9503.16,135.81L9503.16,130.31Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512, 7, 7]</title>
+<path d="M9551.16,129.07L9618.82,129.07" stroke="#6e7781"/>
+<path d="M9625.32,129.07L9618.82,131.82L9618.82,126.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M9673.38,129.07L9685.38,129.07" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M9685.38,129.07L9697.38,129.07" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M9697.38,129.07L9709.38,129.07" stroke="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512, 7, 7]</title>
+<path d="M9709.38,129.07L9788.78,129.07" stroke="#6e7781"/>
+<path d="M9795.28,129.07L9788.78,131.82L9788.78,126.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M9913.86,129.07L9968.56,129.07" stroke="#6e7781"/>
+<path d="M9975.06,129.07L9968.56,131.82L9968.56,126.32Z" fill="#6e7781"/>
+</g>
+<g>
+<title>logits: [N, 1000]</title>
+<path d="M10030.35,129.07L10112.64,129.07" stroke="#6e7781"/>
+<path d="M10119.14,129.07L10112.64,131.82L10112.64,126.32Z" fill="#6e7781"/>
+</g>
+<circle cx="351.53" cy="214.95" r="2.4" fill="#6e7781"/>
+<circle cx="1428.66" cy="196.3" r="2.4" fill="#6e7781"/>
+<circle cx="2529.79" cy="177.66" r="2.4" fill="#6e7781"/>
+<circle cx="3874.24" cy="180.11" r="2.4" fill="#6e7781"/>
+<circle cx="5019.91" cy="161.46" r="2.4" fill="#6e7781"/>
+<circle cx="6364.37" cy="163.91" r="2.4" fill="#6e7781"/>
+<circle cx="7510.03" cy="145.26" r="2.4" fill="#6e7781"/>
+<circle cx="8752.69" cy="147.71" r="2.4" fill="#6e7781"/>
+</g>
+<g id="labels" font-size="10" fill="#59636e">
+<rect x="56.21" y="218.95" width="110.31" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="59.21" y="229.23">img: [N, 3, 224, 224]</text>
+<rect x="221.54" y="218.95" width="91" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="224.54" y="229.23">x: [N, 64, 56, 56]</text>
+<rect x="422.21" y="196.31" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="425.21" y="206.59">[N, 64, 56, 56]</text>
+<rect x="587.96" y="196.31" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="590.96" y="206.59">[N, 64, 56, 56]</text>
+<rect x="716.55" y="196.31" width="91.42" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="719.55" y="206.59">h: [N, 64, 56, 56]</text>
+<rect x="873.64" y="196.31" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="876.64" y="206.59">[N, 64, 56, 56]</text>
+<rect x="1039.39" y="196.31" width="91.42" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="1042.39" y="206.59">h: [N, 64, 56, 56]</text>
+<rect x="1182.81" y="200.3" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="1185.81" y="210.58">[N, 64, 56, 56]</text>
+<rect x="1323.39" y="200.3" width="90.27" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="1326.39" y="210.58">y: [N, 64, 56, 56]</text>
+<rect x="1499.34" y="177.66" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="1502.34" y="187.94">[N, 64, 56, 56]</text>
+<rect x="1665.09" y="177.66" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="1668.09" y="187.94">[N, 64, 56, 56]</text>
+<rect x="1793.67" y="177.66" width="91.42" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="1796.67" y="187.94">h: [N, 64, 56, 56]</text>
+<rect x="1950.77" y="177.66" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="1953.77" y="187.94">[N, 64, 56, 56]</text>
+<rect x="2116.52" y="177.66" width="91.42" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="2119.52" y="187.94">h: [N, 64, 56, 56]</text>
+<rect x="2259.94" y="181.66" width="78.53" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="2262.94" y="191.94">[N, 64, 56, 56]</text>
+<rect x="2412.52" y="181.66" width="90.27" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="2415.52" y="191.94">y: [N, 64, 56, 56]</text>
+<rect x="2809.92" y="150.7" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="2812.92" y="160.98">[N, 128, 28, 28]</text>
+<rect x="2995.38" y="150.7" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="2998.38" y="160.98">[N, 128, 28, 28]</text>
+<rect x="3130.32" y="150.7" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="3133.32" y="160.98">h: [N, 128, 28, 28]</text>
+<rect x="3293.78" y="150.7" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="3296.78" y="160.98">[N, 128, 28, 28]</text>
+<rect x="2612.47" y="211.31" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="2615.47" y="221.59">[N, 128, 28, 28]</text>
+<rect x="3465.89" y="150.7" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="3468.89" y="160.98">h: [N, 128, 28, 28]</text>
+<rect x="2796.58" y="211.31" width="111.57" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="2799.58" y="221.59">skip: [N, 128, 28, 28]</text>
+<rect x="3615.67" y="184.11" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="3618.67" y="194.39">[N, 128, 28, 28]</text>
+<rect x="3762.61" y="184.11" width="96.63" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="3765.61" y="194.39">y: [N, 128, 28, 28]</text>
+<rect x="3944.92" y="161.46" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="3947.92" y="171.75">[N, 128, 28, 28]</text>
+<rect x="4117.04" y="161.46" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="4120.04" y="171.75">[N, 128, 28, 28]</text>
+<rect x="4251.98" y="161.46" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="4254.98" y="171.75">h: [N, 128, 28, 28]</text>
+<rect x="4415.44" y="161.46" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="4418.44" y="171.75">[N, 128, 28, 28]</text>
+<rect x="4587.56" y="161.46" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="4590.56" y="171.75">h: [N, 128, 28, 28]</text>
+<rect x="4737.33" y="165.46" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="4740.33" y="175.74">[N, 128, 28, 28]</text>
+<rect x="4896.28" y="165.46" width="96.63" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="4899.28" y="175.74">y: [N, 128, 28, 28]</text>
+<rect x="5300.04" y="134.5" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="5303.04" y="144.79">[N, 256, 14, 14]</text>
+<rect x="5485.5" y="134.5" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="5488.5" y="144.79">[N, 256, 14, 14]</text>
+<rect x="5620.44" y="134.5" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="5623.44" y="144.79">h: [N, 256, 14, 14]</text>
+<rect x="5783.9" y="134.5" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="5786.9" y="144.79">[N, 256, 14, 14]</text>
+<rect x="5102.59" y="195.11" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="5105.59" y="205.39">[N, 256, 14, 14]</text>
+<rect x="5956.01" y="134.5" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="5959.01" y="144.79">h: [N, 256, 14, 14]</text>
+<rect x="5286.71" y="195.11" width="111.57" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="5289.71" y="205.39">skip: [N, 256, 14, 14]</text>
+<rect x="6105.79" y="167.91" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="6108.79" y="178.19">[N, 256, 14, 14]</text>
+<rect x="6252.74" y="167.91" width="96.63" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="6255.74" y="178.19">y: [N, 256, 14, 14]</text>
+<rect x="6435.04" y="145.27" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="6438.04" y="155.55">[N, 256, 14, 14]</text>
+<rect x="6607.16" y="145.27" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="6610.16" y="155.55">[N, 256, 14, 14]</text>
+<rect x="6742.11" y="145.27" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="6745.11" y="155.55">h: [N, 256, 14, 14]</text>
+<rect x="6905.56" y="145.27" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="6908.56" y="155.55">[N, 256, 14, 14]</text>
+<rect x="7077.68" y="145.27" width="97.78" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="7080.68" y="155.55">h: [N, 256, 14, 14]</text>
+<rect x="7227.46" y="149.26" width="84.89" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="7230.46" y="159.54">[N, 256, 14, 14]</text>
+<rect x="7386.4" y="149.26" width="96.63" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="7389.4" y="159.54">y: [N, 256, 14, 14]</text>
+<rect x="7777.44" y="118.31" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="7780.44" y="128.59">[N, 512, 7, 7]</text>
+<rect x="7950.17" y="118.31" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="7953.17" y="128.59">[N, 512, 7, 7]</text>
+<rect x="8072.39" y="118.31" width="85.05" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="8075.39" y="128.59">h: [N, 512, 7, 7]</text>
+<rect x="8223.12" y="118.31" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="8226.12" y="128.59">[N, 512, 7, 7]</text>
+<rect x="7592.71" y="178.92" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="7595.71" y="189.2">[N, 512, 7, 7]</text>
+<rect x="8382.51" y="118.31" width="85.05" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="8385.51" y="128.59">h: [N, 512, 7, 7]</text>
+<rect x="7764.1" y="178.92" width="98.84" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="7767.1" y="189.2">skip: [N, 512, 7, 7]</text>
+<rect x="8519.56" y="151.71" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="8522.56" y="161.99">[N, 512, 7, 7]</text>
+<rect x="8653.78" y="151.71" width="83.91" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="8656.78" y="161.99">y: [N, 512, 7, 7]</text>
+<rect x="8823.37" y="129.07" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="8826.37" y="139.35">[N, 512, 7, 7]</text>
+<rect x="8982.76" y="129.07" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="8985.76" y="139.35">[N, 512, 7, 7]</text>
+<rect x="9104.98" y="129.07" width="85.05" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="9107.98" y="139.35">h: [N, 512, 7, 7]</text>
+<rect x="9255.71" y="129.07" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="9258.71" y="139.35">[N, 512, 7, 7]</text>
+<rect x="9415.1" y="129.07" width="85.05" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="9418.1" y="139.35">h: [N, 512, 7, 7]</text>
+<rect x="9552.16" y="133.07" width="72.17" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="9555.16" y="143.35">[N, 512, 7, 7]</text>
+<rect x="9710.38" y="133.07" width="83.91" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="9713.38" y="143.35">y: [N, 512, 7, 7]</text>
+<rect x="9914.86" y="133.07" width="59.19" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="9917.86" y="143.35">x: [N, 512]</text>
+<rect x="10031.35" y="133.07" width="86.79" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="10034.35" y="143.35">logits: [N, 1000]</text>
+</g>
+<g id="nodes" fill="#1f2328">
+<g id="n-ResNet18_2f_img">
+<title>ResNet18/img</title>
+<rect x="12" y="203.96" width="43.21" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="12" y="202.96" width="43.21" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="33.6" y="219.1" text-anchor="middle">img</text>
+</g>
+</g>
+<g id="n-ResNet18_2f_Stem">
+<title>ResNet18/Stem</title>
+<rect x="170.51" y="199.96" width="53.02" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<rect x="167.51" y="203.96" width="53.02" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="167.51" y="202.96" width="53.02" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<g font-weight="bold"><text x="194.02" y="219.1" text-anchor="middle">Stem</text>
+</g>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_Conv2d">
+<title>ResNet18/for[0]/BasicBlock/Conv2d
+Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="357.53" y="181.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="357.53" y="180.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="389.37" y="196.46" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_BatchNorm">
+<title>ResNet18/for[0]/BasicBlock/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="501.74" y="181.32" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="501.74" y="180.32" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="544.35" y="196.46" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_h">
+<title>ResNet18/for[0]/BasicBlock/h
+ReLU</title>
+<rect x="667.49" y="181.32" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="667.49" y="180.32" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="691.52" y="196.46" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_Conv2d_23_2">
+<title>ResNet18/for[0]/BasicBlock/Conv2d#2
+Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="808.96" y="181.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="808.96" y="180.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="840.8" y="196.46" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_h_23_2">
+<title>ResNet18/for[0]/BasicBlock/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="953.17" y="181.32" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="953.17" y="180.32" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="995.78" y="196.46" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_Add">
+<title>ResNet18/for[0]/BasicBlock/Add
+Add</title>
+<rect x="1139.81" y="185.32" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="1139.81" y="184.32" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="1160.81" y="200.46" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_y">
+<title>ResNet18/for[0]/BasicBlock/y
+ReLU</title>
+<rect x="1262.34" y="185.32" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="1262.34" y="184.32" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="1286.37" y="200.46" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_Conv2d">
+<title>ResNet18/for[0]/BasicBlock#2/Conv2d
+Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="1434.66" y="162.68" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="1434.66" y="161.68" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="1466.5" y="177.82" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_BatchNorm">
+<title>ResNet18/for[0]/BasicBlock#2/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="1578.87" y="162.68" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="1578.87" y="161.68" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="1621.48" y="177.82" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_h">
+<title>ResNet18/for[0]/BasicBlock#2/h
+ReLU</title>
+<rect x="1744.62" y="162.68" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="1744.62" y="161.68" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="1768.65" y="177.82" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
+<title>ResNet18/for[0]/BasicBlock#2/Conv2d#2
+Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="1886.09" y="162.68" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="1886.09" y="161.68" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="1917.93" y="177.82" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_h_23_2">
+<title>ResNet18/for[0]/BasicBlock#2/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="2030.3" y="162.68" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="2030.3" y="161.68" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="2072.91" y="177.82" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_Add">
+<title>ResNet18/for[0]/BasicBlock#2/Add
+Add</title>
+<rect x="2216.94" y="166.67" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="2216.94" y="165.67" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="2237.94" y="181.81" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_y">
+<title>ResNet18/for[0]/BasicBlock#2/y
+ReLU</title>
+<rect x="2339.47" y="166.67" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="2339.47" y="165.67" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="2363.49" y="181.81" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv2d">
+<title>ResNet18/for[1]/BasicBlock/Conv2d
+Conv2d(out=128, kernel=(3, 3), stride=(2, 2), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="2633.85" y="135.72" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="2633.85" y="134.72" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="2665.69" y="150.85" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_BatchNorm">
+<title>ResNet18/for[1]/BasicBlock/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="2909.15" y="135.72" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="2909.15" y="134.72" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="2951.76" y="150.85" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_h">
+<title>ResNet18/for[1]/BasicBlock/h
+ReLU</title>
+<rect x="3081.27" y="135.72" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="3081.27" y="134.72" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="3105.29" y="150.85" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv2d_23_2">
+<title>ResNet18/for[1]/BasicBlock/Conv2d#2
+Conv2d(out=128, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="3229.1" y="135.72" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="3229.1" y="134.72" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="3260.94" y="150.85" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_h_23_2">
+<title>ResNet18/for[1]/BasicBlock/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="3379.67" y="135.72" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="3379.67" y="134.72" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="3422.28" y="150.85" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv2d_23_3">
+<title>ResNet18/for[1]/BasicBlock/Conv2d#3
+Conv2d(out=128, kernel=(1, 1), stride=(2, 2), pad=(0, 0), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="2547.79" y="196.33" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="2547.79" y="195.33" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="2579.63" y="211.46" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_skip_23_2">
+<title>ResNet18/for[1]/BasicBlock/skip#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="2698.36" y="196.33" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="2698.36" y="195.33" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="2740.97" y="211.46" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Add">
+<title>ResNet18/for[1]/BasicBlock/Add
+Add</title>
+<rect x="3572.67" y="169.12" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="3572.67" y="168.12" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="3593.67" y="184.26" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_y">
+<title>ResNet18/for[1]/BasicBlock/y
+ReLU</title>
+<rect x="3701.56" y="169.12" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="3701.56" y="168.12" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="3725.59" y="184.26" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_Conv2d">
+<title>ResNet18/for[1]/BasicBlock#2/Conv2d
+Conv2d(out=128, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="3880.24" y="146.48" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="3880.24" y="145.48" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="3912.08" y="161.62" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_BatchNorm">
+<title>ResNet18/for[1]/BasicBlock#2/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="4030.82" y="146.48" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="4030.82" y="145.48" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="4073.43" y="161.62" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_h">
+<title>ResNet18/for[1]/BasicBlock#2/h
+ReLU</title>
+<rect x="4202.93" y="146.48" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="4202.93" y="145.48" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="4226.96" y="161.62" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
+<title>ResNet18/for[1]/BasicBlock#2/Conv2d#2
+Conv2d(out=128, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="4350.76" y="146.48" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="4350.76" y="145.48" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="4382.6" y="161.62" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_h_23_2">
+<title>ResNet18/for[1]/BasicBlock#2/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="4501.33" y="146.48" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="4501.33" y="145.48" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="4543.95" y="161.62" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_Add">
+<title>ResNet18/for[1]/BasicBlock#2/Add
+Add</title>
+<rect x="4694.33" y="150.47" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="4694.33" y="149.47" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="4715.33" y="165.61" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_y">
+<title>ResNet18/for[1]/BasicBlock#2/y
+ReLU</title>
+<rect x="4823.23" y="150.47" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="4823.23" y="149.47" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="4847.25" y="165.61" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv2d">
+<title>ResNet18/for[2]/BasicBlock/Conv2d
+Conv2d(out=256, kernel=(3, 3), stride=(2, 2), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="5123.97" y="119.52" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="5123.97" y="118.52" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="5155.81" y="134.66" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_BatchNorm">
+<title>ResNet18/for[2]/BasicBlock/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="5399.27" y="119.52" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="5399.27" y="118.52" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="5441.88" y="134.66" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_h">
+<title>ResNet18/for[2]/BasicBlock/h
+ReLU</title>
+<rect x="5571.39" y="119.52" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="5571.39" y="118.52" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="5595.41" y="134.66" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv2d_23_2">
+<title>ResNet18/for[2]/BasicBlock/Conv2d#2
+Conv2d(out=256, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="5719.22" y="119.52" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="5719.22" y="118.52" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="5751.06" y="134.66" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_h_23_2">
+<title>ResNet18/for[2]/BasicBlock/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="5869.79" y="119.52" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="5869.79" y="118.52" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="5912.4" y="134.66" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv2d_23_3">
+<title>ResNet18/for[2]/BasicBlock/Conv2d#3
+Conv2d(out=256, kernel=(1, 1), stride=(2, 2), pad=(0, 0), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="5037.91" y="180.13" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="5037.91" y="179.13" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="5069.75" y="195.27" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_skip_23_2">
+<title>ResNet18/for[2]/BasicBlock/skip#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="5188.48" y="180.13" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="5188.48" y="179.13" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="5231.09" y="195.27" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Add">
+<title>ResNet18/for[2]/BasicBlock/Add
+Add</title>
+<rect x="6062.79" y="152.92" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="6062.79" y="151.92" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="6083.79" y="168.06" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_y">
+<title>ResNet18/for[2]/BasicBlock/y
+ReLU</title>
+<rect x="6191.68" y="152.92" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="6191.68" y="151.92" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="6215.71" y="168.06" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_Conv2d">
+<title>ResNet18/for[2]/BasicBlock#2/Conv2d
+Conv2d(out=256, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="6370.37" y="130.28" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="6370.37" y="129.28" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="6402.21" y="145.42" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_BatchNorm">
+<title>ResNet18/for[2]/BasicBlock#2/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="6520.94" y="130.28" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="6520.94" y="129.28" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="6563.55" y="145.42" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_h">
+<title>ResNet18/for[2]/BasicBlock#2/h
+ReLU</title>
+<rect x="6693.05" y="130.28" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="6693.05" y="129.28" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="6717.08" y="145.42" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
+<title>ResNet18/for[2]/BasicBlock#2/Conv2d#2
+Conv2d(out=256, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="6840.88" y="130.28" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="6840.88" y="129.28" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="6872.72" y="145.42" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_h_23_2">
+<title>ResNet18/for[2]/BasicBlock#2/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="6991.45" y="130.28" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="6991.45" y="129.28" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="7034.07" y="145.42" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_Add">
+<title>ResNet18/for[2]/BasicBlock#2/Add
+Add</title>
+<rect x="7184.46" y="134.28" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="7184.46" y="133.28" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="7205.46" y="149.42" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_y">
+<title>ResNet18/for[2]/BasicBlock#2/y
+ReLU</title>
+<rect x="7313.35" y="134.28" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="7313.35" y="133.28" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="7337.37" y="149.42" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv2d">
+<title>ResNet18/for[3]/BasicBlock/Conv2d
+Conv2d(out=512, kernel=(3, 3), stride=(2, 2), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="7607.73" y="103.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="7607.73" y="102.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="7639.57" y="118.46" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_BatchNorm">
+<title>ResNet18/for[3]/BasicBlock/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="7863.94" y="103.32" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="7863.94" y="102.32" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="7906.56" y="118.46" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_h">
+<title>ResNet18/for[3]/BasicBlock/h
+ReLU</title>
+<rect x="8023.33" y="103.32" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="8023.33" y="102.32" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="8047.36" y="118.46" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv2d_23_2">
+<title>ResNet18/for[3]/BasicBlock/Conv2d#2
+Conv2d(out=512, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="8158.44" y="103.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="8158.44" y="102.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="8190.28" y="118.46" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_h_23_2">
+<title>ResNet18/for[3]/BasicBlock/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="8296.29" y="103.32" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="8296.29" y="102.32" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="8338.9" y="118.46" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv2d_23_3">
+<title>ResNet18/for[3]/BasicBlock/Conv2d#3
+Conv2d(out=512, kernel=(1, 1), stride=(2, 2), pad=(0, 0), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="7528.03" y="163.93" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="7528.03" y="162.93" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="7559.87" y="179.07" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_skip_23_2">
+<title>ResNet18/for[3]/BasicBlock/skip#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="7665.88" y="163.93" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="7665.88" y="162.93" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="7708.49" y="179.07" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Add">
+<title>ResNet18/for[3]/BasicBlock/Add
+Add</title>
+<rect x="8476.56" y="136.73" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="8476.56" y="135.73" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="8497.56" y="151.87" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_y">
+<title>ResNet18/for[3]/BasicBlock/y
+ReLU</title>
+<rect x="8592.73" y="136.73" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="8592.73" y="135.73" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="8616.76" y="151.87" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_Conv2d">
+<title>ResNet18/for[3]/BasicBlock#2/Conv2d
+Conv2d(out=512, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="8758.69" y="114.09" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="8758.69" y="113.09" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="8790.53" y="129.23" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_BatchNorm">
+<title>ResNet18/for[3]/BasicBlock#2/BatchNorm
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="8896.54" y="114.09" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="8896.54" y="113.09" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="8939.15" y="129.23" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_h">
+<title>ResNet18/for[3]/BasicBlock#2/h
+ReLU</title>
+<rect x="9055.93" y="114.09" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="9055.93" y="113.09" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="9079.95" y="129.23" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
+<title>ResNet18/for[3]/BasicBlock#2/Conv2d#2
+Conv2d(out=512, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<rect x="9191.03" y="114.09" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="9191.03" y="113.09" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="9222.87" y="129.23" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_h_23_2">
+<title>ResNet18/for[3]/BasicBlock#2/h#2
+BatchNorm(eps=1e-5, momentum=0.9)</title>
+<rect x="9328.88" y="114.09" width="85.22" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="9328.88" y="113.09" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="9371.49" y="129.23" text-anchor="middle">BatchNorm</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_Add">
+<title>ResNet18/for[3]/BasicBlock#2/Add
+Add</title>
+<rect x="9509.16" y="118.08" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="9509.16" y="117.08" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="9530.16" y="133.22" text-anchor="middle">+</text>
+</g>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_y">
+<title>ResNet18/for[3]/BasicBlock#2/y
+ReLU</title>
+<rect x="9625.32" y="118.08" width="48.05" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="9625.32" y="117.08" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="9649.35" y="133.22" text-anchor="middle">ReLU</text>
+</g>
+<g id="n-ResNet18_2f_x_23_3">
+<title>ResNet18/x#3
+GlobalAvgPool2d</title>
+<rect x="9795.28" y="118.08" width="118.58" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="9795.28" y="117.08" width="118.58" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="9854.57" y="133.22" text-anchor="middle">GlobalAvgPool2d</text>
+</g>
+<g id="n-ResNet18_2f_logits">
+<title>ResNet18/logits
+Linear(out=1000, use_bias=true)</title>
+<rect x="9975.06" y="118.08" width="55.29" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="9975.06" y="117.08" width="55.29" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="10002.71" y="133.22" text-anchor="middle">Linear</text>
+</g>
+<g id="n-ResNet18_2f_output_3a_logits">
+<rect x="10119.14" y="118.08" width="55.94" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="10119.14" y="117.08" width="55.94" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="10147.11" y="133.22" text-anchor="middle">logits</text>
+</g>
+</g>
+</g>
+</svg>

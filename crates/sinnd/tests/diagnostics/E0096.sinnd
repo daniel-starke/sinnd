@@ -1,0 +1,7 @@
+# elaborate:
+model M(x: [N, 4]) -> (y) {
+    y = x
+    if N > 2 {
+        y = abs(x)
+    }
+}

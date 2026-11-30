@@ -1,0 +1,5 @@
+import std.nn
+
+model M(tokens: [N, T]) -> (y) {
+    y = Embedding(tokens, num=10, dim=4)
+}

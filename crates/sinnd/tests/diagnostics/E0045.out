@@ -1,0 +1,4 @@
+E0045.sinnd:4:27: error[E0045]: `kernel` of `Conv2d` expects `(int, int)`, found `float`
+  |
+4 |     y = Conv2d(x, out=64, kernel=1.5)
+  |                           ^^^^^^^^^^

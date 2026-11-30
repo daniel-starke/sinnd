@@ -1,0 +1,164 @@
+# Decompositions of std.nn ops without a direct ONNX operator, or whose operator needs a newer
+# opset than the configured one (interop §4.4). Each layer has the signature, `param`s and
+# `state`s of the op it replaces, so member paths stay the same (interop §3.6).
+
+import std.nn as nn
+
+# --- linear and embedding ---
+
+layer Linear(x: [B..., I]; out: int, use_bias: bool = true) -> (y: [B..., out]) {
+    """`MatMul`, then `Add` of the bias."""
+    param weight: [I, out]
+    y = x * weight
+    if use_bias {
+        param bias: [out]
+        y = y .+ bias
+    }
+}
+
+layer Embedding(tokens: [S...]; num: int, dim: int) -> (y: [S..., dim]) {
+    """`Gather` of the rows of `weight`."""
+    param weight: [num, dim]
+    y = Gather(weight, tokens, axis=0)
+}
+
+layer GlobalAvgPool2d(x: [N, C, H, W]) -> (y: [N, C]) {
+    """`Mean` over the spatial dims."""
+    y = Mean(x, axes=(2, 3))
+}
+
+# --- normalization ---
+
+layer LayerNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
+    """Normalization over the last dim from `Mean`, `Sub`, `Sqrt` and `Div` (opset < 17)."""
+    param scale: [D]
+    param bias: [D]
+    centered = x .- Unsqueeze(Mean(x, axes=-1), axis=-1)
+    variance = Unsqueeze(Mean(centered .* centered, axes=-1), axis=-1)
+    y = centered ./ sqrt(variance + eps) .* scale .+ bias
+}
+
+layer GroupNorm(x: [N, C, S...]; groups: int, eps: float = 1e-5) -> (y: [N, C, S...]) {
+    """Normalization over channel groups through a `[N, groups, _]` reshape (opset < 21)."""
+    assert C % groups == 0, "`groups` must divide the channel count"
+    param scale: [C]
+    param bias: [C]
+    let unit_dims = for i in 0:len(S) {
+        yield 1
+    }
+    grouped = Reshape(x, [N, groups, _])
+    centered = grouped .- Unsqueeze(Mean(grouped, axes=-1), axis=-1)
+    variance = Unsqueeze(Mean(centered .* centered, axes=-1), axis=-1)
+    normalized = Reshape(centered ./ sqrt(variance + eps), [N, C, S...])
+    y = normalized .* Reshape(scale, [C, unit_dims...]) .+ Reshape(bias, [C, unit_dims...])
+}
+
+layer RMSNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
+    """Root mean square normalization over the last dim (opset < 23)."""
+    param scale: [D]
+    y = x ./ sqrt(Unsqueeze(Mean(x .* x, axes=-1), axis=-1) + eps) .* scale
+}
+
+# --- activations ---
+
+layer GELU(x: [S...]; approximate: enum(:none, :tanh) = :none) -> (y: [S...]) {
+    """`0.5 * x .* (1 + Erf(x / √2))`, or its tanh approximation (opset < 20)."""
+    if approximate == :none {
+        y = 0.5 * x .* (1 + Erf(x / √2))
+    } else {
+        # √(2 / π)
+        y = 0.5 * x .* (1 + tanh(0.7978845608028654 * (x + 0.044715 * x.^3)))
+    }
+}
+
+layer SiLU(x: [S...]) -> (y: [S...]) {
+    """`x .* sigmoid(x)`."""
+    y = x .* sigmoid(x)
+}
+
+# --- attention ---
+
+layer ScaledDotProductAttention(q: [N, T, D], k: [N, S, D], v: [N, S, E], mask = nothing;
+                                heads: int = 1, causal: bool = false)
+    -> (y: [N, T, E]) {
+    """Attention per head from `MatMul` and `Softmax` (opset < 23)."""
+    assert D % heads == 0 && E % heads == 0, "`heads` must divide the feature dims"
+    let Dh = D / heads
+    let Eh = E / heads
+    qh = Permute(Reshape(q, [N, T, heads, Dh]), (0, 2, 1, 3))
+    kh = Permute(Reshape(k, [N, S, heads, Dh]), (0, 2, 1, 3))
+    vh = Permute(Reshape(v, [N, S, heads, Eh]), (0, 2, 1, 3))
+    scores = qh * kh' / √Dh                            # [N, heads, T, S]
+    if causal {
+        scores = scores .+ nn.CausalMask(T, S)
+    }
+    if !isnothing(mask) {
+        scores = scores .+ mask
+    }
+    a = nn.Softmax(scores, axis=-1) * vh               # [N, heads, T, Eh]
+    y = Reshape(Permute(a, (0, 2, 1, 3)), [N, T, E])
+}
+
+layer CausalMask(; rows: int, cols: int = rows) -> (y: [rows, cols]) {
+    """The strict upper triangle of a `-inf` matrix."""
+    y = Trilu(full([rows, cols], -inf), upper=true, k=1)
+}
+
+# --- recurrent ---
+
+layer RNNCell(x: [N, I], h: [N, hidden]; hidden: int, act: enum(:tanh, :relu) = :tanh,
+              use_bias: bool = true)
+    -> (h: [N, hidden]) {
+    """Elman cell from `MatMul`, `Add` and the activation."""
+    param weight_ih: [I, hidden]
+    param weight_hh: [hidden, hidden]
+    g = x * weight_ih + h * weight_hh
+    if use_bias {
+        param bias_ih: [hidden]
+        param bias_hh: [hidden]
+        g = g .+ bias_ih .+ bias_hh
+    }
+    if act == :tanh {
+        h = tanh(g)
+    } else {
+        h = nn.ReLU(g)
+    }
+}
+
+layer GRUCell(x: [N, I], h: [N, hidden]; hidden: int, use_bias: bool = true)
+    -> (h: [N, hidden]) {
+    """GRU cell from `MatMul`, `sigmoid` and `tanh`; the reset gate applies after `weight_hh`."""
+    param weight_ih: [I, 3hidden]
+    param weight_hh: [hidden, 3hidden]
+    gx = x * weight_ih
+    gh = h * weight_hh
+    if use_bias {
+        param bias_ih: [3hidden]
+        param bias_hh: [3hidden]
+        gx = gx .+ bias_ih
+        gh = gh .+ bias_hh
+    }
+    r = sigmoid(gx[:, 0:hidden] + gh[:, 0:hidden])
+    z = sigmoid(gx[:, hidden:2hidden] + gh[:, hidden:2hidden])
+    n = tanh(gx[:, 2hidden:3hidden] + r .* gh[:, 2hidden:3hidden])
+    h = (1 - z) .* n + z .* h
+}
+
+layer LSTMCell(x: [N, I], h: [N, hidden], c: [N, hidden]; hidden: int, use_bias: bool = true)
+    -> (h: [N, hidden], c: [N, hidden]) {
+    """LSTM cell from `MatMul`, `sigmoid` and `tanh`."""
+    param weight_ih: [I, 4hidden]
+    param weight_hh: [hidden, 4hidden]
+    g = x * weight_ih + h * weight_hh
+    if use_bias {
+        param bias_ih: [4hidden]
+        param bias_hh: [4hidden]
+        g = g .+ bias_ih .+ bias_hh
+    }
+    i = sigmoid(g[:, 0:hidden])
+    f = sigmoid(g[:, hidden:2hidden])
+    u = tanh(g[:, 2hidden:3hidden])
+    o = sigmoid(g[:, 3hidden:4hidden])
+    c = f .* c + i .* u
+    h = o .* tanh(c)
+}

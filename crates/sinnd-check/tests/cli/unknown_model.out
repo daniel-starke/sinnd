@@ -1,0 +1,8 @@
+exit: 1
+--- stdout
+--- stderr
+two_models.sinnd:1:1: error[E0032]: `two_models.sinnd` defines no model `C`
+  |
+1 | import std.nn
+  | ^
+  = note: models in `two_models.sinnd`: `A`, `B`

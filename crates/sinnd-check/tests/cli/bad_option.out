@@ -1,0 +1,5 @@
+exit: 2
+--- stdout
+--- stderr
+sinnd-check: error: unknown option `-x`
+try `sinnd-check --help` for more information

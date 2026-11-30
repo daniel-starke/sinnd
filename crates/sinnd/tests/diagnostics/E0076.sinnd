@@ -1,0 +1,4 @@
+layer A(x; t: (int, int)) -> y {
+    let n = t[2]
+    y = x
+}

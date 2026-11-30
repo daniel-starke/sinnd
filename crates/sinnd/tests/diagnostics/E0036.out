@@ -1,0 +1,6 @@
+E0036.sinnd:2:5: error[E0036]: `D` is a shape symbol and cannot be bound to a tensor
+  |
+2 |     D = x
+  |     ^
+1 | layer A(x: [N, D]) -> y {
+  |                - bound here

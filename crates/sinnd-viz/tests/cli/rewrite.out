@@ -1,0 +1,9 @@
+exit: 0
+--- stdout
+--- stderr
+--- file flat.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="164.66" height="339.34" viewBox="0 0 164.66 339.34" font-family="DejaVu S…
+<title>Flat</title>
+<rect width="164.66" height="339.34" fill="#ffffff"/>
+<g fill="#1f2328">
+… (110 lines)

@@ -1,0 +1,78 @@
+# std.core ops and operators (interop §4.1, §4.2)
+# options: --opset 18
+
+model Arithmetic(a: [N, 4], b: [N, 4], m: [4, 3]) -> (s, d, p, q, r, t, u, v, w) {
+    s = a + b
+    d = a .- b .* 2
+    p = a * m
+    q = a ./ (b .^ 2) - 1
+    r = -a / 4 + √(abs(a))
+    t = a'
+    u = exp(a) .+ log(abs(b) .+ 1) .+ sin(a) .+ cos(a) .+ tanh(a) .+ sigmoid(a) .+ Erf(a)
+    v = min(a, b) .+ max(a, b) .+ sqrt(abs(a))
+    w = Identity(a)
+}
+
+model Logic(a: [N, 4], b: [N, 4]) -> (e, ne, lt, le, gt, ge, both, either, neither, sel) {
+    e = a .== b
+    ne = a .!= b
+    lt = a .< b
+    le = a .<= b
+    gt = a .> b
+    ge = a .>= 0.5
+    both = lt .& gt
+    either = lt .| gt
+    neither = !either
+    sel = Where(lt, a, b)
+}
+
+model Shapes(x: [N, 4, 6], @dtype(:int64) idx: [N, 2]) -> (r, p, f, sq, us, ex, c, st, s0, s1, g, sh, tr) {
+    r = Reshape(x, [N, 24])
+    p = Permute(x, (0, 2, 1))
+    f = Flatten(x, axis=1)
+    sq = Squeeze(Unsqueeze(x, axis=1), axis=1)
+    us = Unsqueeze(x, axis=-1)
+    ex = Expand(x[:, 0:1, :], [N, 4, 6])
+    c = Concat(x, x, axis=1)
+    st = Stack(x, x, axis=0)
+    (s0, s1) = Split(x, (2, 4), axis=2)
+    g = Gather(x, idx, axis=1)
+    sh = Shape(x)
+    tr = Trilu(x, upper=false, k=1)
+}
+
+model Indexing(x: [N, T, 6]) -> (a, b, c, d, e) {
+    a = x[0]
+    b = x[:, 1:end, :]
+    c = x[..., -1]
+    d = x[:, 0:2:end]
+    e = x[:, 0:T - 1, 2]
+}
+
+model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s, m, mx, mn, all, am, an, any, every) {
+    s = Sum(x, axes=(1, 2))
+    m = Mean(x, axes=(-1,))
+    mx = Max(x)
+    mn = Min(x, axes=(0,))
+    all = Sum(x)
+    am = ArgMax(x, axis=1)
+    an = ArgMin(x, axis=-1, keepdims=true)
+    any = Any(flags .> 0.5, axes=(1,))
+    every = All(flags .> 0.5)
+}
+
+model Constructors(x: [N, 3]) -> (z, o, fl, fb, ar, k, zl, ol, n) {
+    z = zeros([N, 3])
+    o = ones([2, 3])
+    fl = full([N, 3], 0.5)
+    fb = full([N], true)
+    ar = arange(5, start=1)
+    k = const(((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+    zl = zeros_like(x)
+    ol = ones_like(x) .+ x
+    n = x .* 2 .+ 1
+}
+
+model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y) {
+    y: [N, _] = Slice(x, starts, ends)
+}

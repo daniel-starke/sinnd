@@ -1,0 +1,4 @@
+layer A(x) -> y {
+    y = x
+    @label("tail")
+}

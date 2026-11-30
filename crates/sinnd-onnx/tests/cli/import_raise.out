@@ -1,0 +1,9 @@
+exit: 0
+--- stderr
+--- file model.sinnd
+import std.nn
+
+model small_net(@onnx_name("input.1") input_1: [batch, 4]) -> (output: [batch, 3]) {
+    @note("raised") @onnx_name(weight="fc.weight", bias="fc.bias") h2 = Linear(input_1, out=3)
+    output = ReLU(h2)
+}

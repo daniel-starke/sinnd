@@ -1,0 +1,9 @@
+exit: 1
+--- stdout
+--- stderr
+warning.sinnd:3:9: error[W0002]: string literal has no effect
+  |
+3 |         "no effect here"
+  |         ^^^^^^^^^^^^^^^^
+  = note: a docstring is the first statement of a body or follows a `param`, `state`, `let` or assignment
+  = help: use `#` for a comment

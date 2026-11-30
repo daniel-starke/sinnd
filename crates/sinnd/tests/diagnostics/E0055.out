@@ -1,0 +1,5 @@
+E0055.sinnd:4:19: error[E0055]: `Linear` has no input or hyper-parameter `outs`
+  |
+4 |     y = Linear(x, outs=10)
+  |                   ^^^^
+  = note: inputs: `x`; hyper-parameters: `out`, `use_bias`

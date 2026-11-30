@@ -1,0 +1,4 @@
+E0067.sinnd:4:13: error[E0067]: `yield` must stand at the top level of the loop body
+  |
+4 |             yield x
+  |             ^^^^^^^

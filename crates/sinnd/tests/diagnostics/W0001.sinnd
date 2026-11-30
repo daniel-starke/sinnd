@@ -1,0 +1,5 @@
+import std.nn
+
+layer ReLU(x) -> y {
+    y = x
+}

@@ -1,0 +1,14 @@
+# Rewrite rules that show flat models as layers.
+
+@rewrite
+layer Dense(x: [B..., I]; out: int) -> (y: [B..., out]) {
+    """Matrix product and bias."""
+    param weight: [I, out]
+    param bias: [out]
+    y = x * weight .+ bias
+}
+
+@rewrite
+layer Swish(x: [S...]) -> (y: [S...]) {
+    y = x .* sigmoid(x)
+}

@@ -1,0 +1,5 @@
+E0040.sinnd:1:30: error[E0040]: the default of `stride` refers to the later hyper-parameter `kernel`
+  |
+1 | op A(x; stride: (int, int) = kernel, kernel: (int, int)) -> y
+  |                              ^^^^^^
+  = note: a default may refer to earlier hyper-parameters and to shape symbols of the inputs

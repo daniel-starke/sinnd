@@ -1,0 +1,6 @@
+E0052.sinnd:4:5: error[E0052]: `LSTMCell` has 2 outputs and gives no single value
+  |
+4 |     h = LSTMCell(x, h, c)
+  |     ^^^^^^^^^^^^^^^^^^^^^
+  = note: its outputs are `h`, `c`
+  = help: destructure with `(h, c) = ...`, discard outputs with `_`, or select one with `.h`

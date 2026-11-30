@@ -1,0 +1,17 @@
+exit: 0
+--- stdout
+model Classifier
+  doc "A small classifier."
+  hparam hidden = 32
+  hparam classes = 10
+  input Classifier/x: [N, 16]
+  layer Classifier/Block = Block(x=Classifier/x; out=32) -> Classifier/Block/y
+    param Block/Linear.weight -> Classifier/Block/Linear/weight: [16, 32]
+    param Block/Linear.bias -> Classifier/Block/Linear/bias: [32]
+    op Classifier/Block/Linear = Linear(x=Classifier/x; out=32, use_bias=true) params(weight=Classifier/Block/Linear/weight, bias=Classifier/Block/Linear/bias) -> Classifier/Block/Linear: [N, 32]
+    op Classifier/Block/y = ReLU(x=Classifier/Block/Linear) -> Classifier/Block/y: [N, 32]
+  param y.weight -> Classifier/y/weight: [32, 10]
+  param y.bias -> Classifier/y/bias: [10]
+  op Classifier/y = Linear(x=Classifier/Block/y; out=10, use_bias=true) params(weight=Classifier/y/weight, bias=Classifier/y/bias) -> Classifier/y: [N, 10]
+  output y = Classifier/y: [N, 10]
+--- stderr

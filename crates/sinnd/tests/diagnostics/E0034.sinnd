@@ -1,0 +1,6 @@
+layer A(x) -> y {
+    if true {
+        h = Identity(x)
+    }
+    y = h
+}

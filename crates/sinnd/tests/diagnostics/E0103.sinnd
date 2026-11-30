@@ -1,0 +1,6 @@
+# chart: Twice
+op Twice(x: [N]) -> y: [N]
+
+layer Dense(x) -> y {
+    y = Twice(x)
+}

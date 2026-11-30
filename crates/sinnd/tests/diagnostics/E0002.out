@@ -1,0 +1,9 @@
+E0002.sinnd:2:11: error[E0002]: invalid character `$`
+  |
+2 |     y = x $ 2
+  |           ^
+E0002.sinnd:3:11: error[E0002]: invalid character `−`
+  |
+3 |     z = x − 1
+  |           ^
+  = help: use `-`

@@ -1,0 +1,5 @@
+exit: 2
+--- stdout
+--- stderr
+sinnd-viz: error: `--scale` only applies to PNG output (`-W error`)
+try `sinnd-viz --help` for more information

@@ -1,0 +1,19 @@
+[package]
+name = "sinnd-cli"
+description = "Command-line support shared by the SiNND apps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+readme.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+sinnd.workspace = true
+
+[dev-dependencies]
+sinnd-testing.workspace = true

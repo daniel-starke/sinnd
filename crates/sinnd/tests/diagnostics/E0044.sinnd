@@ -1,0 +1,3 @@
+op Parts(x) -> (ys...) {
+    """The body must declare the shapes of `ys`."""
+}

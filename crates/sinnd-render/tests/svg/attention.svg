@@ -1,0 +1,326 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="477.58" height="767.06" viewBox="0 0 477.58 767.06" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12">
+<title>Attention</title>
+<desc>Multi-head scaled dot-product self-attention.</desc>
+<rect width="477.58" height="767.06" fill="#ffffff"/>
+<g fill="#1f2328">
+<g font-size="14" font-weight="bold"><text x="12" y="26">Attention</text>
+</g>
+</g>
+<g id="containers">
+<g id="n-Attention_2f_if">
+<title>Attention/if</title>
+<rect x="122.95" y="349.1" width="169.11" height="135.22" rx="8" fill="#faf7ff" stroke="#b49ce0"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="130.95" y="363.39">if</text>
+</g>
+</g>
+</g>
+<g id="n-Attention_2f_if_5b_0_5d_">
+<title>Attention/if[0]</title>
+<rect x="130.95" y="371.74" width="153.11" height="100.58" rx="8" fill="#fdfcff" stroke="#cbbbe8" stroke-dasharray="5 3"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="138.95" y="386.03">causal</text>
+</g>
+</g>
+</g>
+</g>
+<g id="edges" fill="none" stroke-width="1.25">
+<g>
+<title>x: [N, T, D]</title>
+<path d="M188.83,58.37L188.83,75.01Q188.83,80.01 183.83,80.01L46.7,80.01" stroke="#6e7781"/>
+<path d="M46.7,86.01L43.95,80.01L49.45,80.01Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M46.7,109.98L46.7,121.48" stroke="#6e7781"/>
+<path d="M46.7,127.98L43.95,121.48L49.45,121.48Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M46.7,151.95L46.7,163.45" stroke="#6e7781"/>
+<path d="M46.7,169.95L43.95,163.45L49.45,163.45Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, T, D]</title>
+<path d="M188.83,58.37L188.83,79.51" stroke="#6e7781"/>
+<path d="M188.83,86.01L186.08,79.51L191.58,79.51Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M188.83,109.98L188.83,121.48" stroke="#6e7781"/>
+<path d="M188.83,127.98L186.08,121.48L191.58,121.48Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M188.83,151.95L188.83,163.45" stroke="#6e7781"/>
+<path d="M188.83,169.95L186.08,163.45L191.58,163.45Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, T, D]</title>
+<path d="M188.83,80.01L330.42,80.01" stroke="#6e7781"/>
+<path d="M330.42,86.01L327.67,80.01L333.17,80.01Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M330.42,109.98L330.42,121.48" stroke="#6e7781"/>
+<path d="M330.42,127.98L327.67,121.48L333.17,121.48Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M330.42,151.95L330.42,163.45" stroke="#6e7781"/>
+<path d="M330.42,169.95L327.67,163.45L333.17,163.45Z" fill="#6e7781"/>
+</g>
+<g>
+<title>k: [N, heads, T, D / heads]</title>
+<path d="M188.83,193.92L188.83,207.06" stroke="#6e7781"/>
+<path d="M188.83,213.56L186.08,207.06L191.58,207.06Z" fill="#6e7781"/>
+</g>
+<g>
+<title>q: [N, heads, T, D / heads]</title>
+<path d="M46.7,193.92L46.7,241.53Q46.7,246.53 51.7,246.53L96.15,246.53Q97.4,246.53 97.4,247.78L97.4,249.03" stroke="#6e7781"/>
+<path d="M97.4,255.53L94.65,249.03L100.15,249.03Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M188.83,237.53L188.83,242.03Q188.83,246.53 184.33,246.53L112.65,246.53Q111.4,246.53 111.4,247.78L111.4,249.03" stroke="#6e7781"/>
+<path d="M111.4,255.53L108.65,249.03L114.15,249.03Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M104.4,279.49L104.4,290.99" stroke="#6e7781"/>
+<path d="M104.4,297.49L101.65,290.99L107.15,290.99Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M156.65,279.49L156.65,283.99Q156.65,288.49 152.15,288.49L119.65,288.49Q118.4,288.49 118.4,289.74L118.4,290.99" stroke="#6e7781"/>
+<path d="M118.4,297.49L115.65,290.99L121.15,290.99Z" fill="#6e7781"/>
+</g>
+<g>
+<title>s: [N, heads, T, T]</title>
+<path d="M111.4,321.46L111.4,338.1Q111.4,343.1 116.4,343.1L177.88,343.1Q180.88,343.1 180.88,346.1L180.88,349.1" stroke="#6e7781"/>
+</g>
+<g>
+<title>s: [N, heads, T, T]</title>
+<path d="M180.88,349.1L180.88,371.74" stroke="#6e7781"/>
+</g>
+<g>
+<title>s: [N, heads, T, T]</title>
+<path d="M180.88,371.74L180.88,429.85" stroke="#6e7781"/>
+<path d="M180.88,436.35L178.13,429.85L183.63,429.85Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M231.47,418.35L231.47,422.85Q231.47,427.35 226.97,427.35L196.13,427.35Q194.88,427.35 194.88,428.6L194.88,429.85" stroke="#6e7781"/>
+<path d="M194.88,436.35L192.13,429.85L197.63,429.85Z" fill="#6e7781"/>
+</g>
+<g>
+<title>s: [N, heads, T, T]</title>
+<path d="M187.88,460.32L187.88,472.32" stroke="#6e7781"/>
+</g>
+<g>
+<title>s: [N, heads, T, T]</title>
+<path d="M187.88,472.32L187.88,484.32" stroke="#6e7781"/>
+</g>
+<g>
+<title>s: [N, heads, T, T]</title>
+<path d="M187.88,484.32L187.88,506.96Q187.88,511.96 182.88,511.96L168.47,511.96" stroke="#6e7781"/>
+<path d="M168.47,517.96L165.72,511.96L171.22,511.96Z" fill="#6e7781"/>
+</g>
+<g>
+<title>s: [N, heads, T, T]</title>
+<path d="M111.4,321.46L111.4,500.96Q111.4,505.96 116.4,505.96L165.72,505.96Q168.47,505.96 168.47,508.71L168.47,511.46" stroke="#6e7781"/>
+<path d="M168.47,517.96L165.72,511.46L171.22,511.46Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M168.47,541.93L168.47,546.43Q168.47,550.93 172.97,550.93L224.4,550.93Q225.65,550.93 225.65,552.18L225.65,553.43" stroke="#6e7781"/>
+<path d="M225.65,559.93L222.9,553.43L228.4,553.43Z" fill="#6e7781"/>
+</g>
+<g>
+<title>v: [N, heads, T, D / heads]</title>
+<path d="M330.42,193.92L330.42,545.93Q330.42,550.93 325.42,550.93L240.9,550.93Q239.65,550.93 239.65,552.18L239.65,553.43" stroke="#6e7781"/>
+<path d="M239.65,559.93L236.9,553.43L242.4,553.43Z" fill="#6e7781"/>
+</g>
+<g>
+<title>a: [N, heads, T, D / heads]</title>
+<path d="M232.65,583.9L232.65,597.04" stroke="#6e7781"/>
+<path d="M232.65,603.54L229.9,597.04L235.4,597.04Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M232.65,627.51L232.65,639.01" stroke="#6e7781"/>
+<path d="M232.65,645.51L229.9,639.01L235.4,639.01Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M232.65,669.48L232.65,680.98" stroke="#6e7781"/>
+<path d="M232.65,687.48L229.9,680.98L235.4,680.98Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, T, D]</title>
+<path d="M232.65,711.45L232.65,724.59" stroke="#6e7781"/>
+<path d="M232.65,731.09L229.9,724.59L235.4,724.59Z" fill="#6e7781"/>
+</g>
+<circle cx="111.4" cy="343.1" r="2.4" fill="#6e7781"/>
+<circle cx="188.83" cy="80.01" r="2.4" fill="#6e7781"/>
+</g>
+<g id="labels" font-size="10" fill="#59636e">
+<rect x="190.83" y="61.37" width="60.27" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="193.83" y="71.65">x: [N, T, D]</text>
+<rect x="190.83" y="196.92" width="136.58" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="193.83" y="207.2">k: [N, heads, T, D / heads]</text>
+<rect x="48.7" y="196.92" width="137.14" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="51.7" y="207.2">q: [N, heads, T, D / heads]</text>
+<rect x="113.4" y="324.46" width="94.51" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="116.4" y="334.74">s: [N, heads, T, T]</text>
+<rect x="189.88" y="487.32" width="94.51" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="192.88" y="497.6">s: [N, heads, T, T]</text>
+<rect x="332.42" y="196.92" width="136.16" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="335.42" y="207.2">v: [N, heads, T, D / heads]</text>
+<rect x="234.65" y="586.9" width="136.92" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="237.65" y="597.18">a: [N, heads, T, D / heads]</text>
+<rect x="234.65" y="714.45" width="59.54" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="237.65" y="724.73">y: [N, T, D]</text>
+</g>
+<g id="nodes" fill="#1f2328">
+<g id="n-Attention_2f_x">
+<title>Attention/x</title>
+<rect x="168.83" y="35.4" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="168.83" y="34.4" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="188.83" y="50.54" text-anchor="middle">x</text>
+</g>
+</g>
+<g id="n-Attention_2f_Linear">
+<title>Attention/Linear
+Linear(out=D)</title>
+<rect x="19.05" y="87.01" width="55.29" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="19.05" y="86.01" width="55.29" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="46.7" y="102.15" text-anchor="middle">Linear</text>
+</g>
+<g id="n-Attention_2f_Reshape">
+<title>Attention/Reshape
+Reshape([N, T, heads, Dh])</title>
+<rect x="12" y="128.98" width="69.39" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="12" y="127.98" width="69.39" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="46.7" y="144.12" text-anchor="middle">Reshape</text>
+</g>
+<g id="n-Attention_2f_q">
+<title>Attention/q
+Permute((0, 2, 1, 3))</title>
+<rect x="12.55" y="170.95" width="68.3" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="12.55" y="169.95" width="68.3" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="46.7" y="186.09" text-anchor="middle">Permute</text>
+</g>
+<g id="n-Attention_2f_Linear_23_2">
+<title>Attention/Linear#2
+Linear(out=D)</title>
+<rect x="161.19" y="87.01" width="55.29" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="161.19" y="86.01" width="55.29" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="188.83" y="102.15" text-anchor="middle">Linear</text>
+</g>
+<g id="n-Attention_2f_Reshape_23_2">
+<title>Attention/Reshape#2
+Reshape([N, T, heads, Dh])</title>
+<rect x="154.14" y="128.98" width="69.39" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="154.14" y="127.98" width="69.39" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="188.83" y="144.12" text-anchor="middle">Reshape</text>
+</g>
+<g id="n-Attention_2f_k">
+<title>Attention/k
+Permute((0, 2, 1, 3))</title>
+<rect x="154.69" y="170.95" width="68.3" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="154.69" y="169.95" width="68.3" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="188.83" y="186.09" text-anchor="middle">Permute</text>
+</g>
+<g id="n-Attention_2f_Linear_23_3">
+<title>Attention/Linear#3
+Linear(out=D)</title>
+<rect x="302.77" y="87.01" width="55.29" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="302.77" y="86.01" width="55.29" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="330.42" y="102.15" text-anchor="middle">Linear</text>
+</g>
+<g id="n-Attention_2f_Reshape_23_3">
+<title>Attention/Reshape#3
+Reshape([N, T, heads, Dh])</title>
+<rect x="295.72" y="128.98" width="69.39" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="295.72" y="127.98" width="69.39" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="330.42" y="144.12" text-anchor="middle">Reshape</text>
+</g>
+<g id="n-Attention_2f_v">
+<title>Attention/v
+Permute((0, 2, 1, 3))</title>
+<rect x="296.27" y="170.95" width="68.3" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="296.27" y="169.95" width="68.3" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="330.42" y="186.09" text-anchor="middle">Permute</text>
+</g>
+<g id="n-Attention_2f_Transpose">
+<title>Attention/Transpose
+Transpose</title>
+<rect x="174.83" y="214.56" width="28" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="174.83" y="213.56" width="28" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="188.83" y="229.69" text-anchor="middle">'</text>
+</g>
+<g id="n-Attention_2f_MatMul">
+<title>Attention/MatMul
+MatMul</title>
+<rect x="83.4" y="256.52" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="83.4" y="255.53" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="104.4" y="271.66" text-anchor="middle">*</text>
+</g>
+<g id="n-Attention_2f_Const">
+<title>Attention/Const</title>
+<rect x="139.4" y="256.52" width="34.49" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="139.4" y="255.53" width="34.49" height="23.97" rx="11.98" fill="#f6f8fa" stroke="#afb8c1"/>
+<text x="156.65" y="271.66" text-anchor="middle">√Dh</text>
+</g>
+<g id="n-Attention_2f_s">
+<title>Attention/s
+Div</title>
+<rect x="90.4" y="298.49" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="90.4" y="297.49" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="111.4" y="313.63" text-anchor="middle">/</text>
+</g>
+<g id="n-Attention_2f_CausalMask">
+<title>Attention/CausalMask
+CausalMask(T)</title>
+<rect x="186.88" y="395.38" width="89.19" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="186.88" y="394.38" width="89.19" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="231.47" y="410.52" text-anchor="middle">CausalMask</text>
+</g>
+<g id="n-Attention_2f_s_23_2">
+<title>Attention/s#2
+Add</title>
+<rect x="166.88" y="437.35" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="166.88" y="436.35" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="187.88" y="452.49" text-anchor="middle">.+</text>
+</g>
+<g id="n-Attention_2f_Softmax">
+<title>Attention/Softmax
+Softmax(axis=-1)</title>
+<rect x="134.56" y="518.96" width="67.82" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="134.56" y="517.96" width="67.82" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="168.47" y="534.1" text-anchor="middle">Softmax</text>
+</g>
+<g id="n-Attention_2f_a">
+<title>Attention/a
+MatMul</title>
+<rect x="211.65" y="560.93" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="211.65" y="559.93" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="232.65" y="576.07" text-anchor="middle">*</text>
+</g>
+<g id="n-Attention_2f_Permute">
+<title>Attention/Permute
+Permute((0, 2, 1, 3))</title>
+<rect x="198.51" y="604.54" width="68.3" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="198.51" y="603.54" width="68.3" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="232.65" y="619.68" text-anchor="middle">Permute</text>
+</g>
+<g id="n-Attention_2f_Reshape_23_4">
+<title>Attention/Reshape#4
+Reshape([N, T, D])</title>
+<rect x="197.96" y="646.51" width="69.39" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="197.96" y="645.51" width="69.39" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="232.65" y="661.65" text-anchor="middle">Reshape</text>
+</g>
+<g id="n-Attention_2f_y">
+<title>Attention/y
+Linear(out=D)</title>
+<rect x="205.01" y="688.48" width="55.29" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="205.01" y="687.48" width="55.29" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="232.65" y="703.62" text-anchor="middle">Linear</text>
+</g>
+<g id="n-Attention_2f_output_3a_y">
+<rect x="212.65" y="732.09" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="212.65" y="731.09" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="232.65" y="747.23" text-anchor="middle">y</text>
+</g>
+</g>
+</g>
+</svg>

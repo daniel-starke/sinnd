@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: cannot tell the direction of `model.txt`; name it `.sinnd` to export or `.onnx` to import
+try `sinnd-onnx --help` for more information

@@ -1,0 +1,4 @@
+E0058.sinnd:4:9: error[E0058]: `Linear` needs the hyper-parameter `out`
+  |
+4 |     y = Linear(x)
+  |         ^^^^^^^^^

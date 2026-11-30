@@ -1,0 +1,10 @@
+exit: 2
+--- stdout
+--- stderr
+<-D>:1:9: error[E0011]: unclosed `(`
+  |
+1 | classes=(1
+  |         ^
+  = help: add the closing `)`
+sinnd-check: error: invalid value in `-D classes=(1`
+try `sinnd-check --help` for more information

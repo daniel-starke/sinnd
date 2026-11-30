@@ -1,0 +1,4 @@
+E0056.sinnd:4:27: error[E0056]: `out` is given twice
+  |
+4 |     y = Linear(x, out=10, out=20)
+  |                           ^^^

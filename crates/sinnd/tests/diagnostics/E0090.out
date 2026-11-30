@@ -1,0 +1,5 @@
+E0090.sinnd:2:13: error[E0090]: the integer power `2 ^ -1` has a negative exponent
+  |
+2 |     let n = 2^-1
+  |             ^^^^
+  = help: use a float base for a negative exponent, e.g. `2.0^-i`

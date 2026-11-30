@@ -1,0 +1,5 @@
+# args: --weights checkpoint.safetensors
+model M(x: [N, 3]) -> (y) {
+    @onnx_name("half") param h: [3]
+    y = x .+ h
+}

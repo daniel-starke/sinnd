@@ -1,0 +1,6 @@
+E0019.sinnd:1:16: error[E0019]: `layer` `A` needs a body
+  |
+1 | layer A(x) -> y
+  |                ^
+  |       - defined here
+  = help: only an `op` may omit `{ ... }`

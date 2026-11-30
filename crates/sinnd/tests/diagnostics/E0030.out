@@ -1,0 +1,5 @@
+E0030.sinnd:1:1: error[E0030]: `E0030.sinnd` defines no `model`
+  |
+1 | # select:
+  | ^
+  = help: mark the entry point with `model` instead of `layer`

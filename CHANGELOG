@@ -1,0 +1,8 @@
+version numbering schema:
+M.N.P
+| | +-- patch: increased if only bug fixes were incorporated
+| +---- minor: increased if new features were added
++------ major: increased if elementary changes (from user's point of view) were made
+
+1.0.0 (2026-11-30)
+ - first release

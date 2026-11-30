@@ -1,0 +1,324 @@
+##### Branches: import
+import std.nn
+
+model Branches(x: [N, 4], flag: [], @onnx_name("cond[0]/Step/Linear.weight") cond_0_Step_Linear_weight: [4, 4], @onnx_name("cond[0]/Step/Linear.bias") cond_0_Step_Linear_bias: [4]) -> (y: [N, 4], z: [N, 4]) {
+    z = x * 2.0
+    greater = flag .> 0.0
+    less = flag .< -1.0
+    cond greater {
+        y = x * cond_0_Step_Linear_weight
+        y = y .+ cond_0_Step_Linear_bias
+        y = tanh(y)
+    } else cond less {
+        y = -x
+        z = x
+    } else {
+        y = x
+    }
+}
+##### Branches: import --raise
+import std.nn
+
+model Branches(x: [N, 4], flag: []) -> (y: [N, 4], z: [N, 4]) {
+    z = x * 2.0
+    greater = flag .> 0.0
+    less = flag .< -1.0
+    cond greater {
+        @note("raised") @onnx_name(weight="cond[0]/Step/Linear.weight", bias="cond[0]/Step/Linear.bias") y = Linear(x, out=4)
+        y = tanh(y)
+    } else cond less {
+        y = -x
+        z = x
+    } else {
+        y = x
+    }
+}
+##### Scans: import
+import std.nn
+
+model Scans(x: [N, T, 4], @onnx_name("cell.weight_ih") cell_weight_ih: [4, 15], @onnx_name("cell.weight_hh") cell_weight_hh: [5, 15], @onnx_name("cell.bias_ih") cell_bias_ih: [15], @onnx_name("cell.bias_hh") cell_bias_hh: [15]) -> (ys: [N, T, 5], h: [N, 5], rs: [N, T, 4]) {
+    h = zeros(shape=[N, 5])
+    ys = scan xt in x, axis=1 {
+        gx = xt * cell_weight_ih
+        gh = h * cell_weight_hh
+        gx = gx .+ cell_bias_ih
+        gh = gh .+ cell_bias_hh
+        r = gx[:, 0:5]
+        r_2 = gh[:, 0:5]
+        r = r + r_2
+        r = sigmoid(r)
+        z = gx[:, 5:10]
+        z_2 = gh[:, 5:10]
+        z = z + z_2
+        z = sigmoid(z)
+        n = gx[:, 10:15]
+        n_2 = gh[:, 10:15]
+        n_3 = r .* n_2
+        n = n + n_3
+        n = tanh(n)
+        h_2 = 1.0 .- z
+        h_3 = h_2 .* n
+        h = z .* h
+        h = h_3 + h
+        yield h
+    }
+    acc = zeros(shape=[N, 4])
+    rs = scan xt_2 in x, axis=1, reverse=true {
+        acc = acc + xt_2
+        yield acc
+    }
+}
+##### Scans: import --raise
+import std.nn
+
+model Scans(x: [N, T, 4]) -> (ys: [N, T, 5], h: [N, 5], rs: [N, T, 4]) {
+    h = zeros(shape=[N, 5])
+    ys = scan xt in x, axis=1 {
+        @note("raised") @onnx_name(weight_ih="cell.weight_ih", weight_hh="cell.weight_hh", bias_ih="cell.bias_ih", bias_hh="cell.bias_hh") h = GRUCell(xt, h, hidden=5)
+        yield h
+    }
+    acc = zeros(shape=[N, 4])
+    rs = scan xt_2 in x, axis=1, reverse=true {
+        acc = acc + xt_2
+        yield acc
+    }
+}
+##### Loops: import
+import std.nn
+
+model Loops(@dtype(:int64) start: [N], @onnx_name("while/Embedding.weight") while_Embedding_weight: [8, 4], @onnx_name("while/Linear.weight") while_Linear_weight: [4, 5], @onnx_name("while/Linear.bias") while_Linear_bias: [5]) -> (tokens: [N, _], count: [N]) {
+    done = full(shape=[N], value=false)
+    count = zeros(shape=[N])
+    tokens = while !Min(done), max=6, axis=1 {
+        y = Gather(while_Embedding_weight, start)
+        y = y * while_Linear_weight
+        y = y .+ while_Linear_bias
+        start = ArgMax(y, axis=-1)
+        done_2 = start .== 3
+        done = done .| done_2
+        count = count .+ 1.0
+        yield start
+    }
+}
+##### Loops: import --raise
+import std.nn
+
+model Loops(@dtype(:int64) start: [N]) -> (tokens: [N, _], count: [N]) {
+    done = full(shape=[N], value=false)
+    count = zeros(shape=[N])
+    tokens = while !All(done), max=6, axis=1 {
+        @note("raised") @onnx_name(weight="while/Embedding.weight") y = Embedding(start, num=8, dim=4)
+        @note("raised") @onnx_name(weight="while/Linear.weight", bias="while/Linear.bias") y = Linear(y, out=5)
+        start = ArgMax(y, axis=-1)
+        done_2 = start .== 3
+        done = done .| done_2
+        count = count .+ 1.0
+        yield start
+    }
+}
+##### Repeats: import
+Repeats.onnx: warning[W0008]: the model metadata `sinnd.label:Repeats/Blocks` names no item of the imported model; dropped
+import std.nn
+
+model Repeats(x: [N, 4], @onnx_name("Blocks/for[0]/Step/Linear.weight") Blocks_for_0_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[0]/Step/Linear.bias") Blocks_for_0_Step_Linear_bias: [4], @onnx_name("Blocks/for[1]/Step/Linear.weight") Blocks_for_1_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[1]/Step/Linear.bias") Blocks_for_1_Step_Linear_bias: [4], @onnx_name("Blocks/for[2]/Step/Linear.weight") Blocks_for_2_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[2]/Step/Linear.bias") Blocks_for_2_Step_Linear_bias: [4], @onnx_name("for#2[0]/Step/Linear.weight") for_2_0_Step_Linear_weight: [4, 4], @onnx_name("for#2[0]/Step/Linear.bias") for_2_0_Step_Linear_bias: [4], @onnx_name("for#2[1]/Step/Linear.weight") for_2_1_Step_Linear_weight: [4, 4], @onnx_name("for#2[1]/Step/Linear.bias") for_2_1_Step_Linear_bias: [4]) -> (y: [N, 4], feats: [N, 8]) {
+    group "Blocks" {
+        y = x * Blocks_for_0_Step_Linear_weight
+        y = y .+ Blocks_for_0_Step_Linear_bias
+        y = tanh(y)
+        y = y * Blocks_for_1_Step_Linear_weight
+        y = y .+ Blocks_for_1_Step_Linear_bias
+        y = tanh(y)
+        y = y * Blocks_for_2_Step_Linear_weight
+        y = y .+ Blocks_for_2_Step_Linear_bias
+        y = tanh(y)
+    }
+    y_2 = y * for_2_0_Step_Linear_weight
+    y_3 = y_2 .+ for_2_0_Step_Linear_bias
+    y_4 = tanh(y_3)
+    y_5 = y * for_2_1_Step_Linear_weight
+    y_6 = y_5 .+ for_2_1_Step_Linear_bias
+    y_7 = tanh(y_6)
+    feats = Concat(y_4, y_7, axis=1)
+}
+##### Repeats: import --raise
+Repeats.onnx: warning[W0008]: the model metadata `sinnd.label:Repeats/Blocks` names no item of the imported model; dropped
+import std.nn
+
+model Repeats(x: [N, 4]) -> (y: [N, 4], feats: [N, 8]) {
+    group "Blocks" {
+        @note("raised") @onnx_name(weight="Blocks/for[0]/Step/Linear.weight", bias="Blocks/for[0]/Step/Linear.bias") y = Linear(x, out=4)
+        y = tanh(y)
+        @note("raised") @onnx_name(weight="Blocks/for[1]/Step/Linear.weight", bias="Blocks/for[1]/Step/Linear.bias") y = Linear(y, out=4)
+        y = tanh(y)
+        @note("raised") @onnx_name(weight="Blocks/for[2]/Step/Linear.weight", bias="Blocks/for[2]/Step/Linear.bias") y = Linear(y, out=4)
+        y = tanh(y)
+    }
+    @note("raised") @onnx_name(weight="for#2[0]/Step/Linear.weight", bias="for#2[0]/Step/Linear.bias") y_2 = Linear(y, out=4)
+    y_3 = tanh(y_2)
+    @note("raised") @onnx_name(weight="for#2[1]/Step/Linear.weight", bias="for#2[1]/Step/Linear.bias") y_4 = Linear(y, out=4)
+    y_5 = tanh(y_4)
+    feats = Concat(y_3, y_5, axis=1)
+}
+##### Branches (options: --functions): import
+import std.nn
+
+layer Step(x, Linear_weight, Linear_bias) -> (Step_y) {
+    y = x * Linear_weight
+    y = y .+ Linear_bias
+    Step_y = tanh(y)
+}
+
+model Branches(x: [N, 4], flag: [], @onnx_name("cond[0]/Step/Linear.weight") cond_0_Step_Linear_weight: [4, 4], @onnx_name("cond[0]/Step/Linear.bias") cond_0_Step_Linear_bias: [4]) -> (y: [N, 4], z: [N, 4]) {
+    z = x * 2.0
+    greater = flag .> 0.0
+    less = flag .< -1.0
+    cond greater {
+        y = Step(x, cond_0_Step_Linear_weight, cond_0_Step_Linear_bias)
+    } else cond less {
+        y = -x
+        z = x
+    } else {
+        y = x
+    }
+}
+##### Branches (options: --functions): import --raise
+import std.nn
+
+layer Step(x, Linear_weight, Linear_bias) -> (Step_y) {
+    y = x * Linear_weight
+    y = y .+ Linear_bias
+    Step_y = tanh(y)
+}
+
+model Branches(x: [N, 4], flag: [], @onnx_name("cond[0]/Step/Linear.weight") cond_0_Step_Linear_weight: [4, 4], @onnx_name("cond[0]/Step/Linear.bias") cond_0_Step_Linear_bias: [4]) -> (y: [N, 4], z: [N, 4]) {
+    z = x * 2.0
+    greater = flag .> 0.0
+    less = flag .< -1.0
+    cond greater {
+        y = Step(x, cond_0_Step_Linear_weight, cond_0_Step_Linear_bias)
+    } else cond less {
+        y = -x
+        z = x
+    } else {
+        y = x
+    }
+}
+##### Scans (options: --functions): import
+import std.nn
+
+model Scans(x: [N, T, 4], @onnx_name("cell.weight_ih") cell_weight_ih: [4, 15], @onnx_name("cell.weight_hh") cell_weight_hh: [5, 15], @onnx_name("cell.bias_ih") cell_bias_ih: [15], @onnx_name("cell.bias_hh") cell_bias_hh: [15]) -> (ys: [N, T, 5], h: [N, 5], rs: [N, T, 4]) {
+    h = zeros(shape=[N, 5])
+    ys = scan xt in x, axis=1 {
+        gx = xt * cell_weight_ih
+        gh = h * cell_weight_hh
+        gx = gx .+ cell_bias_ih
+        gh = gh .+ cell_bias_hh
+        r = gx[:, 0:5]
+        r_2 = gh[:, 0:5]
+        r = r + r_2
+        r = sigmoid(r)
+        z = gx[:, 5:10]
+        z_2 = gh[:, 5:10]
+        z = z + z_2
+        z = sigmoid(z)
+        n = gx[:, 10:15]
+        n_2 = gh[:, 10:15]
+        n_3 = r .* n_2
+        n = n + n_3
+        n = tanh(n)
+        h_2 = 1.0 .- z
+        h_3 = h_2 .* n
+        h = z .* h
+        h = h_3 + h
+        yield h
+    }
+    acc = zeros(shape=[N, 4])
+    rs = scan xt_2 in x, axis=1, reverse=true {
+        acc = acc + xt_2
+        yield acc
+    }
+}
+##### Scans (options: --functions): import --raise
+import std.nn
+
+model Scans(x: [N, T, 4]) -> (ys: [N, T, 5], h: [N, 5], rs: [N, T, 4]) {
+    h = zeros(shape=[N, 5])
+    ys = scan xt in x, axis=1 {
+        @note("raised") @onnx_name(weight_ih="cell.weight_ih", weight_hh="cell.weight_hh", bias_ih="cell.bias_ih", bias_hh="cell.bias_hh") h = GRUCell(xt, h, hidden=5)
+        yield h
+    }
+    acc = zeros(shape=[N, 4])
+    rs = scan xt_2 in x, axis=1, reverse=true {
+        acc = acc + xt_2
+        yield acc
+    }
+}
+##### Loops (options: --functions): import
+import std.nn
+
+model Loops(@dtype(:int64) start: [N], @onnx_name("while/Embedding.weight") while_Embedding_weight: [8, 4], @onnx_name("while/Linear.weight") while_Linear_weight: [4, 5], @onnx_name("while/Linear.bias") while_Linear_bias: [5]) -> (tokens: [N, _], count: [N]) {
+    done = full(shape=[N], value=false)
+    count = zeros(shape=[N])
+    tokens = while !Min(done), max=6, axis=1 {
+        y = Gather(while_Embedding_weight, start)
+        y = y * while_Linear_weight
+        y = y .+ while_Linear_bias
+        start = ArgMax(y, axis=-1)
+        done_2 = start .== 3
+        done = done .| done_2
+        count = count .+ 1.0
+        yield start
+    }
+}
+##### Loops (options: --functions): import --raise
+import std.nn
+
+model Loops(@dtype(:int64) start: [N]) -> (tokens: [N, _], count: [N]) {
+    done = full(shape=[N], value=false)
+    count = zeros(shape=[N])
+    tokens = while !All(done), max=6, axis=1 {
+        @note("raised") @onnx_name(weight="while/Embedding.weight") y = Embedding(start, num=8, dim=4)
+        @note("raised") @onnx_name(weight="while/Linear.weight", bias="while/Linear.bias") y = Linear(y, out=5)
+        start = ArgMax(y, axis=-1)
+        done_2 = start .== 3
+        done = done .| done_2
+        count = count .+ 1.0
+        yield start
+    }
+}
+##### Repeats (options: --functions): import
+Repeats (options: --functions).onnx: warning[W0008]: the model metadata `sinnd.label:Repeats/Blocks` names no item of the imported model; dropped
+import std.nn
+
+layer Step(x, Linear_weight, Linear_bias) -> (Step_y) {
+    y = x * Linear_weight
+    y = y .+ Linear_bias
+    Step_y = tanh(y)
+}
+
+model Repeats(x: [N, 4], @onnx_name("Blocks/for[0]/Step/Linear.weight") Blocks_for_0_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[0]/Step/Linear.bias") Blocks_for_0_Step_Linear_bias: [4], @onnx_name("Blocks/for[1]/Step/Linear.weight") Blocks_for_1_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[1]/Step/Linear.bias") Blocks_for_1_Step_Linear_bias: [4], @onnx_name("Blocks/for[2]/Step/Linear.weight") Blocks_for_2_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[2]/Step/Linear.bias") Blocks_for_2_Step_Linear_bias: [4], @onnx_name("for#2[0]/Step/Linear.weight") for_2_0_Step_Linear_weight: [4, 4], @onnx_name("for#2[0]/Step/Linear.bias") for_2_0_Step_Linear_bias: [4], @onnx_name("for#2[1]/Step/Linear.weight") for_2_1_Step_Linear_weight: [4, 4], @onnx_name("for#2[1]/Step/Linear.bias") for_2_1_Step_Linear_bias: [4]) -> (y: [N, 4], feats: [N, 8]) {
+    y = Step(x, Blocks_for_0_Step_Linear_weight, Blocks_for_0_Step_Linear_bias)
+    y = Step(y, Blocks_for_1_Step_Linear_weight, Blocks_for_1_Step_Linear_bias)
+    y = Step(y, Blocks_for_2_Step_Linear_weight, Blocks_for_2_Step_Linear_bias)
+    y_2 = Step(y, for_2_0_Step_Linear_weight, for_2_0_Step_Linear_bias)
+    y_3 = Step(y, for_2_1_Step_Linear_weight, for_2_1_Step_Linear_bias)
+    feats = Concat(y_2, y_3, axis=1)
+}
+##### Repeats (options: --functions): import --raise
+Repeats (options: --functions).onnx: warning[W0008]: the model metadata `sinnd.label:Repeats/Blocks` names no item of the imported model; dropped
+import std.nn
+
+layer Step(x, Linear_weight, Linear_bias) -> (Step_y) {
+    y = x * Linear_weight
+    y = y .+ Linear_bias
+    Step_y = tanh(y)
+}
+
+model Repeats(x: [N, 4], @onnx_name("Blocks/for[0]/Step/Linear.weight") Blocks_for_0_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[0]/Step/Linear.bias") Blocks_for_0_Step_Linear_bias: [4], @onnx_name("Blocks/for[1]/Step/Linear.weight") Blocks_for_1_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[1]/Step/Linear.bias") Blocks_for_1_Step_Linear_bias: [4], @onnx_name("Blocks/for[2]/Step/Linear.weight") Blocks_for_2_Step_Linear_weight: [4, 4], @onnx_name("Blocks/for[2]/Step/Linear.bias") Blocks_for_2_Step_Linear_bias: [4], @onnx_name("for#2[0]/Step/Linear.weight") for_2_0_Step_Linear_weight: [4, 4], @onnx_name("for#2[0]/Step/Linear.bias") for_2_0_Step_Linear_bias: [4], @onnx_name("for#2[1]/Step/Linear.weight") for_2_1_Step_Linear_weight: [4, 4], @onnx_name("for#2[1]/Step/Linear.bias") for_2_1_Step_Linear_bias: [4]) -> (y: [N, 4], feats: [N, 8]) {
+    y = Step(x, Blocks_for_0_Step_Linear_weight, Blocks_for_0_Step_Linear_bias)
+    y = Step(y, Blocks_for_1_Step_Linear_weight, Blocks_for_1_Step_Linear_bias)
+    y = Step(y, Blocks_for_2_Step_Linear_weight, Blocks_for_2_Step_Linear_bias)
+    y_2 = Step(y, for_2_0_Step_Linear_weight, for_2_0_Step_Linear_bias)
+    y_3 = Step(y, for_2_1_Step_Linear_weight, for_2_1_Step_Linear_bias)
+    feats = Concat(y_2, y_3, axis=1)
+}

@@ -1,0 +1,5 @@
+E0039.sinnd:1:19: error[E0039]: required input `y` follows the optional input `x`
+  |
+1 | op A(x = nothing, y) -> z
+  |                   ^
+  |      - required inputs come before optional ones

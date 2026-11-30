@@ -1,0 +1,6 @@
+blocks/mlp.sinnd
+--layer
+Block
+--embed-font
+-o
+block.svg

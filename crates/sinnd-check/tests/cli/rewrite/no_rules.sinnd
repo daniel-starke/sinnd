@@ -1,0 +1,3 @@
+layer Plain(x) -> (y) {
+    y = tanh(x)
+}

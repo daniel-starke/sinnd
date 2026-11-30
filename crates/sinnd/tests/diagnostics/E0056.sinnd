@@ -1,0 +1,5 @@
+import std.nn
+
+layer A(x) -> y {
+    y = Linear(x, out=10, out=20)
+}

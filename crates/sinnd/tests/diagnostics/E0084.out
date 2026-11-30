@@ -1,0 +1,5 @@
+E0084.sinnd:2:25: error[E0084]: the sequences of `scan` have the lengths 4 and 5 along the scanned axis
+  |
+2 |     ys = scan (x, z) in (a, b), axis=1 {
+  |                         ^^^^^^
+  = note: `scan` iterates over sequences of equal length

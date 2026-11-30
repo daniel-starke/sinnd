@@ -1,0 +1,5 @@
+layer A(x: [N, T]) -> ys {
+    ys = scan xt in x, axis=2 {
+        yield xt
+    }
+}

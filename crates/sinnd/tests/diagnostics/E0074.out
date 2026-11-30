@@ -1,0 +1,5 @@
+E0074.sinnd:2:14: error[E0074]: a tuple cannot mix tensors, static values and layer values
+  |
+2 |     for v in (x, 1) {
+  |              ^^^^^^
+  = note: its elements are a tensor, `int`

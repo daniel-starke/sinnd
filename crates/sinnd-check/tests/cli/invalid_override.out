@@ -1,0 +1,8 @@
+exit: 1
+--- stdout
+--- stderr
+<-D>:1:1: error[E0098]: model `Classifier` has no hyper-parameter `width`
+  |
+1 | width=3
+  | ^^^^^
+  = note: its hyper-parameters are `hidden`, `classes`

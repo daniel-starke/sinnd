@@ -1,0 +1,5 @@
+E0057.sinnd:2:21: error[E0057]: too many arguments for `Identity`
+  |
+2 |     y = Identity(x, 2)
+  |                     ^
+  = note: inputs: `x`; hyper-parameters: none

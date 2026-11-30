@@ -1,0 +1,5 @@
+E0054.sinnd:4:27: error[E0054]: `LSTMCell` has no output `y`
+  |
+4 |     y = LSTMCell(x, h, c).y
+  |                           ^
+  = note: its outputs are `h`, `c`

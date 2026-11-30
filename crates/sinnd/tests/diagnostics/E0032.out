@@ -1,0 +1,5 @@
+E0032.sinnd:1:1: error[E0032]: `E0032.sinnd` defines no model `Big`
+  |
+1 | # select: Big
+  | ^
+  = note: models in `E0032.sinnd`: `Small`

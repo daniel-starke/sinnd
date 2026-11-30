@@ -1,0 +1,12 @@
+import std.nn
+import "blocks/mlp.sinnd"
+
+op Scale(x: [S...]; factor: float) -> y: [S...]
+
+layer Deep(x: [N, D]; width: int, depth: int = 2) -> y {
+    y = x
+    for i in 0:depth {
+        y = Block(y, out=width)
+    }
+    y = Scale(y, factor=0.5)
+}

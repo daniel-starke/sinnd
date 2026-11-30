@@ -1,0 +1,4 @@
+W0005.sinnd:5:9: warning[W0005]: op `Fancy` has no ONNX mapping; exported as custom op `sinnd.custom.Fancy`
+  |
+5 |     y = Fancy(x)
+  |         ^^^^^^^^

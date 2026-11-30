@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="462.48" height="158.06" viewBox="0 0 462.48 158.06" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12">
+<title>LSTMLayer</title>
+<desc>Single-layer LSTM over the time axis; returns all hidden states and the final state.</desc>
+<rect width="462.48" height="158.06" fill="#ffffff"/>
+<g fill="#1f2328">
+<g font-size="14" font-weight="bold"><text x="12" y="26">LSTMLayer</text>
+</g>
+</g>
+<g id="containers">
+<g id="n-LSTMLayer_2f_scan">
+<title>LSTMLayer/scan</title>
+<rect x="146.77" y="56.59" width="153.62" height="70.61" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="154.77" y="70.88">scan</text>
+</g>
+<g font-size="10" fill="#59636e"><text x="186.52" y="70.88">xt in x, axis=1</text>
+</g>
+</g>
+</g>
+</g>
+<g id="edges" fill="none" stroke-width="1.25">
+<g>
+<title>xt</title>
+<path d="M56.97,53.48L135.77,53.48Q140.77,53.48 140.77,58.48L140.77,82.23Q140.77,85.23 143.77,85.23L146.77,85.23" stroke="#6e7781"/>
+</g>
+<g>
+<title>xt</title>
+<path d="M146.77,85.23L166.27,85.23" stroke="#6e7781"/>
+<path d="M172.77,85.23L166.27,87.98L166.27,82.48Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, hidden]</title>
+<path d="M61.95,91.22L146.77,91.22" stroke="#6e7781"/>
+</g>
+<g>
+<title>h: [N, hidden]</title>
+<path d="M146.77,91.22L166.27,91.22" stroke="#6e7781"/>
+<path d="M172.77,91.22L166.27,93.97L166.27,88.47Z" fill="#6e7781"/>
+</g>
+<g>
+<title>c: [N, hidden]</title>
+<path d="M146.77,97.21L156.77,97.21A4,4 0 0 1 164.77,97.21L166.27,97.21" stroke="#6e7781"/>
+<path d="M172.77,97.21L166.27,99.96L166.27,94.46Z" fill="#6e7781"/>
+</g>
+<g>
+<title>c: [N, hidden]</title>
+<path d="M61.95,129.42L135.77,129.42Q140.77,129.42 140.77,124.42L140.77,100.21Q140.77,97.21 143.77,97.21L146.77,97.21" stroke="#6e7781"/>
+</g>
+<g>
+<title>c: [N, hidden]</title>
+<path d="M274.4,95.21L277.4,95.21Q280.4,95.21 280.4,98.21L280.4,106.2Q280.4,111.2 275.4,111.2L171.77,111.2Q166.77,111.2 166.77,106.2L166.77,97.21" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M172.77,97.21L166.77,99.96L166.77,94.46Z" fill="#8250df"/>
+</g>
+<g>
+<title>h: [N, hidden]</title>
+<path d="M274.4,87.23L281.4,87.23Q286.4,87.23 286.4,92.23L286.4,114.2Q286.4,119.2 281.4,119.2L165.77,119.2Q160.77,119.2 160.77,114.2L160.77,93.97Q160.77,91.22 163.52,91.22L166.27,91.22" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M172.77,91.22L166.27,93.97L166.27,88.47Z" fill="#8250df"/>
+</g>
+<g>
+<title>ys: [N, T, hidden]</title>
+<path d="M274.4,87.23L300.4,87.23" stroke="#6e7781"/>
+</g>
+<g>
+<title>ys: [N, T, hidden]</title>
+<path d="M300.4,87.23L304.96,87.23Q306.4,87.23 306.4,85.79L306.4,85.79Q306.4,84.35 307.83,84.35L399.48,84.35Q404.48,84.35 404.48,79.35L404.48,46.38" stroke="#6e7781"/>
+<path d="M410.48,46.38L404.48,49.13L404.48,43.63Z" fill="#6e7781"/>
+</g>
+<g>
+<title>h: [N, hidden]</title>
+<path d="M306.4,84.35L403.98,84.35" stroke="#6e7781"/>
+<path d="M410.48,84.35L403.98,87.1L403.98,81.6Z" fill="#6e7781"/>
+</g>
+<g>
+<title>c: [N, hidden]</title>
+<path d="M274.4,95.21L282.4,95.21A4,4 0 0 1 290.4,95.21L300.4,95.21" stroke="#6e7781"/>
+</g>
+<g>
+<title>c: [N, hidden]</title>
+<path d="M300.4,95.21L303.4,95.21Q306.4,95.21 306.4,98.21L306.4,117.32Q306.4,122.32 311.4,122.32L403.98,122.32" stroke="#6e7781"/>
+<path d="M410.48,122.32L403.98,125.07L403.98,119.57Z" fill="#6e7781"/>
+</g>
+<circle cx="280.4" cy="95.21" r="2.4" fill="#8250df"/>
+<circle cx="286.4" cy="87.23" r="2.4" fill="#8250df"/>
+<circle cx="404.48" cy="84.35" r="2.4" fill="#6e7781"/>
+</g>
+<g id="labels" font-size="10" fill="#59636e">
+<rect x="92.44" y="57.48" width="15.84" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="95.44" y="67.77">xt</text>
+<rect x="62.95" y="95.22" width="74.83" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="65.95" y="105.5">h: [N, hidden]</text>
+<rect x="63.37" y="133.42" width="73.99" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="66.37" y="143.7">c: [N, hidden]</text>
+<rect x="309.4" y="88.35" width="92.08" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="312.4" y="98.64">ys: [N, T, hidden]</text>
+<rect x="318.44" y="126.32" width="73.99" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="321.44" y="136.6">c: [N, hidden]</text>
+</g>
+<g id="nodes" fill="#1f2328">
+<g id="n-LSTMLayer_2f_x">
+<title>LSTMLayer/x</title>
+<rect x="16.97" y="42.5" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="16.97" y="41.5" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="36.97" y="57.64" text-anchor="middle">x</text>
+</g>
+</g>
+<g id="n-LSTMLayer_2f_h">
+<title>LSTMLayer/h
+zeros([N, hidden])</title>
+<rect x="12" y="80.24" width="49.95" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="12" y="79.24" width="49.95" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="36.97" y="95.37" text-anchor="middle">zeros</text>
+</g>
+<g id="n-LSTMLayer_2f_c">
+<title>LSTMLayer/c
+zeros([N, hidden])</title>
+<rect x="12" y="118.44" width="49.95" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="12" y="117.44" width="49.95" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="36.97" y="133.58" text-anchor="middle">zeros</text>
+</g>
+<g id="n-LSTMLayer_2f_LSTMCell">
+<title>LSTMLayer/LSTMCell
+LSTMCell</title>
+<rect x="172.77" y="80.24" width="101.62" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="172.77" y="79.24" width="101.62" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="208.98" y="95.37" text-anchor="middle">LSTMCell</text>
+<rect x="245.19" y="82.24" width="25.21" height="13.64" rx="6.82" fill="#0969da"/>
+<g font-size="10" fill="#ffffff">
+<text x="257.79" y="92.52" text-anchor="middle">cell</text>
+</g>
+</g>
+<g id="n-LSTMLayer_2f_output_3a_ys">
+<rect x="410.48" y="35.4" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="410.48" y="34.4" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="430.48" y="50.54" text-anchor="middle">ys</text>
+</g>
+</g>
+<g id="n-LSTMLayer_2f_output_3a_h">
+<rect x="410.48" y="73.37" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="410.48" y="72.37" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="430.48" y="88.51" text-anchor="middle">h</text>
+</g>
+</g>
+<g id="n-LSTMLayer_2f_output_3a_c">
+<rect x="410.48" y="111.34" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="410.48" y="110.34" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="430.48" y="126.48" text-anchor="middle">c</text>
+</g>
+</g>
+</g>
+</svg>

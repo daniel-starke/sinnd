@@ -1,0 +1,10 @@
+@rewrite
+op Fancy(x: [S...]) -> (y: [S...])
+
+@rewrite
+layer Twice(x: [S...]) -> (y: [S...]) {
+    y = x
+    for i in 0:2 {
+        y = tanh(y)
+    }
+}

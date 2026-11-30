@@ -1,0 +1,7 @@
+# elaborate:
+model M(x: [N, 4]; depth: int = 5000) -> (y) {
+    for i in 0:depth {
+        x = abs(x)
+    }
+    y = x
+}

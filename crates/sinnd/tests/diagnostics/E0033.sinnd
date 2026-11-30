@@ -1,0 +1,8 @@
+# select: Block
+layer Block(x) -> y {
+    y = x
+}
+
+model Net(x) -> y {
+    y = Block(x)
+}

@@ -1,0 +1,5 @@
+import std.nn
+
+layer A(x: [N, 6]) -> y {
+    y = Reshape(x, [N, 4])
+}

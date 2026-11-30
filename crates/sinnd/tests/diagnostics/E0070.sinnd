@@ -1,0 +1,7 @@
+layer A(x, done) -> y {
+    ys = while !All(done), max=8 {
+        x = Identity(x)
+        yield x
+    }
+    y = ys
+}

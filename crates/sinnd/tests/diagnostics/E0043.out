@@ -1,0 +1,6 @@
+E0043.sinnd:1:18: error[E0043]: output `h` is not bound in the body
+  |
+1 | layer A(x, h) -> h {
+  |                  ^
+  |            - only the input of the same name
+  = help: bind it in the body, e.g. `h = ...`

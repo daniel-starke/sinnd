@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: invalid seed `-1`; expected a number
+try `sinnd-onnx --help` for more information

@@ -1,0 +1,3 @@
+layer L(x: [N, D], w: [N, D]) -> y {
+    y = x * w
+}

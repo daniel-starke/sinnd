@@ -1,0 +1,10 @@
+E0004.sinnd:2:14: error[E0004]: invalid escape sequence `\q`
+  |
+2 |     @label("a\qb")
+  |              ^^
+  = help: valid escapes are `\\`, `\'`, `\"`, `\a`, `\b`, `\f`, `\n`, `\r`, `\t`, `\v`, `\0`, `\xHH`, `\uXXXX`, `\u{H...}`, `\UXXXXXXXX` and `\` before a line break
+E0004.sinnd:3:12: error[E0004]: invalid escape sequence `\u{110000}`
+  |
+3 |     @note("\u{110000}")
+  |            ^^^^^^^^^^
+  = note: the code point is not a Unicode scalar value

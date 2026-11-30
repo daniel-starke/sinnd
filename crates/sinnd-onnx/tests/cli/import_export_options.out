@@ -1,0 +1,14 @@
+exit: 0
+--- stderr
+sinnd-onnx: warning: `--opset` only applies to exports; ignored
+sinnd-onnx: warning: `--model` only applies to exports; ignored
+--- stdout
+import std.nn
+
+model small_net(@onnx_name("input.1") input_1: [batch, 4]) -> (output: [batch, 3]) {
+    @onnx_name("fc.weight") param fc_weight: [4, 3]
+    @onnx_name("fc.bias") param fc_bias: [3]
+    h = input_1 * fc_weight
+    h2 = h .+ fc_bias
+    output = ReLU(h2)
+}

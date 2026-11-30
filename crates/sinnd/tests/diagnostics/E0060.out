@@ -1,0 +1,5 @@
+E0060.sinnd:5:16: error[E0060]: `slope` is a hyper-parameter; a layer value is called with tensor arguments only
+  |
+5 |     y = act(x, slope=0.2)
+  |                ^^^^^
+  = help: configure it where the value is created, e.g. `LeakyReLU(; slope=...)`

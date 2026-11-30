@@ -1,0 +1,98 @@
+##### Weights: import
+Weights.onnx: warning[W0008]: the model metadata `sinnd.label:Weights/@cluster` and 1 more names no item of the imported model; dropped
+import std.nn
+
+model Weights(x: [N, 4], scale: [4], @onnx_name("h.weight") h_weight: [4, 2], @onnx_name("h.bias") h_bias: [2]) -> (y: [N, 2]) {
+    """A small model with every kind of weight."""
+    state count: [1]
+    y = x .* scale
+    y = y .+ count
+    y = Dropout(y)
+    y = y * h_weight
+    y = y .+ h_bias
+    y = Reshape(y, shape=[N, 2, 1, 1])
+    @onnx_name(scale="BatchNorm.scale", bias="BatchNorm.bias", mean="BatchNorm.mean", var="BatchNorm.var") y = BatchNorm(y)
+    y = Reshape(y, shape=[N, 2])
+}
+##### Weights: import --raise
+Weights.onnx: warning[W0008]: the model metadata `sinnd.label:Weights/@cluster` and 1 more names no item of the imported model; dropped
+import std.nn
+
+model Weights(x: [N, 4], scale: [4]) -> (y: [N, 2]) {
+    """A small model with every kind of weight."""
+    state count: [1]
+    y = x .* scale
+    y = y .+ count
+    y = Dropout(y)
+    @note("raised") @onnx_name(weight="h.weight", bias="h.bias") y = Linear(y, out=2)
+    y = Reshape(y, shape=[N, 2, 1, 1])
+    @onnx_name(scale="BatchNorm.scale", bias="BatchNorm.bias", mean="BatchNorm.mean", var="BatchNorm.var") y = BatchNorm(y)
+    y = Reshape(y, shape=[N, 2])
+}
+##### Dims: import
+import std.nn
+
+model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
+    y = Concat(x, x, axis=0)
+    y = Reshape(y, shape=[2N, T, D / 2, 2])
+    y = y[:, :, :, 0]
+}
+##### Dims: import --raise
+import std.nn
+
+model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
+    y = Concat(x, x, axis=0)
+    y = Reshape(y, shape=[2N, T, D / 2, 2])
+    y = y[:, :, :, 0]
+}
+##### Weights (options: --weights random --dim-names generated --drop-dropout): import
+Weights (options: --weights random --dim-names generated --drop-dropout).onnx: warning[W0008]: the model metadata `sinnd.label:Weights/@cluster` and 1 more names no item of the imported model; dropped
+import std.nn
+
+model Weights(x: [N, 4]) -> (y: [N, 2]) {
+    """A small model with every kind of weight."""
+    param scale: [4]
+    "Elementwise scale."
+    state count: [1]
+    @onnx_name("h.weight") param h_weight: [4, 2]
+    @onnx_name("h.bias") param h_bias: [2]
+    y = x .* scale
+    y = y .+ count
+    y = y * h_weight
+    y = y .+ h_bias
+    y = Reshape(y, shape=[N, 2, 1, 1])
+    @onnx_name(scale="BatchNorm.scale", bias="BatchNorm.bias", mean="BatchNorm.mean", var="BatchNorm.var") y = BatchNorm(y)
+    y = Reshape(y, shape=[N, 2])
+}
+##### Weights (options: --weights random --dim-names generated --drop-dropout): import --raise
+Weights (options: --weights random --dim-names generated --drop-dropout).onnx: warning[W0008]: the model metadata `sinnd.label:Weights/@cluster` and 1 more names no item of the imported model; dropped
+import std.nn
+
+model Weights(x: [N, 4]) -> (y: [N, 2]) {
+    """A small model with every kind of weight."""
+    param scale: [4]
+    "Elementwise scale."
+    state count: [1]
+    y = x .* scale
+    y = y .+ count
+    @note("raised") @onnx_name(weight="h.weight", bias="h.bias") y = Linear(y, out=2)
+    y = Reshape(y, shape=[N, 2, 1, 1])
+    @onnx_name(scale="BatchNorm.scale", bias="BatchNorm.bias", mean="BatchNorm.mean", var="BatchNorm.var") y = BatchNorm(y)
+    y = Reshape(y, shape=[N, 2])
+}
+##### Dims (options: --weights random --dim-names generated --drop-dropout): import
+import std.nn
+
+model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
+    y = Concat(x, x, axis=0)
+    y = Reshape(y, shape=[2N, T, D / 2, 2])
+    y = y[:, :, :, 0]
+}
+##### Dims (options: --weights random --dim-names generated --drop-dropout): import --raise
+import std.nn
+
+model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
+    y = Concat(x, x, axis=0)
+    y = Reshape(y, shape=[2N, T, D / 2, 2])
+    y = y[:, :, :, 0]
+}

@@ -1,0 +1,7 @@
+layer A(x; depth: int) -> y {
+    for i in 0:depth {
+        x = Identity(x)
+        yield x
+    }
+    y = x
+}

@@ -1,0 +1,4 @@
+layer A(x) -> y {
+    let n = 2^-1
+    y = x
+}

@@ -1,0 +1,6 @@
+W0003.sinnd:3:5: warning[W0003]: the condition of `assert` depends on symbolic dims and cannot be decided
+  |
+3 |     assert T <= context, "sequence longer than context"
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = note: the assertion: sequence longer than context
+  = help: symbolic dims are known only at run time (spec §7.4)

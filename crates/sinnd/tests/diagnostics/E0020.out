@@ -1,0 +1,6 @@
+E0020.sinnd:2:14: error[E0020]: `let` can only bind a `for` loop
+  |
+2 |     let ys = scan xt in x, axis=1 {
+  |              ^^^^
+  = note: `scan` and `while` produce tensors at runtime
+  = help: bind the result with `=` instead

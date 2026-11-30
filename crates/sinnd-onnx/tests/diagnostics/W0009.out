@@ -1,0 +1,5 @@
+W0009.sinnd:6:5: warning[W0009]: the checkpoint has no tensor `s`; the state gets zeros
+  |
+6 |     state s: [3]
+  |     ^^^^^^^^^^^^
+checkpoint.safetensors: warning[W0011]: converting the checkpoint tensor `half` from `float16` to `float`

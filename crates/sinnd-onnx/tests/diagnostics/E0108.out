@@ -1,0 +1,4 @@
+E0108.sinnd:1:1: error[E0108]: `@onnx` needs the operator name as a string
+  |
+1 | @onnx(42)
+  | ^^^^^^^^^

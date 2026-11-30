@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: `--opset` only applies to exports (`-W error`)
+try `sinnd-onnx --help` for more information

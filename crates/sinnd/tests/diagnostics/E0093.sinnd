@@ -1,0 +1,6 @@
+layer A(x) -> y {
+    let all = for i in 0:100000 {
+        yield i
+    }
+    y = x
+}

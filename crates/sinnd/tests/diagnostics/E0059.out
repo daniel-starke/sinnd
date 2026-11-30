@@ -1,0 +1,6 @@
+E0059.sinnd:4:24: error[E0059]: positional argument after a named argument
+  |
+4 |     y = Linear(out=10, x)
+  |                        ^
+  |                ------ named argument
+  = help: pass positional arguments first

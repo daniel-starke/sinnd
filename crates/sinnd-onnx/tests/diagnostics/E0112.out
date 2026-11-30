@@ -1,0 +1,1 @@
+E0112.onnx: error[E0112]: the graph input `input.1` is no tensor; sequences, maps and optional values have no SiNND form

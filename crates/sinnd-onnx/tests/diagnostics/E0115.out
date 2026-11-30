@@ -1,0 +1,4 @@
+E0115.sinnd:3:5: error[E0115]: the checkpoint has no tensor `v`
+  |
+3 |     param v: [2, 3]
+  |     ^^^^^^^^^^^^^^^

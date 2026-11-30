@@ -1,0 +1,5 @@
+E0063.sinnd:5:31: error[E0063]: `Embedding` has no `param`, `state` or `let` instance `weights`
+  |
+5 |     y = embed(tokens) * embed.weights'
+  |                               ^^^^^^^
+  = note: its members are `weight`

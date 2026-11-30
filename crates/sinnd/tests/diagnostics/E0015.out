@@ -1,0 +1,5 @@
+E0015.sinnd:2:19: error[E0015]: comparisons do not chain
+  |
+2 |     assert lo < 3 < hi
+  |                   ^
+  = help: combine two comparisons with `&&`, e.g. `a < b && b < c`

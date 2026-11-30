@@ -1,0 +1,4 @@
+E0093.sinnd:2:24: error[E0093]: a static tuple or range has more than 65536 elements
+  |
+2 |     let all = for i in 0:100000 {
+  |                        ^^^^^^^^

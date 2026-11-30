@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: the ONNX model needs `-o <file>` (`-o -` for stdout)
+try `sinnd-onnx --help` for more information

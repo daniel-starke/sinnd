@@ -1,0 +1,8 @@
+E0109.sinnd:5:9: warning[W0005]: op `Apply` has no ONNX mapping; exported as custom op `sinnd.custom.Apply`
+  |
+5 |     y = Apply(x, act=ReLU)
+  |         ^^^^^^^^^^^^^^^^^^
+E0109.sinnd:5:9: error[E0109]: the hyper-parameter `act` is a layer value, which ONNX attributes cannot hold
+  |
+5 |     y = Apply(x, act=ReLU)
+  |         ^^^^^^^^^^^^^^^^^^

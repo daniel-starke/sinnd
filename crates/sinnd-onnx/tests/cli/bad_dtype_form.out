@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: `--dtype int64` needs the form `input=type`
+try `sinnd-onnx --help` for more information

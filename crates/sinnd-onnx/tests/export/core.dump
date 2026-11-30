@@ -1,0 +1,546 @@
+=== Arithmetic
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Arithmetic (
+    a: float[N, 4]
+    b: float[N, 4]
+    m: float[4, 3]
+) => (
+    s: float[N, 4]
+    d: float[N, 4]
+    p: float[N, 3]
+    q: float[N, 4]
+    r: float[N, 4]
+    t: float[4, N]
+    u: float[N, 4]
+    v: float[N, 4]
+    w: float[N, 4]
+) {
+    [Arithmetic/s] s = Add(a, b)
+    ["~const"] "~const" = Constant<value: float[] {2.0}>()
+    [Arithmetic/Mul] Arithmetic/Mul = Mul(b, "~const")
+    [Arithmetic/d] d = Sub(a, Arithmetic/Mul)
+    [Arithmetic/p] p = MatMul(a, m)
+    [Arithmetic/Pow] Arithmetic/Pow = Pow(b, "~const")
+    [Arithmetic/Div] Arithmetic/Div = Div(a, Arithmetic/Pow)
+    ["~const~2"] "~const~2" = Constant<value: float[] {1.0}>()
+    [Arithmetic/q] q = Sub(Arithmetic/Div, "~const~2")
+    [Arithmetic/Neg] Arithmetic/Neg = Neg(a)
+    ["~const~3"] "~const~3" = Constant<value: float[] {4.0}>()
+    [Arithmetic/Div#2] Arithmetic/Div#2 = Div(Arithmetic/Neg, "~const~3")
+    [Arithmetic/abs] Arithmetic/abs = Abs(a)
+    [Arithmetic/sqrt] Arithmetic/sqrt = Sqrt(Arithmetic/abs)
+    [Arithmetic/r] r = Add(Arithmetic/Div#2, Arithmetic/sqrt)
+    [Arithmetic/t] t = Transpose<perm: [1, 0]>(a)
+    [Arithmetic/exp] Arithmetic/exp = Exp(a)
+    [Arithmetic/abs#2] Arithmetic/abs#2 = Abs(b)
+    [Arithmetic/Add] Arithmetic/Add = Add(Arithmetic/abs#2, "~const~2")
+    [Arithmetic/log] Arithmetic/log = Log(Arithmetic/Add)
+    [Arithmetic/Add#2] Arithmetic/Add#2 = Add(Arithmetic/exp, Arithmetic/log)
+    [Arithmetic/sin] Arithmetic/sin = Sin(a)
+    [Arithmetic/Add#3] Arithmetic/Add#3 = Add(Arithmetic/Add#2, Arithmetic/sin)
+    [Arithmetic/cos] Arithmetic/cos = Cos(a)
+    [Arithmetic/Add#4] Arithmetic/Add#4 = Add(Arithmetic/Add#3, Arithmetic/cos)
+    [Arithmetic/tanh] Arithmetic/tanh = Tanh(a)
+    [Arithmetic/Add#5] Arithmetic/Add#5 = Add(Arithmetic/Add#4, Arithmetic/tanh)
+    [Arithmetic/sigmoid] Arithmetic/sigmoid = Sigmoid(a)
+    [Arithmetic/Add#6] Arithmetic/Add#6 = Add(Arithmetic/Add#5, Arithmetic/sigmoid)
+    [Arithmetic/Erf] Arithmetic/Erf = Erf(a)
+    [Arithmetic/u] u = Add(Arithmetic/Add#6, Arithmetic/Erf)
+    [Arithmetic/min] Arithmetic/min = Min(a, b)
+    [Arithmetic/max] Arithmetic/max = Max(a, b)
+    [Arithmetic/Add#7] Arithmetic/Add#7 = Add(Arithmetic/min, Arithmetic/max)
+    [Arithmetic/abs#3] Arithmetic/abs#3 = Abs(a)
+    [Arithmetic/sqrt#2] Arithmetic/sqrt#2 = Sqrt(Arithmetic/abs#3)
+    [Arithmetic/v] v = Add(Arithmetic/Add#7, Arithmetic/sqrt#2)
+    [Arithmetic/w] w = Identity(a)
+}
+=== Logic
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Logic (
+    a: float[N, 4]
+    b: float[N, 4]
+) => (
+    e: bool[N, 4]
+    ne: bool[N, 4]
+    lt: bool[N, 4]
+    le: bool[N, 4]
+    gt: bool[N, 4]
+    ge: bool[N, 4]
+    both: bool[N, 4]
+    either: bool[N, 4]
+    neither: bool[N, 4]
+    sel: float[N, 4]
+) {
+    [Logic/e] e = Equal(a, b)
+    [Logic/ne/Equal] Logic/ne/Equal = Equal(a, b)
+    [Logic/ne/y] ne = Not(Logic/ne/Equal)
+    [Logic/lt] lt = Less(a, b)
+    [Logic/le] le = LessOrEqual(a, b)
+    [Logic/gt] gt = Greater(a, b)
+    ["~const"] "~const" = Constant<value: float[] {0.5}>()
+    [Logic/ge] ge = GreaterOrEqual(a, "~const")
+    [Logic/both] both = And(lt, gt)
+    [Logic/either] either = Or(lt, gt)
+    [Logic/neither] neither = Not(either)
+    [Logic/sel] sel = Where(lt, a, b)
+}
+=== Shapes
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Shapes (
+    x: float[N, 4, 6]
+    idx: int64[N, 2]
+) => (
+    r: float[N, 24]
+    p: float[N, 6, 4]
+    f: float[N, 24]
+    sq: float[N, 4, 6]
+    us: float[N, 4, 6, 1]
+    ex: float[N, 4, 6]
+    c: float[N, 8, 6]
+    st: float[2, N, 4, 6]
+    s0: float[N, 4, 2]
+    s1: float[N, 4, 4]
+    g: float[N, N, 2, 6]
+    sh: int64[3]
+    tr: float[N, 4, 6]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {24}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Shapes/r] r = Reshape(x, "~dims")
+    [Shapes/p] p = Transpose<perm: [0, 2, 1]>(x)
+    [Shapes/f] f = Flatten<axis: 1>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    [Shapes/Unsqueeze] Shapes/Unsqueeze = Unsqueeze(x, "~const~3")
+    [Shapes/sq] sq = Squeeze(Shapes/Unsqueeze, "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {-1}>()
+    [Shapes/us] us = Unsqueeze(x, "~const~4")
+    [Shapes/Index] Shapes/Index = Slice(x, "~const", "~const~3", "~const~3")
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {4, 6}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~5")
+    [Shapes/ex] ex = Expand(Shapes/Index, "~dims~2")
+    [Shapes/c] c = Concat<axis: 1>(x, x)
+    [Shapes/st/for[0]/Unsqueeze] Shapes/st/for[0]/Unsqueeze = Unsqueeze(x, "~const")
+    [Shapes/st/for[1]/Unsqueeze] Shapes/st/for[1]/Unsqueeze = Unsqueeze(x, "~const")
+    [Shapes/st/y] st = Concat<axis: 0>(Shapes/st/for[0]/Unsqueeze, Shapes/st/for[1]/Unsqueeze)
+    ["~const~6"] "~const~6" = Constant<value: int64[2] {2, 4}>()
+    [Shapes/Split] s0, s1 = Split<axis: 2>(x, "~const~6")
+    [Shapes/g] g = Gather<axis: 1>(x, idx)
+    [Shapes/sh] sh = Shape(x)
+    ["~const~7"] "~const~7" = Constant<value: int64[] {1}>()
+    [Shapes/tr] tr = Trilu<upper: 0>(x, "~const~7")
+}
+=== Indexing
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Indexing (
+    x: float[N, T, 6]
+) => (
+    a: float[T, 6]
+    b: float[N, ?, 6]
+    c: float[N, T]
+    d: float[N, ?, 6]
+    e: float[N, ?]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    [Indexing/a] "a~slice" = Slice(x, "~const", "~const~2", "~const")
+    ["Indexing/a~squeeze"] a = Squeeze("a~slice", "~const")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {9223372036854775807}>()
+    [Indexing/b] b = Slice(x, "~const~2", "~const~3", "~const~2")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {-1}>()
+    [Indexing/c] "c~slice" = Slice(x, "~const~4", "~const~3", "~const~4")
+    ["Indexing/c~squeeze"] c = Squeeze("c~slice", "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {2}>()
+    [Indexing/d] d = Slice(x, "~const", "~const~3", "~const~2", "~const~5")
+    ["~const~6"] "~const~6" = Constant<value: int64[2] {0, 2}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~dim_add"] "~dim_add" = Add("~const~4", "~T")
+    ["~const~7"] "~const~7" = Constant<value: int64[1] {3}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~dim_add", "~const~7")
+    ["~const~8"] "~const~8" = Constant<value: int64[2] {1, 2}>()
+    [Indexing/e] "e~slice" = Slice(x, "~const~6", "~dims", "~const~8")
+    ["Indexing/e~squeeze"] e = Squeeze("e~slice", "~const~5")
+}
+=== Reductions
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Reductions (
+    x: float[N, 4, 6]
+    flags: float[N, 4]
+) => (
+    s: float[N]
+    m: float[N, 4]
+    mx: float[]
+    mn: float[4, 6]
+    all: float[]
+    am: int64[N, 6]
+    an: int64[N, 4, 1]
+    any: bool[N]
+    every: bool[]
+) {
+    ["~const"] "~const" = Constant<value: int64[2] {1, 2}>()
+    [Reductions/s] s = ReduceSum<keepdims: 0>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {-1}>()
+    [Reductions/m] m = ReduceMean<keepdims: 0>(x, "~const~2")
+    [Reductions/mx] mx = ReduceMax<keepdims: 0>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {0}>()
+    [Reductions/mn] mn = ReduceMin<keepdims: 0>(x, "~const~3")
+    [Reductions/all] all = ReduceSum<keepdims: 0>(x)
+    [Reductions/am] am = ArgMax<axis: 1, keepdims: 0>(x)
+    [Reductions/an] an = ArgMin<axis: -1, keepdims: 1>(x)
+    ["~const~4"] "~const~4" = Constant<value: float[] {0.5}>()
+    [Reductions/Greater] Reductions/Greater = Greater(flags, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {1}>()
+    ["Reductions/Greater~cast"] "Reductions/Greater~cast" = Cast<to: 1>(Reductions/Greater)
+    [Reductions/any/y] "any~reduced" = ReduceMax<keepdims: 0>("Reductions/Greater~cast", "~const~5")
+    ["any~cast"] any = Cast<to: 9>("any~reduced")
+    [Reductions/Greater#2] Reductions/Greater#2 = Greater(flags, "~const~4")
+    ["Reductions/Greater#2~cast"] "Reductions/Greater#2~cast" = Cast<to: 1>(Reductions/Greater#2)
+    [Reductions/every/y] "every~reduced" = ReduceMin<keepdims: 0>("Reductions/Greater#2~cast")
+    ["every~cast"] every = Cast<to: 9>("every~reduced")
+}
+=== Constructors
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Constructors (
+    x: float[N, 3]
+) => (
+    z: float[N, 3]
+    o: float[2, 3]
+    fl: float[N, 3]
+    fb: bool[N]
+    ar: int64[4]
+    k: float[2, 3]
+    zl: float[N, 3]
+    ol: float[N, 3]
+    n: float[N, 3]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {3}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Constructors/z] z = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {2, 3}>()
+    [Constructors/o] o = ConstantOfShape<value: float[1] {1.0}>("~const~3")
+    [Constructors/fl] fl = ConstantOfShape<value: float[1] {0.5}>("~dims")
+    [Constructors/fb] fb = ConstantOfShape<value: bool[1] {1}>("~N")
+    ["~const~4"] "~const~4" = Constant<value: int64[] {1}>()
+    ["~const~5"] "~const~5" = Constant<value: int64[] {5}>()
+    [Constructors/ar] ar = Range("~const~4", "~const~5", "~const~4")
+    [Constructors/k] k = Constant<value: float[2, 3] {1.0, 2.0, 3.0, 4.0, 5.0, 6.0}>()
+    [Constructors/zl] zl = ConstantOfShape<value: float[1] {0.0}>("x~shape")
+    [Constructors/ones_like] Constructors/ones_like = ConstantOfShape<value: float[1] {1.0}>("x~shape")
+    [Constructors/ol] ol = Add(Constructors/ones_like, x)
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.0}>()
+    [Constructors/Mul] Constructors/Mul = Mul(x, "~const~6")
+    ["~const~7"] "~const~7" = Constant<value: float[] {1.0}>()
+    [Constructors/n] n = Add(Constructors/Mul, "~const~7")
+}
+=== Slicing
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Slicing (
+    x: float[N, 8]
+    starts: int64[1]
+    ends: int64[1]
+) => (
+    y: float[N, ?]
+) {
+    [Slicing/y] y = Slice(x, starts, ends)
+}
+
+##### options: --opset 18
+=== Arithmetic
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Arithmetic (
+    a: float[N, 4]
+    b: float[N, 4]
+    m: float[4, 3]
+) => (
+    s: float[N, 4]
+    d: float[N, 4]
+    p: float[N, 3]
+    q: float[N, 4]
+    r: float[N, 4]
+    t: float[4, N]
+    u: float[N, 4]
+    v: float[N, 4]
+    w: float[N, 4]
+) {
+    [Arithmetic/s] s = Add(a, b)
+    ["~const"] "~const" = Constant<value: float[] {2.0}>()
+    [Arithmetic/Mul] Arithmetic/Mul = Mul(b, "~const")
+    [Arithmetic/d] d = Sub(a, Arithmetic/Mul)
+    [Arithmetic/p] p = MatMul(a, m)
+    [Arithmetic/Pow] Arithmetic/Pow = Pow(b, "~const")
+    [Arithmetic/Div] Arithmetic/Div = Div(a, Arithmetic/Pow)
+    ["~const~2"] "~const~2" = Constant<value: float[] {1.0}>()
+    [Arithmetic/q] q = Sub(Arithmetic/Div, "~const~2")
+    [Arithmetic/Neg] Arithmetic/Neg = Neg(a)
+    ["~const~3"] "~const~3" = Constant<value: float[] {4.0}>()
+    [Arithmetic/Div#2] Arithmetic/Div#2 = Div(Arithmetic/Neg, "~const~3")
+    [Arithmetic/abs] Arithmetic/abs = Abs(a)
+    [Arithmetic/sqrt] Arithmetic/sqrt = Sqrt(Arithmetic/abs)
+    [Arithmetic/r] r = Add(Arithmetic/Div#2, Arithmetic/sqrt)
+    [Arithmetic/t] t = Transpose<perm: [1, 0]>(a)
+    [Arithmetic/exp] Arithmetic/exp = Exp(a)
+    [Arithmetic/abs#2] Arithmetic/abs#2 = Abs(b)
+    [Arithmetic/Add] Arithmetic/Add = Add(Arithmetic/abs#2, "~const~2")
+    [Arithmetic/log] Arithmetic/log = Log(Arithmetic/Add)
+    [Arithmetic/Add#2] Arithmetic/Add#2 = Add(Arithmetic/exp, Arithmetic/log)
+    [Arithmetic/sin] Arithmetic/sin = Sin(a)
+    [Arithmetic/Add#3] Arithmetic/Add#3 = Add(Arithmetic/Add#2, Arithmetic/sin)
+    [Arithmetic/cos] Arithmetic/cos = Cos(a)
+    [Arithmetic/Add#4] Arithmetic/Add#4 = Add(Arithmetic/Add#3, Arithmetic/cos)
+    [Arithmetic/tanh] Arithmetic/tanh = Tanh(a)
+    [Arithmetic/Add#5] Arithmetic/Add#5 = Add(Arithmetic/Add#4, Arithmetic/tanh)
+    [Arithmetic/sigmoid] Arithmetic/sigmoid = Sigmoid(a)
+    [Arithmetic/Add#6] Arithmetic/Add#6 = Add(Arithmetic/Add#5, Arithmetic/sigmoid)
+    [Arithmetic/Erf] Arithmetic/Erf = Erf(a)
+    [Arithmetic/u] u = Add(Arithmetic/Add#6, Arithmetic/Erf)
+    [Arithmetic/min] Arithmetic/min = Min(a, b)
+    [Arithmetic/max] Arithmetic/max = Max(a, b)
+    [Arithmetic/Add#7] Arithmetic/Add#7 = Add(Arithmetic/min, Arithmetic/max)
+    [Arithmetic/abs#3] Arithmetic/abs#3 = Abs(a)
+    [Arithmetic/sqrt#2] Arithmetic/sqrt#2 = Sqrt(Arithmetic/abs#3)
+    [Arithmetic/v] v = Add(Arithmetic/Add#7, Arithmetic/sqrt#2)
+    [Arithmetic/w] w = Identity(a)
+}
+=== Logic
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Logic (
+    a: float[N, 4]
+    b: float[N, 4]
+) => (
+    e: bool[N, 4]
+    ne: bool[N, 4]
+    lt: bool[N, 4]
+    le: bool[N, 4]
+    gt: bool[N, 4]
+    ge: bool[N, 4]
+    both: bool[N, 4]
+    either: bool[N, 4]
+    neither: bool[N, 4]
+    sel: float[N, 4]
+) {
+    [Logic/e] e = Equal(a, b)
+    [Logic/ne/Equal] Logic/ne/Equal = Equal(a, b)
+    [Logic/ne/y] ne = Not(Logic/ne/Equal)
+    [Logic/lt] lt = Less(a, b)
+    [Logic/le] le = LessOrEqual(a, b)
+    [Logic/gt] gt = Greater(a, b)
+    ["~const"] "~const" = Constant<value: float[] {0.5}>()
+    [Logic/ge] ge = GreaterOrEqual(a, "~const")
+    [Logic/both] both = And(lt, gt)
+    [Logic/either] either = Or(lt, gt)
+    [Logic/neither] neither = Not(either)
+    [Logic/sel] sel = Where(lt, a, b)
+}
+=== Shapes
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Shapes (
+    x: float[N, 4, 6]
+    idx: int64[N, 2]
+) => (
+    r: float[N, 24]
+    p: float[N, 6, 4]
+    f: float[N, 24]
+    sq: float[N, 4, 6]
+    us: float[N, 4, 6, 1]
+    ex: float[N, 4, 6]
+    c: float[N, 8, 6]
+    st: float[2, N, 4, 6]
+    s0: float[N, 4, 2]
+    s1: float[N, 4, 4]
+    g: float[N, N, 2, 6]
+    sh: int64[3]
+    tr: float[N, 4, 6]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {24}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Shapes/r] r = Reshape(x, "~dims")
+    [Shapes/p] p = Transpose<perm: [0, 2, 1]>(x)
+    [Shapes/f] f = Flatten<axis: 1>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    [Shapes/Unsqueeze] Shapes/Unsqueeze = Unsqueeze(x, "~const~3")
+    [Shapes/sq] sq = Squeeze(Shapes/Unsqueeze, "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {-1}>()
+    [Shapes/us] us = Unsqueeze(x, "~const~4")
+    [Shapes/Index] Shapes/Index = Slice(x, "~const", "~const~3", "~const~3")
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {4, 6}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~5")
+    [Shapes/ex] ex = Expand(Shapes/Index, "~dims~2")
+    [Shapes/c] c = Concat<axis: 1>(x, x)
+    [Shapes/st/for[0]/Unsqueeze] Shapes/st/for[0]/Unsqueeze = Unsqueeze(x, "~const")
+    [Shapes/st/for[1]/Unsqueeze] Shapes/st/for[1]/Unsqueeze = Unsqueeze(x, "~const")
+    [Shapes/st/y] st = Concat<axis: 0>(Shapes/st/for[0]/Unsqueeze, Shapes/st/for[1]/Unsqueeze)
+    ["~const~6"] "~const~6" = Constant<value: int64[2] {2, 4}>()
+    [Shapes/Split] s0, s1 = Split<axis: 2>(x, "~const~6")
+    [Shapes/g] g = Gather<axis: 1>(x, idx)
+    [Shapes/sh] sh = Shape(x)
+    ["~const~7"] "~const~7" = Constant<value: int64[] {1}>()
+    [Shapes/tr] tr = Trilu<upper: 0>(x, "~const~7")
+}
+=== Indexing
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Indexing (
+    x: float[N, T, 6]
+) => (
+    a: float[T, 6]
+    b: float[N, ?, 6]
+    c: float[N, T]
+    d: float[N, ?, 6]
+    e: float[N, ?]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    [Indexing/a] "a~slice" = Slice(x, "~const", "~const~2", "~const")
+    ["Indexing/a~squeeze"] a = Squeeze("a~slice", "~const")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {9223372036854775807}>()
+    [Indexing/b] b = Slice(x, "~const~2", "~const~3", "~const~2")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {-1}>()
+    [Indexing/c] "c~slice" = Slice(x, "~const~4", "~const~3", "~const~4")
+    ["Indexing/c~squeeze"] c = Squeeze("c~slice", "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {2}>()
+    [Indexing/d] d = Slice(x, "~const", "~const~3", "~const~2", "~const~5")
+    ["~const~6"] "~const~6" = Constant<value: int64[2] {0, 2}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~dim_add"] "~dim_add" = Add("~const~4", "~T")
+    ["~const~7"] "~const~7" = Constant<value: int64[1] {3}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~dim_add", "~const~7")
+    ["~const~8"] "~const~8" = Constant<value: int64[2] {1, 2}>()
+    [Indexing/e] "e~slice" = Slice(x, "~const~6", "~dims", "~const~8")
+    ["Indexing/e~squeeze"] e = Squeeze("e~slice", "~const~5")
+}
+=== Reductions
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Reductions (
+    x: float[N, 4, 6]
+    flags: float[N, 4]
+) => (
+    s: float[N]
+    m: float[N, 4]
+    mx: float[]
+    mn: float[4, 6]
+    all: float[]
+    am: int64[N, 6]
+    an: int64[N, 4, 1]
+    any: bool[N]
+    every: bool[]
+) {
+    ["~const"] "~const" = Constant<value: int64[2] {1, 2}>()
+    [Reductions/s] s = ReduceSum<keepdims: 0>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {-1}>()
+    [Reductions/m] m = ReduceMean<keepdims: 0>(x, "~const~2")
+    [Reductions/mx] mx = ReduceMax<keepdims: 0>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {0}>()
+    [Reductions/mn] mn = ReduceMin<keepdims: 0>(x, "~const~3")
+    [Reductions/all] all = ReduceSum<keepdims: 0>(x)
+    [Reductions/am] am = ArgMax<axis: 1, keepdims: 0>(x)
+    [Reductions/an] an = ArgMin<axis: -1, keepdims: 1>(x)
+    ["~const~4"] "~const~4" = Constant<value: float[] {0.5}>()
+    [Reductions/Greater] Reductions/Greater = Greater(flags, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {1}>()
+    ["Reductions/Greater~cast"] "Reductions/Greater~cast" = Cast<to: 1>(Reductions/Greater)
+    [Reductions/any/y] "any~reduced" = ReduceMax<keepdims: 0>("Reductions/Greater~cast", "~const~5")
+    ["any~cast"] any = Cast<to: 9>("any~reduced")
+    [Reductions/Greater#2] Reductions/Greater#2 = Greater(flags, "~const~4")
+    ["Reductions/Greater#2~cast"] "Reductions/Greater#2~cast" = Cast<to: 1>(Reductions/Greater#2)
+    [Reductions/every/y] "every~reduced" = ReduceMin<keepdims: 0>("Reductions/Greater#2~cast")
+    ["every~cast"] every = Cast<to: 9>("every~reduced")
+}
+=== Constructors
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Constructors (
+    x: float[N, 3]
+) => (
+    z: float[N, 3]
+    o: float[2, 3]
+    fl: float[N, 3]
+    fb: bool[N]
+    ar: int64[4]
+    k: float[2, 3]
+    zl: float[N, 3]
+    ol: float[N, 3]
+    n: float[N, 3]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {3}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Constructors/z] z = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {2, 3}>()
+    [Constructors/o] o = ConstantOfShape<value: float[1] {1.0}>("~const~3")
+    [Constructors/fl] fl = ConstantOfShape<value: float[1] {0.5}>("~dims")
+    [Constructors/fb] fb = ConstantOfShape<value: bool[1] {1}>("~N")
+    ["~const~4"] "~const~4" = Constant<value: int64[] {1}>()
+    ["~const~5"] "~const~5" = Constant<value: int64[] {5}>()
+    [Constructors/ar] ar = Range("~const~4", "~const~5", "~const~4")
+    [Constructors/k] k = Constant<value: float[2, 3] {1.0, 2.0, 3.0, 4.0, 5.0, 6.0}>()
+    [Constructors/zl] zl = ConstantOfShape<value: float[1] {0.0}>("x~shape")
+    [Constructors/ones_like] Constructors/ones_like = ConstantOfShape<value: float[1] {1.0}>("x~shape")
+    [Constructors/ol] ol = Add(Constructors/ones_like, x)
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.0}>()
+    [Constructors/Mul] Constructors/Mul = Mul(x, "~const~6")
+    ["~const~7"] "~const~7" = Constant<value: float[] {1.0}>()
+    [Constructors/n] n = Add(Constructors/Mul, "~const~7")
+}
+=== Slicing
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Slicing (
+    x: float[N, 8]
+    starts: int64[1]
+    ends: int64[1]
+) => (
+    y: float[N, ?]
+) {
+    [Slicing/y] y = Slice(x, starts, ends)
+}

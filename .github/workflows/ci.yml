@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Format, lint, test and build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      # The channel and components come from `rust-toolchain.toml`.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy -p sinnd-viz --all-targets --no-default-features -- -D warnings
+      - run: cargo clippy -p sinnd-render --all-targets --no-default-features -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo test -p sinnd-viz --no-default-features
+      - run: cargo test -p sinnd-render --no-default-features
+      - run: cargo build --release
+      - name: Collect release binaries
+        shell: bash
+        run: |
+          mkdir dist
+          suffix=""
+          if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
+          for app in sinnd-check sinnd-viz sinnd-onnx; do cp "target/release/$app$suffix" dist/; done
+          cp LICENSE README.md THIRD-PARTY-NOTICES.md dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sinnd-${{ runner.os }}-${{ runner.arch }}
+          path: dist/
+          if-no-files-found: error

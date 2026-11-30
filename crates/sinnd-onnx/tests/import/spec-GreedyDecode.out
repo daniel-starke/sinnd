@@ -1,0 +1,265 @@
+##### import
+import std.nn
+
+model GreedyDecode(memory: [N, S, 512], @dtype(:int64) bos: [N], @onnx_name("decoder/x.weight") decoder_x_weight: [32000, 512], @onnx_name("decoder/for[0]/CrossAttention/Linear.weight") decoder_for_0_CrossAttention_Linear_weight: [512, 512], @onnx_name("decoder/for[0]/CrossAttention/Linear.bias") decoder_for_0_CrossAttention_Linear_bias: [512], @onnx_name("decoder/for[0]/CrossAttention/k.weight") decoder_for_0_CrossAttention_k_weight: [512, 512], @onnx_name("decoder/for[0]/CrossAttention/k.bias") decoder_for_0_CrossAttention_k_bias: [512], @onnx_name("decoder/for[0]/CrossAttention/v.weight") decoder_for_0_CrossAttention_v_weight: [512, 512], @onnx_name("decoder/for[0]/CrossAttention/v.bias") decoder_for_0_CrossAttention_v_bias: [512], @onnx_name("decoder/for[0]/MLP/Linear.weight") decoder_for_0_MLP_Linear_weight: [512, 2048], @onnx_name("decoder/for[0]/MLP/Linear.bias") decoder_for_0_MLP_Linear_bias: [2048], @onnx_name("decoder/for[0]/MLP/y.weight") decoder_for_0_MLP_y_weight: [2048, 512], @onnx_name("decoder/for[0]/MLP/y.bias") decoder_for_0_MLP_y_bias: [512], @onnx_name("decoder/for[1]/CrossAttention/Linear.weight") decoder_for_1_CrossAttention_Linear_weight: [512, 512], @onnx_name("decoder/for[1]/CrossAttention/Linear.bias") decoder_for_1_CrossAttention_Linear_bias: [512], @onnx_name("decoder/for[1]/CrossAttention/k.weight") decoder_for_1_CrossAttention_k_weight: [512, 512], @onnx_name("decoder/for[1]/CrossAttention/k.bias") decoder_for_1_CrossAttention_k_bias: [512], @onnx_name("decoder/for[1]/CrossAttention/v.weight") decoder_for_1_CrossAttention_v_weight: [512, 512], @onnx_name("decoder/for[1]/CrossAttention/v.bias") decoder_for_1_CrossAttention_v_bias: [512], @onnx_name("decoder/for[1]/MLP/Linear.weight") decoder_for_1_MLP_Linear_weight: [512, 2048], @onnx_name("decoder/for[1]/MLP/Linear.bias") decoder_for_1_MLP_Linear_bias: [2048], @onnx_name("decoder/for[1]/MLP/y.weight") decoder_for_1_MLP_y_weight: [2048, 512], @onnx_name("decoder/for[1]/MLP/y.bias") decoder_for_1_MLP_y_bias: [512], @onnx_name("decoder/for[2]/CrossAttention/Linear.weight") decoder_for_2_CrossAttention_Linear_weight: [512, 512], @onnx_name("decoder/for[2]/CrossAttention/Linear.bias") decoder_for_2_CrossAttention_Linear_bias: [512], @onnx_name("decoder/for[2]/CrossAttention/k.weight") decoder_for_2_CrossAttention_k_weight: [512, 512], @onnx_name("decoder/for[2]/CrossAttention/k.bias") decoder_for_2_CrossAttention_k_bias: [512], @onnx_name("decoder/for[2]/CrossAttention/v.weight") decoder_for_2_CrossAttention_v_weight: [512, 512], @onnx_name("decoder/for[2]/CrossAttention/v.bias") decoder_for_2_CrossAttention_v_bias: [512], @onnx_name("decoder/for[2]/MLP/Linear.weight") decoder_for_2_MLP_Linear_weight: [512, 2048], @onnx_name("decoder/for[2]/MLP/Linear.bias") decoder_for_2_MLP_Linear_bias: [2048], @onnx_name("decoder/for[2]/MLP/y.weight") decoder_for_2_MLP_y_weight: [2048, 512], @onnx_name("decoder/for[2]/MLP/y.bias") decoder_for_2_MLP_y_bias: [512], @onnx_name("decoder/for[3]/CrossAttention/Linear.weight") decoder_for_3_CrossAttention_Linear_weight: [512, 512], @onnx_name("decoder/for[3]/CrossAttention/Linear.bias") decoder_for_3_CrossAttention_Linear_bias: [512], @onnx_name("decoder/for[3]/CrossAttention/k.weight") decoder_for_3_CrossAttention_k_weight: [512, 512], @onnx_name("decoder/for[3]/CrossAttention/k.bias") decoder_for_3_CrossAttention_k_bias: [512], @onnx_name("decoder/for[3]/CrossAttention/v.weight") decoder_for_3_CrossAttention_v_weight: [512, 512], @onnx_name("decoder/for[3]/CrossAttention/v.bias") decoder_for_3_CrossAttention_v_bias: [512], @onnx_name("decoder/for[3]/MLP/Linear.weight") decoder_for_3_MLP_Linear_weight: [512, 2048], @onnx_name("decoder/for[3]/MLP/Linear.bias") decoder_for_3_MLP_Linear_bias: [2048], @onnx_name("decoder/for[3]/MLP/y.weight") decoder_for_3_MLP_y_weight: [2048, 512], @onnx_name("decoder/for[3]/MLP/y.bias") decoder_for_3_MLP_y_bias: [512], @onnx_name("decoder/for[4]/CrossAttention/Linear.weight") decoder_for_4_CrossAttention_Linear_weight: [512, 512], @onnx_name("decoder/for[4]/CrossAttention/Linear.bias") decoder_for_4_CrossAttention_Linear_bias: [512], @onnx_name("decoder/for[4]/CrossAttention/k.weight") decoder_for_4_CrossAttention_k_weight: [512, 512], @onnx_name("decoder/for[4]/CrossAttention/k.bias") decoder_for_4_CrossAttention_k_bias: [512], @onnx_name("decoder/for[4]/CrossAttention/v.weight") decoder_for_4_CrossAttention_v_weight: [512, 512], @onnx_name("decoder/for[4]/CrossAttention/v.bias") decoder_for_4_CrossAttention_v_bias: [512], @onnx_name("decoder/for[4]/MLP/Linear.weight") decoder_for_4_MLP_Linear_weight: [512, 2048], @onnx_name("decoder/for[4]/MLP/Linear.bias") decoder_for_4_MLP_Linear_bias: [2048], @onnx_name("decoder/for[4]/MLP/y.weight") decoder_for_4_MLP_y_weight: [2048, 512], @onnx_name("decoder/for[4]/MLP/y.bias") decoder_for_4_MLP_y_bias: [512], @onnx_name("decoder/for[5]/CrossAttention/Linear.weight") decoder_for_5_CrossAttention_Linear_weight: [512, 512], @onnx_name("decoder/for[5]/CrossAttention/Linear.bias") decoder_for_5_CrossAttention_Linear_bias: [512], @onnx_name("decoder/for[5]/CrossAttention/k.weight") decoder_for_5_CrossAttention_k_weight: [512, 512], @onnx_name("decoder/for[5]/CrossAttention/k.bias") decoder_for_5_CrossAttention_k_bias: [512], @onnx_name("decoder/for[5]/CrossAttention/v.weight") decoder_for_5_CrossAttention_v_weight: [512, 512], @onnx_name("decoder/for[5]/CrossAttention/v.bias") decoder_for_5_CrossAttention_v_bias: [512], @onnx_name("decoder/for[5]/MLP/Linear.weight") decoder_for_5_MLP_Linear_weight: [512, 2048], @onnx_name("decoder/for[5]/MLP/Linear.bias") decoder_for_5_MLP_Linear_bias: [2048], @onnx_name("decoder/for[5]/MLP/y.weight") decoder_for_5_MLP_y_weight: [2048, 512], @onnx_name("decoder/for[5]/MLP/y.bias") decoder_for_5_MLP_y_bias: [512], @onnx_name("decoder/logits.weight") decoder_logits_weight: [512, 32000], @onnx_name("decoder/logits.bias") decoder_logits_bias: [32000]) -> (tokens: [N, _]) {
+    done = full(shape=[N], value=false)
+    tokens = while !Min(done), max=128, axis=1 {
+        y = Gather(decoder_x_weight, bos)
+        @onnx_name(scale="decoder/for[0]/LayerNorm.scale", bias="decoder/for[0]/LayerNorm.bias") y_2 = LayerNorm(y)
+        y_3 = y_2 * decoder_for_0_CrossAttention_Linear_weight
+        y_4 = y_3 .+ decoder_for_0_CrossAttention_Linear_bias
+        q = Unsqueeze(y_4, axis=1)
+        y_5 = memory * decoder_for_0_CrossAttention_k_weight
+        y_6 = y_5 .+ decoder_for_0_CrossAttention_k_bias
+        y_7 = memory * decoder_for_0_CrossAttention_v_weight
+        y_8 = y_7 .+ decoder_for_0_CrossAttention_v_bias
+        a = y_6'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_8
+        y_9 = Squeeze(a, axis=1)
+        x = y + y_9
+        @onnx_name(scale="decoder/for[0]/LayerNorm#2.scale", bias="decoder/for[0]/LayerNorm#2.bias") y = LayerNorm(x)
+        y = y * decoder_for_0_MLP_Linear_weight
+        y = y .+ decoder_for_0_MLP_Linear_bias
+        y = GELU(y)
+        y = y * decoder_for_0_MLP_y_weight
+        y = y .+ decoder_for_0_MLP_y_bias
+        x = x + y
+        @onnx_name(scale="decoder/for[1]/LayerNorm.scale", bias="decoder/for[1]/LayerNorm.bias") y = LayerNorm(x)
+        y = y * decoder_for_1_CrossAttention_Linear_weight
+        y = y .+ decoder_for_1_CrossAttention_Linear_bias
+        q = Unsqueeze(y, axis=1)
+        y = memory * decoder_for_1_CrossAttention_k_weight
+        y = y .+ decoder_for_1_CrossAttention_k_bias
+        y_10 = memory * decoder_for_1_CrossAttention_v_weight
+        y_11 = y_10 .+ decoder_for_1_CrossAttention_v_bias
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_11
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[1]/LayerNorm#2.scale", bias="decoder/for[1]/LayerNorm#2.bias") y = LayerNorm(x)
+        y = y * decoder_for_1_MLP_Linear_weight
+        y = y .+ decoder_for_1_MLP_Linear_bias
+        y = GELU(y)
+        y = y * decoder_for_1_MLP_y_weight
+        y = y .+ decoder_for_1_MLP_y_bias
+        x = x + y
+        @onnx_name(scale="decoder/for[2]/LayerNorm.scale", bias="decoder/for[2]/LayerNorm.bias") y = LayerNorm(x)
+        y = y * decoder_for_2_CrossAttention_Linear_weight
+        y = y .+ decoder_for_2_CrossAttention_Linear_bias
+        q = Unsqueeze(y, axis=1)
+        y = memory * decoder_for_2_CrossAttention_k_weight
+        y = y .+ decoder_for_2_CrossAttention_k_bias
+        y_12 = memory * decoder_for_2_CrossAttention_v_weight
+        y_13 = y_12 .+ decoder_for_2_CrossAttention_v_bias
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_13
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[2]/LayerNorm#2.scale", bias="decoder/for[2]/LayerNorm#2.bias") y = LayerNorm(x)
+        y = y * decoder_for_2_MLP_Linear_weight
+        y = y .+ decoder_for_2_MLP_Linear_bias
+        y = GELU(y)
+        y = y * decoder_for_2_MLP_y_weight
+        y = y .+ decoder_for_2_MLP_y_bias
+        x = x + y
+        @onnx_name(scale="decoder/for[3]/LayerNorm.scale", bias="decoder/for[3]/LayerNorm.bias") y = LayerNorm(x)
+        y = y * decoder_for_3_CrossAttention_Linear_weight
+        y = y .+ decoder_for_3_CrossAttention_Linear_bias
+        q = Unsqueeze(y, axis=1)
+        y = memory * decoder_for_3_CrossAttention_k_weight
+        y = y .+ decoder_for_3_CrossAttention_k_bias
+        y_14 = memory * decoder_for_3_CrossAttention_v_weight
+        y_15 = y_14 .+ decoder_for_3_CrossAttention_v_bias
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_15
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[3]/LayerNorm#2.scale", bias="decoder/for[3]/LayerNorm#2.bias") y = LayerNorm(x)
+        y = y * decoder_for_3_MLP_Linear_weight
+        y = y .+ decoder_for_3_MLP_Linear_bias
+        y = GELU(y)
+        y = y * decoder_for_3_MLP_y_weight
+        y = y .+ decoder_for_3_MLP_y_bias
+        x = x + y
+        @onnx_name(scale="decoder/for[4]/LayerNorm.scale", bias="decoder/for[4]/LayerNorm.bias") y = LayerNorm(x)
+        y = y * decoder_for_4_CrossAttention_Linear_weight
+        y = y .+ decoder_for_4_CrossAttention_Linear_bias
+        q = Unsqueeze(y, axis=1)
+        y = memory * decoder_for_4_CrossAttention_k_weight
+        y = y .+ decoder_for_4_CrossAttention_k_bias
+        y_16 = memory * decoder_for_4_CrossAttention_v_weight
+        y_17 = y_16 .+ decoder_for_4_CrossAttention_v_bias
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_17
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[4]/LayerNorm#2.scale", bias="decoder/for[4]/LayerNorm#2.bias") y = LayerNorm(x)
+        y = y * decoder_for_4_MLP_Linear_weight
+        y = y .+ decoder_for_4_MLP_Linear_bias
+        y = GELU(y)
+        y = y * decoder_for_4_MLP_y_weight
+        y = y .+ decoder_for_4_MLP_y_bias
+        x = x + y
+        @onnx_name(scale="decoder/for[5]/LayerNorm.scale", bias="decoder/for[5]/LayerNorm.bias") y = LayerNorm(x)
+        y = y * decoder_for_5_CrossAttention_Linear_weight
+        y = y .+ decoder_for_5_CrossAttention_Linear_bias
+        q = Unsqueeze(y, axis=1)
+        y = memory * decoder_for_5_CrossAttention_k_weight
+        y = y .+ decoder_for_5_CrossAttention_k_bias
+        y_18 = memory * decoder_for_5_CrossAttention_v_weight
+        y_19 = y_18 .+ decoder_for_5_CrossAttention_v_bias
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_19
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[5]/LayerNorm#2.scale", bias="decoder/for[5]/LayerNorm#2.bias") y = LayerNorm(x)
+        y = y * decoder_for_5_MLP_Linear_weight
+        y = y .+ decoder_for_5_MLP_Linear_bias
+        y = GELU(y)
+        y = y * decoder_for_5_MLP_y_weight
+        y = y .+ decoder_for_5_MLP_y_bias
+        x = x + y
+        @onnx_name(scale="decoder/LayerNorm.scale", bias="decoder/LayerNorm.bias") y = LayerNorm(x)
+        y = y * decoder_logits_weight
+        y = y .+ decoder_logits_bias
+        bos = ArgMax(y, axis=-1)
+        done_2 = bos .== 2
+        done = done .| done_2
+        yield bos
+    }
+}
+##### import --raise
+import std.nn
+
+model GreedyDecode(memory: [N, S, 512], @dtype(:int64) bos: [N]) -> (tokens: [N, _]) {
+    done = full(shape=[N], value=false)
+    tokens = while !All(done), max=128, axis=1 {
+        @note("raised") @onnx_name(weight="decoder/x.weight") y = Embedding(bos, num=32000, dim=512)
+        @onnx_name(scale="decoder/for[0]/LayerNorm.scale", bias="decoder/for[0]/LayerNorm.bias") y_2 = LayerNorm(y)
+        @note("raised") @onnx_name(weight="decoder/for[0]/CrossAttention/Linear.weight", bias="decoder/for[0]/CrossAttention/Linear.bias") y_3 = Linear(y_2, out=512)
+        q = Unsqueeze(y_3, axis=1)
+        @note("raised") @onnx_name(weight="decoder/for[0]/CrossAttention/k.weight", bias="decoder/for[0]/CrossAttention/k.bias") y_4 = Linear(memory, out=512)
+        @note("raised") @onnx_name(weight="decoder/for[0]/CrossAttention/v.weight", bias="decoder/for[0]/CrossAttention/v.bias") y_5 = Linear(memory, out=512)
+        a = y_4'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_5
+        y_6 = Squeeze(a, axis=1)
+        x = y + y_6
+        @onnx_name(scale="decoder/for[0]/LayerNorm#2.scale", bias="decoder/for[0]/LayerNorm#2.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[0]/MLP/Linear.weight", bias="decoder/for[0]/MLP/Linear.bias") y = Linear(y, out=2048)
+        y = GELU(y)
+        @note("raised") @onnx_name(weight="decoder/for[0]/MLP/y.weight", bias="decoder/for[0]/MLP/y.bias") y = Linear(y, out=512)
+        x = x + y
+        @onnx_name(scale="decoder/for[1]/LayerNorm.scale", bias="decoder/for[1]/LayerNorm.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[1]/CrossAttention/Linear.weight", bias="decoder/for[1]/CrossAttention/Linear.bias") y = Linear(y, out=512)
+        q = Unsqueeze(y, axis=1)
+        @note("raised") @onnx_name(weight="decoder/for[1]/CrossAttention/k.weight", bias="decoder/for[1]/CrossAttention/k.bias") y = Linear(memory, out=512)
+        @note("raised") @onnx_name(weight="decoder/for[1]/CrossAttention/v.weight", bias="decoder/for[1]/CrossAttention/v.bias") y_7 = Linear(memory, out=512)
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_7
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[1]/LayerNorm#2.scale", bias="decoder/for[1]/LayerNorm#2.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[1]/MLP/Linear.weight", bias="decoder/for[1]/MLP/Linear.bias") y = Linear(y, out=2048)
+        y = GELU(y)
+        @note("raised") @onnx_name(weight="decoder/for[1]/MLP/y.weight", bias="decoder/for[1]/MLP/y.bias") y = Linear(y, out=512)
+        x = x + y
+        @onnx_name(scale="decoder/for[2]/LayerNorm.scale", bias="decoder/for[2]/LayerNorm.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[2]/CrossAttention/Linear.weight", bias="decoder/for[2]/CrossAttention/Linear.bias") y = Linear(y, out=512)
+        q = Unsqueeze(y, axis=1)
+        @note("raised") @onnx_name(weight="decoder/for[2]/CrossAttention/k.weight", bias="decoder/for[2]/CrossAttention/k.bias") y = Linear(memory, out=512)
+        @note("raised") @onnx_name(weight="decoder/for[2]/CrossAttention/v.weight", bias="decoder/for[2]/CrossAttention/v.bias") y_8 = Linear(memory, out=512)
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_8
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[2]/LayerNorm#2.scale", bias="decoder/for[2]/LayerNorm#2.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[2]/MLP/Linear.weight", bias="decoder/for[2]/MLP/Linear.bias") y = Linear(y, out=2048)
+        y = GELU(y)
+        @note("raised") @onnx_name(weight="decoder/for[2]/MLP/y.weight", bias="decoder/for[2]/MLP/y.bias") y = Linear(y, out=512)
+        x = x + y
+        @onnx_name(scale="decoder/for[3]/LayerNorm.scale", bias="decoder/for[3]/LayerNorm.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[3]/CrossAttention/Linear.weight", bias="decoder/for[3]/CrossAttention/Linear.bias") y = Linear(y, out=512)
+        q = Unsqueeze(y, axis=1)
+        @note("raised") @onnx_name(weight="decoder/for[3]/CrossAttention/k.weight", bias="decoder/for[3]/CrossAttention/k.bias") y = Linear(memory, out=512)
+        @note("raised") @onnx_name(weight="decoder/for[3]/CrossAttention/v.weight", bias="decoder/for[3]/CrossAttention/v.bias") y_9 = Linear(memory, out=512)
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_9
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[3]/LayerNorm#2.scale", bias="decoder/for[3]/LayerNorm#2.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[3]/MLP/Linear.weight", bias="decoder/for[3]/MLP/Linear.bias") y = Linear(y, out=2048)
+        y = GELU(y)
+        @note("raised") @onnx_name(weight="decoder/for[3]/MLP/y.weight", bias="decoder/for[3]/MLP/y.bias") y = Linear(y, out=512)
+        x = x + y
+        @onnx_name(scale="decoder/for[4]/LayerNorm.scale", bias="decoder/for[4]/LayerNorm.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[4]/CrossAttention/Linear.weight", bias="decoder/for[4]/CrossAttention/Linear.bias") y = Linear(y, out=512)
+        q = Unsqueeze(y, axis=1)
+        @note("raised") @onnx_name(weight="decoder/for[4]/CrossAttention/k.weight", bias="decoder/for[4]/CrossAttention/k.bias") y = Linear(memory, out=512)
+        @note("raised") @onnx_name(weight="decoder/for[4]/CrossAttention/v.weight", bias="decoder/for[4]/CrossAttention/v.bias") y_10 = Linear(memory, out=512)
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_10
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[4]/LayerNorm#2.scale", bias="decoder/for[4]/LayerNorm#2.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[4]/MLP/Linear.weight", bias="decoder/for[4]/MLP/Linear.bias") y = Linear(y, out=2048)
+        y = GELU(y)
+        @note("raised") @onnx_name(weight="decoder/for[4]/MLP/y.weight", bias="decoder/for[4]/MLP/y.bias") y = Linear(y, out=512)
+        x = x + y
+        @onnx_name(scale="decoder/for[5]/LayerNorm.scale", bias="decoder/for[5]/LayerNorm.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[5]/CrossAttention/Linear.weight", bias="decoder/for[5]/CrossAttention/Linear.bias") y = Linear(y, out=512)
+        q = Unsqueeze(y, axis=1)
+        @note("raised") @onnx_name(weight="decoder/for[5]/CrossAttention/k.weight", bias="decoder/for[5]/CrossAttention/k.bias") y = Linear(memory, out=512)
+        @note("raised") @onnx_name(weight="decoder/for[5]/CrossAttention/v.weight", bias="decoder/for[5]/CrossAttention/v.bias") y_11 = Linear(memory, out=512)
+        a = y'
+        a = q * a
+        a = a / 22.627417
+        a = Softmax(a)
+        a = a * y_11
+        y = Squeeze(a, axis=1)
+        x = x + y
+        @onnx_name(scale="decoder/for[5]/LayerNorm#2.scale", bias="decoder/for[5]/LayerNorm#2.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/for[5]/MLP/Linear.weight", bias="decoder/for[5]/MLP/Linear.bias") y = Linear(y, out=2048)
+        y = GELU(y)
+        @note("raised") @onnx_name(weight="decoder/for[5]/MLP/y.weight", bias="decoder/for[5]/MLP/y.bias") y = Linear(y, out=512)
+        x = x + y
+        @onnx_name(scale="decoder/LayerNorm.scale", bias="decoder/LayerNorm.bias") y = LayerNorm(x)
+        @note("raised") @onnx_name(weight="decoder/logits.weight", bias="decoder/logits.bias") y = Linear(y, out=32000)
+        bos = ArgMax(y, axis=-1)
+        done_2 = bos .== 2
+        done = done .| done_2
+        yield bos
+    }
+}

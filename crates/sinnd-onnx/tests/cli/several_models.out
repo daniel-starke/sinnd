@@ -1,0 +1,9 @@
+exit: 1
+--- stderr
+model.sinnd:7:7: error[E0031]: `model.sinnd` defines several models
+   |
+ 7 | model Tagger(tokens: [N, T]; vocab: int = 16, dim: int = 4) -> (logits: [N, T, vocab]) {
+   |       ^^^^^^
+15 | model Other(x: [N]) -> (y) {
+   |       ----- another model
+   = help: select one with `-m <name>`

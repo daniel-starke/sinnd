@@ -1,0 +1,5 @@
+E0068.sinnd:2:5: error[E0068]: the loop has a `yield`, but its result is not bound
+  |
+2 |     for i in 0:depth {
+  |     ^^^^^^^^^^^^^^^^^^
+  = help: bind the result, e.g. `ys = for ...`, or remove the `yield`

@@ -1,0 +1,4 @@
+E0087.sinnd:2:13: error[E0087]: the symbolic value of `(A + B + C + D + E + F + G + H) ^ 5` is too complex
+  |
+2 |     let s = (A + B + C + D + E + F + G + H)^5
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

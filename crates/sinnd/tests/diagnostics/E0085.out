@@ -1,0 +1,4 @@
+E0085.sinnd:2:21: error[E0085]: axis 2 is out of range for rank 2
+  |
+2 |     ys = scan xt in x, axis=2 {
+  |                     ^

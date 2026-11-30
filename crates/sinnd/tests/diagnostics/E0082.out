@@ -1,0 +1,5 @@
+E0082.sinnd:2:9: error[E0082]: `'` swaps the last two dims and needs rank 2 or more, found [D]
+  |
+2 |     y = a'
+  |         ^^
+  = help: use `Unsqueeze` to add a dim, or `Permute` for other orders

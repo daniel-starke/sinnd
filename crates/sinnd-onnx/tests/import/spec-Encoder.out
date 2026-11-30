@@ -1,0 +1,196 @@
+##### import
+import std.nn
+
+model Encoder(@dtype(:int64) tokens: [N, T], @onnx_name("x.weight") x_weight: [32000, 512], @onnx_name("for[0]/Block/MultiHeadAttention.q_proj.weight") for_0_Block_MultiHeadAttention_q_proj_weight: [512, 512], @onnx_name("for[0]/Block/MultiHeadAttention.q_proj.bias") for_0_Block_MultiHeadAttention_q_proj_bias: [512], @onnx_name("for[0]/Block/MultiHeadAttention.k_proj.weight") for_0_Block_MultiHeadAttention_k_proj_weight: [512, 512], @onnx_name("for[0]/Block/MultiHeadAttention.k_proj.bias") for_0_Block_MultiHeadAttention_k_proj_bias: [512], @onnx_name("for[0]/Block/MultiHeadAttention.v_proj.weight") for_0_Block_MultiHeadAttention_v_proj_weight: [512, 512], @onnx_name("for[0]/Block/MultiHeadAttention.v_proj.bias") for_0_Block_MultiHeadAttention_v_proj_bias: [512], @onnx_name("for[0]/Block/MultiHeadAttention.out_proj.weight") for_0_Block_MultiHeadAttention_out_proj_weight: [512, 512], @onnx_name("for[0]/Block/MultiHeadAttention.out_proj.bias") for_0_Block_MultiHeadAttention_out_proj_bias: [512], @onnx_name("for[0]/Block/MLP/Linear.weight") for_0_Block_MLP_Linear_weight: [512, 2048], @onnx_name("for[0]/Block/MLP/Linear.bias") for_0_Block_MLP_Linear_bias: [2048], @onnx_name("for[0]/Block/MLP/y.weight") for_0_Block_MLP_y_weight: [2048, 512], @onnx_name("for[0]/Block/MLP/y.bias") for_0_Block_MLP_y_bias: [512], @onnx_name("for[1]/Block/MultiHeadAttention.q_proj.weight") for_1_Block_MultiHeadAttention_q_proj_weight: [512, 512], @onnx_name("for[1]/Block/MultiHeadAttention.q_proj.bias") for_1_Block_MultiHeadAttention_q_proj_bias: [512], @onnx_name("for[1]/Block/MultiHeadAttention.k_proj.weight") for_1_Block_MultiHeadAttention_k_proj_weight: [512, 512], @onnx_name("for[1]/Block/MultiHeadAttention.k_proj.bias") for_1_Block_MultiHeadAttention_k_proj_bias: [512], @onnx_name("for[1]/Block/MultiHeadAttention.v_proj.weight") for_1_Block_MultiHeadAttention_v_proj_weight: [512, 512], @onnx_name("for[1]/Block/MultiHeadAttention.v_proj.bias") for_1_Block_MultiHeadAttention_v_proj_bias: [512], @onnx_name("for[1]/Block/MultiHeadAttention.out_proj.weight") for_1_Block_MultiHeadAttention_out_proj_weight: [512, 512], @onnx_name("for[1]/Block/MultiHeadAttention.out_proj.bias") for_1_Block_MultiHeadAttention_out_proj_bias: [512], @onnx_name("for[1]/Block/MLP/Linear.weight") for_1_Block_MLP_Linear_weight: [512, 2048], @onnx_name("for[1]/Block/MLP/Linear.bias") for_1_Block_MLP_Linear_bias: [2048], @onnx_name("for[1]/Block/MLP/y.weight") for_1_Block_MLP_y_weight: [2048, 512], @onnx_name("for[1]/Block/MLP/y.bias") for_1_Block_MLP_y_bias: [512], @onnx_name("for[2]/Block/MultiHeadAttention.q_proj.weight") for_2_Block_MultiHeadAttention_q_proj_weight: [512, 512], @onnx_name("for[2]/Block/MultiHeadAttention.q_proj.bias") for_2_Block_MultiHeadAttention_q_proj_bias: [512], @onnx_name("for[2]/Block/MultiHeadAttention.k_proj.weight") for_2_Block_MultiHeadAttention_k_proj_weight: [512, 512], @onnx_name("for[2]/Block/MultiHeadAttention.k_proj.bias") for_2_Block_MultiHeadAttention_k_proj_bias: [512], @onnx_name("for[2]/Block/MultiHeadAttention.v_proj.weight") for_2_Block_MultiHeadAttention_v_proj_weight: [512, 512], @onnx_name("for[2]/Block/MultiHeadAttention.v_proj.bias") for_2_Block_MultiHeadAttention_v_proj_bias: [512], @onnx_name("for[2]/Block/MultiHeadAttention.out_proj.weight") for_2_Block_MultiHeadAttention_out_proj_weight: [512, 512], @onnx_name("for[2]/Block/MultiHeadAttention.out_proj.bias") for_2_Block_MultiHeadAttention_out_proj_bias: [512], @onnx_name("for[2]/Block/MLP/Linear.weight") for_2_Block_MLP_Linear_weight: [512, 2048], @onnx_name("for[2]/Block/MLP/Linear.bias") for_2_Block_MLP_Linear_bias: [2048], @onnx_name("for[2]/Block/MLP/y.weight") for_2_Block_MLP_y_weight: [2048, 512], @onnx_name("for[2]/Block/MLP/y.bias") for_2_Block_MLP_y_bias: [512], @onnx_name("for[3]/Block/MultiHeadAttention.q_proj.weight") for_3_Block_MultiHeadAttention_q_proj_weight: [512, 512], @onnx_name("for[3]/Block/MultiHeadAttention.q_proj.bias") for_3_Block_MultiHeadAttention_q_proj_bias: [512], @onnx_name("for[3]/Block/MultiHeadAttention.k_proj.weight") for_3_Block_MultiHeadAttention_k_proj_weight: [512, 512], @onnx_name("for[3]/Block/MultiHeadAttention.k_proj.bias") for_3_Block_MultiHeadAttention_k_proj_bias: [512], @onnx_name("for[3]/Block/MultiHeadAttention.v_proj.weight") for_3_Block_MultiHeadAttention_v_proj_weight: [512, 512], @onnx_name("for[3]/Block/MultiHeadAttention.v_proj.bias") for_3_Block_MultiHeadAttention_v_proj_bias: [512], @onnx_name("for[3]/Block/MultiHeadAttention.out_proj.weight") for_3_Block_MultiHeadAttention_out_proj_weight: [512, 512], @onnx_name("for[3]/Block/MultiHeadAttention.out_proj.bias") for_3_Block_MultiHeadAttention_out_proj_bias: [512], @onnx_name("for[3]/Block/MLP/Linear.weight") for_3_Block_MLP_Linear_weight: [512, 2048], @onnx_name("for[3]/Block/MLP/Linear.bias") for_3_Block_MLP_Linear_bias: [2048], @onnx_name("for[3]/Block/MLP/y.weight") for_3_Block_MLP_y_weight: [2048, 512], @onnx_name("for[3]/Block/MLP/y.bias") for_3_Block_MLP_y_bias: [512], @onnx_name("for[4]/Block/MultiHeadAttention.q_proj.weight") for_4_Block_MultiHeadAttention_q_proj_weight: [512, 512], @onnx_name("for[4]/Block/MultiHeadAttention.q_proj.bias") for_4_Block_MultiHeadAttention_q_proj_bias: [512], @onnx_name("for[4]/Block/MultiHeadAttention.k_proj.weight") for_4_Block_MultiHeadAttention_k_proj_weight: [512, 512], @onnx_name("for[4]/Block/MultiHeadAttention.k_proj.bias") for_4_Block_MultiHeadAttention_k_proj_bias: [512], @onnx_name("for[4]/Block/MultiHeadAttention.v_proj.weight") for_4_Block_MultiHeadAttention_v_proj_weight: [512, 512], @onnx_name("for[4]/Block/MultiHeadAttention.v_proj.bias") for_4_Block_MultiHeadAttention_v_proj_bias: [512], @onnx_name("for[4]/Block/MultiHeadAttention.out_proj.weight") for_4_Block_MultiHeadAttention_out_proj_weight: [512, 512], @onnx_name("for[4]/Block/MultiHeadAttention.out_proj.bias") for_4_Block_MultiHeadAttention_out_proj_bias: [512], @onnx_name("for[4]/Block/MLP/Linear.weight") for_4_Block_MLP_Linear_weight: [512, 2048], @onnx_name("for[4]/Block/MLP/Linear.bias") for_4_Block_MLP_Linear_bias: [2048], @onnx_name("for[4]/Block/MLP/y.weight") for_4_Block_MLP_y_weight: [2048, 512], @onnx_name("for[4]/Block/MLP/y.bias") for_4_Block_MLP_y_bias: [512], @onnx_name("for[5]/Block/MultiHeadAttention.q_proj.weight") for_5_Block_MultiHeadAttention_q_proj_weight: [512, 512], @onnx_name("for[5]/Block/MultiHeadAttention.q_proj.bias") for_5_Block_MultiHeadAttention_q_proj_bias: [512], @onnx_name("for[5]/Block/MultiHeadAttention.k_proj.weight") for_5_Block_MultiHeadAttention_k_proj_weight: [512, 512], @onnx_name("for[5]/Block/MultiHeadAttention.k_proj.bias") for_5_Block_MultiHeadAttention_k_proj_bias: [512], @onnx_name("for[5]/Block/MultiHeadAttention.v_proj.weight") for_5_Block_MultiHeadAttention_v_proj_weight: [512, 512], @onnx_name("for[5]/Block/MultiHeadAttention.v_proj.bias") for_5_Block_MultiHeadAttention_v_proj_bias: [512], @onnx_name("for[5]/Block/MultiHeadAttention.out_proj.weight") for_5_Block_MultiHeadAttention_out_proj_weight: [512, 512], @onnx_name("for[5]/Block/MultiHeadAttention.out_proj.bias") for_5_Block_MultiHeadAttention_out_proj_bias: [512], @onnx_name("for[5]/Block/MLP/Linear.weight") for_5_Block_MLP_Linear_weight: [512, 2048], @onnx_name("for[5]/Block/MLP/Linear.bias") for_5_Block_MLP_Linear_bias: [2048], @onnx_name("for[5]/Block/MLP/y.weight") for_5_Block_MLP_y_weight: [2048, 512], @onnx_name("for[5]/Block/MLP/y.bias") for_5_Block_MLP_y_bias: [512]) -> (h: [N, T, 512]) {
+    """Stack of `depth` transformer blocks on top of a token embedding."""
+    y = Gather(x_weight, tokens)
+    @onnx_name(scale="for[0]/Block/LayerNorm.scale", bias="for[0]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_2 = layerNorm * for_0_Block_MultiHeadAttention_q_proj_weight
+    y_3 = y_2 .+ for_0_Block_MultiHeadAttention_q_proj_bias
+    y_4 = layerNorm * for_0_Block_MultiHeadAttention_k_proj_weight
+    y_5 = y_4 .+ for_0_Block_MultiHeadAttention_k_proj_bias
+    y_6 = layerNorm * for_0_Block_MultiHeadAttention_v_proj_weight
+    y_7 = y_6 .+ for_0_Block_MultiHeadAttention_v_proj_bias
+    a = ScaledDotProductAttention(y_3, y_5, y_7, heads=8)
+    y_8 = a * for_0_Block_MultiHeadAttention_out_proj_weight
+    y_9 = y_8 .+ for_0_Block_MultiHeadAttention_out_proj_bias
+    x = y + y_9
+    @onnx_name(scale="for[0]/Block/LayerNorm#2.scale", bias="for[0]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_0_Block_MLP_Linear_weight
+    y = y .+ for_0_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_0_Block_MLP_y_weight
+    y = y .+ for_0_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[1]/Block/LayerNorm.scale", bias="for[1]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_10 = layerNorm * for_1_Block_MultiHeadAttention_q_proj_weight
+    y_11 = y_10 .+ for_1_Block_MultiHeadAttention_q_proj_bias
+    y_12 = layerNorm * for_1_Block_MultiHeadAttention_k_proj_weight
+    y_13 = y_12 .+ for_1_Block_MultiHeadAttention_k_proj_bias
+    y_14 = layerNorm * for_1_Block_MultiHeadAttention_v_proj_weight
+    y_15 = y_14 .+ for_1_Block_MultiHeadAttention_v_proj_bias
+    a = ScaledDotProductAttention(y_11, y_13, y_15, heads=8)
+    y_16 = a * for_1_Block_MultiHeadAttention_out_proj_weight
+    y_17 = y_16 .+ for_1_Block_MultiHeadAttention_out_proj_bias
+    x = y + y_17
+    @onnx_name(scale="for[1]/Block/LayerNorm#2.scale", bias="for[1]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_1_Block_MLP_Linear_weight
+    y = y .+ for_1_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_1_Block_MLP_y_weight
+    y = y .+ for_1_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[2]/Block/LayerNorm.scale", bias="for[2]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_18 = layerNorm * for_2_Block_MultiHeadAttention_q_proj_weight
+    y_19 = y_18 .+ for_2_Block_MultiHeadAttention_q_proj_bias
+    y_20 = layerNorm * for_2_Block_MultiHeadAttention_k_proj_weight
+    y_21 = y_20 .+ for_2_Block_MultiHeadAttention_k_proj_bias
+    y_22 = layerNorm * for_2_Block_MultiHeadAttention_v_proj_weight
+    y_23 = y_22 .+ for_2_Block_MultiHeadAttention_v_proj_bias
+    a = ScaledDotProductAttention(y_19, y_21, y_23, heads=8)
+    y_24 = a * for_2_Block_MultiHeadAttention_out_proj_weight
+    y_25 = y_24 .+ for_2_Block_MultiHeadAttention_out_proj_bias
+    x = y + y_25
+    @onnx_name(scale="for[2]/Block/LayerNorm#2.scale", bias="for[2]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_2_Block_MLP_Linear_weight
+    y = y .+ for_2_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_2_Block_MLP_y_weight
+    y = y .+ for_2_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[3]/Block/LayerNorm.scale", bias="for[3]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_26 = layerNorm * for_3_Block_MultiHeadAttention_q_proj_weight
+    y_27 = y_26 .+ for_3_Block_MultiHeadAttention_q_proj_bias
+    y_28 = layerNorm * for_3_Block_MultiHeadAttention_k_proj_weight
+    y_29 = y_28 .+ for_3_Block_MultiHeadAttention_k_proj_bias
+    y_30 = layerNorm * for_3_Block_MultiHeadAttention_v_proj_weight
+    y_31 = y_30 .+ for_3_Block_MultiHeadAttention_v_proj_bias
+    a = ScaledDotProductAttention(y_27, y_29, y_31, heads=8)
+    y_32 = a * for_3_Block_MultiHeadAttention_out_proj_weight
+    y_33 = y_32 .+ for_3_Block_MultiHeadAttention_out_proj_bias
+    x = y + y_33
+    @onnx_name(scale="for[3]/Block/LayerNorm#2.scale", bias="for[3]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_3_Block_MLP_Linear_weight
+    y = y .+ for_3_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_3_Block_MLP_y_weight
+    y = y .+ for_3_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[4]/Block/LayerNorm.scale", bias="for[4]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_34 = layerNorm * for_4_Block_MultiHeadAttention_q_proj_weight
+    y_35 = y_34 .+ for_4_Block_MultiHeadAttention_q_proj_bias
+    y_36 = layerNorm * for_4_Block_MultiHeadAttention_k_proj_weight
+    y_37 = y_36 .+ for_4_Block_MultiHeadAttention_k_proj_bias
+    y_38 = layerNorm * for_4_Block_MultiHeadAttention_v_proj_weight
+    y_39 = y_38 .+ for_4_Block_MultiHeadAttention_v_proj_bias
+    a = ScaledDotProductAttention(y_35, y_37, y_39, heads=8)
+    y_40 = a * for_4_Block_MultiHeadAttention_out_proj_weight
+    y_41 = y_40 .+ for_4_Block_MultiHeadAttention_out_proj_bias
+    x = y + y_41
+    @onnx_name(scale="for[4]/Block/LayerNorm#2.scale", bias="for[4]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_4_Block_MLP_Linear_weight
+    y = y .+ for_4_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_4_Block_MLP_y_weight
+    y = y .+ for_4_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="for[5]/Block/LayerNorm.scale", bias="for[5]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    y_42 = layerNorm * for_5_Block_MultiHeadAttention_q_proj_weight
+    y_43 = y_42 .+ for_5_Block_MultiHeadAttention_q_proj_bias
+    y_44 = layerNorm * for_5_Block_MultiHeadAttention_k_proj_weight
+    y_45 = y_44 .+ for_5_Block_MultiHeadAttention_k_proj_bias
+    y_46 = layerNorm * for_5_Block_MultiHeadAttention_v_proj_weight
+    y_47 = y_46 .+ for_5_Block_MultiHeadAttention_v_proj_bias
+    a = ScaledDotProductAttention(y_43, y_45, y_47, heads=8)
+    y_48 = a * for_5_Block_MultiHeadAttention_out_proj_weight
+    y_49 = y_48 .+ for_5_Block_MultiHeadAttention_out_proj_bias
+    x = y + y_49
+    @onnx_name(scale="for[5]/Block/LayerNorm#2.scale", bias="for[5]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    y = y * for_5_Block_MLP_Linear_weight
+    y = y .+ for_5_Block_MLP_Linear_bias
+    y = GELU(y)
+    y = y * for_5_Block_MLP_y_weight
+    y = y .+ for_5_Block_MLP_y_bias
+    y = x + y
+    @onnx_name(scale="h.scale", bias="h.bias") h = LayerNorm(y)
+}
+##### import --raise
+import std.nn
+
+model Encoder(@dtype(:int64) tokens: [N, T]) -> (h: [N, T, 512]) {
+    """Stack of `depth` transformer blocks on top of a token embedding."""
+    @note("raised") @onnx_name(weight="x.weight") y = Embedding(tokens, num=32000, dim=512)
+    @onnx_name(scale="for[0]/Block/LayerNorm.scale", bias="for[0]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[0]/Block/MultiHeadAttention.q_proj.weight", bias="for[0]/Block/MultiHeadAttention.q_proj.bias") y_2 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[0]/Block/MultiHeadAttention.k_proj.weight", bias="for[0]/Block/MultiHeadAttention.k_proj.bias") y_3 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[0]/Block/MultiHeadAttention.v_proj.weight", bias="for[0]/Block/MultiHeadAttention.v_proj.bias") y_4 = Linear(layerNorm, out=512)
+    a = ScaledDotProductAttention(y_2, y_3, y_4, heads=8)
+    @note("raised") @onnx_name(weight="for[0]/Block/MultiHeadAttention.out_proj.weight", bias="for[0]/Block/MultiHeadAttention.out_proj.bias") y_5 = Linear(a, out=512)
+    x = y + y_5
+    @onnx_name(scale="for[0]/Block/LayerNorm#2.scale", bias="for[0]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[0]/Block/MLP/Linear.weight", bias="for[0]/Block/MLP/Linear.bias") y = Linear(y, out=2048)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[0]/Block/MLP/y.weight", bias="for[0]/Block/MLP/y.bias") y = Linear(y, out=512)
+    y = x + y
+    @onnx_name(scale="for[1]/Block/LayerNorm.scale", bias="for[1]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[1]/Block/MultiHeadAttention.q_proj.weight", bias="for[1]/Block/MultiHeadAttention.q_proj.bias") y_6 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[1]/Block/MultiHeadAttention.k_proj.weight", bias="for[1]/Block/MultiHeadAttention.k_proj.bias") y_7 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[1]/Block/MultiHeadAttention.v_proj.weight", bias="for[1]/Block/MultiHeadAttention.v_proj.bias") y_8 = Linear(layerNorm, out=512)
+    a = ScaledDotProductAttention(y_6, y_7, y_8, heads=8)
+    @note("raised") @onnx_name(weight="for[1]/Block/MultiHeadAttention.out_proj.weight", bias="for[1]/Block/MultiHeadAttention.out_proj.bias") y_9 = Linear(a, out=512)
+    x = y + y_9
+    @onnx_name(scale="for[1]/Block/LayerNorm#2.scale", bias="for[1]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[1]/Block/MLP/Linear.weight", bias="for[1]/Block/MLP/Linear.bias") y = Linear(y, out=2048)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[1]/Block/MLP/y.weight", bias="for[1]/Block/MLP/y.bias") y = Linear(y, out=512)
+    y = x + y
+    @onnx_name(scale="for[2]/Block/LayerNorm.scale", bias="for[2]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[2]/Block/MultiHeadAttention.q_proj.weight", bias="for[2]/Block/MultiHeadAttention.q_proj.bias") y_10 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[2]/Block/MultiHeadAttention.k_proj.weight", bias="for[2]/Block/MultiHeadAttention.k_proj.bias") y_11 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[2]/Block/MultiHeadAttention.v_proj.weight", bias="for[2]/Block/MultiHeadAttention.v_proj.bias") y_12 = Linear(layerNorm, out=512)
+    a = ScaledDotProductAttention(y_10, y_11, y_12, heads=8)
+    @note("raised") @onnx_name(weight="for[2]/Block/MultiHeadAttention.out_proj.weight", bias="for[2]/Block/MultiHeadAttention.out_proj.bias") y_13 = Linear(a, out=512)
+    x = y + y_13
+    @onnx_name(scale="for[2]/Block/LayerNorm#2.scale", bias="for[2]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[2]/Block/MLP/Linear.weight", bias="for[2]/Block/MLP/Linear.bias") y = Linear(y, out=2048)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[2]/Block/MLP/y.weight", bias="for[2]/Block/MLP/y.bias") y = Linear(y, out=512)
+    y = x + y
+    @onnx_name(scale="for[3]/Block/LayerNorm.scale", bias="for[3]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[3]/Block/MultiHeadAttention.q_proj.weight", bias="for[3]/Block/MultiHeadAttention.q_proj.bias") y_14 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[3]/Block/MultiHeadAttention.k_proj.weight", bias="for[3]/Block/MultiHeadAttention.k_proj.bias") y_15 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[3]/Block/MultiHeadAttention.v_proj.weight", bias="for[3]/Block/MultiHeadAttention.v_proj.bias") y_16 = Linear(layerNorm, out=512)
+    a = ScaledDotProductAttention(y_14, y_15, y_16, heads=8)
+    @note("raised") @onnx_name(weight="for[3]/Block/MultiHeadAttention.out_proj.weight", bias="for[3]/Block/MultiHeadAttention.out_proj.bias") y_17 = Linear(a, out=512)
+    x = y + y_17
+    @onnx_name(scale="for[3]/Block/LayerNorm#2.scale", bias="for[3]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[3]/Block/MLP/Linear.weight", bias="for[3]/Block/MLP/Linear.bias") y = Linear(y, out=2048)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[3]/Block/MLP/y.weight", bias="for[3]/Block/MLP/y.bias") y = Linear(y, out=512)
+    y = x + y
+    @onnx_name(scale="for[4]/Block/LayerNorm.scale", bias="for[4]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[4]/Block/MultiHeadAttention.q_proj.weight", bias="for[4]/Block/MultiHeadAttention.q_proj.bias") y_18 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[4]/Block/MultiHeadAttention.k_proj.weight", bias="for[4]/Block/MultiHeadAttention.k_proj.bias") y_19 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[4]/Block/MultiHeadAttention.v_proj.weight", bias="for[4]/Block/MultiHeadAttention.v_proj.bias") y_20 = Linear(layerNorm, out=512)
+    a = ScaledDotProductAttention(y_18, y_19, y_20, heads=8)
+    @note("raised") @onnx_name(weight="for[4]/Block/MultiHeadAttention.out_proj.weight", bias="for[4]/Block/MultiHeadAttention.out_proj.bias") y_21 = Linear(a, out=512)
+    x = y + y_21
+    @onnx_name(scale="for[4]/Block/LayerNorm#2.scale", bias="for[4]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[4]/Block/MLP/Linear.weight", bias="for[4]/Block/MLP/Linear.bias") y = Linear(y, out=2048)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[4]/Block/MLP/y.weight", bias="for[4]/Block/MLP/y.bias") y = Linear(y, out=512)
+    y = x + y
+    @onnx_name(scale="for[5]/Block/LayerNorm.scale", bias="for[5]/Block/LayerNorm.bias") layerNorm = LayerNorm(y)
+    @note("raised") @onnx_name(weight="for[5]/Block/MultiHeadAttention.q_proj.weight", bias="for[5]/Block/MultiHeadAttention.q_proj.bias") y_22 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[5]/Block/MultiHeadAttention.k_proj.weight", bias="for[5]/Block/MultiHeadAttention.k_proj.bias") y_23 = Linear(layerNorm, out=512)
+    @note("raised") @onnx_name(weight="for[5]/Block/MultiHeadAttention.v_proj.weight", bias="for[5]/Block/MultiHeadAttention.v_proj.bias") y_24 = Linear(layerNorm, out=512)
+    a = ScaledDotProductAttention(y_22, y_23, y_24, heads=8)
+    @note("raised") @onnx_name(weight="for[5]/Block/MultiHeadAttention.out_proj.weight", bias="for[5]/Block/MultiHeadAttention.out_proj.bias") y_25 = Linear(a, out=512)
+    x = y + y_25
+    @onnx_name(scale="for[5]/Block/LayerNorm#2.scale", bias="for[5]/Block/LayerNorm#2.bias") y = LayerNorm(x)
+    @note("raised") @onnx_name(weight="for[5]/Block/MLP/Linear.weight", bias="for[5]/Block/MLP/Linear.bias") y = Linear(y, out=2048)
+    y = GELU(y)
+    @note("raised") @onnx_name(weight="for[5]/Block/MLP/y.weight", bias="for[5]/Block/MLP/y.bias") y = Linear(y, out=512)
+    y = x + y
+    @onnx_name(scale="h.scale", bias="h.bias") h = LayerNorm(y)
+}

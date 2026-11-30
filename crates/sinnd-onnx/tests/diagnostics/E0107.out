@@ -1,0 +1,4 @@
+E0107.sinnd:7:9: error[E0107]: an unknown dim `_` is needed at run time, but cannot be computed
+  |
+7 |     z = zeros(dims(tokens)) .+ 1
+  |         ^^^^^^^^^^^^^^^^^^^

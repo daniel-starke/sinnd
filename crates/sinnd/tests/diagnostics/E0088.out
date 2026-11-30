@@ -1,0 +1,4 @@
+E0088.sinnd:2:16: error[E0088]: division by zero in `1 ÷ 0`
+  |
+2 |     let half = 1 ÷ 0
+  |                ^^^^^

@@ -1,0 +1,1 @@
+op Scale(x; factor: double) -> y

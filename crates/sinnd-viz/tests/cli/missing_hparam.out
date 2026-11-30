@@ -1,0 +1,8 @@
+exit: 1
+--- stdout
+--- stderr
+model.sinnd:4:48: error[E0097]: model `Classifier` needs a value for the hyper-parameter `classes`
+  |
+4 | model Classifier(x: [N, 16]; hidden: int = 32, classes: int) -> y {
+  |                                                ^^^^^^^
+  = help: give it a default or supply it with `-D classes=<value>`

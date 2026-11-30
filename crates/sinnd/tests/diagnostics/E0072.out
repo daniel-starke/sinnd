@@ -1,0 +1,5 @@
+E0072.sinnd:2:5: error[E0072]: `h` is not bound
+  |
+2 |     h: [4]
+  |     ^
+  = note: `name: shape` asserts the shape of a tensor bound before

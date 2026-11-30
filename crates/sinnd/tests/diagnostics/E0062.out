@@ -1,0 +1,5 @@
+E0062.sinnd:2:13: error[E0062]: `len` is a builtin function and must be called
+  |
+2 |     let f = len
+  |             ^^^
+  = help: call it: `len(...)`

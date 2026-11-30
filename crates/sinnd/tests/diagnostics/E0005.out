@@ -1,0 +1,5 @@
+E0005.sinnd:2:13: error[E0005]: integer literal `9223372036854775808` does not fit into 64 bits
+  |
+2 |     y = x * 9223372036854775808
+  |             ^^^^^^^^^^^^^^^^^^^
+  = note: the largest integer is 9223372036854775807

@@ -1,0 +1,4 @@
+E0091.sinnd:2:17: error[E0091]: `zip` needs arguments of equal length, found lengths 2, 1
+  |
+2 |     let pairs = zip((1, 2), (3,))
+  |                 ^^^^^^^^^^^^^^^^^

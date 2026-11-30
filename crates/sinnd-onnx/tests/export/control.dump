@@ -1,0 +1,463 @@
+=== Branches
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Branches (
+    x: float[N, 4]
+    flag: float[]
+    cond[0]/Step/Linear.weight: float[4, 4]
+    cond[0]/Step/Linear.bias: float[4]
+) => (
+    y: float[N, 4]
+    z: float[N, 4]
+) {
+    ["~const"] "~const" = Constant<value: float[] {2.0}>()
+    [Branches/z] Branches/z = Mul(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {0.0}>()
+    [Branches/Greater] Branches/Greater = Greater(flag, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: float[] {-1.0}>()
+    [Branches/Less] Branches/Less = Less(flag, "~const~3")
+    [Branches/cond] y, z = If(Branches/Greater)
+        then_branch: graph Branches/cond[0] () => (
+            Branches/cond[0]/Step/y: float[N, 4]
+            "Branches/z~out~2": float[N, 4]
+        ) {
+            [Branches/cond[0]/Step/Linear/y] Branches/cond[0]/Step/Linear/y = MatMul(x, cond[0]/Step/Linear.weight)
+            [Branches/cond[0]/Step/Linear/y#2] Branches/cond[0]/Step/Linear/y#2 = Add(Branches/cond[0]/Step/Linear/y, cond[0]/Step/Linear.bias)
+            [Branches/cond[0]/Step/y] Branches/cond[0]/Step/y = Tanh(Branches/cond[0]/Step/Linear/y#2)
+            ["Branches/z~out~2"] "Branches/z~out~2" = Identity(Branches/z)
+        }
+        else_branch: graph "Branches/cond~else1" () => (
+            "y~else": float[N, 4]
+            "z~else": float[N, 4]
+        ) {
+            ["Branches/cond~if1"] "y~else", "z~else" = If(Branches/Less)
+                then_branch: graph Branches/cond[1] () => (
+                    Branches/cond[1]/y: float[N, 4]
+                    "x~out": float[N, 4]
+                ) {
+                    [Branches/cond[1]/y] Branches/cond[1]/y = Neg(x)
+                    ["x~out"] "x~out" = Identity(x)
+                }
+                else_branch: graph Branches/cond[2] () => (
+                    "x~out~2": float[N, 4]
+                    "Branches/z~out": float[N, 4]
+                ) {
+                    ["x~out~2"] "x~out~2" = Identity(x)
+                    ["Branches/z~out"] "Branches/z~out" = Identity(Branches/z)
+                }
+        }
+}
+=== Scans
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Scans (
+    x: float[N, T, 4]
+    cell.weight_ih: float[4, 15]
+    cell.weight_hh: float[5, 15]
+    cell.bias_ih: float[15]
+    cell.bias_hh: float[15]
+) => (
+    ys: float[N, T, 5]
+    h: float[N, 5]
+    rs: float[N, T, 4]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {5}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Scans/h] Scans/h = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    [Scans/scan] h, ys = Scan<num_scan_inputs: 1, scan_input_axes: [1], scan_output_axes: [1]>(Scans/h, x)
+        body: graph "Scans/scan~body" (
+            Scans/scan/h: float[N, 5]
+            Scans/scan/xt: float[N, 4]
+        ) => (
+            Scans/scan/h#2/h#2: float[N, 5]
+            "Scans/scan/h#2/h#2~out": float[N, 5]
+        ) {
+            [Scans/scan/h#2/gx] Scans/scan/h#2/gx = MatMul(Scans/scan/xt, cell.weight_ih)
+            [Scans/scan/h#2/gh] Scans/scan/h#2/gh = MatMul(Scans/scan/h, cell.weight_hh)
+            [Scans/scan/h#2/gx#2] Scans/scan/h#2/gx#2 = Add(Scans/scan/h#2/gx, cell.bias_ih)
+            [Scans/scan/h#2/gh#2] Scans/scan/h#2/gh#2 = Add(Scans/scan/h#2/gh, cell.bias_hh)
+            ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+            [Scans/scan/h#2/Index] Scans/scan/h#2/Index = Slice(Scans/scan/h#2/gx#2, "~const", "~const~2", "~const~3")
+            [Scans/scan/h#2/Index#2] Scans/scan/h#2/Index#2 = Slice(Scans/scan/h#2/gh#2, "~const", "~const~2", "~const~3")
+            [Scans/scan/h#2/Add] Scans/scan/h#2/Add = Add(Scans/scan/h#2/Index, Scans/scan/h#2/Index#2)
+            [Scans/scan/h#2/r] Scans/scan/h#2/r = Sigmoid(Scans/scan/h#2/Add)
+            ["~const~4"] "~const~4" = Constant<value: int64[1] {10}>()
+            [Scans/scan/h#2/Index#3] Scans/scan/h#2/Index#3 = Slice(Scans/scan/h#2/gx#2, "~const~2", "~const~4", "~const~3")
+            [Scans/scan/h#2/Index#4] Scans/scan/h#2/Index#4 = Slice(Scans/scan/h#2/gh#2, "~const~2", "~const~4", "~const~3")
+            [Scans/scan/h#2/Add#2] Scans/scan/h#2/Add#2 = Add(Scans/scan/h#2/Index#3, Scans/scan/h#2/Index#4)
+            [Scans/scan/h#2/z] Scans/scan/h#2/z = Sigmoid(Scans/scan/h#2/Add#2)
+            ["~const~5"] "~const~5" = Constant<value: int64[1] {15}>()
+            [Scans/scan/h#2/Index#5] Scans/scan/h#2/Index#5 = Slice(Scans/scan/h#2/gx#2, "~const~4", "~const~5", "~const~3")
+            [Scans/scan/h#2/Index#6] Scans/scan/h#2/Index#6 = Slice(Scans/scan/h#2/gh#2, "~const~4", "~const~5", "~const~3")
+            [Scans/scan/h#2/Mul] Scans/scan/h#2/Mul = Mul(Scans/scan/h#2/r, Scans/scan/h#2/Index#6)
+            [Scans/scan/h#2/Add#3] Scans/scan/h#2/Add#3 = Add(Scans/scan/h#2/Index#5, Scans/scan/h#2/Mul)
+            [Scans/scan/h#2/n] Scans/scan/h#2/n = Tanh(Scans/scan/h#2/Add#3)
+            ["~const~6"] "~const~6" = Constant<value: float[] {1.0}>()
+            [Scans/scan/h#2/Sub] Scans/scan/h#2/Sub = Sub("~const~6", Scans/scan/h#2/z)
+            [Scans/scan/h#2/Mul#2] Scans/scan/h#2/Mul#2 = Mul(Scans/scan/h#2/Sub, Scans/scan/h#2/n)
+            [Scans/scan/h#2/Mul#3] Scans/scan/h#2/Mul#3 = Mul(Scans/scan/h#2/z, Scans/scan/h)
+            [Scans/scan/h#2/h#2] Scans/scan/h#2/h#2 = Add(Scans/scan/h#2/Mul#2, Scans/scan/h#2/Mul#3)
+            ["Scans/scan/h#2/h#2~out"] "Scans/scan/h#2/h#2~out" = Identity(Scans/scan/h#2/h#2)
+        }
+    ["~const~7"] "~const~7" = Constant<value: int64[1] {4}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~7")
+    [Scans/acc] Scans/acc = ConstantOfShape<value: float[1] {0.0}>("~dims~2")
+    [Scans/scan#2] Scans/scan#2:acc, rs = Scan<num_scan_inputs: 1, scan_input_axes: [1], scan_output_axes: [1], scan_input_directions: [1], scan_output_directions: [1]>(Scans/acc, x)
+        body: graph "Scans/scan#2~body" (
+            Scans/scan#2/acc: float[N, 4]
+            Scans/scan#2/xt: float[N, 4]
+        ) => (
+            Scans/scan#2/acc#2: float[N, 4]
+            "Scans/scan#2/acc#2~out": float[N, 4]
+        ) {
+            [Scans/scan#2/acc#2] Scans/scan#2/acc#2 = Add(Scans/scan#2/acc, Scans/scan#2/xt)
+            ["Scans/scan#2/acc#2~out"] "Scans/scan#2/acc#2~out" = Identity(Scans/scan#2/acc#2)
+        }
+}
+=== Loops
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Loops (
+    start: int64[N]
+    while/Embedding.weight: float[8, 4]
+    while/Linear.weight: float[4, 5]
+    while/Linear.bias: float[5]
+) => (
+    tokens: int64[N, ?]
+    count: float[N]
+) {
+    ["start~shape"] "start~shape" = Shape(start)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("start~shape", "~const")
+    [Loops/done] Loops/done = ConstantOfShape<value: bool[1] {0}>("~N")
+    [Loops/count] Loops/count = ConstantOfShape<value: float[1] {0.0}>("~N")
+    ["Loops/done~cast"] "Loops/done~cast" = Cast<to: 1>(Loops/done)
+    [Loops/while/All/y] "Loops/while/All/y~reduced" = ReduceMin<keepdims: 0>("Loops/done~cast")
+    ["Loops/while/All/y~cast"] Loops/while/All/y = Cast<to: 9>("Loops/while/All/y~reduced")
+    [Loops/while/Not] Loops/while/Not = Not(Loops/while/All/y)
+    ["~const~2"] "~const~2" = Constant<value: int64[] {6}>()
+    [Loops/while] Loops/while:tok, Loops/while:done, count, "tokens~stacked" = Loop("~const~2", Loops/while/Not, start, Loops/done, Loops/count)
+        body: graph "Loops/while~body" (
+            "Loops/while~iteration": int64[]
+            "Loops/while~condition": bool[]
+            Loops/while/tok: int64[N]
+            Loops/while/done: bool[N]
+            Loops/while/count: float[N]
+        ) => (
+            "Loops/while/Not~3": bool[]
+            Loops/while/tok#2: int64[N]
+            Loops/while/done#2: bool[N]
+            Loops/while/count#2: float[N]
+            "Loops/while/tok#2~out": int64[N]
+        ) {
+            ["Loops/while/done~cast"] "Loops/while/done~cast" = Cast<to: 1>(Loops/while/done)
+            ["Loops/while/All/y~2"] "Loops/while/All/y~2~reduced" = ReduceMin<keepdims: 0>("Loops/while/done~cast")
+            ["Loops/while/All/y~2~cast"] "Loops/while/All/y~2" = Cast<to: 9>("Loops/while/All/y~2~reduced")
+            ["Loops/while/Not~2"] "Loops/while/Not~2" = Not("Loops/while/All/y~2")
+            [Loops/while/Embedding/y] Loops/while/Embedding/y = Gather<axis: 0>(while/Embedding.weight, Loops/while/tok)
+            [Loops/while/Linear/y] Loops/while/Linear/y = MatMul(Loops/while/Embedding/y, while/Linear.weight)
+            [Loops/while/Linear/y#2] Loops/while/Linear/y#2 = Add(Loops/while/Linear/y, while/Linear.bias)
+            [Loops/while/tok#2] Loops/while/tok#2 = ArgMax<axis: -1, keepdims: 0>(Loops/while/Linear/y#2)
+            ["~const~3"] "~const~3" = Constant<value: int64[] {3}>()
+            [Loops/while/Equal] Loops/while/Equal = Equal(Loops/while/tok#2, "~const~3")
+            [Loops/while/done#2] Loops/while/done#2 = Or(Loops/while/done, Loops/while/Equal)
+            ["~const~4"] "~const~4" = Constant<value: float[] {1.0}>()
+            [Loops/while/count#2] Loops/while/count#2 = Add(Loops/while/count, "~const~4")
+            ["Loops/while/done#2~cast"] "Loops/while/done#2~cast" = Cast<to: 1>(Loops/while/done#2)
+            ["Loops/while/All/y~3"] "Loops/while/All/y~3~reduced" = ReduceMin<keepdims: 0>("Loops/while/done#2~cast")
+            ["Loops/while/All/y~3~cast"] "Loops/while/All/y~3" = Cast<to: 9>("Loops/while/All/y~3~reduced")
+            ["Loops/while/Not~3"] "Loops/while/Not~3" = Not("Loops/while/All/y~3")
+            ["Loops/while/tok#2~out"] "Loops/while/tok#2~out" = Identity(Loops/while/tok#2)
+        }
+    ["tokens~transpose"] tokens = Transpose<perm: [1, 0]>("tokens~stacked")
+}
+=== Repeats
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+metadata: sinnd.label:Repeats/Blocks = "stack"
+
+graph Repeats (
+    x: float[N, 4]
+    Blocks/for[0]/Step/Linear.weight: float[4, 4]
+    Blocks/for[0]/Step/Linear.bias: float[4]
+    Blocks/for[1]/Step/Linear.weight: float[4, 4]
+    Blocks/for[1]/Step/Linear.bias: float[4]
+    Blocks/for[2]/Step/Linear.weight: float[4, 4]
+    Blocks/for[2]/Step/Linear.bias: float[4]
+    for#2[0]/Step/Linear.weight: float[4, 4]
+    for#2[0]/Step/Linear.bias: float[4]
+    for#2[1]/Step/Linear.weight: float[4, 4]
+    for#2[1]/Step/Linear.bias: float[4]
+) => (
+    y: float[N, 4]
+    feats: float[N, 8]
+) {
+    [Repeats/Blocks/for[0]/Step/Linear/y] Repeats/Blocks/for[0]/Step/Linear/y = MatMul(x, Blocks/for[0]/Step/Linear.weight)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[0]/Step/Linear/y#2] Repeats/Blocks/for[0]/Step/Linear/y#2 = Add(Repeats/Blocks/for[0]/Step/Linear/y, Blocks/for[0]/Step/Linear.bias)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[0]/Step/y] Repeats/Blocks/for[0]/Step/y = Tanh(Repeats/Blocks/for[0]/Step/Linear/y#2)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[1]/Step/Linear/y] Repeats/Blocks/for[1]/Step/Linear/y = MatMul(Repeats/Blocks/for[0]/Step/y, Blocks/for[1]/Step/Linear.weight)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[1]/Step/Linear/y#2] Repeats/Blocks/for[1]/Step/Linear/y#2 = Add(Repeats/Blocks/for[1]/Step/Linear/y, Blocks/for[1]/Step/Linear.bias)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[1]/Step/y] Repeats/Blocks/for[1]/Step/y = Tanh(Repeats/Blocks/for[1]/Step/Linear/y#2)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[2]/Step/Linear/y] Repeats/Blocks/for[2]/Step/Linear/y = MatMul(Repeats/Blocks/for[1]/Step/y, Blocks/for[2]/Step/Linear.weight)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[2]/Step/Linear/y#2] Repeats/Blocks/for[2]/Step/Linear/y#2 = Add(Repeats/Blocks/for[2]/Step/Linear/y, Blocks/for[2]/Step/Linear.bias)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/Blocks/for[2]/Step/y] y = Tanh(Repeats/Blocks/for[2]/Step/Linear/y#2)
+        metadata: sinnd.group = "Blocks"
+    [Repeats/for#2[0]/Step/Linear/y] Repeats/for#2[0]/Step/Linear/y = MatMul(y, for#2[0]/Step/Linear.weight)
+    [Repeats/for#2[0]/Step/Linear/y#2] Repeats/for#2[0]/Step/Linear/y#2 = Add(Repeats/for#2[0]/Step/Linear/y, for#2[0]/Step/Linear.bias)
+    [Repeats/for#2[0]/Step/y] Repeats/for#2[0]/Step/y = Tanh(Repeats/for#2[0]/Step/Linear/y#2)
+    [Repeats/for#2[1]/Step/Linear/y] Repeats/for#2[1]/Step/Linear/y = MatMul(y, for#2[1]/Step/Linear.weight)
+    [Repeats/for#2[1]/Step/Linear/y#2] Repeats/for#2[1]/Step/Linear/y#2 = Add(Repeats/for#2[1]/Step/Linear/y, for#2[1]/Step/Linear.bias)
+    [Repeats/for#2[1]/Step/y] Repeats/for#2[1]/Step/y = Tanh(Repeats/for#2[1]/Step/Linear/y#2)
+    [Repeats/feats] feats = Concat<axis: 1>(Repeats/for#2[0]/Step/y, Repeats/for#2[1]/Step/y)
+}
+
+##### options: --functions
+=== Branches
+ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Branches (
+    x: float[N, 4]
+    flag: float[]
+    cond[0]/Step/Linear.weight: float[4, 4]
+    cond[0]/Step/Linear.bias: float[4]
+) => (
+    y: float[N, 4]
+    z: float[N, 4]
+) {
+    ["~const"] "~const" = Constant<value: float[] {2.0}>()
+    [Branches/z] Branches/z = Mul(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {0.0}>()
+    [Branches/Greater] Branches/Greater = Greater(flag, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: float[] {-1.0}>()
+    [Branches/Less] Branches/Less = Less(flag, "~const~3")
+    [Branches/cond] y, z = If(Branches/Greater)
+        then_branch: graph Branches/cond[0] () => (
+            Branches/cond[0]/Step/y: float[N, 4]
+            "Branches/z~out~2": float[N, 4]
+        ) {
+            [Branches/cond[0]/Step] Branches/cond[0]/Step/y = sinnd.local.Step(x, cond[0]/Step/Linear.weight, cond[0]/Step/Linear.bias)
+            ["Branches/z~out~2"] "Branches/z~out~2" = Identity(Branches/z)
+        }
+        else_branch: graph "Branches/cond~else1" () => (
+            "y~else": float[N, 4]
+            "z~else": float[N, 4]
+        ) {
+            ["Branches/cond~if1"] "y~else", "z~else" = If(Branches/Less)
+                then_branch: graph Branches/cond[1] () => (
+                    Branches/cond[1]/y: float[N, 4]
+                    "x~out": float[N, 4]
+                ) {
+                    [Branches/cond[1]/y] Branches/cond[1]/y = Neg(x)
+                    ["x~out"] "x~out" = Identity(x)
+                }
+                else_branch: graph Branches/cond[2] () => (
+                    "x~out~2": float[N, 4]
+                    "Branches/z~out": float[N, 4]
+                ) {
+                    ["x~out~2"] "x~out~2" = Identity(x)
+                    ["Branches/z~out"] "Branches/z~out" = Identity(Branches/z)
+                }
+        }
+}
+
+function sinnd.local.Step(x, Linear.weight, Linear.bias) => (Step/y) {
+    opset_import: ["": 23]
+    value_info x: float[N, 4]
+    value_info Linear.weight: float[4, 4]
+    value_info Linear.bias: float[4]
+    value_info Step/y: float[N, 4]
+    [Step/Linear/y] Step/Linear/y = MatMul(x, Linear.weight)
+    [Step/Linear/y#2] Step/Linear/y#2 = Add(Step/Linear/y, Linear.bias)
+    [Step/y] Step/y = Tanh(Step/Linear/y#2)
+}
+=== Scans
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Scans (
+    x: float[N, T, 4]
+    cell.weight_ih: float[4, 15]
+    cell.weight_hh: float[5, 15]
+    cell.bias_ih: float[15]
+    cell.bias_hh: float[15]
+) => (
+    ys: float[N, T, 5]
+    h: float[N, 5]
+    rs: float[N, T, 4]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {5}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Scans/h] Scans/h = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    [Scans/scan] h, ys = Scan<num_scan_inputs: 1, scan_input_axes: [1], scan_output_axes: [1]>(Scans/h, x)
+        body: graph "Scans/scan~body" (
+            Scans/scan/h: float[N, 5]
+            Scans/scan/xt: float[N, 4]
+        ) => (
+            Scans/scan/h#2/h#2: float[N, 5]
+            "Scans/scan/h#2/h#2~out": float[N, 5]
+        ) {
+            [Scans/scan/h#2/gx] Scans/scan/h#2/gx = MatMul(Scans/scan/xt, cell.weight_ih)
+            [Scans/scan/h#2/gh] Scans/scan/h#2/gh = MatMul(Scans/scan/h, cell.weight_hh)
+            [Scans/scan/h#2/gx#2] Scans/scan/h#2/gx#2 = Add(Scans/scan/h#2/gx, cell.bias_ih)
+            [Scans/scan/h#2/gh#2] Scans/scan/h#2/gh#2 = Add(Scans/scan/h#2/gh, cell.bias_hh)
+            ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+            [Scans/scan/h#2/Index] Scans/scan/h#2/Index = Slice(Scans/scan/h#2/gx#2, "~const", "~const~2", "~const~3")
+            [Scans/scan/h#2/Index#2] Scans/scan/h#2/Index#2 = Slice(Scans/scan/h#2/gh#2, "~const", "~const~2", "~const~3")
+            [Scans/scan/h#2/Add] Scans/scan/h#2/Add = Add(Scans/scan/h#2/Index, Scans/scan/h#2/Index#2)
+            [Scans/scan/h#2/r] Scans/scan/h#2/r = Sigmoid(Scans/scan/h#2/Add)
+            ["~const~4"] "~const~4" = Constant<value: int64[1] {10}>()
+            [Scans/scan/h#2/Index#3] Scans/scan/h#2/Index#3 = Slice(Scans/scan/h#2/gx#2, "~const~2", "~const~4", "~const~3")
+            [Scans/scan/h#2/Index#4] Scans/scan/h#2/Index#4 = Slice(Scans/scan/h#2/gh#2, "~const~2", "~const~4", "~const~3")
+            [Scans/scan/h#2/Add#2] Scans/scan/h#2/Add#2 = Add(Scans/scan/h#2/Index#3, Scans/scan/h#2/Index#4)
+            [Scans/scan/h#2/z] Scans/scan/h#2/z = Sigmoid(Scans/scan/h#2/Add#2)
+            ["~const~5"] "~const~5" = Constant<value: int64[1] {15}>()
+            [Scans/scan/h#2/Index#5] Scans/scan/h#2/Index#5 = Slice(Scans/scan/h#2/gx#2, "~const~4", "~const~5", "~const~3")
+            [Scans/scan/h#2/Index#6] Scans/scan/h#2/Index#6 = Slice(Scans/scan/h#2/gh#2, "~const~4", "~const~5", "~const~3")
+            [Scans/scan/h#2/Mul] Scans/scan/h#2/Mul = Mul(Scans/scan/h#2/r, Scans/scan/h#2/Index#6)
+            [Scans/scan/h#2/Add#3] Scans/scan/h#2/Add#3 = Add(Scans/scan/h#2/Index#5, Scans/scan/h#2/Mul)
+            [Scans/scan/h#2/n] Scans/scan/h#2/n = Tanh(Scans/scan/h#2/Add#3)
+            ["~const~6"] "~const~6" = Constant<value: float[] {1.0}>()
+            [Scans/scan/h#2/Sub] Scans/scan/h#2/Sub = Sub("~const~6", Scans/scan/h#2/z)
+            [Scans/scan/h#2/Mul#2] Scans/scan/h#2/Mul#2 = Mul(Scans/scan/h#2/Sub, Scans/scan/h#2/n)
+            [Scans/scan/h#2/Mul#3] Scans/scan/h#2/Mul#3 = Mul(Scans/scan/h#2/z, Scans/scan/h)
+            [Scans/scan/h#2/h#2] Scans/scan/h#2/h#2 = Add(Scans/scan/h#2/Mul#2, Scans/scan/h#2/Mul#3)
+            ["Scans/scan/h#2/h#2~out"] "Scans/scan/h#2/h#2~out" = Identity(Scans/scan/h#2/h#2)
+        }
+    ["~const~7"] "~const~7" = Constant<value: int64[1] {4}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~7")
+    [Scans/acc] Scans/acc = ConstantOfShape<value: float[1] {0.0}>("~dims~2")
+    [Scans/scan#2] Scans/scan#2:acc, rs = Scan<num_scan_inputs: 1, scan_input_axes: [1], scan_output_axes: [1], scan_input_directions: [1], scan_output_directions: [1]>(Scans/acc, x)
+        body: graph "Scans/scan#2~body" (
+            Scans/scan#2/acc: float[N, 4]
+            Scans/scan#2/xt: float[N, 4]
+        ) => (
+            Scans/scan#2/acc#2: float[N, 4]
+            "Scans/scan#2/acc#2~out": float[N, 4]
+        ) {
+            [Scans/scan#2/acc#2] Scans/scan#2/acc#2 = Add(Scans/scan#2/acc, Scans/scan#2/xt)
+            ["Scans/scan#2/acc#2~out"] "Scans/scan#2/acc#2~out" = Identity(Scans/scan#2/acc#2)
+        }
+}
+=== Loops
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Loops (
+    start: int64[N]
+    while/Embedding.weight: float[8, 4]
+    while/Linear.weight: float[4, 5]
+    while/Linear.bias: float[5]
+) => (
+    tokens: int64[N, ?]
+    count: float[N]
+) {
+    ["start~shape"] "start~shape" = Shape(start)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("start~shape", "~const")
+    [Loops/done] Loops/done = ConstantOfShape<value: bool[1] {0}>("~N")
+    [Loops/count] Loops/count = ConstantOfShape<value: float[1] {0.0}>("~N")
+    ["Loops/done~cast"] "Loops/done~cast" = Cast<to: 1>(Loops/done)
+    [Loops/while/All/y] "Loops/while/All/y~reduced" = ReduceMin<keepdims: 0>("Loops/done~cast")
+    ["Loops/while/All/y~cast"] Loops/while/All/y = Cast<to: 9>("Loops/while/All/y~reduced")
+    [Loops/while/Not] Loops/while/Not = Not(Loops/while/All/y)
+    ["~const~2"] "~const~2" = Constant<value: int64[] {6}>()
+    [Loops/while] Loops/while:tok, Loops/while:done, count, "tokens~stacked" = Loop("~const~2", Loops/while/Not, start, Loops/done, Loops/count)
+        body: graph "Loops/while~body" (
+            "Loops/while~iteration": int64[]
+            "Loops/while~condition": bool[]
+            Loops/while/tok: int64[N]
+            Loops/while/done: bool[N]
+            Loops/while/count: float[N]
+        ) => (
+            "Loops/while/Not~3": bool[]
+            Loops/while/tok#2: int64[N]
+            Loops/while/done#2: bool[N]
+            Loops/while/count#2: float[N]
+            "Loops/while/tok#2~out": int64[N]
+        ) {
+            ["Loops/while/done~cast"] "Loops/while/done~cast" = Cast<to: 1>(Loops/while/done)
+            ["Loops/while/All/y~2"] "Loops/while/All/y~2~reduced" = ReduceMin<keepdims: 0>("Loops/while/done~cast")
+            ["Loops/while/All/y~2~cast"] "Loops/while/All/y~2" = Cast<to: 9>("Loops/while/All/y~2~reduced")
+            ["Loops/while/Not~2"] "Loops/while/Not~2" = Not("Loops/while/All/y~2")
+            [Loops/while/Embedding/y] Loops/while/Embedding/y = Gather<axis: 0>(while/Embedding.weight, Loops/while/tok)
+            [Loops/while/Linear/y] Loops/while/Linear/y = MatMul(Loops/while/Embedding/y, while/Linear.weight)
+            [Loops/while/Linear/y#2] Loops/while/Linear/y#2 = Add(Loops/while/Linear/y, while/Linear.bias)
+            [Loops/while/tok#2] Loops/while/tok#2 = ArgMax<axis: -1, keepdims: 0>(Loops/while/Linear/y#2)
+            ["~const~3"] "~const~3" = Constant<value: int64[] {3}>()
+            [Loops/while/Equal] Loops/while/Equal = Equal(Loops/while/tok#2, "~const~3")
+            [Loops/while/done#2] Loops/while/done#2 = Or(Loops/while/done, Loops/while/Equal)
+            ["~const~4"] "~const~4" = Constant<value: float[] {1.0}>()
+            [Loops/while/count#2] Loops/while/count#2 = Add(Loops/while/count, "~const~4")
+            ["Loops/while/done#2~cast"] "Loops/while/done#2~cast" = Cast<to: 1>(Loops/while/done#2)
+            ["Loops/while/All/y~3"] "Loops/while/All/y~3~reduced" = ReduceMin<keepdims: 0>("Loops/while/done#2~cast")
+            ["Loops/while/All/y~3~cast"] "Loops/while/All/y~3" = Cast<to: 9>("Loops/while/All/y~3~reduced")
+            ["Loops/while/Not~3"] "Loops/while/Not~3" = Not("Loops/while/All/y~3")
+            ["Loops/while/tok#2~out"] "Loops/while/tok#2~out" = Identity(Loops/while/tok#2)
+        }
+    ["tokens~transpose"] tokens = Transpose<perm: [1, 0]>("tokens~stacked")
+}
+=== Repeats
+ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+metadata: sinnd.label:Repeats/Blocks = "stack"
+
+graph Repeats (
+    x: float[N, 4]
+    Blocks/for[0]/Step/Linear.weight: float[4, 4]
+    Blocks/for[0]/Step/Linear.bias: float[4]
+    Blocks/for[1]/Step/Linear.weight: float[4, 4]
+    Blocks/for[1]/Step/Linear.bias: float[4]
+    Blocks/for[2]/Step/Linear.weight: float[4, 4]
+    Blocks/for[2]/Step/Linear.bias: float[4]
+    for#2[0]/Step/Linear.weight: float[4, 4]
+    for#2[0]/Step/Linear.bias: float[4]
+    for#2[1]/Step/Linear.weight: float[4, 4]
+    for#2[1]/Step/Linear.bias: float[4]
+) => (
+    y: float[N, 4]
+    feats: float[N, 8]
+) {
+    [Repeats/Blocks/for[0]/Step] Repeats/Blocks/for[0]/Step/y = sinnd.local.Step(x, Blocks/for[0]/Step/Linear.weight, Blocks/for[0]/Step/Linear.bias)
+    [Repeats/Blocks/for[1]/Step] Repeats/Blocks/for[1]/Step/y = sinnd.local.Step(Repeats/Blocks/for[0]/Step/y, Blocks/for[1]/Step/Linear.weight, Blocks/for[1]/Step/Linear.bias)
+    [Repeats/Blocks/for[2]/Step] y = sinnd.local.Step(Repeats/Blocks/for[1]/Step/y, Blocks/for[2]/Step/Linear.weight, Blocks/for[2]/Step/Linear.bias)
+    [Repeats/for#2[0]/Step] Repeats/for#2[0]/Step/y = sinnd.local.Step(y, for#2[0]/Step/Linear.weight, for#2[0]/Step/Linear.bias)
+    [Repeats/for#2[1]/Step] Repeats/for#2[1]/Step/y = sinnd.local.Step(y, for#2[1]/Step/Linear.weight, for#2[1]/Step/Linear.bias)
+    [Repeats/feats] feats = Concat<axis: 1>(Repeats/for#2[0]/Step/y, Repeats/for#2[1]/Step/y)
+}
+
+function sinnd.local.Step(x, Linear.weight, Linear.bias) => (Step/y) {
+    opset_import: ["": 23]
+    value_info x: float[N, 4]
+    value_info Linear.weight: float[4, 4]
+    value_info Linear.bias: float[4]
+    value_info Step/y: float[N, 4]
+    [Step/Linear/y] Step/Linear/y = MatMul(x, Linear.weight)
+    [Step/Linear/y#2] Step/Linear/y#2 = Add(Step/Linear/y, Linear.bias)
+    [Step/y] Step/y = Tanh(Step/Linear/y#2)
+}

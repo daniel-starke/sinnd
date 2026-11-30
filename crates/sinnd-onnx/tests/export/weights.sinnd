@@ -1,0 +1,19 @@
+import std.nn
+
+# weights as initializers (interop §3.4), annotations and docs (interop §3.5)
+# options: --weights random --dim-names generated --drop-dropout
+
+model Weights(x: [N, 2H]; H: int = 2) -> (y: [N, H]) {
+    """A small model with every kind of weight."""
+    @init(:uniform, low=0.0, high=1.0)
+    param scale: [2H]
+    "Elementwise scale."
+    @init(:ones) state count: [1]
+    @label("project") @note("init hints")
+    h = Linear(Dropout(x .* scale .+ count), out=H)
+    y: [N, H] = Reshape(BatchNorm(Reshape(h, [N, H, 1, 1])), [N, H])
+}
+
+model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
+    y = Reshape(Concat(x, x, axis=0), [2N, T, D / 2, 2])[:, :, :, 0]
+}

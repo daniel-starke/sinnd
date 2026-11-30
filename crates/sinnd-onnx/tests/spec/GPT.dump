@@ -1,0 +1,621 @@
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph GPT (
+    tokens: int64[N, T]
+    pos: float[1024, 768]
+    embed.weight: float[50257, 768]
+    for[0]/Block/LayerNorm.scale: float[768]
+    for[0]/Block/LayerNorm.bias: float[768]
+    for[0]/Block/Attention/Linear.weight: float[768, 768]
+    for[0]/Block/Attention/Linear.bias: float[768]
+    for[0]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[0]/Block/Attention/Linear#2.bias: float[768]
+    for[0]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[0]/Block/Attention/Linear#3.bias: float[768]
+    for[0]/Block/Attention/y.weight: float[768, 768]
+    for[0]/Block/Attention/y.bias: float[768]
+    for[0]/Block/LayerNorm#2.scale: float[768]
+    for[0]/Block/LayerNorm#2.bias: float[768]
+    for[0]/Block/MLP/Linear.weight: float[768, 3072]
+    for[0]/Block/MLP/Linear.bias: float[3072]
+    for[0]/Block/MLP/y.weight: float[3072, 768]
+    for[0]/Block/MLP/y.bias: float[768]
+    for[1]/Block/LayerNorm.scale: float[768]
+    for[1]/Block/LayerNorm.bias: float[768]
+    for[1]/Block/Attention/Linear.weight: float[768, 768]
+    for[1]/Block/Attention/Linear.bias: float[768]
+    for[1]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[1]/Block/Attention/Linear#2.bias: float[768]
+    for[1]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[1]/Block/Attention/Linear#3.bias: float[768]
+    for[1]/Block/Attention/y.weight: float[768, 768]
+    for[1]/Block/Attention/y.bias: float[768]
+    for[1]/Block/LayerNorm#2.scale: float[768]
+    for[1]/Block/LayerNorm#2.bias: float[768]
+    for[1]/Block/MLP/Linear.weight: float[768, 3072]
+    for[1]/Block/MLP/Linear.bias: float[3072]
+    for[1]/Block/MLP/y.weight: float[3072, 768]
+    for[1]/Block/MLP/y.bias: float[768]
+    for[2]/Block/LayerNorm.scale: float[768]
+    for[2]/Block/LayerNorm.bias: float[768]
+    for[2]/Block/Attention/Linear.weight: float[768, 768]
+    for[2]/Block/Attention/Linear.bias: float[768]
+    for[2]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[2]/Block/Attention/Linear#2.bias: float[768]
+    for[2]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[2]/Block/Attention/Linear#3.bias: float[768]
+    for[2]/Block/Attention/y.weight: float[768, 768]
+    for[2]/Block/Attention/y.bias: float[768]
+    for[2]/Block/LayerNorm#2.scale: float[768]
+    for[2]/Block/LayerNorm#2.bias: float[768]
+    for[2]/Block/MLP/Linear.weight: float[768, 3072]
+    for[2]/Block/MLP/Linear.bias: float[3072]
+    for[2]/Block/MLP/y.weight: float[3072, 768]
+    for[2]/Block/MLP/y.bias: float[768]
+    for[3]/Block/LayerNorm.scale: float[768]
+    for[3]/Block/LayerNorm.bias: float[768]
+    for[3]/Block/Attention/Linear.weight: float[768, 768]
+    for[3]/Block/Attention/Linear.bias: float[768]
+    for[3]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[3]/Block/Attention/Linear#2.bias: float[768]
+    for[3]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[3]/Block/Attention/Linear#3.bias: float[768]
+    for[3]/Block/Attention/y.weight: float[768, 768]
+    for[3]/Block/Attention/y.bias: float[768]
+    for[3]/Block/LayerNorm#2.scale: float[768]
+    for[3]/Block/LayerNorm#2.bias: float[768]
+    for[3]/Block/MLP/Linear.weight: float[768, 3072]
+    for[3]/Block/MLP/Linear.bias: float[3072]
+    for[3]/Block/MLP/y.weight: float[3072, 768]
+    for[3]/Block/MLP/y.bias: float[768]
+    for[4]/Block/LayerNorm.scale: float[768]
+    for[4]/Block/LayerNorm.bias: float[768]
+    for[4]/Block/Attention/Linear.weight: float[768, 768]
+    for[4]/Block/Attention/Linear.bias: float[768]
+    for[4]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[4]/Block/Attention/Linear#2.bias: float[768]
+    for[4]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[4]/Block/Attention/Linear#3.bias: float[768]
+    for[4]/Block/Attention/y.weight: float[768, 768]
+    for[4]/Block/Attention/y.bias: float[768]
+    for[4]/Block/LayerNorm#2.scale: float[768]
+    for[4]/Block/LayerNorm#2.bias: float[768]
+    for[4]/Block/MLP/Linear.weight: float[768, 3072]
+    for[4]/Block/MLP/Linear.bias: float[3072]
+    for[4]/Block/MLP/y.weight: float[3072, 768]
+    for[4]/Block/MLP/y.bias: float[768]
+    for[5]/Block/LayerNorm.scale: float[768]
+    for[5]/Block/LayerNorm.bias: float[768]
+    for[5]/Block/Attention/Linear.weight: float[768, 768]
+    for[5]/Block/Attention/Linear.bias: float[768]
+    for[5]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[5]/Block/Attention/Linear#2.bias: float[768]
+    for[5]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[5]/Block/Attention/Linear#3.bias: float[768]
+    for[5]/Block/Attention/y.weight: float[768, 768]
+    for[5]/Block/Attention/y.bias: float[768]
+    for[5]/Block/LayerNorm#2.scale: float[768]
+    for[5]/Block/LayerNorm#2.bias: float[768]
+    for[5]/Block/MLP/Linear.weight: float[768, 3072]
+    for[5]/Block/MLP/Linear.bias: float[3072]
+    for[5]/Block/MLP/y.weight: float[3072, 768]
+    for[5]/Block/MLP/y.bias: float[768]
+    for[6]/Block/LayerNorm.scale: float[768]
+    for[6]/Block/LayerNorm.bias: float[768]
+    for[6]/Block/Attention/Linear.weight: float[768, 768]
+    for[6]/Block/Attention/Linear.bias: float[768]
+    for[6]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[6]/Block/Attention/Linear#2.bias: float[768]
+    for[6]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[6]/Block/Attention/Linear#3.bias: float[768]
+    for[6]/Block/Attention/y.weight: float[768, 768]
+    for[6]/Block/Attention/y.bias: float[768]
+    for[6]/Block/LayerNorm#2.scale: float[768]
+    for[6]/Block/LayerNorm#2.bias: float[768]
+    for[6]/Block/MLP/Linear.weight: float[768, 3072]
+    for[6]/Block/MLP/Linear.bias: float[3072]
+    for[6]/Block/MLP/y.weight: float[3072, 768]
+    for[6]/Block/MLP/y.bias: float[768]
+    for[7]/Block/LayerNorm.scale: float[768]
+    for[7]/Block/LayerNorm.bias: float[768]
+    for[7]/Block/Attention/Linear.weight: float[768, 768]
+    for[7]/Block/Attention/Linear.bias: float[768]
+    for[7]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[7]/Block/Attention/Linear#2.bias: float[768]
+    for[7]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[7]/Block/Attention/Linear#3.bias: float[768]
+    for[7]/Block/Attention/y.weight: float[768, 768]
+    for[7]/Block/Attention/y.bias: float[768]
+    for[7]/Block/LayerNorm#2.scale: float[768]
+    for[7]/Block/LayerNorm#2.bias: float[768]
+    for[7]/Block/MLP/Linear.weight: float[768, 3072]
+    for[7]/Block/MLP/Linear.bias: float[3072]
+    for[7]/Block/MLP/y.weight: float[3072, 768]
+    for[7]/Block/MLP/y.bias: float[768]
+    for[8]/Block/LayerNorm.scale: float[768]
+    for[8]/Block/LayerNorm.bias: float[768]
+    for[8]/Block/Attention/Linear.weight: float[768, 768]
+    for[8]/Block/Attention/Linear.bias: float[768]
+    for[8]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[8]/Block/Attention/Linear#2.bias: float[768]
+    for[8]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[8]/Block/Attention/Linear#3.bias: float[768]
+    for[8]/Block/Attention/y.weight: float[768, 768]
+    for[8]/Block/Attention/y.bias: float[768]
+    for[8]/Block/LayerNorm#2.scale: float[768]
+    for[8]/Block/LayerNorm#2.bias: float[768]
+    for[8]/Block/MLP/Linear.weight: float[768, 3072]
+    for[8]/Block/MLP/Linear.bias: float[3072]
+    for[8]/Block/MLP/y.weight: float[3072, 768]
+    for[8]/Block/MLP/y.bias: float[768]
+    for[9]/Block/LayerNorm.scale: float[768]
+    for[9]/Block/LayerNorm.bias: float[768]
+    for[9]/Block/Attention/Linear.weight: float[768, 768]
+    for[9]/Block/Attention/Linear.bias: float[768]
+    for[9]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[9]/Block/Attention/Linear#2.bias: float[768]
+    for[9]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[9]/Block/Attention/Linear#3.bias: float[768]
+    for[9]/Block/Attention/y.weight: float[768, 768]
+    for[9]/Block/Attention/y.bias: float[768]
+    for[9]/Block/LayerNorm#2.scale: float[768]
+    for[9]/Block/LayerNorm#2.bias: float[768]
+    for[9]/Block/MLP/Linear.weight: float[768, 3072]
+    for[9]/Block/MLP/Linear.bias: float[3072]
+    for[9]/Block/MLP/y.weight: float[3072, 768]
+    for[9]/Block/MLP/y.bias: float[768]
+    for[10]/Block/LayerNorm.scale: float[768]
+    for[10]/Block/LayerNorm.bias: float[768]
+    for[10]/Block/Attention/Linear.weight: float[768, 768]
+    for[10]/Block/Attention/Linear.bias: float[768]
+    for[10]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[10]/Block/Attention/Linear#2.bias: float[768]
+    for[10]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[10]/Block/Attention/Linear#3.bias: float[768]
+    for[10]/Block/Attention/y.weight: float[768, 768]
+    for[10]/Block/Attention/y.bias: float[768]
+    for[10]/Block/LayerNorm#2.scale: float[768]
+    for[10]/Block/LayerNorm#2.bias: float[768]
+    for[10]/Block/MLP/Linear.weight: float[768, 3072]
+    for[10]/Block/MLP/Linear.bias: float[3072]
+    for[10]/Block/MLP/y.weight: float[3072, 768]
+    for[10]/Block/MLP/y.bias: float[768]
+    for[11]/Block/LayerNorm.scale: float[768]
+    for[11]/Block/LayerNorm.bias: float[768]
+    for[11]/Block/Attention/Linear.weight: float[768, 768]
+    for[11]/Block/Attention/Linear.bias: float[768]
+    for[11]/Block/Attention/Linear#2.weight: float[768, 768]
+    for[11]/Block/Attention/Linear#2.bias: float[768]
+    for[11]/Block/Attention/Linear#3.weight: float[768, 768]
+    for[11]/Block/Attention/Linear#3.bias: float[768]
+    for[11]/Block/Attention/y.weight: float[768, 768]
+    for[11]/Block/Attention/y.bias: float[768]
+    for[11]/Block/LayerNorm#2.scale: float[768]
+    for[11]/Block/LayerNorm#2.bias: float[768]
+    for[11]/Block/MLP/Linear.weight: float[768, 3072]
+    for[11]/Block/MLP/Linear.bias: float[3072]
+    for[11]/Block/MLP/y.weight: float[3072, 768]
+    for[11]/Block/MLP/y.bias: float[768]
+    x#2.scale: float[768]
+    x#2.bias: float[768]
+) => (
+    logits: float[N, T, 50257]
+) {
+    doc_string: "Decoder-only language model with tied input/output embeddings."
+    [GPT/embed/y] GPT/embed/y = Gather<axis: 0>(embed.weight, tokens)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["tokens~shape"] "tokens~shape" = Shape(tokens)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("tokens~shape", "~const~2")
+    [GPT/Index] GPT/Index = Slice(pos, "~const", "~T", "~const")
+    [GPT/x] GPT/x = Add(GPT/embed/y, GPT/Index)
+    [GPT/for[0]/Block/LayerNorm] GPT/for[0]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/x, for[0]/Block/LayerNorm.scale, for[0]/Block/LayerNorm.bias)
+    [GPT/for[0]/Block/Attention/Linear/y] GPT/for[0]/Block/Attention/Linear/y = MatMul(GPT/for[0]/Block/LayerNorm, for[0]/Block/Attention/Linear.weight)
+    [GPT/for[0]/Block/Attention/Linear/y#2] GPT/for[0]/Block/Attention/Linear/y#2 = Add(GPT/for[0]/Block/Attention/Linear/y, for[0]/Block/Attention/Linear.bias)
+    ["~N"] "~N" = Gather("tokens~shape", "~const")
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {12, 64}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~T", "~const~3")
+    [GPT/for[0]/Block/Attention/Reshape] GPT/for[0]/Block/Attention/Reshape = Reshape(GPT/for[0]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[0]/Block/Attention/q] GPT/for[0]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[0]/Block/Attention/Reshape)
+    [GPT/for[0]/Block/Attention/Linear#2/y] GPT/for[0]/Block/Attention/Linear#2/y = MatMul(GPT/for[0]/Block/LayerNorm, for[0]/Block/Attention/Linear#2.weight)
+    [GPT/for[0]/Block/Attention/Linear#2/y#2] GPT/for[0]/Block/Attention/Linear#2/y#2 = Add(GPT/for[0]/Block/Attention/Linear#2/y, for[0]/Block/Attention/Linear#2.bias)
+    [GPT/for[0]/Block/Attention/Reshape#2] GPT/for[0]/Block/Attention/Reshape#2 = Reshape(GPT/for[0]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[0]/Block/Attention/k] GPT/for[0]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[0]/Block/Attention/Reshape#2)
+    [GPT/for[0]/Block/Attention/Linear#3/y] GPT/for[0]/Block/Attention/Linear#3/y = MatMul(GPT/for[0]/Block/LayerNorm, for[0]/Block/Attention/Linear#3.weight)
+    [GPT/for[0]/Block/Attention/Linear#3/y#2] GPT/for[0]/Block/Attention/Linear#3/y#2 = Add(GPT/for[0]/Block/Attention/Linear#3/y, for[0]/Block/Attention/Linear#3.bias)
+    [GPT/for[0]/Block/Attention/Reshape#3] GPT/for[0]/Block/Attention/Reshape#3 = Reshape(GPT/for[0]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[0]/Block/Attention/v] GPT/for[0]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[0]/Block/Attention/Reshape#3)
+    [GPT/for[0]/Block/Attention/Transpose] GPT/for[0]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[0]/Block/Attention/k)
+    [GPT/for[0]/Block/Attention/MatMul] GPT/for[0]/Block/Attention/MatMul = MatMul(GPT/for[0]/Block/Attention/q, GPT/for[0]/Block/Attention/Transpose)
+    ["~const~4"] "~const~4" = Constant<value: float[] {8.0}>()
+    [GPT/for[0]/Block/Attention/s] GPT/for[0]/Block/Attention/s = Div(GPT/for[0]/Block/Attention/MatMul, "~const~4")
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~T", "~T")
+    [GPT/for[0]/Block/Attention/CausalMask/full] GPT/for[0]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    ["~const~5"] "~const~5" = Constant<value: int64[] {1}>()
+    [GPT/for[0]/Block/Attention/CausalMask/y] GPT/for[0]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[0]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[0]/Block/Attention/s#2] GPT/for[0]/Block/Attention/s#2 = Add(GPT/for[0]/Block/Attention/s, GPT/for[0]/Block/Attention/CausalMask/y)
+    [GPT/for[0]/Block/Attention/Softmax] GPT/for[0]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[0]/Block/Attention/s#2)
+    [GPT/for[0]/Block/Attention/a] GPT/for[0]/Block/Attention/a = MatMul(GPT/for[0]/Block/Attention/Softmax, GPT/for[0]/Block/Attention/v)
+    [GPT/for[0]/Block/Attention/Permute] GPT/for[0]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[0]/Block/Attention/a)
+    ["~const~6"] "~const~6" = Constant<value: int64[1] {768}>()
+    ["~dims~3"] "~dims~3" = Concat<axis: 0>("~N", "~T", "~const~6")
+    [GPT/for[0]/Block/Attention/Reshape#4] GPT/for[0]/Block/Attention/Reshape#4 = Reshape(GPT/for[0]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[0]/Block/Attention/y/y] GPT/for[0]/Block/Attention/y/y = MatMul(GPT/for[0]/Block/Attention/Reshape#4, for[0]/Block/Attention/y.weight)
+    [GPT/for[0]/Block/Attention/y/y#2] GPT/for[0]/Block/Attention/y/y#2 = Add(GPT/for[0]/Block/Attention/y/y, for[0]/Block/Attention/y.bias)
+    [GPT/for[0]/Block/x#2] GPT/for[0]/Block/x#2 = Add(GPT/x, GPT/for[0]/Block/Attention/y/y#2)
+    [GPT/for[0]/Block/LayerNorm#2] GPT/for[0]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[0]/Block/x#2, for[0]/Block/LayerNorm#2.scale, for[0]/Block/LayerNorm#2.bias)
+    [GPT/for[0]/Block/MLP/Linear/y] GPT/for[0]/Block/MLP/Linear/y = MatMul(GPT/for[0]/Block/LayerNorm#2, for[0]/Block/MLP/Linear.weight)
+    [GPT/for[0]/Block/MLP/Linear/y#2] GPT/for[0]/Block/MLP/Linear/y#2 = Add(GPT/for[0]/Block/MLP/Linear/y, for[0]/Block/MLP/Linear.bias)
+    [GPT/for[0]/Block/MLP/GELU] GPT/for[0]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[0]/Block/MLP/Linear/y#2)
+    [GPT/for[0]/Block/MLP/y/y] GPT/for[0]/Block/MLP/y/y = MatMul(GPT/for[0]/Block/MLP/GELU, for[0]/Block/MLP/y.weight)
+    [GPT/for[0]/Block/MLP/y/y#2] GPT/for[0]/Block/MLP/y/y#2 = Add(GPT/for[0]/Block/MLP/y/y, for[0]/Block/MLP/y.bias)
+    [GPT/for[0]/Block/y] GPT/for[0]/Block/y = Add(GPT/for[0]/Block/x#2, GPT/for[0]/Block/MLP/y/y#2)
+    [GPT/for[1]/Block/LayerNorm] GPT/for[1]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[0]/Block/y, for[1]/Block/LayerNorm.scale, for[1]/Block/LayerNorm.bias)
+    [GPT/for[1]/Block/Attention/Linear/y] GPT/for[1]/Block/Attention/Linear/y = MatMul(GPT/for[1]/Block/LayerNorm, for[1]/Block/Attention/Linear.weight)
+    [GPT/for[1]/Block/Attention/Linear/y#2] GPT/for[1]/Block/Attention/Linear/y#2 = Add(GPT/for[1]/Block/Attention/Linear/y, for[1]/Block/Attention/Linear.bias)
+    [GPT/for[1]/Block/Attention/Reshape] GPT/for[1]/Block/Attention/Reshape = Reshape(GPT/for[1]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[1]/Block/Attention/q] GPT/for[1]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[1]/Block/Attention/Reshape)
+    [GPT/for[1]/Block/Attention/Linear#2/y] GPT/for[1]/Block/Attention/Linear#2/y = MatMul(GPT/for[1]/Block/LayerNorm, for[1]/Block/Attention/Linear#2.weight)
+    [GPT/for[1]/Block/Attention/Linear#2/y#2] GPT/for[1]/Block/Attention/Linear#2/y#2 = Add(GPT/for[1]/Block/Attention/Linear#2/y, for[1]/Block/Attention/Linear#2.bias)
+    [GPT/for[1]/Block/Attention/Reshape#2] GPT/for[1]/Block/Attention/Reshape#2 = Reshape(GPT/for[1]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[1]/Block/Attention/k] GPT/for[1]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[1]/Block/Attention/Reshape#2)
+    [GPT/for[1]/Block/Attention/Linear#3/y] GPT/for[1]/Block/Attention/Linear#3/y = MatMul(GPT/for[1]/Block/LayerNorm, for[1]/Block/Attention/Linear#3.weight)
+    [GPT/for[1]/Block/Attention/Linear#3/y#2] GPT/for[1]/Block/Attention/Linear#3/y#2 = Add(GPT/for[1]/Block/Attention/Linear#3/y, for[1]/Block/Attention/Linear#3.bias)
+    [GPT/for[1]/Block/Attention/Reshape#3] GPT/for[1]/Block/Attention/Reshape#3 = Reshape(GPT/for[1]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[1]/Block/Attention/v] GPT/for[1]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[1]/Block/Attention/Reshape#3)
+    [GPT/for[1]/Block/Attention/Transpose] GPT/for[1]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[1]/Block/Attention/k)
+    [GPT/for[1]/Block/Attention/MatMul] GPT/for[1]/Block/Attention/MatMul = MatMul(GPT/for[1]/Block/Attention/q, GPT/for[1]/Block/Attention/Transpose)
+    [GPT/for[1]/Block/Attention/s] GPT/for[1]/Block/Attention/s = Div(GPT/for[1]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[1]/Block/Attention/CausalMask/full] GPT/for[1]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[1]/Block/Attention/CausalMask/y] GPT/for[1]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[1]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[1]/Block/Attention/s#2] GPT/for[1]/Block/Attention/s#2 = Add(GPT/for[1]/Block/Attention/s, GPT/for[1]/Block/Attention/CausalMask/y)
+    [GPT/for[1]/Block/Attention/Softmax] GPT/for[1]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[1]/Block/Attention/s#2)
+    [GPT/for[1]/Block/Attention/a] GPT/for[1]/Block/Attention/a = MatMul(GPT/for[1]/Block/Attention/Softmax, GPT/for[1]/Block/Attention/v)
+    [GPT/for[1]/Block/Attention/Permute] GPT/for[1]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[1]/Block/Attention/a)
+    [GPT/for[1]/Block/Attention/Reshape#4] GPT/for[1]/Block/Attention/Reshape#4 = Reshape(GPT/for[1]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[1]/Block/Attention/y/y] GPT/for[1]/Block/Attention/y/y = MatMul(GPT/for[1]/Block/Attention/Reshape#4, for[1]/Block/Attention/y.weight)
+    [GPT/for[1]/Block/Attention/y/y#2] GPT/for[1]/Block/Attention/y/y#2 = Add(GPT/for[1]/Block/Attention/y/y, for[1]/Block/Attention/y.bias)
+    [GPT/for[1]/Block/x#2] GPT/for[1]/Block/x#2 = Add(GPT/for[0]/Block/y, GPT/for[1]/Block/Attention/y/y#2)
+    [GPT/for[1]/Block/LayerNorm#2] GPT/for[1]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[1]/Block/x#2, for[1]/Block/LayerNorm#2.scale, for[1]/Block/LayerNorm#2.bias)
+    [GPT/for[1]/Block/MLP/Linear/y] GPT/for[1]/Block/MLP/Linear/y = MatMul(GPT/for[1]/Block/LayerNorm#2, for[1]/Block/MLP/Linear.weight)
+    [GPT/for[1]/Block/MLP/Linear/y#2] GPT/for[1]/Block/MLP/Linear/y#2 = Add(GPT/for[1]/Block/MLP/Linear/y, for[1]/Block/MLP/Linear.bias)
+    [GPT/for[1]/Block/MLP/GELU] GPT/for[1]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[1]/Block/MLP/Linear/y#2)
+    [GPT/for[1]/Block/MLP/y/y] GPT/for[1]/Block/MLP/y/y = MatMul(GPT/for[1]/Block/MLP/GELU, for[1]/Block/MLP/y.weight)
+    [GPT/for[1]/Block/MLP/y/y#2] GPT/for[1]/Block/MLP/y/y#2 = Add(GPT/for[1]/Block/MLP/y/y, for[1]/Block/MLP/y.bias)
+    [GPT/for[1]/Block/y] GPT/for[1]/Block/y = Add(GPT/for[1]/Block/x#2, GPT/for[1]/Block/MLP/y/y#2)
+    [GPT/for[2]/Block/LayerNorm] GPT/for[2]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[1]/Block/y, for[2]/Block/LayerNorm.scale, for[2]/Block/LayerNorm.bias)
+    [GPT/for[2]/Block/Attention/Linear/y] GPT/for[2]/Block/Attention/Linear/y = MatMul(GPT/for[2]/Block/LayerNorm, for[2]/Block/Attention/Linear.weight)
+    [GPT/for[2]/Block/Attention/Linear/y#2] GPT/for[2]/Block/Attention/Linear/y#2 = Add(GPT/for[2]/Block/Attention/Linear/y, for[2]/Block/Attention/Linear.bias)
+    [GPT/for[2]/Block/Attention/Reshape] GPT/for[2]/Block/Attention/Reshape = Reshape(GPT/for[2]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[2]/Block/Attention/q] GPT/for[2]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[2]/Block/Attention/Reshape)
+    [GPT/for[2]/Block/Attention/Linear#2/y] GPT/for[2]/Block/Attention/Linear#2/y = MatMul(GPT/for[2]/Block/LayerNorm, for[2]/Block/Attention/Linear#2.weight)
+    [GPT/for[2]/Block/Attention/Linear#2/y#2] GPT/for[2]/Block/Attention/Linear#2/y#2 = Add(GPT/for[2]/Block/Attention/Linear#2/y, for[2]/Block/Attention/Linear#2.bias)
+    [GPT/for[2]/Block/Attention/Reshape#2] GPT/for[2]/Block/Attention/Reshape#2 = Reshape(GPT/for[2]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[2]/Block/Attention/k] GPT/for[2]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[2]/Block/Attention/Reshape#2)
+    [GPT/for[2]/Block/Attention/Linear#3/y] GPT/for[2]/Block/Attention/Linear#3/y = MatMul(GPT/for[2]/Block/LayerNorm, for[2]/Block/Attention/Linear#3.weight)
+    [GPT/for[2]/Block/Attention/Linear#3/y#2] GPT/for[2]/Block/Attention/Linear#3/y#2 = Add(GPT/for[2]/Block/Attention/Linear#3/y, for[2]/Block/Attention/Linear#3.bias)
+    [GPT/for[2]/Block/Attention/Reshape#3] GPT/for[2]/Block/Attention/Reshape#3 = Reshape(GPT/for[2]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[2]/Block/Attention/v] GPT/for[2]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[2]/Block/Attention/Reshape#3)
+    [GPT/for[2]/Block/Attention/Transpose] GPT/for[2]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[2]/Block/Attention/k)
+    [GPT/for[2]/Block/Attention/MatMul] GPT/for[2]/Block/Attention/MatMul = MatMul(GPT/for[2]/Block/Attention/q, GPT/for[2]/Block/Attention/Transpose)
+    [GPT/for[2]/Block/Attention/s] GPT/for[2]/Block/Attention/s = Div(GPT/for[2]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[2]/Block/Attention/CausalMask/full] GPT/for[2]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[2]/Block/Attention/CausalMask/y] GPT/for[2]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[2]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[2]/Block/Attention/s#2] GPT/for[2]/Block/Attention/s#2 = Add(GPT/for[2]/Block/Attention/s, GPT/for[2]/Block/Attention/CausalMask/y)
+    [GPT/for[2]/Block/Attention/Softmax] GPT/for[2]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[2]/Block/Attention/s#2)
+    [GPT/for[2]/Block/Attention/a] GPT/for[2]/Block/Attention/a = MatMul(GPT/for[2]/Block/Attention/Softmax, GPT/for[2]/Block/Attention/v)
+    [GPT/for[2]/Block/Attention/Permute] GPT/for[2]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[2]/Block/Attention/a)
+    [GPT/for[2]/Block/Attention/Reshape#4] GPT/for[2]/Block/Attention/Reshape#4 = Reshape(GPT/for[2]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[2]/Block/Attention/y/y] GPT/for[2]/Block/Attention/y/y = MatMul(GPT/for[2]/Block/Attention/Reshape#4, for[2]/Block/Attention/y.weight)
+    [GPT/for[2]/Block/Attention/y/y#2] GPT/for[2]/Block/Attention/y/y#2 = Add(GPT/for[2]/Block/Attention/y/y, for[2]/Block/Attention/y.bias)
+    [GPT/for[2]/Block/x#2] GPT/for[2]/Block/x#2 = Add(GPT/for[1]/Block/y, GPT/for[2]/Block/Attention/y/y#2)
+    [GPT/for[2]/Block/LayerNorm#2] GPT/for[2]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[2]/Block/x#2, for[2]/Block/LayerNorm#2.scale, for[2]/Block/LayerNorm#2.bias)
+    [GPT/for[2]/Block/MLP/Linear/y] GPT/for[2]/Block/MLP/Linear/y = MatMul(GPT/for[2]/Block/LayerNorm#2, for[2]/Block/MLP/Linear.weight)
+    [GPT/for[2]/Block/MLP/Linear/y#2] GPT/for[2]/Block/MLP/Linear/y#2 = Add(GPT/for[2]/Block/MLP/Linear/y, for[2]/Block/MLP/Linear.bias)
+    [GPT/for[2]/Block/MLP/GELU] GPT/for[2]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[2]/Block/MLP/Linear/y#2)
+    [GPT/for[2]/Block/MLP/y/y] GPT/for[2]/Block/MLP/y/y = MatMul(GPT/for[2]/Block/MLP/GELU, for[2]/Block/MLP/y.weight)
+    [GPT/for[2]/Block/MLP/y/y#2] GPT/for[2]/Block/MLP/y/y#2 = Add(GPT/for[2]/Block/MLP/y/y, for[2]/Block/MLP/y.bias)
+    [GPT/for[2]/Block/y] GPT/for[2]/Block/y = Add(GPT/for[2]/Block/x#2, GPT/for[2]/Block/MLP/y/y#2)
+    [GPT/for[3]/Block/LayerNorm] GPT/for[3]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[2]/Block/y, for[3]/Block/LayerNorm.scale, for[3]/Block/LayerNorm.bias)
+    [GPT/for[3]/Block/Attention/Linear/y] GPT/for[3]/Block/Attention/Linear/y = MatMul(GPT/for[3]/Block/LayerNorm, for[3]/Block/Attention/Linear.weight)
+    [GPT/for[3]/Block/Attention/Linear/y#2] GPT/for[3]/Block/Attention/Linear/y#2 = Add(GPT/for[3]/Block/Attention/Linear/y, for[3]/Block/Attention/Linear.bias)
+    [GPT/for[3]/Block/Attention/Reshape] GPT/for[3]/Block/Attention/Reshape = Reshape(GPT/for[3]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[3]/Block/Attention/q] GPT/for[3]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[3]/Block/Attention/Reshape)
+    [GPT/for[3]/Block/Attention/Linear#2/y] GPT/for[3]/Block/Attention/Linear#2/y = MatMul(GPT/for[3]/Block/LayerNorm, for[3]/Block/Attention/Linear#2.weight)
+    [GPT/for[3]/Block/Attention/Linear#2/y#2] GPT/for[3]/Block/Attention/Linear#2/y#2 = Add(GPT/for[3]/Block/Attention/Linear#2/y, for[3]/Block/Attention/Linear#2.bias)
+    [GPT/for[3]/Block/Attention/Reshape#2] GPT/for[3]/Block/Attention/Reshape#2 = Reshape(GPT/for[3]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[3]/Block/Attention/k] GPT/for[3]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[3]/Block/Attention/Reshape#2)
+    [GPT/for[3]/Block/Attention/Linear#3/y] GPT/for[3]/Block/Attention/Linear#3/y = MatMul(GPT/for[3]/Block/LayerNorm, for[3]/Block/Attention/Linear#3.weight)
+    [GPT/for[3]/Block/Attention/Linear#3/y#2] GPT/for[3]/Block/Attention/Linear#3/y#2 = Add(GPT/for[3]/Block/Attention/Linear#3/y, for[3]/Block/Attention/Linear#3.bias)
+    [GPT/for[3]/Block/Attention/Reshape#3] GPT/for[3]/Block/Attention/Reshape#3 = Reshape(GPT/for[3]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[3]/Block/Attention/v] GPT/for[3]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[3]/Block/Attention/Reshape#3)
+    [GPT/for[3]/Block/Attention/Transpose] GPT/for[3]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[3]/Block/Attention/k)
+    [GPT/for[3]/Block/Attention/MatMul] GPT/for[3]/Block/Attention/MatMul = MatMul(GPT/for[3]/Block/Attention/q, GPT/for[3]/Block/Attention/Transpose)
+    [GPT/for[3]/Block/Attention/s] GPT/for[3]/Block/Attention/s = Div(GPT/for[3]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[3]/Block/Attention/CausalMask/full] GPT/for[3]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[3]/Block/Attention/CausalMask/y] GPT/for[3]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[3]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[3]/Block/Attention/s#2] GPT/for[3]/Block/Attention/s#2 = Add(GPT/for[3]/Block/Attention/s, GPT/for[3]/Block/Attention/CausalMask/y)
+    [GPT/for[3]/Block/Attention/Softmax] GPT/for[3]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[3]/Block/Attention/s#2)
+    [GPT/for[3]/Block/Attention/a] GPT/for[3]/Block/Attention/a = MatMul(GPT/for[3]/Block/Attention/Softmax, GPT/for[3]/Block/Attention/v)
+    [GPT/for[3]/Block/Attention/Permute] GPT/for[3]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[3]/Block/Attention/a)
+    [GPT/for[3]/Block/Attention/Reshape#4] GPT/for[3]/Block/Attention/Reshape#4 = Reshape(GPT/for[3]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[3]/Block/Attention/y/y] GPT/for[3]/Block/Attention/y/y = MatMul(GPT/for[3]/Block/Attention/Reshape#4, for[3]/Block/Attention/y.weight)
+    [GPT/for[3]/Block/Attention/y/y#2] GPT/for[3]/Block/Attention/y/y#2 = Add(GPT/for[3]/Block/Attention/y/y, for[3]/Block/Attention/y.bias)
+    [GPT/for[3]/Block/x#2] GPT/for[3]/Block/x#2 = Add(GPT/for[2]/Block/y, GPT/for[3]/Block/Attention/y/y#2)
+    [GPT/for[3]/Block/LayerNorm#2] GPT/for[3]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[3]/Block/x#2, for[3]/Block/LayerNorm#2.scale, for[3]/Block/LayerNorm#2.bias)
+    [GPT/for[3]/Block/MLP/Linear/y] GPT/for[3]/Block/MLP/Linear/y = MatMul(GPT/for[3]/Block/LayerNorm#2, for[3]/Block/MLP/Linear.weight)
+    [GPT/for[3]/Block/MLP/Linear/y#2] GPT/for[3]/Block/MLP/Linear/y#2 = Add(GPT/for[3]/Block/MLP/Linear/y, for[3]/Block/MLP/Linear.bias)
+    [GPT/for[3]/Block/MLP/GELU] GPT/for[3]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[3]/Block/MLP/Linear/y#2)
+    [GPT/for[3]/Block/MLP/y/y] GPT/for[3]/Block/MLP/y/y = MatMul(GPT/for[3]/Block/MLP/GELU, for[3]/Block/MLP/y.weight)
+    [GPT/for[3]/Block/MLP/y/y#2] GPT/for[3]/Block/MLP/y/y#2 = Add(GPT/for[3]/Block/MLP/y/y, for[3]/Block/MLP/y.bias)
+    [GPT/for[3]/Block/y] GPT/for[3]/Block/y = Add(GPT/for[3]/Block/x#2, GPT/for[3]/Block/MLP/y/y#2)
+    [GPT/for[4]/Block/LayerNorm] GPT/for[4]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[3]/Block/y, for[4]/Block/LayerNorm.scale, for[4]/Block/LayerNorm.bias)
+    [GPT/for[4]/Block/Attention/Linear/y] GPT/for[4]/Block/Attention/Linear/y = MatMul(GPT/for[4]/Block/LayerNorm, for[4]/Block/Attention/Linear.weight)
+    [GPT/for[4]/Block/Attention/Linear/y#2] GPT/for[4]/Block/Attention/Linear/y#2 = Add(GPT/for[4]/Block/Attention/Linear/y, for[4]/Block/Attention/Linear.bias)
+    [GPT/for[4]/Block/Attention/Reshape] GPT/for[4]/Block/Attention/Reshape = Reshape(GPT/for[4]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[4]/Block/Attention/q] GPT/for[4]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[4]/Block/Attention/Reshape)
+    [GPT/for[4]/Block/Attention/Linear#2/y] GPT/for[4]/Block/Attention/Linear#2/y = MatMul(GPT/for[4]/Block/LayerNorm, for[4]/Block/Attention/Linear#2.weight)
+    [GPT/for[4]/Block/Attention/Linear#2/y#2] GPT/for[4]/Block/Attention/Linear#2/y#2 = Add(GPT/for[4]/Block/Attention/Linear#2/y, for[4]/Block/Attention/Linear#2.bias)
+    [GPT/for[4]/Block/Attention/Reshape#2] GPT/for[4]/Block/Attention/Reshape#2 = Reshape(GPT/for[4]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[4]/Block/Attention/k] GPT/for[4]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[4]/Block/Attention/Reshape#2)
+    [GPT/for[4]/Block/Attention/Linear#3/y] GPT/for[4]/Block/Attention/Linear#3/y = MatMul(GPT/for[4]/Block/LayerNorm, for[4]/Block/Attention/Linear#3.weight)
+    [GPT/for[4]/Block/Attention/Linear#3/y#2] GPT/for[4]/Block/Attention/Linear#3/y#2 = Add(GPT/for[4]/Block/Attention/Linear#3/y, for[4]/Block/Attention/Linear#3.bias)
+    [GPT/for[4]/Block/Attention/Reshape#3] GPT/for[4]/Block/Attention/Reshape#3 = Reshape(GPT/for[4]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[4]/Block/Attention/v] GPT/for[4]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[4]/Block/Attention/Reshape#3)
+    [GPT/for[4]/Block/Attention/Transpose] GPT/for[4]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[4]/Block/Attention/k)
+    [GPT/for[4]/Block/Attention/MatMul] GPT/for[4]/Block/Attention/MatMul = MatMul(GPT/for[4]/Block/Attention/q, GPT/for[4]/Block/Attention/Transpose)
+    [GPT/for[4]/Block/Attention/s] GPT/for[4]/Block/Attention/s = Div(GPT/for[4]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[4]/Block/Attention/CausalMask/full] GPT/for[4]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[4]/Block/Attention/CausalMask/y] GPT/for[4]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[4]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[4]/Block/Attention/s#2] GPT/for[4]/Block/Attention/s#2 = Add(GPT/for[4]/Block/Attention/s, GPT/for[4]/Block/Attention/CausalMask/y)
+    [GPT/for[4]/Block/Attention/Softmax] GPT/for[4]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[4]/Block/Attention/s#2)
+    [GPT/for[4]/Block/Attention/a] GPT/for[4]/Block/Attention/a = MatMul(GPT/for[4]/Block/Attention/Softmax, GPT/for[4]/Block/Attention/v)
+    [GPT/for[4]/Block/Attention/Permute] GPT/for[4]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[4]/Block/Attention/a)
+    [GPT/for[4]/Block/Attention/Reshape#4] GPT/for[4]/Block/Attention/Reshape#4 = Reshape(GPT/for[4]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[4]/Block/Attention/y/y] GPT/for[4]/Block/Attention/y/y = MatMul(GPT/for[4]/Block/Attention/Reshape#4, for[4]/Block/Attention/y.weight)
+    [GPT/for[4]/Block/Attention/y/y#2] GPT/for[4]/Block/Attention/y/y#2 = Add(GPT/for[4]/Block/Attention/y/y, for[4]/Block/Attention/y.bias)
+    [GPT/for[4]/Block/x#2] GPT/for[4]/Block/x#2 = Add(GPT/for[3]/Block/y, GPT/for[4]/Block/Attention/y/y#2)
+    [GPT/for[4]/Block/LayerNorm#2] GPT/for[4]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[4]/Block/x#2, for[4]/Block/LayerNorm#2.scale, for[4]/Block/LayerNorm#2.bias)
+    [GPT/for[4]/Block/MLP/Linear/y] GPT/for[4]/Block/MLP/Linear/y = MatMul(GPT/for[4]/Block/LayerNorm#2, for[4]/Block/MLP/Linear.weight)
+    [GPT/for[4]/Block/MLP/Linear/y#2] GPT/for[4]/Block/MLP/Linear/y#2 = Add(GPT/for[4]/Block/MLP/Linear/y, for[4]/Block/MLP/Linear.bias)
+    [GPT/for[4]/Block/MLP/GELU] GPT/for[4]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[4]/Block/MLP/Linear/y#2)
+    [GPT/for[4]/Block/MLP/y/y] GPT/for[4]/Block/MLP/y/y = MatMul(GPT/for[4]/Block/MLP/GELU, for[4]/Block/MLP/y.weight)
+    [GPT/for[4]/Block/MLP/y/y#2] GPT/for[4]/Block/MLP/y/y#2 = Add(GPT/for[4]/Block/MLP/y/y, for[4]/Block/MLP/y.bias)
+    [GPT/for[4]/Block/y] GPT/for[4]/Block/y = Add(GPT/for[4]/Block/x#2, GPT/for[4]/Block/MLP/y/y#2)
+    [GPT/for[5]/Block/LayerNorm] GPT/for[5]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[4]/Block/y, for[5]/Block/LayerNorm.scale, for[5]/Block/LayerNorm.bias)
+    [GPT/for[5]/Block/Attention/Linear/y] GPT/for[5]/Block/Attention/Linear/y = MatMul(GPT/for[5]/Block/LayerNorm, for[5]/Block/Attention/Linear.weight)
+    [GPT/for[5]/Block/Attention/Linear/y#2] GPT/for[5]/Block/Attention/Linear/y#2 = Add(GPT/for[5]/Block/Attention/Linear/y, for[5]/Block/Attention/Linear.bias)
+    [GPT/for[5]/Block/Attention/Reshape] GPT/for[5]/Block/Attention/Reshape = Reshape(GPT/for[5]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[5]/Block/Attention/q] GPT/for[5]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[5]/Block/Attention/Reshape)
+    [GPT/for[5]/Block/Attention/Linear#2/y] GPT/for[5]/Block/Attention/Linear#2/y = MatMul(GPT/for[5]/Block/LayerNorm, for[5]/Block/Attention/Linear#2.weight)
+    [GPT/for[5]/Block/Attention/Linear#2/y#2] GPT/for[5]/Block/Attention/Linear#2/y#2 = Add(GPT/for[5]/Block/Attention/Linear#2/y, for[5]/Block/Attention/Linear#2.bias)
+    [GPT/for[5]/Block/Attention/Reshape#2] GPT/for[5]/Block/Attention/Reshape#2 = Reshape(GPT/for[5]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[5]/Block/Attention/k] GPT/for[5]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[5]/Block/Attention/Reshape#2)
+    [GPT/for[5]/Block/Attention/Linear#3/y] GPT/for[5]/Block/Attention/Linear#3/y = MatMul(GPT/for[5]/Block/LayerNorm, for[5]/Block/Attention/Linear#3.weight)
+    [GPT/for[5]/Block/Attention/Linear#3/y#2] GPT/for[5]/Block/Attention/Linear#3/y#2 = Add(GPT/for[5]/Block/Attention/Linear#3/y, for[5]/Block/Attention/Linear#3.bias)
+    [GPT/for[5]/Block/Attention/Reshape#3] GPT/for[5]/Block/Attention/Reshape#3 = Reshape(GPT/for[5]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[5]/Block/Attention/v] GPT/for[5]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[5]/Block/Attention/Reshape#3)
+    [GPT/for[5]/Block/Attention/Transpose] GPT/for[5]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[5]/Block/Attention/k)
+    [GPT/for[5]/Block/Attention/MatMul] GPT/for[5]/Block/Attention/MatMul = MatMul(GPT/for[5]/Block/Attention/q, GPT/for[5]/Block/Attention/Transpose)
+    [GPT/for[5]/Block/Attention/s] GPT/for[5]/Block/Attention/s = Div(GPT/for[5]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[5]/Block/Attention/CausalMask/full] GPT/for[5]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[5]/Block/Attention/CausalMask/y] GPT/for[5]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[5]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[5]/Block/Attention/s#2] GPT/for[5]/Block/Attention/s#2 = Add(GPT/for[5]/Block/Attention/s, GPT/for[5]/Block/Attention/CausalMask/y)
+    [GPT/for[5]/Block/Attention/Softmax] GPT/for[5]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[5]/Block/Attention/s#2)
+    [GPT/for[5]/Block/Attention/a] GPT/for[5]/Block/Attention/a = MatMul(GPT/for[5]/Block/Attention/Softmax, GPT/for[5]/Block/Attention/v)
+    [GPT/for[5]/Block/Attention/Permute] GPT/for[5]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[5]/Block/Attention/a)
+    [GPT/for[5]/Block/Attention/Reshape#4] GPT/for[5]/Block/Attention/Reshape#4 = Reshape(GPT/for[5]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[5]/Block/Attention/y/y] GPT/for[5]/Block/Attention/y/y = MatMul(GPT/for[5]/Block/Attention/Reshape#4, for[5]/Block/Attention/y.weight)
+    [GPT/for[5]/Block/Attention/y/y#2] GPT/for[5]/Block/Attention/y/y#2 = Add(GPT/for[5]/Block/Attention/y/y, for[5]/Block/Attention/y.bias)
+    [GPT/for[5]/Block/x#2] GPT/for[5]/Block/x#2 = Add(GPT/for[4]/Block/y, GPT/for[5]/Block/Attention/y/y#2)
+    [GPT/for[5]/Block/LayerNorm#2] GPT/for[5]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[5]/Block/x#2, for[5]/Block/LayerNorm#2.scale, for[5]/Block/LayerNorm#2.bias)
+    [GPT/for[5]/Block/MLP/Linear/y] GPT/for[5]/Block/MLP/Linear/y = MatMul(GPT/for[5]/Block/LayerNorm#2, for[5]/Block/MLP/Linear.weight)
+    [GPT/for[5]/Block/MLP/Linear/y#2] GPT/for[5]/Block/MLP/Linear/y#2 = Add(GPT/for[5]/Block/MLP/Linear/y, for[5]/Block/MLP/Linear.bias)
+    [GPT/for[5]/Block/MLP/GELU] GPT/for[5]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[5]/Block/MLP/Linear/y#2)
+    [GPT/for[5]/Block/MLP/y/y] GPT/for[5]/Block/MLP/y/y = MatMul(GPT/for[5]/Block/MLP/GELU, for[5]/Block/MLP/y.weight)
+    [GPT/for[5]/Block/MLP/y/y#2] GPT/for[5]/Block/MLP/y/y#2 = Add(GPT/for[5]/Block/MLP/y/y, for[5]/Block/MLP/y.bias)
+    [GPT/for[5]/Block/y] GPT/for[5]/Block/y = Add(GPT/for[5]/Block/x#2, GPT/for[5]/Block/MLP/y/y#2)
+    [GPT/for[6]/Block/LayerNorm] GPT/for[6]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[5]/Block/y, for[6]/Block/LayerNorm.scale, for[6]/Block/LayerNorm.bias)
+    [GPT/for[6]/Block/Attention/Linear/y] GPT/for[6]/Block/Attention/Linear/y = MatMul(GPT/for[6]/Block/LayerNorm, for[6]/Block/Attention/Linear.weight)
+    [GPT/for[6]/Block/Attention/Linear/y#2] GPT/for[6]/Block/Attention/Linear/y#2 = Add(GPT/for[6]/Block/Attention/Linear/y, for[6]/Block/Attention/Linear.bias)
+    [GPT/for[6]/Block/Attention/Reshape] GPT/for[6]/Block/Attention/Reshape = Reshape(GPT/for[6]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[6]/Block/Attention/q] GPT/for[6]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[6]/Block/Attention/Reshape)
+    [GPT/for[6]/Block/Attention/Linear#2/y] GPT/for[6]/Block/Attention/Linear#2/y = MatMul(GPT/for[6]/Block/LayerNorm, for[6]/Block/Attention/Linear#2.weight)
+    [GPT/for[6]/Block/Attention/Linear#2/y#2] GPT/for[6]/Block/Attention/Linear#2/y#2 = Add(GPT/for[6]/Block/Attention/Linear#2/y, for[6]/Block/Attention/Linear#2.bias)
+    [GPT/for[6]/Block/Attention/Reshape#2] GPT/for[6]/Block/Attention/Reshape#2 = Reshape(GPT/for[6]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[6]/Block/Attention/k] GPT/for[6]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[6]/Block/Attention/Reshape#2)
+    [GPT/for[6]/Block/Attention/Linear#3/y] GPT/for[6]/Block/Attention/Linear#3/y = MatMul(GPT/for[6]/Block/LayerNorm, for[6]/Block/Attention/Linear#3.weight)
+    [GPT/for[6]/Block/Attention/Linear#3/y#2] GPT/for[6]/Block/Attention/Linear#3/y#2 = Add(GPT/for[6]/Block/Attention/Linear#3/y, for[6]/Block/Attention/Linear#3.bias)
+    [GPT/for[6]/Block/Attention/Reshape#3] GPT/for[6]/Block/Attention/Reshape#3 = Reshape(GPT/for[6]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[6]/Block/Attention/v] GPT/for[6]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[6]/Block/Attention/Reshape#3)
+    [GPT/for[6]/Block/Attention/Transpose] GPT/for[6]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[6]/Block/Attention/k)
+    [GPT/for[6]/Block/Attention/MatMul] GPT/for[6]/Block/Attention/MatMul = MatMul(GPT/for[6]/Block/Attention/q, GPT/for[6]/Block/Attention/Transpose)
+    [GPT/for[6]/Block/Attention/s] GPT/for[6]/Block/Attention/s = Div(GPT/for[6]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[6]/Block/Attention/CausalMask/full] GPT/for[6]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[6]/Block/Attention/CausalMask/y] GPT/for[6]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[6]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[6]/Block/Attention/s#2] GPT/for[6]/Block/Attention/s#2 = Add(GPT/for[6]/Block/Attention/s, GPT/for[6]/Block/Attention/CausalMask/y)
+    [GPT/for[6]/Block/Attention/Softmax] GPT/for[6]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[6]/Block/Attention/s#2)
+    [GPT/for[6]/Block/Attention/a] GPT/for[6]/Block/Attention/a = MatMul(GPT/for[6]/Block/Attention/Softmax, GPT/for[6]/Block/Attention/v)
+    [GPT/for[6]/Block/Attention/Permute] GPT/for[6]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[6]/Block/Attention/a)
+    [GPT/for[6]/Block/Attention/Reshape#4] GPT/for[6]/Block/Attention/Reshape#4 = Reshape(GPT/for[6]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[6]/Block/Attention/y/y] GPT/for[6]/Block/Attention/y/y = MatMul(GPT/for[6]/Block/Attention/Reshape#4, for[6]/Block/Attention/y.weight)
+    [GPT/for[6]/Block/Attention/y/y#2] GPT/for[6]/Block/Attention/y/y#2 = Add(GPT/for[6]/Block/Attention/y/y, for[6]/Block/Attention/y.bias)
+    [GPT/for[6]/Block/x#2] GPT/for[6]/Block/x#2 = Add(GPT/for[5]/Block/y, GPT/for[6]/Block/Attention/y/y#2)
+    [GPT/for[6]/Block/LayerNorm#2] GPT/for[6]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[6]/Block/x#2, for[6]/Block/LayerNorm#2.scale, for[6]/Block/LayerNorm#2.bias)
+    [GPT/for[6]/Block/MLP/Linear/y] GPT/for[6]/Block/MLP/Linear/y = MatMul(GPT/for[6]/Block/LayerNorm#2, for[6]/Block/MLP/Linear.weight)
+    [GPT/for[6]/Block/MLP/Linear/y#2] GPT/for[6]/Block/MLP/Linear/y#2 = Add(GPT/for[6]/Block/MLP/Linear/y, for[6]/Block/MLP/Linear.bias)
+    [GPT/for[6]/Block/MLP/GELU] GPT/for[6]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[6]/Block/MLP/Linear/y#2)
+    [GPT/for[6]/Block/MLP/y/y] GPT/for[6]/Block/MLP/y/y = MatMul(GPT/for[6]/Block/MLP/GELU, for[6]/Block/MLP/y.weight)
+    [GPT/for[6]/Block/MLP/y/y#2] GPT/for[6]/Block/MLP/y/y#2 = Add(GPT/for[6]/Block/MLP/y/y, for[6]/Block/MLP/y.bias)
+    [GPT/for[6]/Block/y] GPT/for[6]/Block/y = Add(GPT/for[6]/Block/x#2, GPT/for[6]/Block/MLP/y/y#2)
+    [GPT/for[7]/Block/LayerNorm] GPT/for[7]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[6]/Block/y, for[7]/Block/LayerNorm.scale, for[7]/Block/LayerNorm.bias)
+    [GPT/for[7]/Block/Attention/Linear/y] GPT/for[7]/Block/Attention/Linear/y = MatMul(GPT/for[7]/Block/LayerNorm, for[7]/Block/Attention/Linear.weight)
+    [GPT/for[7]/Block/Attention/Linear/y#2] GPT/for[7]/Block/Attention/Linear/y#2 = Add(GPT/for[7]/Block/Attention/Linear/y, for[7]/Block/Attention/Linear.bias)
+    [GPT/for[7]/Block/Attention/Reshape] GPT/for[7]/Block/Attention/Reshape = Reshape(GPT/for[7]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[7]/Block/Attention/q] GPT/for[7]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[7]/Block/Attention/Reshape)
+    [GPT/for[7]/Block/Attention/Linear#2/y] GPT/for[7]/Block/Attention/Linear#2/y = MatMul(GPT/for[7]/Block/LayerNorm, for[7]/Block/Attention/Linear#2.weight)
+    [GPT/for[7]/Block/Attention/Linear#2/y#2] GPT/for[7]/Block/Attention/Linear#2/y#2 = Add(GPT/for[7]/Block/Attention/Linear#2/y, for[7]/Block/Attention/Linear#2.bias)
+    [GPT/for[7]/Block/Attention/Reshape#2] GPT/for[7]/Block/Attention/Reshape#2 = Reshape(GPT/for[7]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[7]/Block/Attention/k] GPT/for[7]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[7]/Block/Attention/Reshape#2)
+    [GPT/for[7]/Block/Attention/Linear#3/y] GPT/for[7]/Block/Attention/Linear#3/y = MatMul(GPT/for[7]/Block/LayerNorm, for[7]/Block/Attention/Linear#3.weight)
+    [GPT/for[7]/Block/Attention/Linear#3/y#2] GPT/for[7]/Block/Attention/Linear#3/y#2 = Add(GPT/for[7]/Block/Attention/Linear#3/y, for[7]/Block/Attention/Linear#3.bias)
+    [GPT/for[7]/Block/Attention/Reshape#3] GPT/for[7]/Block/Attention/Reshape#3 = Reshape(GPT/for[7]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[7]/Block/Attention/v] GPT/for[7]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[7]/Block/Attention/Reshape#3)
+    [GPT/for[7]/Block/Attention/Transpose] GPT/for[7]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[7]/Block/Attention/k)
+    [GPT/for[7]/Block/Attention/MatMul] GPT/for[7]/Block/Attention/MatMul = MatMul(GPT/for[7]/Block/Attention/q, GPT/for[7]/Block/Attention/Transpose)
+    [GPT/for[7]/Block/Attention/s] GPT/for[7]/Block/Attention/s = Div(GPT/for[7]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[7]/Block/Attention/CausalMask/full] GPT/for[7]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[7]/Block/Attention/CausalMask/y] GPT/for[7]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[7]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[7]/Block/Attention/s#2] GPT/for[7]/Block/Attention/s#2 = Add(GPT/for[7]/Block/Attention/s, GPT/for[7]/Block/Attention/CausalMask/y)
+    [GPT/for[7]/Block/Attention/Softmax] GPT/for[7]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[7]/Block/Attention/s#2)
+    [GPT/for[7]/Block/Attention/a] GPT/for[7]/Block/Attention/a = MatMul(GPT/for[7]/Block/Attention/Softmax, GPT/for[7]/Block/Attention/v)
+    [GPT/for[7]/Block/Attention/Permute] GPT/for[7]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[7]/Block/Attention/a)
+    [GPT/for[7]/Block/Attention/Reshape#4] GPT/for[7]/Block/Attention/Reshape#4 = Reshape(GPT/for[7]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[7]/Block/Attention/y/y] GPT/for[7]/Block/Attention/y/y = MatMul(GPT/for[7]/Block/Attention/Reshape#4, for[7]/Block/Attention/y.weight)
+    [GPT/for[7]/Block/Attention/y/y#2] GPT/for[7]/Block/Attention/y/y#2 = Add(GPT/for[7]/Block/Attention/y/y, for[7]/Block/Attention/y.bias)
+    [GPT/for[7]/Block/x#2] GPT/for[7]/Block/x#2 = Add(GPT/for[6]/Block/y, GPT/for[7]/Block/Attention/y/y#2)
+    [GPT/for[7]/Block/LayerNorm#2] GPT/for[7]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[7]/Block/x#2, for[7]/Block/LayerNorm#2.scale, for[7]/Block/LayerNorm#2.bias)
+    [GPT/for[7]/Block/MLP/Linear/y] GPT/for[7]/Block/MLP/Linear/y = MatMul(GPT/for[7]/Block/LayerNorm#2, for[7]/Block/MLP/Linear.weight)
+    [GPT/for[7]/Block/MLP/Linear/y#2] GPT/for[7]/Block/MLP/Linear/y#2 = Add(GPT/for[7]/Block/MLP/Linear/y, for[7]/Block/MLP/Linear.bias)
+    [GPT/for[7]/Block/MLP/GELU] GPT/for[7]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[7]/Block/MLP/Linear/y#2)
+    [GPT/for[7]/Block/MLP/y/y] GPT/for[7]/Block/MLP/y/y = MatMul(GPT/for[7]/Block/MLP/GELU, for[7]/Block/MLP/y.weight)
+    [GPT/for[7]/Block/MLP/y/y#2] GPT/for[7]/Block/MLP/y/y#2 = Add(GPT/for[7]/Block/MLP/y/y, for[7]/Block/MLP/y.bias)
+    [GPT/for[7]/Block/y] GPT/for[7]/Block/y = Add(GPT/for[7]/Block/x#2, GPT/for[7]/Block/MLP/y/y#2)
+    [GPT/for[8]/Block/LayerNorm] GPT/for[8]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[7]/Block/y, for[8]/Block/LayerNorm.scale, for[8]/Block/LayerNorm.bias)
+    [GPT/for[8]/Block/Attention/Linear/y] GPT/for[8]/Block/Attention/Linear/y = MatMul(GPT/for[8]/Block/LayerNorm, for[8]/Block/Attention/Linear.weight)
+    [GPT/for[8]/Block/Attention/Linear/y#2] GPT/for[8]/Block/Attention/Linear/y#2 = Add(GPT/for[8]/Block/Attention/Linear/y, for[8]/Block/Attention/Linear.bias)
+    [GPT/for[8]/Block/Attention/Reshape] GPT/for[8]/Block/Attention/Reshape = Reshape(GPT/for[8]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[8]/Block/Attention/q] GPT/for[8]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[8]/Block/Attention/Reshape)
+    [GPT/for[8]/Block/Attention/Linear#2/y] GPT/for[8]/Block/Attention/Linear#2/y = MatMul(GPT/for[8]/Block/LayerNorm, for[8]/Block/Attention/Linear#2.weight)
+    [GPT/for[8]/Block/Attention/Linear#2/y#2] GPT/for[8]/Block/Attention/Linear#2/y#2 = Add(GPT/for[8]/Block/Attention/Linear#2/y, for[8]/Block/Attention/Linear#2.bias)
+    [GPT/for[8]/Block/Attention/Reshape#2] GPT/for[8]/Block/Attention/Reshape#2 = Reshape(GPT/for[8]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[8]/Block/Attention/k] GPT/for[8]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[8]/Block/Attention/Reshape#2)
+    [GPT/for[8]/Block/Attention/Linear#3/y] GPT/for[8]/Block/Attention/Linear#3/y = MatMul(GPT/for[8]/Block/LayerNorm, for[8]/Block/Attention/Linear#3.weight)
+    [GPT/for[8]/Block/Attention/Linear#3/y#2] GPT/for[8]/Block/Attention/Linear#3/y#2 = Add(GPT/for[8]/Block/Attention/Linear#3/y, for[8]/Block/Attention/Linear#3.bias)
+    [GPT/for[8]/Block/Attention/Reshape#3] GPT/for[8]/Block/Attention/Reshape#3 = Reshape(GPT/for[8]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[8]/Block/Attention/v] GPT/for[8]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[8]/Block/Attention/Reshape#3)
+    [GPT/for[8]/Block/Attention/Transpose] GPT/for[8]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[8]/Block/Attention/k)
+    [GPT/for[8]/Block/Attention/MatMul] GPT/for[8]/Block/Attention/MatMul = MatMul(GPT/for[8]/Block/Attention/q, GPT/for[8]/Block/Attention/Transpose)
+    [GPT/for[8]/Block/Attention/s] GPT/for[8]/Block/Attention/s = Div(GPT/for[8]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[8]/Block/Attention/CausalMask/full] GPT/for[8]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[8]/Block/Attention/CausalMask/y] GPT/for[8]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[8]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[8]/Block/Attention/s#2] GPT/for[8]/Block/Attention/s#2 = Add(GPT/for[8]/Block/Attention/s, GPT/for[8]/Block/Attention/CausalMask/y)
+    [GPT/for[8]/Block/Attention/Softmax] GPT/for[8]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[8]/Block/Attention/s#2)
+    [GPT/for[8]/Block/Attention/a] GPT/for[8]/Block/Attention/a = MatMul(GPT/for[8]/Block/Attention/Softmax, GPT/for[8]/Block/Attention/v)
+    [GPT/for[8]/Block/Attention/Permute] GPT/for[8]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[8]/Block/Attention/a)
+    [GPT/for[8]/Block/Attention/Reshape#4] GPT/for[8]/Block/Attention/Reshape#4 = Reshape(GPT/for[8]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[8]/Block/Attention/y/y] GPT/for[8]/Block/Attention/y/y = MatMul(GPT/for[8]/Block/Attention/Reshape#4, for[8]/Block/Attention/y.weight)
+    [GPT/for[8]/Block/Attention/y/y#2] GPT/for[8]/Block/Attention/y/y#2 = Add(GPT/for[8]/Block/Attention/y/y, for[8]/Block/Attention/y.bias)
+    [GPT/for[8]/Block/x#2] GPT/for[8]/Block/x#2 = Add(GPT/for[7]/Block/y, GPT/for[8]/Block/Attention/y/y#2)
+    [GPT/for[8]/Block/LayerNorm#2] GPT/for[8]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[8]/Block/x#2, for[8]/Block/LayerNorm#2.scale, for[8]/Block/LayerNorm#2.bias)
+    [GPT/for[8]/Block/MLP/Linear/y] GPT/for[8]/Block/MLP/Linear/y = MatMul(GPT/for[8]/Block/LayerNorm#2, for[8]/Block/MLP/Linear.weight)
+    [GPT/for[8]/Block/MLP/Linear/y#2] GPT/for[8]/Block/MLP/Linear/y#2 = Add(GPT/for[8]/Block/MLP/Linear/y, for[8]/Block/MLP/Linear.bias)
+    [GPT/for[8]/Block/MLP/GELU] GPT/for[8]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[8]/Block/MLP/Linear/y#2)
+    [GPT/for[8]/Block/MLP/y/y] GPT/for[8]/Block/MLP/y/y = MatMul(GPT/for[8]/Block/MLP/GELU, for[8]/Block/MLP/y.weight)
+    [GPT/for[8]/Block/MLP/y/y#2] GPT/for[8]/Block/MLP/y/y#2 = Add(GPT/for[8]/Block/MLP/y/y, for[8]/Block/MLP/y.bias)
+    [GPT/for[8]/Block/y] GPT/for[8]/Block/y = Add(GPT/for[8]/Block/x#2, GPT/for[8]/Block/MLP/y/y#2)
+    [GPT/for[9]/Block/LayerNorm] GPT/for[9]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[8]/Block/y, for[9]/Block/LayerNorm.scale, for[9]/Block/LayerNorm.bias)
+    [GPT/for[9]/Block/Attention/Linear/y] GPT/for[9]/Block/Attention/Linear/y = MatMul(GPT/for[9]/Block/LayerNorm, for[9]/Block/Attention/Linear.weight)
+    [GPT/for[9]/Block/Attention/Linear/y#2] GPT/for[9]/Block/Attention/Linear/y#2 = Add(GPT/for[9]/Block/Attention/Linear/y, for[9]/Block/Attention/Linear.bias)
+    [GPT/for[9]/Block/Attention/Reshape] GPT/for[9]/Block/Attention/Reshape = Reshape(GPT/for[9]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[9]/Block/Attention/q] GPT/for[9]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[9]/Block/Attention/Reshape)
+    [GPT/for[9]/Block/Attention/Linear#2/y] GPT/for[9]/Block/Attention/Linear#2/y = MatMul(GPT/for[9]/Block/LayerNorm, for[9]/Block/Attention/Linear#2.weight)
+    [GPT/for[9]/Block/Attention/Linear#2/y#2] GPT/for[9]/Block/Attention/Linear#2/y#2 = Add(GPT/for[9]/Block/Attention/Linear#2/y, for[9]/Block/Attention/Linear#2.bias)
+    [GPT/for[9]/Block/Attention/Reshape#2] GPT/for[9]/Block/Attention/Reshape#2 = Reshape(GPT/for[9]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[9]/Block/Attention/k] GPT/for[9]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[9]/Block/Attention/Reshape#2)
+    [GPT/for[9]/Block/Attention/Linear#3/y] GPT/for[9]/Block/Attention/Linear#3/y = MatMul(GPT/for[9]/Block/LayerNorm, for[9]/Block/Attention/Linear#3.weight)
+    [GPT/for[9]/Block/Attention/Linear#3/y#2] GPT/for[9]/Block/Attention/Linear#3/y#2 = Add(GPT/for[9]/Block/Attention/Linear#3/y, for[9]/Block/Attention/Linear#3.bias)
+    [GPT/for[9]/Block/Attention/Reshape#3] GPT/for[9]/Block/Attention/Reshape#3 = Reshape(GPT/for[9]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[9]/Block/Attention/v] GPT/for[9]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[9]/Block/Attention/Reshape#3)
+    [GPT/for[9]/Block/Attention/Transpose] GPT/for[9]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[9]/Block/Attention/k)
+    [GPT/for[9]/Block/Attention/MatMul] GPT/for[9]/Block/Attention/MatMul = MatMul(GPT/for[9]/Block/Attention/q, GPT/for[9]/Block/Attention/Transpose)
+    [GPT/for[9]/Block/Attention/s] GPT/for[9]/Block/Attention/s = Div(GPT/for[9]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[9]/Block/Attention/CausalMask/full] GPT/for[9]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[9]/Block/Attention/CausalMask/y] GPT/for[9]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[9]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[9]/Block/Attention/s#2] GPT/for[9]/Block/Attention/s#2 = Add(GPT/for[9]/Block/Attention/s, GPT/for[9]/Block/Attention/CausalMask/y)
+    [GPT/for[9]/Block/Attention/Softmax] GPT/for[9]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[9]/Block/Attention/s#2)
+    [GPT/for[9]/Block/Attention/a] GPT/for[9]/Block/Attention/a = MatMul(GPT/for[9]/Block/Attention/Softmax, GPT/for[9]/Block/Attention/v)
+    [GPT/for[9]/Block/Attention/Permute] GPT/for[9]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[9]/Block/Attention/a)
+    [GPT/for[9]/Block/Attention/Reshape#4] GPT/for[9]/Block/Attention/Reshape#4 = Reshape(GPT/for[9]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[9]/Block/Attention/y/y] GPT/for[9]/Block/Attention/y/y = MatMul(GPT/for[9]/Block/Attention/Reshape#4, for[9]/Block/Attention/y.weight)
+    [GPT/for[9]/Block/Attention/y/y#2] GPT/for[9]/Block/Attention/y/y#2 = Add(GPT/for[9]/Block/Attention/y/y, for[9]/Block/Attention/y.bias)
+    [GPT/for[9]/Block/x#2] GPT/for[9]/Block/x#2 = Add(GPT/for[8]/Block/y, GPT/for[9]/Block/Attention/y/y#2)
+    [GPT/for[9]/Block/LayerNorm#2] GPT/for[9]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[9]/Block/x#2, for[9]/Block/LayerNorm#2.scale, for[9]/Block/LayerNorm#2.bias)
+    [GPT/for[9]/Block/MLP/Linear/y] GPT/for[9]/Block/MLP/Linear/y = MatMul(GPT/for[9]/Block/LayerNorm#2, for[9]/Block/MLP/Linear.weight)
+    [GPT/for[9]/Block/MLP/Linear/y#2] GPT/for[9]/Block/MLP/Linear/y#2 = Add(GPT/for[9]/Block/MLP/Linear/y, for[9]/Block/MLP/Linear.bias)
+    [GPT/for[9]/Block/MLP/GELU] GPT/for[9]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[9]/Block/MLP/Linear/y#2)
+    [GPT/for[9]/Block/MLP/y/y] GPT/for[9]/Block/MLP/y/y = MatMul(GPT/for[9]/Block/MLP/GELU, for[9]/Block/MLP/y.weight)
+    [GPT/for[9]/Block/MLP/y/y#2] GPT/for[9]/Block/MLP/y/y#2 = Add(GPT/for[9]/Block/MLP/y/y, for[9]/Block/MLP/y.bias)
+    [GPT/for[9]/Block/y] GPT/for[9]/Block/y = Add(GPT/for[9]/Block/x#2, GPT/for[9]/Block/MLP/y/y#2)
+    [GPT/for[10]/Block/LayerNorm] GPT/for[10]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[9]/Block/y, for[10]/Block/LayerNorm.scale, for[10]/Block/LayerNorm.bias)
+    [GPT/for[10]/Block/Attention/Linear/y] GPT/for[10]/Block/Attention/Linear/y = MatMul(GPT/for[10]/Block/LayerNorm, for[10]/Block/Attention/Linear.weight)
+    [GPT/for[10]/Block/Attention/Linear/y#2] GPT/for[10]/Block/Attention/Linear/y#2 = Add(GPT/for[10]/Block/Attention/Linear/y, for[10]/Block/Attention/Linear.bias)
+    [GPT/for[10]/Block/Attention/Reshape] GPT/for[10]/Block/Attention/Reshape = Reshape(GPT/for[10]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[10]/Block/Attention/q] GPT/for[10]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[10]/Block/Attention/Reshape)
+    [GPT/for[10]/Block/Attention/Linear#2/y] GPT/for[10]/Block/Attention/Linear#2/y = MatMul(GPT/for[10]/Block/LayerNorm, for[10]/Block/Attention/Linear#2.weight)
+    [GPT/for[10]/Block/Attention/Linear#2/y#2] GPT/for[10]/Block/Attention/Linear#2/y#2 = Add(GPT/for[10]/Block/Attention/Linear#2/y, for[10]/Block/Attention/Linear#2.bias)
+    [GPT/for[10]/Block/Attention/Reshape#2] GPT/for[10]/Block/Attention/Reshape#2 = Reshape(GPT/for[10]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[10]/Block/Attention/k] GPT/for[10]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[10]/Block/Attention/Reshape#2)
+    [GPT/for[10]/Block/Attention/Linear#3/y] GPT/for[10]/Block/Attention/Linear#3/y = MatMul(GPT/for[10]/Block/LayerNorm, for[10]/Block/Attention/Linear#3.weight)
+    [GPT/for[10]/Block/Attention/Linear#3/y#2] GPT/for[10]/Block/Attention/Linear#3/y#2 = Add(GPT/for[10]/Block/Attention/Linear#3/y, for[10]/Block/Attention/Linear#3.bias)
+    [GPT/for[10]/Block/Attention/Reshape#3] GPT/for[10]/Block/Attention/Reshape#3 = Reshape(GPT/for[10]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[10]/Block/Attention/v] GPT/for[10]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[10]/Block/Attention/Reshape#3)
+    [GPT/for[10]/Block/Attention/Transpose] GPT/for[10]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[10]/Block/Attention/k)
+    [GPT/for[10]/Block/Attention/MatMul] GPT/for[10]/Block/Attention/MatMul = MatMul(GPT/for[10]/Block/Attention/q, GPT/for[10]/Block/Attention/Transpose)
+    [GPT/for[10]/Block/Attention/s] GPT/for[10]/Block/Attention/s = Div(GPT/for[10]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[10]/Block/Attention/CausalMask/full] GPT/for[10]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[10]/Block/Attention/CausalMask/y] GPT/for[10]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[10]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[10]/Block/Attention/s#2] GPT/for[10]/Block/Attention/s#2 = Add(GPT/for[10]/Block/Attention/s, GPT/for[10]/Block/Attention/CausalMask/y)
+    [GPT/for[10]/Block/Attention/Softmax] GPT/for[10]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[10]/Block/Attention/s#2)
+    [GPT/for[10]/Block/Attention/a] GPT/for[10]/Block/Attention/a = MatMul(GPT/for[10]/Block/Attention/Softmax, GPT/for[10]/Block/Attention/v)
+    [GPT/for[10]/Block/Attention/Permute] GPT/for[10]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[10]/Block/Attention/a)
+    [GPT/for[10]/Block/Attention/Reshape#4] GPT/for[10]/Block/Attention/Reshape#4 = Reshape(GPT/for[10]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[10]/Block/Attention/y/y] GPT/for[10]/Block/Attention/y/y = MatMul(GPT/for[10]/Block/Attention/Reshape#4, for[10]/Block/Attention/y.weight)
+    [GPT/for[10]/Block/Attention/y/y#2] GPT/for[10]/Block/Attention/y/y#2 = Add(GPT/for[10]/Block/Attention/y/y, for[10]/Block/Attention/y.bias)
+    [GPT/for[10]/Block/x#2] GPT/for[10]/Block/x#2 = Add(GPT/for[9]/Block/y, GPT/for[10]/Block/Attention/y/y#2)
+    [GPT/for[10]/Block/LayerNorm#2] GPT/for[10]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[10]/Block/x#2, for[10]/Block/LayerNorm#2.scale, for[10]/Block/LayerNorm#2.bias)
+    [GPT/for[10]/Block/MLP/Linear/y] GPT/for[10]/Block/MLP/Linear/y = MatMul(GPT/for[10]/Block/LayerNorm#2, for[10]/Block/MLP/Linear.weight)
+    [GPT/for[10]/Block/MLP/Linear/y#2] GPT/for[10]/Block/MLP/Linear/y#2 = Add(GPT/for[10]/Block/MLP/Linear/y, for[10]/Block/MLP/Linear.bias)
+    [GPT/for[10]/Block/MLP/GELU] GPT/for[10]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[10]/Block/MLP/Linear/y#2)
+    [GPT/for[10]/Block/MLP/y/y] GPT/for[10]/Block/MLP/y/y = MatMul(GPT/for[10]/Block/MLP/GELU, for[10]/Block/MLP/y.weight)
+    [GPT/for[10]/Block/MLP/y/y#2] GPT/for[10]/Block/MLP/y/y#2 = Add(GPT/for[10]/Block/MLP/y/y, for[10]/Block/MLP/y.bias)
+    [GPT/for[10]/Block/y] GPT/for[10]/Block/y = Add(GPT/for[10]/Block/x#2, GPT/for[10]/Block/MLP/y/y#2)
+    [GPT/for[11]/Block/LayerNorm] GPT/for[11]/Block/LayerNorm = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[10]/Block/y, for[11]/Block/LayerNorm.scale, for[11]/Block/LayerNorm.bias)
+    [GPT/for[11]/Block/Attention/Linear/y] GPT/for[11]/Block/Attention/Linear/y = MatMul(GPT/for[11]/Block/LayerNorm, for[11]/Block/Attention/Linear.weight)
+    [GPT/for[11]/Block/Attention/Linear/y#2] GPT/for[11]/Block/Attention/Linear/y#2 = Add(GPT/for[11]/Block/Attention/Linear/y, for[11]/Block/Attention/Linear.bias)
+    [GPT/for[11]/Block/Attention/Reshape] GPT/for[11]/Block/Attention/Reshape = Reshape(GPT/for[11]/Block/Attention/Linear/y#2, "~dims")
+    [GPT/for[11]/Block/Attention/q] GPT/for[11]/Block/Attention/q = Transpose<perm: [0, 2, 1, 3]>(GPT/for[11]/Block/Attention/Reshape)
+    [GPT/for[11]/Block/Attention/Linear#2/y] GPT/for[11]/Block/Attention/Linear#2/y = MatMul(GPT/for[11]/Block/LayerNorm, for[11]/Block/Attention/Linear#2.weight)
+    [GPT/for[11]/Block/Attention/Linear#2/y#2] GPT/for[11]/Block/Attention/Linear#2/y#2 = Add(GPT/for[11]/Block/Attention/Linear#2/y, for[11]/Block/Attention/Linear#2.bias)
+    [GPT/for[11]/Block/Attention/Reshape#2] GPT/for[11]/Block/Attention/Reshape#2 = Reshape(GPT/for[11]/Block/Attention/Linear#2/y#2, "~dims")
+    [GPT/for[11]/Block/Attention/k] GPT/for[11]/Block/Attention/k = Transpose<perm: [0, 2, 1, 3]>(GPT/for[11]/Block/Attention/Reshape#2)
+    [GPT/for[11]/Block/Attention/Linear#3/y] GPT/for[11]/Block/Attention/Linear#3/y = MatMul(GPT/for[11]/Block/LayerNorm, for[11]/Block/Attention/Linear#3.weight)
+    [GPT/for[11]/Block/Attention/Linear#3/y#2] GPT/for[11]/Block/Attention/Linear#3/y#2 = Add(GPT/for[11]/Block/Attention/Linear#3/y, for[11]/Block/Attention/Linear#3.bias)
+    [GPT/for[11]/Block/Attention/Reshape#3] GPT/for[11]/Block/Attention/Reshape#3 = Reshape(GPT/for[11]/Block/Attention/Linear#3/y#2, "~dims")
+    [GPT/for[11]/Block/Attention/v] GPT/for[11]/Block/Attention/v = Transpose<perm: [0, 2, 1, 3]>(GPT/for[11]/Block/Attention/Reshape#3)
+    [GPT/for[11]/Block/Attention/Transpose] GPT/for[11]/Block/Attention/Transpose = Transpose<perm: [0, 1, 3, 2]>(GPT/for[11]/Block/Attention/k)
+    [GPT/for[11]/Block/Attention/MatMul] GPT/for[11]/Block/Attention/MatMul = MatMul(GPT/for[11]/Block/Attention/q, GPT/for[11]/Block/Attention/Transpose)
+    [GPT/for[11]/Block/Attention/s] GPT/for[11]/Block/Attention/s = Div(GPT/for[11]/Block/Attention/MatMul, "~const~4")
+    [GPT/for[11]/Block/Attention/CausalMask/full] GPT/for[11]/Block/Attention/CausalMask/full = ConstantOfShape<value: float[1] {-inf}>("~dims~2")
+    [GPT/for[11]/Block/Attention/CausalMask/y] GPT/for[11]/Block/Attention/CausalMask/y = Trilu<upper: 1>(GPT/for[11]/Block/Attention/CausalMask/full, "~const~5")
+    [GPT/for[11]/Block/Attention/s#2] GPT/for[11]/Block/Attention/s#2 = Add(GPT/for[11]/Block/Attention/s, GPT/for[11]/Block/Attention/CausalMask/y)
+    [GPT/for[11]/Block/Attention/Softmax] GPT/for[11]/Block/Attention/Softmax = Softmax<axis: -1>(GPT/for[11]/Block/Attention/s#2)
+    [GPT/for[11]/Block/Attention/a] GPT/for[11]/Block/Attention/a = MatMul(GPT/for[11]/Block/Attention/Softmax, GPT/for[11]/Block/Attention/v)
+    [GPT/for[11]/Block/Attention/Permute] GPT/for[11]/Block/Attention/Permute = Transpose<perm: [0, 2, 1, 3]>(GPT/for[11]/Block/Attention/a)
+    [GPT/for[11]/Block/Attention/Reshape#4] GPT/for[11]/Block/Attention/Reshape#4 = Reshape(GPT/for[11]/Block/Attention/Permute, "~dims~3")
+    [GPT/for[11]/Block/Attention/y/y] GPT/for[11]/Block/Attention/y/y = MatMul(GPT/for[11]/Block/Attention/Reshape#4, for[11]/Block/Attention/y.weight)
+    [GPT/for[11]/Block/Attention/y/y#2] GPT/for[11]/Block/Attention/y/y#2 = Add(GPT/for[11]/Block/Attention/y/y, for[11]/Block/Attention/y.bias)
+    [GPT/for[11]/Block/x#2] GPT/for[11]/Block/x#2 = Add(GPT/for[10]/Block/y, GPT/for[11]/Block/Attention/y/y#2)
+    [GPT/for[11]/Block/LayerNorm#2] GPT/for[11]/Block/LayerNorm#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[11]/Block/x#2, for[11]/Block/LayerNorm#2.scale, for[11]/Block/LayerNorm#2.bias)
+    [GPT/for[11]/Block/MLP/Linear/y] GPT/for[11]/Block/MLP/Linear/y = MatMul(GPT/for[11]/Block/LayerNorm#2, for[11]/Block/MLP/Linear.weight)
+    [GPT/for[11]/Block/MLP/Linear/y#2] GPT/for[11]/Block/MLP/Linear/y#2 = Add(GPT/for[11]/Block/MLP/Linear/y, for[11]/Block/MLP/Linear.bias)
+    [GPT/for[11]/Block/MLP/GELU] GPT/for[11]/Block/MLP/GELU = Gelu<approximate: "none">(GPT/for[11]/Block/MLP/Linear/y#2)
+    [GPT/for[11]/Block/MLP/y/y] GPT/for[11]/Block/MLP/y/y = MatMul(GPT/for[11]/Block/MLP/GELU, for[11]/Block/MLP/y.weight)
+    [GPT/for[11]/Block/MLP/y/y#2] GPT/for[11]/Block/MLP/y/y#2 = Add(GPT/for[11]/Block/MLP/y/y, for[11]/Block/MLP/y.bias)
+    [GPT/for[11]/Block/y] GPT/for[11]/Block/y = Add(GPT/for[11]/Block/x#2, GPT/for[11]/Block/MLP/y/y#2)
+    [GPT/x#2] GPT/x#2 = LayerNormalization<axis: -1, epsilon: 1e-5>(GPT/for[11]/Block/y, x#2.scale, x#2.bias)
+    [GPT/Transpose] GPT/Transpose = Transpose<perm: [1, 0]>(embed.weight)
+    [GPT/logits] logits = MatMul(GPT/x#2, GPT/Transpose)
+}

@@ -1,0 +1,4 @@
+E0061.sinnd:2:9: error[E0061]: `n` is `int`, which cannot be called
+  |
+2 |     y = n(x)
+  |         ^

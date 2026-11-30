@@ -1,0 +1,5 @@
+E0053.sinnd:4:5: error[E0053]: cannot destructure 2 values into 3 names
+  |
+4 |     (h, c, d) = LSTMCell(x, h, c)
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = note: the outputs of `LSTMCell` are `h`, `c`

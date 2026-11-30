@@ -1,0 +1,9 @@
+# Imported by the tests of E0026 and E0027.
+
+layer Block(x) -> y {
+    y = _Helper(x)
+}
+
+layer _Helper(x) -> y {
+    y = x
+}

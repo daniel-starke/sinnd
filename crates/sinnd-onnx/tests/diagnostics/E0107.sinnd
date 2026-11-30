@@ -1,0 +1,8 @@
+model M(start: [N]) -> (tokens, z) {
+    tok = start
+    tokens = while Any(tok .< 3), max=4, axis=1 {
+        tok = tok .+ 1
+        yield tok
+    }
+    z = zeros(dims(tokens)) .+ 1
+}

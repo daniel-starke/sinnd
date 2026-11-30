@@ -1,0 +1,7 @@
+exit: 1
+--- stderr
+model.sinnd:1:1: error[E0032]: `model.sinnd` defines no model `Missing`
+  |
+1 | import std.nn
+  | ^
+  = note: models in `model.sinnd`: `Tagger`, `Other`

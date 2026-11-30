@@ -1,0 +1,9 @@
+model.sinnd
+-D
+classes=10
+-o
+model.svg
+--direction
+right
+--theme
+dark

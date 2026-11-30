@@ -1,0 +1,13 @@
+exit: 0
+--- stdout
+(file
+  (import std.nn)
+  (layer Block
+    (input x (shape N D))
+    ;
+    (hparam out int)
+    (output (y))
+    (block
+      (doc "Linear layer followed by ReLU.")
+      (assign y (call ReLU (call Linear x (= out out)))))))
+--- stderr

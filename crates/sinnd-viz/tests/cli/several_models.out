@@ -1,0 +1,10 @@
+exit: 1
+--- stdout
+--- stderr
+two_models.sinnd:3:7: error[E0031]: `two_models.sinnd` defines several models
+  |
+3 | model A(x: [N, 4]) -> y {
+  |       ^
+7 | model B(x: [N, 4]) -> y {
+  |       - another model
+  = help: select one with `-m <name>`

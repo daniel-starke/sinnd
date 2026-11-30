@@ -1,0 +1,5 @@
+layer A(x; heads: int) -> y {
+    let n = heads * 2
+    let n = 3
+    y = x
+}

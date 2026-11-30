@@ -1,0 +1,11 @@
+# elaborate:
+layer Down(x: [N, 4]; depth: int) -> y {
+    y = abs(x)
+    if depth != 0 {
+        y = Down(y, depth=depth - 1)
+    }
+}
+
+model M(x: [N, 4]) -> (y) {
+    y = Down(x, depth=-1)
+}

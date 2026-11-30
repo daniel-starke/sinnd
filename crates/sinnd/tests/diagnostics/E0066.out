@@ -1,0 +1,6 @@
+E0066.sinnd:3:11: error[E0066]: `w` is already bound as a `param`
+  |
+3 |     param w: [8]
+  |           ^
+2 |     param w: [4]
+  |           - bound here

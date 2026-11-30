@@ -1,0 +1,4 @@
+E0046.sinnd:2:13: error[E0046]: `+` cannot be applied to `string` and `int`
+  |
+2 |     let n = name + 1
+  |             ^^^^^^^^

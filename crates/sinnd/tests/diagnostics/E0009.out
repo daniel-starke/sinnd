@@ -1,0 +1,4 @@
+E0009.sinnd:2:10: error[E0009]: unmatched closing `)`
+  |
+2 |     y = x)
+  |          ^

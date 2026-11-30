@@ -1,0 +1,4 @@
+E0022.sinnd:1:18: error[E0022]: an input shape has at most one `...` or `X...` dimension
+  |
+1 | op Flat(x: [..., B..., D]) -> y
+  |                  ^

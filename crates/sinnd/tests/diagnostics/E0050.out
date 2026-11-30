@@ -1,0 +1,5 @@
+E0050.sinnd:2:8: error[E0050]: the condition of `if` must be static, found a tensor
+  |
+2 |     if x {
+  |        ^
+  = help: use `cond` for a condition on a tensor

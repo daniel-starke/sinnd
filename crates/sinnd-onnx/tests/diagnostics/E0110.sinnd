@@ -1,0 +1,5 @@
+# args: --weights zeros
+model M(x: [N, 4]) -> (y) {
+    param table: [268435456, 4]
+    y = x .+ table[0]
+}

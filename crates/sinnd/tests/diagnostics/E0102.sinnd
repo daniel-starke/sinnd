@@ -1,0 +1,8 @@
+# chart: Block
+layer Dense(x) -> y {
+    y = x
+}
+
+model Net(x) -> y {
+    y = Dense(x)
+}

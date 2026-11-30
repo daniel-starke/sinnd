@@ -1,0 +1,20 @@
+exit: 0
+--- stdout
+model Flat
+  input Flat/x: [N, 16]
+  layer Flat/Dense = Dense(x=Flat/x; out=32) -> Flat/Dense/y @note("rewritten") @collapsed
+    param w1 -> Flat/Dense/weight: [16, 32]
+    param b1 -> Flat/Dense/bias: [32]
+    op Flat/Dense/MatMul = MatMul "*"(a=Flat/x, b=Flat/Dense/weight) -> Flat/Dense/MatMul: [N, 32]
+    op Flat/Dense/y = Add ".+"(a=Flat/Dense/MatMul, b=Flat/Dense/bias) -> Flat/Dense/y: [N, 32]
+  layer Flat/Swish = Swish(x=Flat/Dense/y) -> Flat/Swish/y @note("rewritten") @collapsed
+    op Flat/Swish/sigmoid = sigmoid(x=Flat/Dense/y) -> Flat/Swish/sigmoid: [N, 32]
+    op Flat/Swish/y = Mul ".*"(a=Flat/Dense/y, b=Flat/Swish/sigmoid) -> Flat/Swish/y: [N, 32]
+  layer Flat/Dense#2 = Dense(x=Flat/Swish/y; out=16) -> Flat/Dense#2/y @note("rewritten") @collapsed
+    param w2 -> Flat/Dense#2/weight: [32, 16]
+    param b2 -> Flat/Dense#2/bias: [16]
+    op Flat/Dense#2/MatMul = MatMul "*"(a=Flat/Swish/y, b=Flat/Dense#2/weight) -> Flat/Dense#2/MatMul: [N, 16]
+    op Flat/Dense#2/y = Add ".+"(a=Flat/Dense#2/MatMul, b=Flat/Dense#2/bias) -> Flat/Dense#2/y: [N, 16]
+  op Flat/y#2 = Add ".+"(a=Flat/Dense#2/y, b=Flat/x) -> Flat/y#2: [N, 16]
+  output y = Flat/y#2: [N, 16]
+--- stderr

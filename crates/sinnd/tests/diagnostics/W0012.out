@@ -1,0 +1,5 @@
+W0012.sinnd:1:1: warning[W0012]: `W0012.sinnd` defines no rewrite rule
+  |
+1 | # rewrite:
+  | ^
+  = help: mark the layers that are rules with `@rewrite`

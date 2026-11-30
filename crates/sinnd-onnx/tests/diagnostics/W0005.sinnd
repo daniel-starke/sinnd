@@ -1,0 +1,6 @@
+op Fancy(x: [N, C]; strength: float = 0.5, mode: enum(:a, :b) = :a) -> (y: [N, C]) {
+}
+
+model M(x: [N, 4]) -> (y) {
+    y = Fancy(x)
+}

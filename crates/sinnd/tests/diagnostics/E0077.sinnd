@@ -1,0 +1,5 @@
+import std.nn
+
+layer A(x: [N, 4], h: [N, 8]) -> y {
+    y = RNNCell(x, h, hidden=6)
+}

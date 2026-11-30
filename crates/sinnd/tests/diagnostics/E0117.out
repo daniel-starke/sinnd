@@ -1,0 +1,7 @@
+E0117.sinnd:4:1: error[E0117]: `@rewrite` needs a layer; `Fancy` is an `op`
+  |
+4 | @rewrite
+  | ^^^^^^^^
+5 | op Fancy(x: [S...]) -> (y: [S...])
+  |    ----- declared here
+  = help: write the pattern as the body of a `layer`

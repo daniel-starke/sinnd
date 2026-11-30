@@ -1,0 +1,8 @@
+exit: 0
+--- stdout
+<svg xmlns="http://www.w3.org/2000/svg" width="114.48" height="165.59" viewBox="0 0 114.48 165.59" font-family="DejaVu S…
+<title>M</title>
+<rect width="114.48" height="165.59" fill="#ffffff"/>
+<g fill="#1f2328">
+… (63 lines)
+--- stderr

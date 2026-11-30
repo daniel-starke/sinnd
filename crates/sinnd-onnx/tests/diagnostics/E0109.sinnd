@@ -1,0 +1,10 @@
+op Apply(x: [S...]; act: layer) -> (y: [S...]) {
+}
+
+model M(x: [N]) -> (y) {
+    y = Apply(x, act=ReLU)
+}
+
+layer ReLU(x: [S...]) -> (y: [S...]) {
+    y = x
+}

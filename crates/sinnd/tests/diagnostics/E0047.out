@@ -1,0 +1,5 @@
+E0047.sinnd:2:9: error[E0047]: `/` divides by a static scalar, but the divisor is a tensor
+  |
+2 |     y = a / b
+  |         ^^^^^
+  = help: use `./` for elementwise division

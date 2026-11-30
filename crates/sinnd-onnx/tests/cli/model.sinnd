@@ -1,0 +1,17 @@
+import std.nn
+
+layer Block(x: [N, D]; hidden: int) -> (y: [N, D]) {
+    y = x + Linear(GELU(Linear(x, out=hidden)), out=D)
+}
+
+model Tagger(tokens: [N, T]; vocab: int = 16, dim: int = 4) -> (logits: [N, T, vocab]) {
+    """Tags every token."""
+    x = Embedding(tokens, num=vocab, dim=dim)
+    x = Dropout(x, p=0.1)
+    x = Reshape(Block(Reshape(x, [N * T, dim]), hidden=2dim), [N, T, dim])
+    logits = Linear(x, out=vocab)
+}
+
+model Other(x: [N]) -> (y) {
+    y = x .* 2
+}

@@ -1,0 +1,9 @@
+exit: 0
+--- stdout
+<svg xmlns="http://www.w3.org/2000/svg" width="93.5" height="157.59" viewBox="0 0 93.5 157.59" font-family="DejaVu Sans,…
+<title>A</title>
+<rect width="93.5" height="157.59" fill="#ffffff"/>
+<g fill="#1f2328">
+… (50 lines)
+--- stderr
+sinnd-viz: warning: `--scale` only applies to PNG output; ignored

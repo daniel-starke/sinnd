@@ -1,0 +1,8 @@
+layer L(x) -> y {
+    if true {
+        "no effect here"
+        y = x
+    } else {
+        y = x
+    }
+}

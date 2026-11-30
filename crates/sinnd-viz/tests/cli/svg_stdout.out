@@ -1,0 +1,8 @@
+exit: 0
+--- stdout
+<svg xmlns="http://www.w3.org/2000/svg" width="120.33" height="279.45" viewBox="0 0 120.33 279.45" font-family="DejaVu S…
+<title>Classifier</title>
+<desc>A small classifier.</desc>
+<rect width="120.33" height="279.45" fill="#ffffff"/>
+… (96 lines)
+--- stderr

@@ -1,0 +1,9 @@
+import std.nn
+
+model A(x: [N, 4]) -> y {
+    y = ReLU(x)
+}
+
+model B(x: [N, 4]) -> y {
+    y = Linear(x, out=2)
+}

@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: unknown element type `quaternion` in `--dtype tokens=quaternion`
+try `sinnd-onnx --help` for more information

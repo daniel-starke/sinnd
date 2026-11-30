@@ -1,0 +1,9 @@
+exit: 0
+--- stdout
+--- stderr
+--- file block.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="106.4" height="199.56" viewBox="0 0 106.4 199.56" font-family="DejaVu San…
+<title>Block</title>
+<desc>Linear layer followed by ReLU.</desc>
+<defs><style>@font-face{font-family:"DejaVu Sans";font-weight:normal;src:url(data:font/ttf;base64,AAEAAAALAIAAAwAwT1MvMl…
+… (63 lines)

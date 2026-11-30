@@ -1,0 +1,5 @@
+checkpoint.sinnd
+--weights
+checkpoint.safetensors
+-o
+out.onnx

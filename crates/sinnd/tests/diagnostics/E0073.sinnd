@@ -1,0 +1,8 @@
+layer A(x; flag: bool) -> y {
+    if flag {
+        let h = 1
+    } else {
+        h = Identity(x)
+    }
+    y = x
+}

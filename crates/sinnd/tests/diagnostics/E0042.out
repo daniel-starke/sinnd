@@ -1,0 +1,4 @@
+E0042.sinnd:1:16: error[E0042]: only an `op` can have a variadic output
+  |
+1 | layer A(x) -> (ys...) {
+  |                ^^

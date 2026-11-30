@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: no input file
+try `sinnd-onnx --help` for more information

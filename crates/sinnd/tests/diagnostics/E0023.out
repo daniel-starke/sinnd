@@ -1,0 +1,4 @@
+E0023.sinnd:2:8: error[E0023]: cannot load `lib/missing.sinnd`: file not found
+  |
+2 | import "lib/missing.sinnd"
+  |        ^^^^^^^^^^^^^^^^^^^

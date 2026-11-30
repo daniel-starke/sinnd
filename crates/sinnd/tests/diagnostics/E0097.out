@@ -1,0 +1,5 @@
+E0097.sinnd:4:20: error[E0097]: model `M` needs a value for the hyper-parameter `out`
+  |
+4 | model M(x: [N, 4]; out: int) -> (y) {
+  |                    ^^^
+  = help: give it a default or supply it with `-D out=<value>`

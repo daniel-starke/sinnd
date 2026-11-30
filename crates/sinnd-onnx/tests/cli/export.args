@@ -1,0 +1,7 @@
+model.sinnd
+-m
+Tagger
+--dtype
+tokens=int64
+-o
+out.onnx

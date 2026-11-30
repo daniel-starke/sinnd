@@ -1,0 +1,81 @@
+ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+domain: "org.example"
+model_version: 3
+doc_string: "model doc \"quoted\""
+metadata: source = "codec.rs"
+
+graph Model (
+    a: dtype99[0, N, ?, "odd name"@"DATA_BATCH"] @"TENSOR"
+        doc_string: "input a"
+        metadata: sinnd.dtype = "float32"
+    seq: seq(int64[])
+    map: map(string, int64[]) @"MAP"
+    sparse: sparse_tensor(float16) @"SPARSE"
+    opt: optional(?)
+    untyped: ?
+) => (
+    b: float[]
+) {
+    doc_string: "graph doc"
+    metadata: g = "1"
+    initializer raw0: int8[] {-1, 1}
+    initializer raw1: uint16[] {513}
+    initializer raw2: int32[] {-1}
+    initializer raw3: uint32[] {1}
+    initializer raw4: int64[] {506097522914230528}
+    initializer raw5: uint64[] {18446744073709551615}
+    initializer raw6: double[] {1.5}
+    initializer raw7: float16[] {0x3c00}
+    initializer raw8: float[] {0x01, 0x02, 0x03}
+    initializer raw9: int4[] {0x12}
+    initializer raw10: float[] {0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, ... (80 values, fnv1a 0c67408a707b9d68)}
+    initializer "weird name": float[2, 3] segment(1, 7) data_location(7) external(location: "x.bin") raw_data {3.8204714e-37, 1.0082514e-34, 2.6584628e-32, 7.003653e-30, 1.8436203e-27, 4.849422e-25, 1.274669e-22, 3.348188e-20, 8.789052e-18, 2.3057262e-15} float_data {1.0, -0.0, inf} int32_data {-1, 7} string_data {"a\"b", "\xffx"} int64_data {-9223372036854775808, 9223372036854775807} double_data {0.1, 1e300} uint64_data {18446744073709551615}
+        doc_string: "every field"
+        metadata: k = "v"
+    initializer empty: undefined[] {}
+    sparse_initializer sparse([4], values: double[2] {1.5, 2.5}, indices: int64[2] {0, 3})
+    value_info a: dtype99[0, N, ?, "odd name"@"DATA_BATCH"] @"TENSOR"
+        doc_string: "input a"
+        metadata: sinnd.dtype = "float32"
+    value_info seq: seq(int64[])
+    value_info map: map(string, int64[]) @"MAP"
+    value_info sparse: sparse_tensor(float16) @"SPARSE"
+    value_info opt: optional(?)
+    value_info untyped: ?
+    [Model/node] b, c = com.example.Everything:v2<f: -0.0, i: -3, s: "text\n", t: "weird name": float[2, 3] segment(1, 7) data_location(7) external(location: "x.bin") raw_data {3.8204714e-37, 1.0082514e-34, 2.6584628e-32, 7.003653e-30, 1.8436203e-27, 4.849422e-25, 1.274669e-22, 3.348188e-20, 8.789052e-18, 2.3057262e-15} float_data {1.0, -0.0, inf} int32_data {-1, 7} string_data {"a\"b", "\xffx"} int64_data {-9223372036854775808, 9223372036854775807} double_data {0.1, 1e300} uint64_data {18446744073709551615} (doc_string: "every field", metadata: k = "v"), floats: [0.5, NaN], ints: [-1, 0, 1], strings: ["a", ""], "": [bool[2] {1, 0}], sparse: sparse([4], values: double[2] {1.5, 2.5}, indices: int64[2] {0, 3}), sparses: [sparse([4], values: double[2] {1.5, 2.5}, indices: int64[2] {0, 3})], tp: int64[], tps: [int64[], ?], alpha: @scale, future: <type 99>>(a, "")
+        doc_string: "all attribute kinds"
+        metadata: sinnd.label = "every"
+        g: graph body () => (
+            z: float
+        ) {
+            z = Constant<value_float: 2.5>()
+        }
+        graphs[0]: graph body () => (
+            z: float
+        ) {
+            z = Constant<value_float: 2.5>()
+        }
+        graphs[1]: graph "" () => () {
+        }
+        graphs doc_string: "two bodies"
+    Sink(b)
+}
+
+function sinnd.local.Block:o<heads, scale: 0.01, g: graph>(x) => (y) {
+    opset_import: ["": 23]
+    doc_string: "function doc"
+    metadata: f = "2"
+    g: graph body () => (
+        z: float
+    ) {
+        z = Constant<value_float: 2.5>()
+    }
+    value_info y: float
+    y = LeakyRelu<alpha: @scale>(x)
+}
+
+function ""() => () {
+    opset_import: []
+}

@@ -1,0 +1,5 @@
+model.sinnd
+--opset
+17
+-o
+out.onnx

@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192.79" height="372.06" viewBox="0 0 192.79 372.06" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12">
+<title>FPN</title>
+<rect width="192.79" height="372.06" fill="#ffffff"/>
+<g fill="#1f2328">
+<g font-size="14" font-weight="bold"><text x="12" y="26">FPN</text>
+</g>
+</g>
+<g id="containers">
+<g id="n-FPN_2f_for">
+<title>FPN/for</title>
+<rect x="12" y="78.01" width="156.1" height="74.61" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="20" y="92.29">for</text>
+</g>
+<g font-size="10" fill="#59636e"><text x="42.15" y="92.29">w in widths</text>
+</g>
+</g>
+</g>
+<g id="n-FPN_2f_for_23_2">
+<title>FPN/for#2</title>
+<rect x="24.5" y="172.26" width="119.92" height="100.58" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="32.5" y="186.54">for</text>
+</g>
+<g font-size="10" fill="#59636e"><text x="54.65" y="186.54">f in feats</text>
+</g>
+</g>
+</g>
+</g>
+<g id="edges" fill="none" stroke-width="1.25">
+<g>
+<title>x: [N, C, H, W]</title>
+<path d="M104.58,58.37L104.58,78.01" stroke="#6e7781"/>
+</g>
+<g>
+<title>x: [N, C, H, W]</title>
+<path d="M104.58,78.01L104.58,102.15" stroke="#6e7781"/>
+<path d="M104.58,108.65L101.83,102.15L107.33,102.15Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, _, _, _]</title>
+<path d="M104.58,132.62L104.58,135.62Q104.58,138.62 107.58,138.62L155.1,138.62Q160.1,138.62 160.1,133.62L160.1,107.65Q160.1,102.65 155.1,102.65L104.58,102.65" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M104.58,108.65L101.83,102.65L107.33,102.65Z" fill="#8250df"/>
+</g>
+<g>
+<title>f</title>
+<path d="M104.58,132.62L104.58,152.62" stroke="#6e7781"/>
+</g>
+<g>
+<title>f</title>
+<path d="M104.58,152.62L104.58,172.26" stroke="#6e7781"/>
+</g>
+<g>
+<title>f</title>
+<path d="M104.58,172.26L104.58,188.4" stroke="#6e7781"/>
+<path d="M104.58,194.9L101.83,188.4L107.33,188.4Z" fill="#6e7781"/>
+</g>
+<g>
+<path d="M104.58,218.87L104.58,230.37" stroke="#6e7781"/>
+<path d="M104.58,236.87L101.83,230.37L107.33,230.37Z" fill="#6e7781"/>
+</g>
+<g>
+<title>outs</title>
+<path d="M104.58,260.84L104.58,272.84" stroke="#6e7781"/>
+</g>
+<g>
+<title>outs</title>
+<path d="M104.58,272.84L104.58,285.98" stroke="#6e7781"/>
+<path d="M104.58,292.48L101.83,285.98L107.33,285.98Z" fill="#6e7781"/>
+</g>
+<g>
+<title>p: [...]</title>
+<path d="M104.58,316.45L104.58,329.59" stroke="#6e7781"/>
+<path d="M104.58,336.09L101.83,329.59L107.33,329.59Z" fill="#6e7781"/>
+</g>
+<circle cx="104.58" cy="138.62" r="2.4" fill="#8250df"/>
+</g>
+<g id="labels" font-size="10" fill="#59636e">
+<rect x="106.58" y="61.37" width="77.21" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="109.58" y="71.65">x: [N, C, H, W]</text>
+<rect x="106.58" y="155.62" width="9.52" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="109.58" y="165.9">f</text>
+<rect x="106.58" y="275.84" width="27.59" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="109.58" y="286.12">outs</text>
+<rect x="106.58" y="319.45" width="36.23" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="109.58" y="329.73">p: [...]</text>
+</g>
+<g id="nodes" fill="#1f2328">
+<g id="n-FPN_2f_x">
+<title>FPN/x</title>
+<rect x="84.58" y="35.4" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="84.58" y="34.4" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="104.58" y="50.54" text-anchor="middle">x</text>
+</g>
+</g>
+<g id="n-FPN_2f_x_23_2">
+<title>FPN/x#2
+DownStage(out=w)</title>
+<rect x="60.06" y="105.65" width="95.04" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<rect x="57.06" y="109.65" width="95.04" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="57.06" y="108.65" width="95.04" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<g font-weight="bold"><text x="104.58" y="124.79" text-anchor="middle">DownStage</text>
+</g>
+</g>
+<g id="n-FPN_2f_Conv2d">
+<title>FPN/Conv2d
+Conv2d(out=out, kernel=1)</title>
+<rect x="72.74" y="195.9" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="72.74" y="194.9" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="104.58" y="211.04" text-anchor="middle">Conv2d</text>
+</g>
+<g id="n-FPN_2f_Resize">
+<title>FPN/Resize
+Resize(size=(H / 4, W / 4))</title>
+<rect x="76.35" y="237.87" width="56.45" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="76.35" y="236.87" width="56.45" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="104.58" y="253.01" text-anchor="middle">Resize</text>
+</g>
+<g id="n-FPN_2f_p">
+<title>FPN/p
+Concat(axis=1)</title>
+<rect x="74.59" y="293.48" width="59.98" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="74.59" y="292.48" width="59.98" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="104.58" y="308.62" text-anchor="middle">Concat</text>
+</g>
+<g id="n-FPN_2f_output_3a_p">
+<rect x="84.58" y="337.09" width="40" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="84.58" y="336.09" width="40" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="104.58" y="352.23" text-anchor="middle">p</text>
+</g>
+</g>
+</g>
+</svg>

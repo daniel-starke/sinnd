@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: unknown weights mode `ckpt.bin`; expected `inputs`, `zeros`, `random` or a checkpoint file `.safetensors` or `.onnx`
+try `sinnd-onnx --help` for more information

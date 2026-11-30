@@ -1,0 +1,6 @@
+import std.nn
+
+layer A(x) -> y {
+    let act = LeakyReLU(; slope=0.1)
+    y = act(x, slope=0.2)
+}

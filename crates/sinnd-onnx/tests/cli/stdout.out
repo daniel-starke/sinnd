@@ -1,0 +1,15 @@
+exit: 0
+--- stderr
+--- stdout
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Other (
+    x: float[N]
+) => (
+    y: float[N]
+) {
+    ["~const"] "~const" = Constant<value: float[] {2.0}>()
+    [Other/y] y = Mul(x, "~const")
+}

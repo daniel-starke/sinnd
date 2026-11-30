@@ -1,0 +1,7 @@
+E0089.sinnd:4:9: error[E0089]: `6N / 4N` gives no integer, so one of its `/` does not divide exactly
+    |
+  4 |     y = Reshape(x, [N, 4])
+    |         ^^^^^^^^^^^^^^^^^^
+   --> std/core.sinnd:243:25
+243 |     let R = fill(shape, prod(S) / prod(known(shape)))
+    |                         ---------------------------- in `Reshape`

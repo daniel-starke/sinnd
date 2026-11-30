@@ -1,0 +1,59 @@
+exit: 0
+--- stderr
+model.sinnd:9:9: warning[W0004]: `Gather` needs `int64` here; casting `tokens` from `int32`
+  |
+9 |     x = Embedding(tokens, num=vocab, dim=dim)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+--- file out.onnx
+ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+
+graph Tagger (
+    tokens: int32[N, T]
+    x.weight: float[16, 4]
+    Block/Linear.weight: float[4, 8]
+    Block/Linear.bias: float[8]
+    Block/Linear#2.weight: float[8, 4]
+    Block/Linear#2.bias: float[4]
+    logits.weight: float[4, 16]
+    logits.bias: float[16]
+) => (
+    logits: float[N, T, 16]
+) {
+    doc_string: "Tags every token."
+    ["tokens~cast"] "tokens~cast" = Cast<to: 7>(tokens)
+    [Tagger/x/y] Tagger/x/y = Gather<axis: 0>(x.weight, "tokens~cast")
+    ["~const"] "~const" = Constant<value: float[] {0.1}>()
+    [Tagger/x#2] Tagger/x#2 = Dropout(Tagger/x/y, "~const")
+    ["tokens~shape"] "tokens~shape" = Shape(tokens)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("tokens~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("tokens~shape", "~const~3")
+    ["~dim_mul"] "~dim_mul" = Mul("~N", "~T")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~dim_mul", "~const~4")
+    [Tagger/Reshape] Tagger/Reshape = Reshape(Tagger/x#2, "~dims")
+    [Tagger/Block] Tagger/Block/y = sinnd.local.Block__hidden8(Tagger/Reshape, Block/Linear.weight, Block/Linear.bias, Block/Linear#2.weight, Block/Linear#2.bias)
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~T", "~const~4")
+    [Tagger/x#3] Tagger/x#3 = Reshape(Tagger/Block/y, "~dims~2")
+    [Tagger/logits/y] Tagger/logits/y = MatMul(Tagger/x#3, logits.weight)
+    [Tagger/logits/y#2] logits = Add(Tagger/logits/y, logits.bias)
+}
+
+function sinnd.local.Block__hidden8(x, Linear.weight, Linear.bias, Linear#2.weight, Linear#2.bias) => (Block/y) {
+    opset_import: ["": 23]
+    value_info x: float[N_mul_T, 4]
+    value_info Linear.weight: float[4, 8]
+    value_info Linear.bias: float[8]
+    value_info Linear#2.weight: float[8, 4]
+    value_info Linear#2.bias: float[4]
+    value_info Block/y: float[N_mul_T, 4]
+    [Block/Linear/y] Block/Linear/y = MatMul(x, Linear.weight)
+    [Block/Linear/y#2] Block/Linear/y#2 = Add(Block/Linear/y, Linear.bias)
+    [Block/GELU] Block/GELU = Gelu<approximate: "none">(Block/Linear/y#2)
+    [Block/Linear#2/y] Block/Linear#2/y = MatMul(Block/GELU, Linear#2.weight)
+    [Block/Linear#2/y#2] Block/Linear#2/y#2 = Add(Block/Linear#2/y, Linear#2.bias)
+    [Block/y] Block/y = Add(x, Block/Linear#2/y#2)
+}

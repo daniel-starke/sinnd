@@ -1,0 +1,9 @@
+exit: 1
+--- stdout
+--- stderr
+errors.sinnd:2:9: error[E0079]: shapes [N, D] * [N, D] are not matmul-compatible
+  |
+2 |     y = x * w
+  |         ^^^^^
+  = note: `*` contracts the last dim of the left operand (D) with the second-to-last dim of the right operand (N)
+  = help: use `.*` for elementwise multiplication

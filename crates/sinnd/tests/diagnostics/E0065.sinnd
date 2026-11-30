@@ -1,0 +1,7 @@
+layer A(x; depth: int) -> y {
+    for i in 0:depth {
+        param w: [4]
+        x = x .* w
+    }
+    y = x
+}

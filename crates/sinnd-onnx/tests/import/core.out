@@ -1,0 +1,498 @@
+##### Arithmetic: import
+import std.nn
+
+model Arithmetic(a: [N, 4], b: [N, 4], m: [4, 3]) -> (s: [N, 4], d: [N, 4], p: [N, 3], q: [N, 4], r: [N, 4], t: [4, N], u: [N, 4], v: [N, 4], w: [N, 4]) {
+    s = a + b
+    d = b * 2.0
+    d = a - d
+    p = a * m
+    q = b.^2.0
+    q = a ./ q
+    q = q .- 1.0
+    r = -a
+    r = r / 4.0
+    r_2 = abs(a)
+    r_3 = sqrt(r_2)
+    r = r + r_3
+    t = a'
+    u = exp(a)
+    u_2 = abs(b)
+    u_3 = u_2 .+ 1.0
+    u_4 = log(u_3)
+    u = u + u_4
+    u_5 = sin(a)
+    u = u + u_5
+    u_6 = cos(a)
+    u = u + u_6
+    u_7 = tanh(a)
+    u = u + u_7
+    u_8 = sigmoid(a)
+    u = u + u_8
+    u_9 = Erf(a)
+    u = u + u_9
+    add = min(a, b)
+    add_2 = max(a, b)
+    add = add + add_2
+    sqrt_ = abs(a)
+    sqrt_ = sqrt(sqrt_)
+    v = add + sqrt_
+    w = Identity(a)
+}
+##### Arithmetic: import --raise
+import std.nn
+
+model Arithmetic(a: [N, 4], b: [N, 4]) -> (s: [N, 4], d: [N, 4], p: [N, 3], q: [N, 4], r: [N, 4], t: [4, N], u: [N, 4], v: [N, 4], w: [N, 4]) {
+    s = a + b
+    d = b * 2.0
+    d = a - d
+    @note("raised") @onnx_name(weight="m") p = Linear(a, out=3, use_bias=false)
+    q = b.^2.0
+    q = a ./ q
+    q = q .- 1.0
+    r = -a
+    r = r / 4.0
+    r_2 = abs(a)
+    r_3 = sqrt(r_2)
+    r = r + r_3
+    t = a'
+    u = exp(a)
+    u_2 = abs(b)
+    u_3 = u_2 .+ 1.0
+    u_4 = log(u_3)
+    u = u + u_4
+    u_5 = sin(a)
+    u = u + u_5
+    u_6 = cos(a)
+    u = u + u_6
+    u_7 = tanh(a)
+    u = u + u_7
+    u_8 = sigmoid(a)
+    u = u + u_8
+    u_9 = Erf(a)
+    u = u + u_9
+    add = min(a, b)
+    add_2 = max(a, b)
+    add = add + add_2
+    sqrt_ = abs(a)
+    sqrt_ = sqrt(sqrt_)
+    v = add + sqrt_
+    w = Identity(a)
+}
+##### Logic: import
+import std.nn
+
+model Logic(a: [N, 4], b: [N, 4]) -> (e: [N, 4], ne: [N, 4], lt: [N, 4], le: [N, 4], gt: [N, 4], ge: [N, 4], both: [N, 4], either: [N, 4], neither: [N, 4], sel: [N, 4]) {
+    e = a .== b
+    ne = a .== b
+    ne = !ne
+    lt = a .< b
+    le = a .<= b
+    gt = a .> b
+    ge = a .>= 0.5
+    both = lt .& gt
+    either = lt .| gt
+    neither = !either
+    sel = Where(lt, a, b)
+}
+##### Logic: import --raise
+import std.nn
+
+model Logic(a: [N, 4], b: [N, 4]) -> (e: [N, 4], ne: [N, 4], lt: [N, 4], le: [N, 4], gt: [N, 4], ge: [N, 4], both: [N, 4], either: [N, 4], neither: [N, 4], sel: [N, 4]) {
+    e = a .== b
+    @note("raised") ne = a .!= b
+    lt = a .< b
+    le = a .<= b
+    gt = a .> b
+    ge = a .>= 0.5
+    both = lt .& gt
+    either = lt .| gt
+    neither = !either
+    sel = Where(lt, a, b)
+}
+##### Shapes: import
+import std.nn
+
+model Shapes(x: [N, 4, 6], @dtype(:int64) idx: [N, 2]) -> (r: [N, 24], p: [N, 6, 4], f: [N, 24], sq: [N, 4, 6], us: [N, 4, 6, 1], ex: [N, 4, 6], c: [N, 8, 6], st: [2, N, 4, 6], s0: [N, 4, 2], s1: [N, 4, 4], g: [N, N, 2, 6], sh: [3], tr: [N, 4, 6]) {
+    r = Reshape(x, shape=[N, 24])
+    p = x'
+    f = Flatten(x)
+    sq = Unsqueeze(x, axis=1)
+    sq = Squeeze(sq, axis=1)
+    us = Unsqueeze(x, axis=-1)
+    ex = x[:, 0:1]
+    ex = Expand(ex, shape=[N, 4, 6])
+    c = Concat(x, x, axis=1)
+    st = Unsqueeze(x, axis=0)
+    st_2 = Unsqueeze(x, axis=0)
+    st = Concat(st, st_2, axis=0)
+    (s0, s1) = Split(x, sizes=(2, 4), axis=2)
+    g = Gather(x, idx, axis=1)
+    sh = Shape(x)
+    tr = Trilu(x, upper=false, k=1)
+}
+##### Shapes: import --raise
+import std.nn
+
+model Shapes(x: [N, 4, 6], @dtype(:int64) idx: [N, 2]) -> (r: [N, 24], p: [N, 6, 4], f: [N, 24], sq: [N, 4, 6], us: [N, 4, 6, 1], ex: [N, 4, 6], c: [N, 8, 6], st: [2, N, 4, 6], s0: [N, 4, 2], s1: [N, 4, 4], g: [N, N, 2, 6], sh: [3], tr: [N, 4, 6]) {
+    r = Reshape(x, shape=[N, 24])
+    p = x'
+    f = Flatten(x)
+    sq = Unsqueeze(x, axis=1)
+    sq = Squeeze(sq, axis=1)
+    us = Unsqueeze(x, axis=-1)
+    ex = x[:, 0:1]
+    ex = Expand(ex, shape=[N, 4, 6])
+    c = Concat(x, x, axis=1)
+    st = Unsqueeze(x, axis=0)
+    st_2 = Unsqueeze(x, axis=0)
+    st = Concat(st, st_2, axis=0)
+    (s0, s1) = Split(x, sizes=(2, 4), axis=2)
+    g = Gather(x, idx, axis=1)
+    sh = Shape(x)
+    tr = Trilu(x, upper=false, k=1)
+}
+##### Indexing: import
+import std.nn
+
+model Indexing(x: [N, T, 6]) -> (a: [T, 6], b: [N, T - 1, 6], c: [N, T], d: [N, cdiv(T, 2), 6], e: [N, T - 1]) {
+    a = x[0]
+    b = x[:, 1:end]
+    c = x[..., -1]
+    d = x[:, 0:2:end]
+    e = x[:, 0:T - 1, 2]
+}
+##### Indexing: import --raise
+import std.nn
+
+model Indexing(x: [N, T, 6]) -> (a: [T, 6], b: [N, T - 1, 6], c: [N, T], d: [N, cdiv(T, 2), 6], e: [N, T - 1]) {
+    a = x[0]
+    b = x[:, 1:end]
+    c = x[..., -1]
+    d = x[:, 0:2:end]
+    e = x[:, 0:T - 1, 2]
+}
+##### Reductions: import
+import std.nn
+
+model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s: [N], m: [N, 4], mx: [], mn: [4, 6], all: [], am: [N, 6], an: [N, 4, 1], any: [N], every: []) {
+    s = Sum(x, axes=(1, 2))
+    m = Mean(x, axes=(-1,))
+    mx = Max(x)
+    mn = Min(x, axes=(0,))
+    all = Sum(x)
+    am = ArgMax(x, axis=1)
+    an = ArgMin(x, axis=-1, keepdims=true)
+    greater = flags .> 0.5
+    any = Max(greater, axes=(1,))
+    greater = flags .> 0.5
+    every = Min(greater)
+}
+##### Reductions: import --raise
+import std.nn
+
+model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s: [N], m: [N, 4], mx: [], mn: [4, 6], all: [], am: [N, 6], an: [N, 4, 1], any: [N], every: []) {
+    s = Sum(x, axes=(1, 2))
+    m = Mean(x, axes=(-1,))
+    mx = Max(x)
+    mn = Min(x, axes=(0,))
+    all = Sum(x)
+    am = ArgMax(x, axis=1)
+    an = ArgMin(x, axis=-1, keepdims=true)
+    greater = flags .> 0.5
+    @note("raised") any = Any(greater, axes=(1,))
+    greater = flags .> 0.5
+    @note("raised") every = All(greater)
+}
+##### Constructors: import
+import std.nn
+
+model Constructors(x: [N, 3]) -> (z: [N, 3], o: [2, 3], fl: [N, 3], fb: [N], ar: [4], k: [2, 3], zl: [N, 3], ol: [N, 3], n: [N, 3]) {
+    z = zeros(shape=[N, 3])
+    o = ones(shape=[2, 3])
+    fl = full(shape=[N, 3], value=0.5)
+    fb = full(shape=[N], value=true)
+    ar = arange(stop=5, start=1)
+    k = const(value=((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+    zl = zeros_like(x)
+    ol = ones_like(x)
+    ol = ol + x
+    n = x * 2.0
+    n = n .+ 1.0
+}
+##### Constructors: import --raise
+import std.nn
+
+model Constructors(x: [N, 3]) -> (z: [N, 3], o: [2, 3], fl: [N, 3], fb: [N], ar: [4], k: [2, 3], zl: [N, 3], ol: [N, 3], n: [N, 3]) {
+    z = zeros(shape=[N, 3])
+    o = ones(shape=[2, 3])
+    fl = full(shape=[N, 3], value=0.5)
+    fb = full(shape=[N], value=true)
+    ar = arange(stop=5, start=1)
+    k = const(value=((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+    zl = zeros_like(x)
+    ol = ones_like(x)
+    ol = ol + x
+    n = x * 2.0
+    n = n .+ 1.0
+}
+##### Slicing: import
+import std.nn
+
+model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [N, _]) {
+    y: [N, _] = Slice(x, starts, ends)
+}
+##### Slicing: import --raise
+import std.nn
+
+model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [N, _]) {
+    y: [N, _] = Slice(x, starts, ends)
+}
+##### Arithmetic (options: --opset 18): import
+import std.nn
+
+model Arithmetic(a: [N, 4], b: [N, 4], m: [4, 3]) -> (s: [N, 4], d: [N, 4], p: [N, 3], q: [N, 4], r: [N, 4], t: [4, N], u: [N, 4], v: [N, 4], w: [N, 4]) {
+    s = a + b
+    d = b * 2.0
+    d = a - d
+    p = a * m
+    q = b.^2.0
+    q = a ./ q
+    q = q .- 1.0
+    r = -a
+    r = r / 4.0
+    r_2 = abs(a)
+    r_3 = sqrt(r_2)
+    r = r + r_3
+    t = a'
+    u = exp(a)
+    u_2 = abs(b)
+    u_3 = u_2 .+ 1.0
+    u_4 = log(u_3)
+    u = u + u_4
+    u_5 = sin(a)
+    u = u + u_5
+    u_6 = cos(a)
+    u = u + u_6
+    u_7 = tanh(a)
+    u = u + u_7
+    u_8 = sigmoid(a)
+    u = u + u_8
+    u_9 = Erf(a)
+    u = u + u_9
+    add = min(a, b)
+    add_2 = max(a, b)
+    add = add + add_2
+    sqrt_ = abs(a)
+    sqrt_ = sqrt(sqrt_)
+    v = add + sqrt_
+    w = Identity(a)
+}
+##### Arithmetic (options: --opset 18): import --raise
+import std.nn
+
+model Arithmetic(a: [N, 4], b: [N, 4]) -> (s: [N, 4], d: [N, 4], p: [N, 3], q: [N, 4], r: [N, 4], t: [4, N], u: [N, 4], v: [N, 4], w: [N, 4]) {
+    s = a + b
+    d = b * 2.0
+    d = a - d
+    @note("raised") @onnx_name(weight="m") p = Linear(a, out=3, use_bias=false)
+    q = b.^2.0
+    q = a ./ q
+    q = q .- 1.0
+    r = -a
+    r = r / 4.0
+    r_2 = abs(a)
+    r_3 = sqrt(r_2)
+    r = r + r_3
+    t = a'
+    u = exp(a)
+    u_2 = abs(b)
+    u_3 = u_2 .+ 1.0
+    u_4 = log(u_3)
+    u = u + u_4
+    u_5 = sin(a)
+    u = u + u_5
+    u_6 = cos(a)
+    u = u + u_6
+    u_7 = tanh(a)
+    u = u + u_7
+    u_8 = sigmoid(a)
+    u = u + u_8
+    u_9 = Erf(a)
+    u = u + u_9
+    add = min(a, b)
+    add_2 = max(a, b)
+    add = add + add_2
+    sqrt_ = abs(a)
+    sqrt_ = sqrt(sqrt_)
+    v = add + sqrt_
+    w = Identity(a)
+}
+##### Logic (options: --opset 18): import
+import std.nn
+
+model Logic(a: [N, 4], b: [N, 4]) -> (e: [N, 4], ne: [N, 4], lt: [N, 4], le: [N, 4], gt: [N, 4], ge: [N, 4], both: [N, 4], either: [N, 4], neither: [N, 4], sel: [N, 4]) {
+    e = a .== b
+    ne = a .== b
+    ne = !ne
+    lt = a .< b
+    le = a .<= b
+    gt = a .> b
+    ge = a .>= 0.5
+    both = lt .& gt
+    either = lt .| gt
+    neither = !either
+    sel = Where(lt, a, b)
+}
+##### Logic (options: --opset 18): import --raise
+import std.nn
+
+model Logic(a: [N, 4], b: [N, 4]) -> (e: [N, 4], ne: [N, 4], lt: [N, 4], le: [N, 4], gt: [N, 4], ge: [N, 4], both: [N, 4], either: [N, 4], neither: [N, 4], sel: [N, 4]) {
+    e = a .== b
+    @note("raised") ne = a .!= b
+    lt = a .< b
+    le = a .<= b
+    gt = a .> b
+    ge = a .>= 0.5
+    both = lt .& gt
+    either = lt .| gt
+    neither = !either
+    sel = Where(lt, a, b)
+}
+##### Shapes (options: --opset 18): import
+import std.nn
+
+model Shapes(x: [N, 4, 6], @dtype(:int64) idx: [N, 2]) -> (r: [N, 24], p: [N, 6, 4], f: [N, 24], sq: [N, 4, 6], us: [N, 4, 6, 1], ex: [N, 4, 6], c: [N, 8, 6], st: [2, N, 4, 6], s0: [N, 4, 2], s1: [N, 4, 4], g: [N, N, 2, 6], sh: [3], tr: [N, 4, 6]) {
+    r = Reshape(x, shape=[N, 24])
+    p = x'
+    f = Flatten(x)
+    sq = Unsqueeze(x, axis=1)
+    sq = Squeeze(sq, axis=1)
+    us = Unsqueeze(x, axis=-1)
+    ex = x[:, 0:1]
+    ex = Expand(ex, shape=[N, 4, 6])
+    c = Concat(x, x, axis=1)
+    st = Unsqueeze(x, axis=0)
+    st_2 = Unsqueeze(x, axis=0)
+    st = Concat(st, st_2, axis=0)
+    (s0, s1) = Split(x, sizes=(2, 4), axis=2)
+    g = Gather(x, idx, axis=1)
+    sh = Shape(x)
+    tr = Trilu(x, upper=false, k=1)
+}
+##### Shapes (options: --opset 18): import --raise
+import std.nn
+
+model Shapes(x: [N, 4, 6], @dtype(:int64) idx: [N, 2]) -> (r: [N, 24], p: [N, 6, 4], f: [N, 24], sq: [N, 4, 6], us: [N, 4, 6, 1], ex: [N, 4, 6], c: [N, 8, 6], st: [2, N, 4, 6], s0: [N, 4, 2], s1: [N, 4, 4], g: [N, N, 2, 6], sh: [3], tr: [N, 4, 6]) {
+    r = Reshape(x, shape=[N, 24])
+    p = x'
+    f = Flatten(x)
+    sq = Unsqueeze(x, axis=1)
+    sq = Squeeze(sq, axis=1)
+    us = Unsqueeze(x, axis=-1)
+    ex = x[:, 0:1]
+    ex = Expand(ex, shape=[N, 4, 6])
+    c = Concat(x, x, axis=1)
+    st = Unsqueeze(x, axis=0)
+    st_2 = Unsqueeze(x, axis=0)
+    st = Concat(st, st_2, axis=0)
+    (s0, s1) = Split(x, sizes=(2, 4), axis=2)
+    g = Gather(x, idx, axis=1)
+    sh = Shape(x)
+    tr = Trilu(x, upper=false, k=1)
+}
+##### Indexing (options: --opset 18): import
+import std.nn
+
+model Indexing(x: [N, T, 6]) -> (a: [T, 6], b: [N, T - 1, 6], c: [N, T], d: [N, cdiv(T, 2), 6], e: [N, T - 1]) {
+    a = x[0]
+    b = x[:, 1:end]
+    c = x[..., -1]
+    d = x[:, 0:2:end]
+    e = x[:, 0:T - 1, 2]
+}
+##### Indexing (options: --opset 18): import --raise
+import std.nn
+
+model Indexing(x: [N, T, 6]) -> (a: [T, 6], b: [N, T - 1, 6], c: [N, T], d: [N, cdiv(T, 2), 6], e: [N, T - 1]) {
+    a = x[0]
+    b = x[:, 1:end]
+    c = x[..., -1]
+    d = x[:, 0:2:end]
+    e = x[:, 0:T - 1, 2]
+}
+##### Reductions (options: --opset 18): import
+import std.nn
+
+model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s: [N], m: [N, 4], mx: [], mn: [4, 6], all: [], am: [N, 6], an: [N, 4, 1], any: [N], every: []) {
+    s = Sum(x, axes=(1, 2))
+    m = Mean(x, axes=(-1,))
+    mx = Max(x)
+    mn = Min(x, axes=(0,))
+    all = Sum(x)
+    am = ArgMax(x, axis=1)
+    an = ArgMin(x, axis=-1, keepdims=true)
+    greater = flags .> 0.5
+    any = Max(greater, axes=(1,))
+    greater = flags .> 0.5
+    every = Min(greater)
+}
+##### Reductions (options: --opset 18): import --raise
+import std.nn
+
+model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s: [N], m: [N, 4], mx: [], mn: [4, 6], all: [], am: [N, 6], an: [N, 4, 1], any: [N], every: []) {
+    s = Sum(x, axes=(1, 2))
+    m = Mean(x, axes=(-1,))
+    mx = Max(x)
+    mn = Min(x, axes=(0,))
+    all = Sum(x)
+    am = ArgMax(x, axis=1)
+    an = ArgMin(x, axis=-1, keepdims=true)
+    greater = flags .> 0.5
+    @note("raised") any = Any(greater, axes=(1,))
+    greater = flags .> 0.5
+    @note("raised") every = All(greater)
+}
+##### Constructors (options: --opset 18): import
+import std.nn
+
+model Constructors(x: [N, 3]) -> (z: [N, 3], o: [2, 3], fl: [N, 3], fb: [N], ar: [4], k: [2, 3], zl: [N, 3], ol: [N, 3], n: [N, 3]) {
+    z = zeros(shape=[N, 3])
+    o = ones(shape=[2, 3])
+    fl = full(shape=[N, 3], value=0.5)
+    fb = full(shape=[N], value=true)
+    ar = arange(stop=5, start=1)
+    k = const(value=((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+    zl = zeros_like(x)
+    ol = ones_like(x)
+    ol = ol + x
+    n = x * 2.0
+    n = n .+ 1.0
+}
+##### Constructors (options: --opset 18): import --raise
+import std.nn
+
+model Constructors(x: [N, 3]) -> (z: [N, 3], o: [2, 3], fl: [N, 3], fb: [N], ar: [4], k: [2, 3], zl: [N, 3], ol: [N, 3], n: [N, 3]) {
+    z = zeros(shape=[N, 3])
+    o = ones(shape=[2, 3])
+    fl = full(shape=[N, 3], value=0.5)
+    fb = full(shape=[N], value=true)
+    ar = arange(stop=5, start=1)
+    k = const(value=((1.0, 2.0, 3.0), (4.0, 5.0, 6.0)))
+    zl = zeros_like(x)
+    ol = ones_like(x)
+    ol = ol + x
+    n = x * 2.0
+    n = n .+ 1.0
+}
+##### Slicing (options: --opset 18): import
+import std.nn
+
+model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [N, _]) {
+    y: [N, _] = Slice(x, starts, ends)
+}
+##### Slicing (options: --opset 18): import --raise
+import std.nn
+
+model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [N, _]) {
+    y: [N, _] = Slice(x, starts, ends)
+}

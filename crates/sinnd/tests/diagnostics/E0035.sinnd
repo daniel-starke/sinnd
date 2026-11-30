@@ -1,0 +1,6 @@
+import "lib/a.sinnd"
+import "lib/b.sinnd"
+
+layer A(x) -> y {
+    y = Helper(x)
+}

@@ -1,0 +1,4 @@
+E0026.sinnd:1:35: error[E0026]: `Blocks` is not defined in `lib/blocks.sinnd`
+  |
+1 | import "lib/blocks.sinnd": Block, Blocks
+  |                                   ^^^^^^

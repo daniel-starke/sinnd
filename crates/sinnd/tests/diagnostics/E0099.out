@@ -1,0 +1,6 @@
+E0099.sinnd:5:13: error[E0099]: layers are applied more than 64 levels deep
+  |
+5 |         y = Down(y, depth=depth - 1)
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^
+  = note: while applying `Down`
+  = help: a static condition must end the recursion (spec §5.4)

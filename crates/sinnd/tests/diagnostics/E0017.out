@@ -1,0 +1,5 @@
+E0017.sinnd:1:21: error[E0017]: unknown hyper-parameter type `double`
+  |
+1 | op Scale(x; factor: double) -> y
+  |                     ^^^^^^
+  = help: types are `int`, `float`, `bool`, `string`, `shape`, `array`, `layer`, `enum(:a, ...)`, tuples `(T1, T2)`, `(T...)` and unions `T1 | T2`

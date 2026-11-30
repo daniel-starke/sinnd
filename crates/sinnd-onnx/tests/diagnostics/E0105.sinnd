@@ -1,0 +1,3 @@
+model M(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y) {
+    y = Slice(x, starts, ends)
+}

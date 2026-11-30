@@ -1,0 +1,7 @@
+E0031.sinnd:2:7: error[E0031]: `E0031.sinnd` defines several models
+  |
+2 | model Small(x) -> y {
+  |       ^^^^^
+6 | model Large(x) -> y {
+  |       ----- another model
+  = help: select one with `-m <name>`

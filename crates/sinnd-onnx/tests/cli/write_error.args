@@ -1,0 +1,5 @@
+model.sinnd
+-m
+Other
+-o
+readonly/out.onnx

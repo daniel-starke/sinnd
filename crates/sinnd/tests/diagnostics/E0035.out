@@ -1,0 +1,9 @@
+E0035.sinnd:5:9: error[E0035]: `Helper` is ambiguous: several imports provide it
+  |
+5 |     y = Helper(x)
+  |         ^^^^^^
+1 | import "lib/a.sinnd"
+  | -------------------- from `lib/a.sinnd`
+2 | import "lib/b.sinnd"
+  | -------------------- from `lib/b.sinnd`
+  = help: import `Helper` from one module only, or import a module `as` an alias and write `alias.Helper`

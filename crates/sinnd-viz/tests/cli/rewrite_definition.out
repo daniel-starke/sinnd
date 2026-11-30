@@ -1,0 +1,9 @@
+exit: 0
+--- stdout
+<svg xmlns="http://www.w3.org/2000/svg" width="203.1" height="471.6" viewBox="0 0 203.1 471.6" font-family="DejaVu Sans,…
+<title>Flat</title>
+<rect width="203.1" height="471.6" fill="#ffffff"/>
+<g fill="#1f2328">
+… (189 lines)
+--- stderr
+sinnd-viz: warning: `--rewrite` only applies to the elaborated view; ignored

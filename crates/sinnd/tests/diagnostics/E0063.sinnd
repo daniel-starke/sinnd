@@ -1,0 +1,6 @@
+import std.nn
+
+layer A(tokens; vocab: int) -> y {
+    let embed = Embedding(; num=vocab, dim=64)
+    y = embed(tokens) * embed.weights'
+}

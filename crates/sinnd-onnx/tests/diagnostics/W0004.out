@@ -1,0 +1,4 @@
+W0004.sinnd:4:9: warning[W0004]: `Gather` needs `int64` here; casting `tokens` from `float`
+  |
+4 |     y = Embedding(tokens, num=10, dim=4)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

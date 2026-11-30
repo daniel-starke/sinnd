@@ -1,0 +1,11 @@
+two_models.sinnd
+-m
+B
+--direction
+right
+--theme
+dark
+--scale
+2
+-o
+b.png

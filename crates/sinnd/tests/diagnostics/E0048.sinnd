@@ -1,0 +1,3 @@
+layer A(a; n: int) -> y {
+    y = a ^ n
+}

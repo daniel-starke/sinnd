@@ -1,0 +1,5 @@
+E0078.sinnd:4:5: error[E0078]: `h` has shape [N, 4], but is declared [N, 5]
+  |
+4 |     h: [N, 5] = ReLU(x)
+  |     ^
+  = note: dim 1 is 4, but must be 5

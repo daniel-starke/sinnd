@@ -1,0 +1,7 @@
+# elaborate:
+# define: outs=3
+import std.nn
+
+model M(x: [N, 4]; out: int = 4) -> (y) {
+    y = Linear(x, out=out)
+}

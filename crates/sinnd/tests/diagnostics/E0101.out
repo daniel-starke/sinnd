@@ -1,0 +1,5 @@
+E0101.sinnd:4:9: error[E0101]: the elaborated graph has more than 262144 nodes
+  |
+4 |         for j in 0:64 {
+  |         ^^^^^^^^^^^^^^^
+  = note: the limit stops elaborations that do not end

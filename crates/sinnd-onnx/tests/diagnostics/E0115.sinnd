@@ -1,0 +1,5 @@
+# args: --weights checkpoint.safetensors
+model M(x: [N, 2]) -> (y) {
+    param v: [2, 3]
+    y = x * v
+}

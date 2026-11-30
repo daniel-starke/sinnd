@@ -1,0 +1,4 @@
+W0006.sinnd:1:9: warning[W0006]: `@dtype` names no element type of ONNX; the input gets `float`
+  |
+1 | model M(@dtype(:quaternion) x: [N]) -> (y) {
+  |         ^^^^^^^^^^^^^^^^^^^

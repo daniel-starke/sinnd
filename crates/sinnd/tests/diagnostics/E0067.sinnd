@@ -1,0 +1,8 @@
+layer A(x; depth: int) -> y {
+    ys = for i in 0:depth {
+        if i > 0 {
+            yield x
+        }
+    }
+    y = x
+}

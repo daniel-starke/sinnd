@@ -1,0 +1,6 @@
+layer A(x) -> y {
+    ys = scan xt in x, dim=1 {
+        yield Identity(xt)
+    }
+    y = ys
+}

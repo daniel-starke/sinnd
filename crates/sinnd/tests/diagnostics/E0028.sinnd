@@ -1,0 +1,5 @@
+layer Block(x) -> y {
+    y = x
+}
+
+op Block(x) -> y

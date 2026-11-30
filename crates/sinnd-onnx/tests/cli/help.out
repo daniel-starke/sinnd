@@ -1,0 +1,30 @@
+exit: 0
+--- stderr
+--- stdout
+usage: sinnd-onnx [options] <in.sinnd> -o <out.onnx>
+       sinnd-onnx [options] <in.onnx> [-o <out.sinnd>]
+
+Converts between SiNND and ONNX: a `.sinnd` input exports its model (the one -m names, else
+the only model of the file) to ONNX, a `.onnx` input is imported as SiNND text (to -o, else to
+stdout). Export options have no effect on imports, `--raise` none on exports. Diagnostics go to
+stderr.
+A file `-` is stdin or stdout. Exit codes: 0 success, 1 errors in the input, 2 invalid command
+line, 3 I/O failure.
+
+options:
+  -h, --help                print this help and exit
+  -V, --version             print the version and exit
+  -o, --output <file>       write the result to <file> (`-` for stdout)
+  -m, --model <name>        export the model <name> (needed if the file has several)
+  -D <name=value>           set a hyper-parameter of the model (a static expression)
+  -W <error>                `-W error` turns warnings into errors
+      --opset <n>           opset of the default domain, 18 to 23 (default 23)
+      --weights <mode>      parameters as graph `inputs` (default), `zeros` or `random` initializers, or initializers from a checkpoint `<file>.safetensors` or `<file>.onnx`
+      --seed <n>            seed of `--weights random` (default 0)
+      --dtype <input=type>  element type of a model input, e.g. `tokens=int64` (repeatable)
+      --real-type <type>    element type of parameters and floats: `float` (default), `float16`, `bfloat16`, `double`
+      --functions           export layers as model-local functions instead of inlining them
+      --no-custom-ops       report ops without ONNX mapping as errors instead of exporting custom ops
+      --drop-dropout        leave `Dropout` out of the model
+      --dim-names <mode>    dims of symbolic expressions `unnamed` (default) or `generated` (`H_div_2`)
+      --raise               import: raise subgraphs that equal std decompositions to their ops

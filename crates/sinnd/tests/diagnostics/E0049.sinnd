@@ -1,0 +1,4 @@
+layer A(x; n: int) -> y {
+    let m = n .* 2
+    y = x
+}

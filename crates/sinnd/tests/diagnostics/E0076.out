@@ -1,0 +1,4 @@
+E0076.sinnd:2:15: error[E0076]: index 2 is out of range for a tuple of 2 elements
+  |
+2 |     let n = t[2]
+  |               ^

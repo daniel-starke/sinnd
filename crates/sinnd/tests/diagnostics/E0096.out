@@ -1,0 +1,5 @@
+E0096.sinnd:4:8: error[E0096]: the condition of `if` depends on symbolic dims and cannot be decided
+  |
+4 |     if N > 2 {
+  |        ^^^^^
+  = help: symbolic dims are known only at run time (spec §7.4)

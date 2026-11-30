@@ -1,0 +1,4 @@
+layer A(x: [A, B, C, D, E, F, G, H]) -> y {
+    let s = (A + B + C + D + E + F + G + H)^5
+    y = x
+}

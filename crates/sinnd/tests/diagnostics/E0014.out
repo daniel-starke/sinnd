@@ -1,0 +1,6 @@
+E0014.sinnd:3:1: error[E0014]: `import` must come before all definitions
+  |
+3 | import std.nn
+  | ^^^^^^^^^^^^^
+1 | op Relu6(x) -> y
+  |    ----- first definition

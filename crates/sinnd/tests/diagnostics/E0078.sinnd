@@ -1,0 +1,6 @@
+import std.nn
+
+layer A(x: [N, 4]) -> (y: [N, 4]) {
+    h: [N, 5] = ReLU(x)
+    y = x
+}

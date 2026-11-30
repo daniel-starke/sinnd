@@ -1,0 +1,8 @@
+import std.nn
+layer   F(x:[N,D]) -> y {   # comment kept
+  y=ReLU( x )
+
+
+
+  y = y+y
+}

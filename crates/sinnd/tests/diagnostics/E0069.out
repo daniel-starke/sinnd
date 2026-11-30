@@ -1,0 +1,5 @@
+E0069.sinnd:2:24: error[E0069]: `scan` has no option `dim`
+  |
+2 |     ys = scan xt in x, dim=1 {
+  |                        ^^^
+  = note: its options are `axis`, `reverse`

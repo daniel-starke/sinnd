@@ -1,0 +1,5 @@
+E0021.sinnd:2:11: error[E0021]: only a single target can have a shape annotation
+  |
+2 |     (h, c): [N, H] = Split(x, 2)
+  |           ^
+  = help: declare the shapes on their own lines, e.g. `h: [N, H]`

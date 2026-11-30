@@ -1,0 +1,5 @@
+E0011.sinnd:2:15: error[E0011]: unclosed `(`
+  |
+2 |     y = Linear(x, out=3
+  |               ^
+  = help: add the closing `)`

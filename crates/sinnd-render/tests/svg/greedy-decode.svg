@@ -1,0 +1,399 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="526.73" height="884.85" viewBox="0 0 526.73 884.85" font-family="DejaVu Sans, Verdana, sans-serif" font-size="12">
+<title>GreedyDecode</title>
+<rect width="526.73" height="884.85" fill="#ffffff"/>
+<g fill="#1f2328">
+<g font-size="14" font-weight="bold"><text x="12" y="26">GreedyDecode</text>
+</g>
+</g>
+<g id="containers">
+<g id="n-GreedyDecode_2f_while">
+<title>GreedyDecode/while</title>
+<rect x="12" y="78.01" width="502.73" height="751.23" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="20" y="92.29">while</text>
+</g>
+<g font-size="10" fill="#59636e"><text x="56" y="92.29">max=128</text>
+</g>
+</g>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder">
+<title>GreedyDecode/while/decoder
+TransformerDecoder(dim=512, vocab=32000, depth=6)</title>
+<rect x="171.25" y="114.65" width="303.48" height="519.77" rx="8" fill="#f7faff" stroke="#bccfe8"/>
+<g fill="#1f2328">
+<g font-size="10" font-weight="bold"><text x="179.25" y="128.93">TransformerDecoder</text>
+</g>
+<g font-size="10" fill="#59636e"><text x="179.25" y="140.57">shared decoder</text>
+</g>
+</g>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_for">
+<title>GreedyDecode/while/decoder/for</title>
+<rect x="245.79" y="200.54" width="220.94" height="328.66" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<rect x="242.79" y="203.54" width="220.94" height="328.66" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<rect x="239.79" y="206.54" width="220.94" height="328.66" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<g fill="#1f2328">
+<rect x="247.79" y="210.54" width="26.82" height="13.64" rx="6.82" fill="#9a6700"/>
+<g font-size="10" font-weight="bold" fill="#ffffff"><text x="251.79" y="220.82">× 6</text>
+</g>
+<g font-size="10" font-weight="bold"><text x="278.61" y="220.82">for</text>
+</g>
+</g>
+</g>
+</g>
+<g id="edges" fill="none" stroke-width="1.25">
+<g>
+<title>[]</title>
+<path d="M137.25,686.03L137.25,693.03Q137.25,698.03 142.25,698.03L231.31,698.03A4,4 0 0 1 239.31,698.03L290.99,698.03A4,4 0 0 1 298.99,698.03L493.73,698.03Q498.73,698.03 498.73,693.03L498.73,84.51" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M498.73,78.01L501.48,84.51L495.98,84.51Z" fill="#8250df"/>
+</g>
+<g>
+<title>done: [N]</title>
+<path d="M111.25,58.37L111.25,78.01" stroke="#6e7781"/>
+</g>
+<g>
+<title>done: [N]</title>
+<path d="M111.25,78.01L111.25,103.65Q111.25,108.65 116.25,108.65L132.25,108.65Q137.25,108.65 137.25,113.65L137.25,356.05" stroke="#6e7781"/>
+<path d="M137.25,362.55L134.5,356.05L140,356.05Z" fill="#6e7781"/>
+</g>
+<g>
+<title>done: [N]</title>
+<path d="M184.53,809.24L184.53,812.24Q184.53,815.24 187.53,815.24L212.28,815.24A4,4 0 0 1 220.28,815.24L501.73,815.24Q506.73,815.24 506.73,810.24L506.73,107.65Q506.73,102.65 501.73,102.65L400.95,102.65A4,4 0 0 0 392.95,102.65L304.76,102.65A4,4 0 0 0 296.76,102.65L142.25,102.65Q137.25,102.65 137.25,107.65L137.25,356.05" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M137.25,362.55L134.5,356.05L140,356.05Z" fill="#8250df"/>
+</g>
+<g>
+<title>[]</title>
+<path d="M137.25,386.52L137.25,655.56" stroke="#6e7781"/>
+<path d="M137.25,662.06L134.5,655.56L140,655.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>tok: [N]</title>
+<path d="M300.76,58.37L300.76,78.01" stroke="#6e7781"/>
+</g>
+<g>
+<title>tok: [N]</title>
+<path d="M300.76,78.01L300.76,114.65" stroke="#6e7781"/>
+</g>
+<g>
+<title>tok: [N]</title>
+<path d="M300.76,114.65L300.76,150.43" stroke="#6e7781"/>
+<path d="M300.76,156.93L298.01,150.43L303.51,150.43Z" fill="#6e7781"/>
+</g>
+<g>
+<title>tok: [N]</title>
+<path d="M235.31,686.03L235.31,689.03Q235.31,692.03 238.31,692.03L290.99,692.03A4,4 0 0 1 298.99,692.03L485.73,692.03Q490.73,692.03 490.73,687.03L490.73,113.65Q490.73,108.65 485.73,108.65L400.95,108.65A4,4 0 0 0 392.95,108.65L309.76,108.65Q306.76,108.65 306.76,111.65L306.76,114.65" stroke="#8250df" stroke-dasharray="4 3"/>
+</g>
+<g>
+<title>tok: [N]</title>
+<path d="M306.76,114.65L306.76,147.93Q306.76,150.93 303.76,150.93L300.76,150.93" stroke="#6e7781"/>
+<path d="M300.76,156.93L298.01,150.93L303.51,150.93Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M300.76,180.9L300.76,200.54" stroke="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M300.76,200.54L300.76,232.18Q300.76,237.18 305.76,237.18L348.85,237.18" stroke="#6e7781"/>
+<path d="M348.85,243.18L346.1,237.18L351.6,237.18Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512]</title>
+<path d="M344.99,267.15L344.99,280.29" stroke="#6e7781"/>
+<path d="M344.99,286.79L342.24,280.29L347.74,280.29Z" fill="#6e7781"/>
+</g>
+<g>
+<title>memory: [N, S, 512]</title>
+<path d="M396.95,58.37L396.95,78.01" stroke="#6e7781"/>
+</g>
+<g>
+<title>memory: [N, S, 512]</title>
+<path d="M396.95,78.01L396.95,114.65" stroke="#6e7781"/>
+</g>
+<g>
+<title>memory: [N, S, 512]</title>
+<path d="M396.95,114.65L396.95,200.54" stroke="#6e7781"/>
+</g>
+<g>
+<title>memory: [N, S, 512]</title>
+<path d="M396.95,200.54L396.95,280.29" stroke="#6e7781"/>
+<path d="M396.95,286.79L394.2,280.29L399.7,280.29Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M300.76,200.54L300.76,337.9" stroke="#6e7781"/>
+<path d="M300.76,344.4L298.01,337.9L303.51,337.9Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512]</title>
+<path d="M377.06,310.76L377.06,333.4Q377.06,338.4 372.06,338.4L314.76,338.4" stroke="#6e7781"/>
+<path d="M314.76,344.4L312.01,338.4L317.51,338.4Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M307.76,368.37L307.76,385.01Q307.76,390.01 312.76,390.01L360.47,390.01" stroke="#6e7781"/>
+<path d="M360.47,396.01L357.72,390.01L363.22,390.01Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512]</title>
+<path d="M360.47,419.98L360.47,433.12" stroke="#6e7781"/>
+<path d="M360.47,439.62L357.72,433.12L363.22,433.12Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M307.76,368.37L307.76,484.73" stroke="#6e7781"/>
+<path d="M307.76,491.23L305.01,484.73L310.51,484.73Z" fill="#6e7781"/>
+</g>
+<g>
+<title>y: [N, 512]</title>
+<path d="M360.47,463.59L360.47,480.23Q360.47,485.23 355.47,485.23L321.76,485.23" stroke="#6e7781"/>
+<path d="M321.76,491.23L319.01,485.23L324.51,485.23Z" fill="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M314.76,515.2L314.76,518.2Q314.76,521.2 317.76,521.2L447.73,521.2Q452.73,521.2 452.73,516.2L452.73,236.18Q452.73,231.18 447.73,231.18L400.95,231.18A4,4 0 0 0 392.95,231.18L351.6,231.18Q348.85,231.18 348.85,233.93L348.85,236.68" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M348.85,243.18L346.1,236.68L351.6,236.68Z" fill="#8250df"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M314.76,521.2L439.73,521.2Q444.73,521.2 444.73,516.2L444.73,337.4Q444.73,332.4 439.73,332.4L381.06,332.4A4,4 0 0 0 373.06,332.4L303.51,332.4Q300.76,332.4 300.76,335.15L300.76,337.9" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M300.76,344.4L298.01,337.9L303.51,337.9Z" fill="#8250df"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M314.76,515.2L314.76,535.2" stroke="#6e7781"/>
+</g>
+<g>
+<title>x: [N, 512]</title>
+<path d="M314.76,535.2L314.76,548.34" stroke="#6e7781"/>
+<path d="M314.76,554.84L312.01,548.34L317.51,548.34Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[N, 512]</title>
+<path d="M314.76,578.81L314.76,591.95" stroke="#6e7781"/>
+<path d="M314.76,598.45L312.01,591.95L317.51,591.95Z" fill="#6e7781"/>
+</g>
+<g>
+<title>logits: [N, 32000]</title>
+<path d="M314.76,622.42L314.76,634.42" stroke="#6e7781"/>
+</g>
+<g>
+<title>logits: [N, 32000]</title>
+<path d="M314.76,634.42L314.76,637.42Q314.76,640.42 311.76,640.42L240.31,640.42Q235.31,640.42 235.31,645.42L235.31,655.56" stroke="#6e7781"/>
+<path d="M235.31,662.06L232.56,655.56L238.06,655.56Z" fill="#6e7781"/>
+</g>
+<g>
+<title>tok: [N]</title>
+<path d="M235.31,686.03L235.31,721.17" stroke="#6e7781"/>
+<path d="M235.31,727.67L232.56,721.17L238.06,721.17Z" fill="#6e7781"/>
+</g>
+<g>
+<title>[]</title>
+<path d="M294.99,686.03L294.99,716.67Q294.99,721.67 289.99,721.67L250.28,721.67" stroke="#6e7781"/>
+<path d="M250.28,727.67L247.53,721.67L253.03,721.67Z" fill="#6e7781"/>
+</g>
+<g>
+<title>done: [N]</title>
+<path d="M111.25,78.01L111.25,774.28Q111.25,779.28 116.25,779.28L177.53,779.28" stroke="#6e7781"/>
+<path d="M177.53,785.28L174.78,779.28L180.28,779.28Z" fill="#6e7781"/>
+</g>
+<g>
+<title>done: [N]</title>
+<path d="M184.53,815.24L212.28,815.24A4,4 0 0 1 220.28,815.24L477.73,815.24Q482.73,815.24 482.73,810.24L482.73,778.28Q482.73,773.28 477.73,773.28L247.28,773.28A4,4 0 0 0 239.28,773.28L220.28,773.28A4,4 0 0 0 212.28,773.28L180.28,773.28Q177.53,773.28 177.53,776.03L177.53,778.78" stroke="#8250df" stroke-dasharray="4 3"/>
+<path d="M177.53,785.28L174.78,778.78L180.28,778.78Z" fill="#8250df"/>
+</g>
+<g>
+<title>[N]</title>
+<path d="M243.28,751.63L243.28,774.28Q243.28,779.28 238.28,779.28L220.28,779.28A4,4 0 0 0 212.28,779.28L191.53,779.28" stroke="#6e7781"/>
+<path d="M191.53,785.28L188.78,779.28L194.28,779.28Z" fill="#6e7781"/>
+</g>
+<g>
+<title>tokens: [N, _]</title>
+<path d="M216.28,829.24L216.28,842.38" stroke="#6e7781"/>
+<path d="M216.28,848.88L213.53,842.38L219.03,842.38Z" fill="#6e7781"/>
+</g>
+<g>
+<title>tokens: [N, _]</title>
+<path d="M235.31,686.03L235.31,716.67Q235.31,721.67 230.31,721.67L221.28,721.67Q216.28,721.67 216.28,726.67L216.28,829.24" stroke="#6e7781"/>
+</g>
+<circle cx="111.25" cy="108.65" r="2.4" fill="#6e7781"/>
+<circle cx="235.31" cy="692.03" r="2.4" fill="#8250df"/>
+<circle cx="235.31" cy="721.67" r="2.4" fill="#6e7781"/>
+<circle cx="300.76" cy="237.18" r="2.4" fill="#6e7781"/>
+<circle cx="307.76" cy="390.01" r="2.4" fill="#6e7781"/>
+<circle cx="314.76" cy="521.2" r="2.4" fill="#8250df"/>
+<circle cx="444.73" cy="521.2" r="2.4" fill="#8250df"/>
+<circle cx="482.73" cy="815.24" r="2.4" fill="#8250df"/>
+</g>
+<g id="labels" font-size="10" fill="#59636e">
+<rect x="113.25" y="61.37" width="52.79" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="116.25" y="71.65">done: [N]</text>
+<rect x="139.25" y="645.42" width="13.8" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="142.25" y="655.7">[]</text>
+<rect x="302.76" y="61.37" width="43.66" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="305.76" y="71.65">tok: [N]</text>
+<rect x="302.76" y="183.9" width="59.19" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="305.76" y="194.18">x: [N, 512]</text>
+<rect x="346.99" y="270.15" width="46.73" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="349.99" y="280.43">[N, 512]</text>
+<rect x="398.95" y="61.37" width="107.04" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="401.95" y="71.65">memory: [N, S, 512]</text>
+<rect x="379.06" y="313.76" width="58.47" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="382.06" y="324.04">y: [N, 512]</text>
+<rect x="309.76" y="371.37" width="59.19" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="312.76" y="381.65">x: [N, 512]</text>
+<rect x="362.47" y="422.98" width="46.73" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="365.47" y="433.26">[N, 512]</text>
+<rect x="362.47" y="466.59" width="58.47" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="365.47" y="476.87">y: [N, 512]</text>
+<rect x="316.76" y="538.2" width="59.19" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="319.76" y="548.48">x: [N, 512]</text>
+<rect x="316.76" y="581.81" width="46.73" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="319.76" y="592.09">[N, 512]</text>
+<rect x="237.31" y="645.42" width="93.15" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="240.31" y="655.7">logits: [N, 32000]</text>
+<rect x="296.99" y="703.03" width="13.8" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="299.99" y="713.31">[]</text>
+<rect x="245.28" y="754.63" width="21.28" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="248.28" y="764.92">[N]</text>
+<rect x="218.28" y="832.24" width="72.36" height="13.64" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+<text x="221.28" y="842.53">tokens: [N, _]</text>
+</g>
+<g id="nodes" fill="#1f2328">
+<g id="n-GreedyDecode_2f_memory">
+<title>GreedyDecode/memory</title>
+<rect x="360.38" y="35.4" width="73.13" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="360.38" y="34.4" width="73.13" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="396.95" y="50.54" text-anchor="middle">memory</text>
+</g>
+</g>
+<g id="n-GreedyDecode_2f_bos">
+<title>GreedyDecode/bos</title>
+<rect x="279.77" y="35.4" width="41.98" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="279.77" y="34.4" width="41.98" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="300.76" y="50.54" text-anchor="middle">bos</text>
+</g>
+</g>
+<g id="n-GreedyDecode_2f_done">
+<title>GreedyDecode/done
+full(shape=[N], value=false)</title>
+<rect x="91.25" y="35.4" width="40" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="91.25" y="34.4" width="40" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="111.25" y="50.54" text-anchor="middle">full</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_All">
+<title>GreedyDecode/while/All
+All(axes=nothing)</title>
+<rect x="117.25" y="363.55" width="40" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="117.25" y="362.55" width="40" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="137.25" y="378.69" text-anchor="middle">All</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_Not">
+<title>GreedyDecode/while/Not
+Not</title>
+<rect x="123.25" y="663.06" width="28" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="123.25" y="662.06" width="28" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="137.25" y="678.19" text-anchor="middle">!</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_x">
+<title>GreedyDecode/while/decoder/x
+Embedding(num=32000, dim=512)</title>
+<rect x="257.73" y="157.93" width="86.06" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="257.73" y="156.93" width="86.06" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="300.76" y="173.07" text-anchor="middle">Embedding</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_for_5b_0_5d__2f_LayerNorm">
+<title>GreedyDecode/while/decoder/for[0]/LayerNorm
+LayerNorm(eps=1e-5)</title>
+<rect x="306.76" y="244.18" width="84.19" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="306.76" y="243.18" width="84.19" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="348.85" y="259.32" text-anchor="middle">LayerNorm</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_for_5b_0_5d__2f_CrossAttention">
+<title>GreedyDecode/while/decoder/for[0]/CrossAttention
+CrossAttention</title>
+<rect x="320.39" y="283.79" width="119.33" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<rect x="317.39" y="287.79" width="119.33" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="317.39" y="286.79" width="119.33" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<g font-weight="bold"><text x="377.06" y="302.93" text-anchor="middle">CrossAttention</text>
+</g>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_for_5b_0_5d__2f_x">
+<title>GreedyDecode/while/decoder/for[0]/x
+Add</title>
+<rect x="286.76" y="345.4" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="286.76" y="344.4" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="307.76" y="360.54" text-anchor="middle">+</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_for_5b_0_5d__2f_LayerNorm_23_2">
+<title>GreedyDecode/while/decoder/for[0]/LayerNorm#2
+LayerNorm(eps=1e-5)</title>
+<rect x="318.38" y="397.01" width="84.19" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="318.38" y="396.01" width="84.19" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="360.47" y="412.15" text-anchor="middle">LayerNorm</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_for_5b_0_5d__2f_MLP">
+<title>GreedyDecode/while/decoder/for[0]/MLP
+MLP(hidden=2048, act=&lt;layer value&gt;)</title>
+<rect x="340.28" y="436.62" width="46.38" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<rect x="337.28" y="440.62" width="46.38" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="337.28" y="439.62" width="46.38" height="23.97" rx="6" fill="#d8e9ff" stroke="#3b7fd4"/>
+<g font-weight="bold"><text x="360.47" y="455.76" text-anchor="middle">MLP</text>
+</g>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_for_5b_0_5d__2f_x_23_2">
+<title>GreedyDecode/while/decoder/for[0]/x#2
+Add</title>
+<rect x="293.76" y="492.23" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="293.76" y="491.23" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="314.76" y="507.37" text-anchor="middle">+</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_LayerNorm">
+<title>GreedyDecode/while/decoder/LayerNorm
+LayerNorm(eps=1e-5)</title>
+<rect x="272.67" y="555.84" width="84.19" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="272.67" y="554.84" width="84.19" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="314.76" y="570.98" text-anchor="middle">LayerNorm</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_decoder_2f_logits">
+<title>GreedyDecode/while/decoder/logits
+Linear(out=32000, use_bias=true)</title>
+<rect x="287.11" y="599.45" width="55.29" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="287.11" y="598.45" width="55.29" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="314.76" y="614.59" text-anchor="middle">Linear</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_tok_23_2">
+<title>GreedyDecode/while/tok#2
+ArgMax(axis=-1, keepdims=false)</title>
+<rect x="203.63" y="663.06" width="63.36" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="203.63" y="662.06" width="63.36" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="235.31" y="678.19" text-anchor="middle">ArgMax</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_Const">
+<title>GreedyDecode/while/Const</title>
+<rect x="280.99" y="663.06" width="28" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="280.99" y="662.06" width="28" height="23.97" rx="11.98" fill="#f6f8fa" stroke="#afb8c1"/>
+<text x="294.99" y="678.19" text-anchor="middle">2</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_Equal">
+<title>GreedyDecode/while/Equal
+Equal</title>
+<rect x="222.28" y="728.67" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="222.28" y="727.67" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="243.28" y="743.8" text-anchor="middle">.==</text>
+</g>
+<g id="n-GreedyDecode_2f_while_2f_done_23_2">
+<title>GreedyDecode/while/done#2
+Or</title>
+<rect x="163.53" y="786.28" width="42" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="163.53" y="785.28" width="42" height="23.97" rx="11.98" fill="#fff1e6" stroke="#dd8a4f"/>
+<text x="184.53" y="801.41" text-anchor="middle">.|</text>
+</g>
+<g id="n-GreedyDecode_2f_output_3a_tokens">
+<rect x="184.55" y="849.88" width="63.46" height="23.97" rx="11.98" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="184.55" y="848.88" width="63.46" height="23.97" rx="11.98" fill="#fff5d1" stroke="#bf8700"/>
+<g font-weight="bold"><text x="216.28" y="865.02" text-anchor="middle">tokens</text>
+</g>
+</g>
+</g>
+</svg>

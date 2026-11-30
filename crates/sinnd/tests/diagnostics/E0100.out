@@ -1,0 +1,4 @@
+E0100.sinnd:3:14: error[E0100]: `for` has 5000 iterations, more than 4096 are not unrolled
+  |
+3 |     for i in 0:depth {
+  |              ^^^^^^^

@@ -1,0 +1,6 @@
+exit: 0
+--- stdout
+--- stderr
+sinnd-viz: warning: `--embed-font` only applies to SVG output; ignored
+--- file a.png
+PNG 94 × 158

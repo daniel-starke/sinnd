@@ -1,0 +1,7 @@
+W0001.sinnd:3:7: warning[W0001]: `ReLU` shadows the imported `ReLU` of `std.nn`
+  |
+3 | layer ReLU(x) -> y {
+  |       ^^^^
+1 | import std.nn
+  | ------------- imported here
+  = help: rename it if the imported name is meant

@@ -1,0 +1,5 @@
+E0044.sinnd:1:17: error[E0044]: the body of `Parts` must declare the shapes of `ys`
+  |
+1 | op Parts(x) -> (ys...) {
+  |                 ^^
+  = help: add `ys: shapes` with a tuple of shapes

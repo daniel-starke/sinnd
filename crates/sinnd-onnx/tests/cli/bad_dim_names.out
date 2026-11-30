@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: unknown dim names `short`; expected `unnamed` or `generated`
+try `sinnd-onnx --help` for more information

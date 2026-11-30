@@ -1,0 +1,4 @@
+E0106.sinnd:6:9: error[E0106]: the attribute `size` needs a concrete value, found `T`
+  |
+6 |     y = Window(x, size=T)
+  |         ^^^^^^^^^^^^^^^^^

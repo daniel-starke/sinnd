@@ -1,0 +1,53 @@
+ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
+producer_name: "reference.py"
+producer_version: "1"
+doc_string: "codec reference model"
+metadata: source = "reference.py"
+
+graph Model (
+    x: float[N, 4]
+        doc_string: "input batch"
+    flag: bool[]
+    w2: float[?, 6]
+    tokens: int64
+) => (
+    y: float[N, 6]
+    aux: seq(float[N])
+) {
+    doc_string: "model graph"
+    metadata: sinnd.model = "Model"
+    initializer fc.weight: float[4, 6] {1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, ... (24 values, fnv1a 8e234341ff0b7f0b)}
+        doc_string: "dense weight"
+    initializer fc.bias: float[6] {0.5, -1.5, 2.0, 3.25, -0.125, 1e-7}
+    initializer steps: int64[3] {1, -2, 300000}
+    initializer big: float[1024] external(location: "big.bin", offset: "4096", length: "4096")
+    value_info h: float[N, 6]
+    value_info opt: optional(float[2])
+    [Model/cond] x2 = If(flag)
+        else_branch: graph else_body () => (
+            else_y: float[N, 4]
+        ) {
+            [else/neg] else_y = Neg(x)
+        }
+        then_branch: graph then_body () => (
+            then_y: float[N, 4]
+        ) {
+            [then/id] then_y = Identity(x)
+        }
+    [Model/h] h = MatMul(x2, fc.weight)
+        doc_string: "projection"
+        metadata: sinnd.label = "project"
+    [Model/h#2] h#2 = Add(h, fc.bias)
+    [Model/Gemm] g = Gemm<alpha: 0.5, transB: 1>(h#2, w2, "")
+        doc_string: "optional C absent"
+    [Model/s] s = ReduceSum<keepdims: 1, noop_with_empty_axes: 1>(g, steps)
+    [Model/Block] y, aux = sinnd.local.Block<heads: 8, ints: [1, -1, 2], mode: "causal", names: ["a", "b"], scales: [1.0, 0.5]>(s)
+        metadata: sinnd.group = "Stem"
+}
+
+function sinnd.local.Block<heads, mode, scales: [1.0, 0.5]>(x) => (y, aux) {
+    opset_import: ["": 23]
+    doc_string: "block layer"
+    [Block/y] y = Relu(x)
+    [Block/aux] aux = SequenceConstruct(x)
+}

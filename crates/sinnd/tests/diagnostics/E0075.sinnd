@@ -1,0 +1,3 @@
+layer A(x; sizes: (int...)) -> y {
+    y = Concat(sizes..., axis=0)
+}

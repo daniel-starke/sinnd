@@ -1,0 +1,5 @@
+model.sinnd
+--dtype
+tokens=quaternion
+-o
+out.onnx

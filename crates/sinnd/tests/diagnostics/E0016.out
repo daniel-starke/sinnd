@@ -1,0 +1,4 @@
+E0016.sinnd:2:12: error[E0016]: `...` (splat) is only allowed in call arguments and shape literals
+  |
+2 |     y = (xs..., 1)
+  |            ^^^

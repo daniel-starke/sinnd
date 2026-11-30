@@ -1,0 +1,6 @@
+E0029.sinnd:2:30: error[E0029]: alias `nn` is already used for `std.nn`
+  |
+2 | import "lib/blocks.sinnd" as nn
+  |                              ^^
+1 | import std.nn as nn
+  |                  -- first use

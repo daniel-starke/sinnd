@@ -1,0 +1,8 @@
+exit: 1
+--- stdout
+--- stderr
+ops.sinnd:1:4: error[E0103]: `Twice` is an `op`, which has no definition view
+  |
+1 | op Twice(x: [N]) -> y: [N]
+  |    ^^^^^
+  = help: draw a layer or model that applies it

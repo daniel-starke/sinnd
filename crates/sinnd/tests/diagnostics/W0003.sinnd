@@ -1,0 +1,5 @@
+# elaborate:
+model M(x: [N, T]; context: int = 1024) -> (y) {
+    assert T <= context, "sequence longer than context"
+    y = abs(x)
+}

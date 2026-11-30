@@ -1,0 +1,4 @@
+# select: Big
+model Small(x) -> y {
+    y = x
+}

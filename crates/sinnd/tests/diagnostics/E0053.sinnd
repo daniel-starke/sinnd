@@ -1,0 +1,5 @@
+import std.nn
+
+layer A(x: [N, I], h: [N, H], c: [N, H]) -> h {
+    (h, c, d) = LSTMCell(x, h, c)
+}

@@ -1,0 +1,7 @@
+E0034.sinnd:5:9: error[E0034]: unknown name `h`
+  |
+5 |     y = h
+  |         ^
+3 |         h = Identity(x)
+  |         - bound here, but not in every branch
+  = note: a name bound in a branch is visible after it only if every branch binds it, or if it was bound before

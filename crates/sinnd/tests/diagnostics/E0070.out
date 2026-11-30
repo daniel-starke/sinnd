@@ -1,0 +1,6 @@
+E0070.sinnd:2:16: error[E0070]: the `while` condition does not depend on a value the body rebinds
+  |
+2 |     ys = while !All(done), max=8 {
+  |                ^^^^^^^^^^
+  = note: the condition is evaluated before each iteration
+  = help: rebind a tensor of the condition in the body

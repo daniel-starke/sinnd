@@ -1,0 +1,9 @@
+exit: 0
+--- stdout
+--- stderr
+--- file model.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="492.05" height="105.67" viewBox="0 0 492.05 105.67" font-family="DejaVu S…
+<title>Classifier</title>
+<desc>A small classifier.</desc>
+<rect width="492.05" height="105.67" fill="#0d1117"/>
+… (96 lines)

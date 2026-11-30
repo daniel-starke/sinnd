@@ -1,0 +1,6 @@
+model Small(x: [N, 2]) -> (y: [N, 3]) {
+    param w: [2, 3]
+    @onnx_name("bias") param b: [3]
+    state s: [3]
+    y = x * w .+ b .+ s
+}

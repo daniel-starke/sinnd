@@ -1,0 +1,5 @@
+E0102.sinnd:1:1: error[E0102]: `E0102.sinnd` defines no layer `Block`
+  |
+1 | # chart: Block
+  | ^
+  = note: layers and models in `E0102.sinnd`: `Dense`, `Net`

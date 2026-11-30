@@ -1,0 +1,5 @@
+E0095.sinnd:3:5: error[E0095]: the shape of `param w` must be concrete, found `[N, 4]`
+  |
+3 |     param w: [N, 4]
+  |     ^^^^^^^^^^^^^^^
+  = help: symbolic dims are known only at run time (spec §7.4)

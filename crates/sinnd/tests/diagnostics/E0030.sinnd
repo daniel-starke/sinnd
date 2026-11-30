@@ -1,0 +1,4 @@
+# select:
+layer Net(x) -> y {
+    y = x
+}

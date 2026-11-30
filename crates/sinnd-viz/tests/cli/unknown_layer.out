@@ -1,0 +1,8 @@
+exit: 1
+--- stdout
+--- stderr
+model.sinnd:1:1: error[E0102]: `model.sinnd` defines no layer `Nope`
+  |
+1 | import std.nn
+  | ^
+  = note: layers and models in `model.sinnd`: `Classifier`

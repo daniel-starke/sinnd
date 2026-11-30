@@ -1,0 +1,6 @@
+E0073.sinnd:5:9: error[E0073]: `h` is static in one branch and a tensor in another
+  |
+5 |         h = Identity(x)
+  |         ^
+3 |         let h = 1
+  |             - bound here

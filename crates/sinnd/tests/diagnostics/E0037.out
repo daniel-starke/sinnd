@@ -1,0 +1,6 @@
+E0037.sinnd:3:9: error[E0037]: `n` is a `let` value and cannot be rebound
+  |
+3 |     let n = 3
+  |         ^
+2 |     let n = heads * 2
+  |         - bound here

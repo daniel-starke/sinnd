@@ -1,0 +1,61 @@
+import std.nn
+
+# std.nn ops (interop §4.3)
+# options: --opset 18
+
+model Convolutions(img: [N, 3, 16, 16], seq: [N, 3, 10], vol: [N, 2, 6, 6, 6]) -> (a, b, c, d, e, f, g, h) {
+    a = Conv2d(img, out=8, kernel=(3, 3), stride=(2, 2), pad=(1, 1))
+    b = Conv1d(seq, out=4, kernel=(3,), use_bias=false)
+    c = Conv3d(vol, out=2, kernel=(3, 3, 3), groups=2)
+    d = ConvTranspose2d(a, out=3, kernel=(2, 2), stride=(2, 2))
+    e = MaxPool2d(img, kernel=(2, 2))
+    f = AvgPool2d(img, kernel=(3, 3), stride=(2, 2), pad=(1, 1), ceil=true)
+    g = GlobalAvgPool2d(a)
+    h = Resize(Pad(img, pads=(0, 0, 1, 1, 0, 0, 1, 1), mode=:reflect), scale=(2, 2))
+}
+
+model Norms(x: [N, 8, 4, 4], t: [N, T, 8]) -> (bn, gn, ln, rn) {
+    bn = BatchNorm(x)
+    gn = GroupNorm(x, groups=2)
+    ln = LayerNorm(t)
+    rn = RMSNorm(t, eps=1e-6)
+}
+
+model Activations(x: [N, 8]) -> (r, l, g, gt, s, sg, th, sm, ls, dr, sized) {
+    r = ReLU(x)
+    l = LeakyReLU(x, slope=0.2)
+    g = GELU(x)
+    gt = GELU(x, approximate=:tanh)
+    s = SiLU(x)
+    sg = Sigmoid(x)
+    th = Tanh(x)
+    sm = Softmax(x)
+    ls = LogSoftmax(x, axis=0)
+    dr = Dropout(x, p=0.1)
+    sized = Resize(Reshape(x, [N, 1, 2, 4]), size=(4, 8), mode=:linear)
+}
+
+model Embeddings(@dtype(:int64) tokens: [N, T]) -> (y, z) {
+    y = Embedding(tokens, num=100, dim=8)
+    z = Linear(Linear(y, out=4), out=2, use_bias=false)
+}
+
+model Attention(q: [N, T, 16], kv: [N, S, 16], mask: [T, S]) -> (a, b, c, m) {
+    a = ScaledDotProductAttention(q, kv, kv, heads=4)
+    b = ScaledDotProductAttention(q, kv, kv, mask, heads=2, causal=true)
+    c = MultiHeadAttention(q, kv, heads=4)
+    m = CausalMask(T)
+}
+
+model Recurrent(x: [N, T, 4], h0: [N, 6], c0: [N, 6]) -> (ys, h, gys, gh, lys, lh, lc) {
+    (ys, h) = RNN(x, hidden=6, act=:relu)
+    (gys, gh) = GRU(x, h0, hidden=6)
+    (lys, lh, lc) = LSTM(x, h0, c0, hidden=6, use_bias=false)
+}
+
+model Cells(x: [N, 4], h: [N, 6], c: [N, 6]) -> (r, g, lh, lc, y) {
+    r = RNNCell(x, h, hidden=6)
+    g = GRUCell(x, h, hidden=6)
+    (lh, lc) = LSTMCell(x, h, c, hidden=6)
+    y = MLP(x)
+}

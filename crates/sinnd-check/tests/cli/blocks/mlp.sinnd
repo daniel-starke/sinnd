@@ -1,0 +1,6 @@
+import std.nn
+
+layer Block(x: [N, D]; out: int) -> y {
+    """Linear layer followed by ReLU."""
+    y = ReLU(Linear(x, out=out))
+}

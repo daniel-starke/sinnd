@@ -1,0 +1,6 @@
+E0010.sinnd:2:24: error[E0010]: closing `]` does not match `(`
+  |
+2 |     y = Linear(x, out=3]
+  |                        ^
+  |               - opened here
+  = help: use `)`

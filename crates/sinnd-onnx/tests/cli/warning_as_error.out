@@ -1,0 +1,6 @@
+exit: 1
+--- stderr
+model.sinnd:9:9: error[W0004]: `Gather` needs `int64` here; casting `tokens` from `float`
+  |
+9 |     x = Embedding(tokens, num=vocab, dim=dim)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

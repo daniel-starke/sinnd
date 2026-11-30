@@ -1,0 +1,5 @@
+layer A(x) -> y {
+    @label("a\qb")
+    @note("\u{110000}")
+    y = x
+}

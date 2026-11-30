@@ -1,0 +1,5 @@
+E0007.sinnd:2:13: error[E0007]: misplaced digit separator `_` in `1__000`
+  |
+2 |     y = x * 1__000
+  |             ^^^^^^
+  = help: `_` must stand between two digits, as in `1_000`

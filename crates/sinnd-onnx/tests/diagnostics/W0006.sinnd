@@ -1,0 +1,3 @@
+model M(@dtype(:quaternion) x: [N]) -> (y) {
+    y = -x
+}

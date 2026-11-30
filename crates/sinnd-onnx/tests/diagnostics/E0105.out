@@ -1,0 +1,5 @@
+E0105.sinnd:2:9: error[E0105]: the rank of the model input or output `y` must be known for ONNX
+  |
+2 |     y = Slice(x, starts, ends)
+  |         ^^^^^^^^^^^^^^^^^^^^^^
+  = help: annotate the binding with a shape, e.g. `y: [N, _] = ...` (spec §6.3)

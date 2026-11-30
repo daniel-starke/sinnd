@@ -1,0 +1,9 @@
+model.sinnd
+-m
+Other
+--weights
+random
+--seed
+7
+-o
+out.onnx

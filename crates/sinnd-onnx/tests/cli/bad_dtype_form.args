@@ -1,0 +1,5 @@
+model.sinnd
+--dtype
+int64
+-o
+out.onnx

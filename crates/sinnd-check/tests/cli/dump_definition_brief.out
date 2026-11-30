@@ -1,0 +1,8 @@
+exit: 0
+--- stdout
+layer Deep
+  x: [N, D]
+  y: [N, D]
+  y#2: [...]
+  y#3: [...]
+--- stderr

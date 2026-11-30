@@ -1,0 +1,6 @@
+E0041.sinnd:1:13: error[E0041]: hyper-parameter `kernel` of type `(int, int)` cannot be the dim `kernel`
+  |
+1 | op A(x: [N, kernel]; kernel: (int, int)) -> y
+  |             ^^^^^^
+  |                      ------ declared here
+  = note: a hyper-parameter in an input shape must be an `int`

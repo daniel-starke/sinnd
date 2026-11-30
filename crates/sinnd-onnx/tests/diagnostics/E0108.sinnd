@@ -1,0 +1,7 @@
+@onnx(42)
+op Scale(x: [S...]; factor: float = 1.0) -> (y: [S...]) {
+}
+
+model M(x: [N]) -> (y) {
+    y = Scale(x)
+}

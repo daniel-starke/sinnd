@@ -1,0 +1,4 @@
+E0006.sinnd:2:13: error[E0006]: float literal `1e400` is out of range
+  |
+2 |     y = x * 1e400
+  |             ^^^^^

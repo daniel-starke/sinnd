@@ -1,0 +1,5 @@
+E0038.sinnd:1:12: error[E0038]: input `x` repeats a name of the signature
+  |
+1 | layer A(x, x; out: int) -> y {
+  |            ^
+  |         - first declared here

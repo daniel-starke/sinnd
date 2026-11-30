@@ -1,0 +1,6 @@
+E0028.sinnd:5:4: error[E0028]: `Block` is defined more than once
+  |
+5 | op Block(x) -> y
+  |    ^^^^^
+1 | layer Block(x) -> y {
+  |       ----- first definition

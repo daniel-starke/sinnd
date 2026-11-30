@@ -1,0 +1,10 @@
+model.sinnd
+-m
+Tagger
+--functions
+--dtype
+tokens=int32
+--dim-names
+generated
+-o
+out.onnx

@@ -1,0 +1,4 @@
+E0018.sinnd:3:5: error[E0018]: annotation without an item
+  |
+3 |     @label("tail")
+  |     ^^^^^^^^^^^^^^

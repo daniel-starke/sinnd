@@ -1,0 +1,6 @@
+layer A(x: [N, T, D]) -> y {
+    let ys = scan xt in x, axis=1 {
+        yield xt
+    }
+    y = x
+}

@@ -1,0 +1,5 @@
+E0025.sinnd:1:8: error[E0025]: invalid import path `lib\\blocks.sinnd`
+  |
+1 | import "lib\\blocks.sinnd"
+  |        ^^^^^^^^^^^^^^^^^^^
+  = note: paths separate directories with `/`, not `\`

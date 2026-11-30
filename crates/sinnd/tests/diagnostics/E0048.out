@@ -1,0 +1,5 @@
+E0048.sinnd:2:9: error[E0048]: `^` is defined for static values only, not for tensors
+  |
+2 |     y = a ^ n
+  |         ^^^^^
+  = help: use `.^` for tensors

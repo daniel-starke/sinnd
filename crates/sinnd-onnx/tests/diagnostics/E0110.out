@@ -1,0 +1,4 @@
+E0110.sinnd:3:5: error[E0110]: the initializers reach `table` with more than 2 GiB, more than protobuf allows
+  |
+3 |     param table: [268435456, 4]
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^

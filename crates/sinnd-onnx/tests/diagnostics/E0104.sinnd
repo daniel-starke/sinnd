@@ -1,0 +1,7 @@
+# args: --no-custom-ops
+op DeformConv(x: [N, C]) -> (y: [N, C]) {
+}
+
+model M(x: [N, 4]) -> (y) {
+    y = DeformConv(x)
+}

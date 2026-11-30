@@ -1,0 +1,5 @@
+rewrite/flat.sinnd
+--rewrite
+rewrite/rules.sinnd
+-o
+flat.svg

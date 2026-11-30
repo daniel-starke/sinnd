@@ -1,0 +1,12 @@
+# A model written op by op, as an ONNX import gives it.
+
+model Flat(x: [N, 16]) -> (y) {
+    param w1: [16, 32]
+    param b1: [32]
+    param w2: [32, 16]
+    param b2: [16]
+    h = x * w1 .+ b1
+    h = h .* sigmoid(h)
+    y = h * w2 .+ b2
+    y = y .+ x
+}

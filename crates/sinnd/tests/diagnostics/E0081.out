@@ -1,0 +1,5 @@
+E0081.sinnd:2:9: error[E0081]: shapes [N, 3] and [N, 4] of `.*` cannot be broadcast
+  |
+2 |     y = a .* b
+  |         ^^^^^^
+  = note: dims 3 and 4 differ, and neither is 1 (aligned at the last dim)

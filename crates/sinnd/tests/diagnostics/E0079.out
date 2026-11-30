@@ -1,0 +1,6 @@
+E0079.sinnd:2:9: error[E0079]: shapes [2, 3] * [2, 3] are not matmul-compatible
+  |
+2 |     y = a * b
+  |         ^^^^^
+  = note: `*` contracts the last dim of the left operand (3) with the second-to-last dim of the right operand (2)
+  = help: use `.*` for elementwise multiplication

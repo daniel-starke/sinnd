@@ -1,0 +1,5 @@
+E0065.sinnd:3:9: error[E0065]: `param` cannot be declared inside a loop
+  |
+3 |         param w: [4]
+  |         ^^^^^^^^^^^^
+  = help: declare it in the body or a static `if` and use it in the loop or branch

@@ -1,0 +1,20 @@
+exit: 1
+--- stdout
+--- stderr
+rewrite/bad_rules.sinnd:1:1: error[E0117]: `@rewrite` needs a layer; `Fancy` is an `op`
+  |
+1 | @rewrite
+  | ^^^^^^^^
+2 | op Fancy(x: [S...]) -> (y: [S...])
+  |    ----- declared here
+  = help: write the pattern as the body of a `layer`
+rewrite/bad_rules.sinnd:7:5: error[E0118]: rewrite rule `Twice` cannot match a loop
+  |
+7 |     for i in 0:2 {
+  |     ^^^^^^^^^^^^^^
+  = help: patterns consist of single-target assignments, shape assertions, `param`, `state`, `let`, `assert` and static `if`
+rewrite/no_rules.sinnd:1:1: warning[W0012]: `rewrite/no_rules.sinnd` defines no rewrite rule
+  |
+1 | layer Plain(x) -> (y) {
+  | ^
+  = help: mark the layers that are rules with `@rewrite`

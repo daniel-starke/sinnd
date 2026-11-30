@@ -1,0 +1,10 @@
+# rewrite:
+# spec §15.3: patterns have no loops
+
+@rewrite
+layer Twice(x: [S...]) -> (y: [S...]) {
+    y = x
+    for i in 0:2 {
+        y = tanh(y)
+    }
+}

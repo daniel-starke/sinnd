@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: invalid real type `int64`; expected `float`, `float16`, `bfloat16` or `double`
+try `sinnd-onnx --help` for more information

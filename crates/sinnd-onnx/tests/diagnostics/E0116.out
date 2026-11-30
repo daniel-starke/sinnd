@@ -1,0 +1,4 @@
+E0116.sinnd:3:5: error[E0116]: the checkpoint tensor `w` has the dims [2, 3], expected [3, 2]
+  |
+3 |     param w: [3, 2]
+  |     ^^^^^^^^^^^^^^^

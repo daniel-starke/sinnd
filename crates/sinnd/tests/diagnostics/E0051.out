@@ -1,0 +1,5 @@
+E0051.sinnd:2:5: error[E0051]: `=` binds tensors; `y` would be `int`
+  |
+2 |     y = n * 2
+  |     ^
+  = help: bind a static value with `let y = ...`, or make a constant tensor with `const(...)`

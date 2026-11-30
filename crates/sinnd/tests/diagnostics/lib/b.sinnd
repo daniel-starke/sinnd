@@ -1,0 +1,6 @@
+# Imported by the test of E0035.
+
+layer Helper(x) -> y {
+    """Helper of `b.sinnd`."""
+    y = x
+}

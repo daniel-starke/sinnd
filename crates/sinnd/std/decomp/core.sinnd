@@ -1,0 +1,50 @@
+# Decompositions of std.core ops without a direct ONNX operator (interop §4.4). Each layer has
+# the signature of the op it replaces.
+
+layer NotEqual(a: [A...], b: [B...]) -> (y: [R...]) {
+    """`Not(Equal(a, b))`."""
+    let R = broadcast(A, B)
+    y = !(a .== b)
+}
+
+layer zeros_like(x: [S...]) -> (y: [S...]) {
+    """`zeros` of the shape of `x`; its dims come from `x` at run time (spec §7.4)."""
+    y = zeros(S)
+}
+
+layer ones_like(x: [S...]) -> (y: [S...]) {
+    """`ones` of the shape of `x`; its dims come from `x` at run time (spec §7.4)."""
+    y = ones(S)
+}
+
+layer Stack(xs...: [S...]; axis: int = 0) -> (y: [R...]) {
+    """`Unsqueeze` every input at `axis`, then `Concat` along it."""
+    let a = ifelse(axis < 0, axis + len(S) + 1, axis)
+    let head = S[0:a]
+    let tail = S[a:end]
+    let R = [head..., len(xs), tail...]
+    parts = for x in xs {
+        yield Unsqueeze(x, axis=a)
+    }
+    y = Concat(parts..., axis=a)
+}
+
+layer All(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """`Min` over `axes`; the exporter casts to and from a numeric type (interop §2.3)."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+    y = Min(x, axes=axes)
+}
+
+layer Any(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """`Max` over `axes`; the exporter casts to and from a numeric type (interop §2.3)."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+    y = Max(x, axes=axes)
+}

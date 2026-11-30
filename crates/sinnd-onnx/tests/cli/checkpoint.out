@@ -1,0 +1,26 @@
+exit: 0
+--- stderr
+checkpoint.sinnd:4:5: warning[W0009]: the checkpoint has no tensor `s`; the state gets zeros
+  |
+4 |     state s: [3]
+  |     ^^^^^^^^^^^^
+checkpoint.safetensors: warning[W0010]: the model does not use 1 tensor of the checkpoint: `other`
+checkpoint.safetensors: warning[W0011]: converting the checkpoint tensor `bias` from `bfloat16` to `float`
+--- file out.onnx
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.0.0"
+metadata: sinnd.state:s = ""
+
+graph Small (
+    x: float[N, 2]
+) => (
+    y: float[N, 3]
+) {
+    initializer w: float[2, 3] {0.5, -1.0, 2.0, 0.25, 1.5, -3.0}
+    initializer bias: float[3] {1.0, 2.0, -0.5}
+    initializer s: float[3] {0.0, 0.0, 0.0}
+    [Small/MatMul] Small/MatMul = MatMul(x, w)
+    [Small/Add] Small/Add = Add(Small/MatMul, bias)
+    [Small/y] y = Add(Small/Add, s)
+}

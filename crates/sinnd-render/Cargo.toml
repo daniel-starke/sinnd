@@ -1,0 +1,25 @@
+[package]
+name = "sinnd-render"
+description = "SiNND renderer library: chart model, layered layout and SVG writer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+readme.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+sinnd.workspace = true
+
+[features]
+default = ["embedded-font"]
+# The embedded DejaVu Sans subsets and their metrics: `font::EmbeddedFont`, font embedding in
+# SVGs and the convenience `render_svg`. Without it the host supplies a `text::TextMeasure`.
+embedded-font = []
+
+[dev-dependencies]
+sinnd-testing.workspace = true

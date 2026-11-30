@@ -1,0 +1,507 @@
+//! Unit tests of shape checking: the inferred shapes of the names of a definition, and the
+//! errors of the rules of the spec sections named in the test names.
+
+use super::walker::Walker;
+use super::*;
+use crate::diag::render_all;
+use crate::modules::{MemoryLoader, load_program};
+use crate::semantics::check_program;
+use crate::source::SourceMap;
+use crate::testing::{Lcg, random_iterations};
+
+/// Loads and checks `text`; returns the codes and the rendered diagnostics. The static semantics
+/// must accept it.
+fn run(text: &str) -> (Vec<Code>, String) {
+	let mut map = SourceMap::new();
+	let mut diagnostics = Diagnostics::new();
+	let program = load_program(
+		"t.sinnd",
+		text.as_bytes().to_vec(),
+		&mut MemoryLoader::new(),
+		&mut map,
+		&mut diagnostics,
+	);
+	let semantics = check_program(&program, &mut diagnostics);
+	assert!(!diagnostics.has_errors(), "semantic errors:\n{}", render_all(&map, &diagnostics));
+	check_shapes(&program, &semantics, &mut diagnostics);
+	let codes = diagnostics.items().iter().map(|d| d.code).collect();
+	(codes, render_all(&map, &diagnostics))
+}
+
+#[track_caller]
+fn accepts(text: &str) {
+	let (codes, rendered) = run(text);
+	assert!(codes.is_empty(), "unexpected diagnostics:\n{rendered}");
+}
+
+#[track_caller]
+fn rejects(text: &str, code: Code) -> String {
+	let (codes, rendered) = run(text);
+	assert!(codes.contains(&code), "expected {code}, got:\n{rendered}");
+	rendered
+}
+
+/// The shapes of the tensors bound at the end of the body of definition `name` of `text`.
+fn shapes(text: &str, name: &str) -> BTreeMap<String, String> {
+	let mut map = SourceMap::new();
+	let mut diagnostics = Diagnostics::new();
+	let program = load_program(
+		"t.sinnd",
+		text.as_bytes().to_vec(),
+		&mut MemoryLoader::new(),
+		&mut map,
+		&mut diagnostics,
+	);
+	let semantics = check_program(&program, &mut diagnostics);
+	assert!(!diagnostics.has_errors(), "semantic errors:\n{}", render_all(&map, &diagnostics));
+	let context = Context { program: &program, semantics: &semantics };
+	let id = program
+		.definition_ids()
+		.find(|id| {
+			id.module == program.root() && program.definition(*id).unwrap().name.name == name
+		})
+		.unwrap();
+	let mut store = Store::default();
+	let mut walker = Walker::definition(&context, &mut store, id).unwrap();
+	walker.check_definition();
+	let frame = walker.frames[0].clone();
+	frame
+		.into_iter()
+		.filter_map(|(name, value)| match value {
+			Value::Tensor(tensor) => Some((name, walker.shape(tensor).to_string())),
+			Value::Tuple(items) => {
+				let shapes: Vec<String> = items
+					.iter()
+					.map(|item| match item {
+						Value::Tensor(tensor) => walker.shape(*tensor).to_string(),
+						other => other.to_string(),
+					})
+					.collect();
+				Some((name, format!("({})", shapes.join(", "))))
+			}
+			_ => None,
+		})
+		.collect()
+}
+
+#[track_caller]
+fn shape_of(text: &str, definition: &str, name: &str) -> String {
+	let shapes = shapes(text, definition);
+	shapes.get(name).cloned().unwrap_or_else(|| panic!("no tensor `{name}` in {shapes:?}"))
+}
+
+/// A layer `T` with the given inputs and body, importing std.nn.
+fn layer(inputs: &str, statements: &str) -> String {
+	let indented: String = statements.lines().map(|line| format!("    {line}\n")).collect();
+	format!("import std.nn\n\nlayer T({inputs}) -> y {{\n{indented}}}\n")
+}
+
+#[track_caller]
+fn infers(inputs: &str, statements: &str, name: &str, expected: &str) {
+	let text = layer(inputs, statements);
+	accepts(&text);
+	assert_eq!(shape_of(&text, "T", name), expected, "{text}");
+}
+
+#[test]
+fn op_signatures_give_output_shapes_7_3() {
+	infers("x: [N, 3, 32, 32]", "y = Conv2d(x, out=16, kernel=3, pad=1)", "y", "[N, 16, 32, 32]");
+	infers(
+		"x: [N, 3, 32, 32]",
+		"y = Conv2d(x, out=16, kernel=3, stride=2)",
+		"y",
+		"[N, 16, 15, 15]",
+	);
+	infers("x: [N, T, D]", "y = Linear(x, out=64)", "y", "[N, T, 64]");
+	infers("x: [N, D]; k: int", "y = Linear(x, out=k)", "y", "[N, k]");
+	infers(
+		"x: [N, C, H, W]",
+		"y = MaxPool2d(x, kernel=2)",
+		"y",
+		"[N, C, (H - 2) ÷ 2 + 1, (W - 2) ÷ 2 + 1]",
+	);
+	infers("x: [N, 8, 4]", "y = Flatten(x)", "y", "[N, 32]");
+	infers("x: [N, 8, 4]", "y = Reshape(x, [N, _])", "y", "[N, 32]");
+	infers("x: [N, T, D]", "y = Permute(x, (0, 2, 1))", "y", "[N, D, T]");
+	infers("x: [N, 1, D]", "y = Squeeze(x, axis=1)", "y", "[N, D]");
+	infers("x: [N, D]", "y = Unsqueeze(x, axis=-1)", "y", "[N, D, 1]");
+	infers("x: [N, D]", "y = Sum(x, axes=1)", "y", "[N]");
+	infers("x: [N, D]", "y = ArgMax(x, axis=-1)", "y", "[N]");
+	infers("x: [N]", "y = zeros([N, 4])", "y", "[N, 4]");
+	infers("x: [T]", "y = CausalMask(T)", "y", "[T, T]");
+	infers("x", "y = const(((1, 2, 3), (4, 5, 6)))", "y", "[2, 3]");
+	infers("x: [N, D]", "y = Embedding(x, num=10, dim=8)", "y", "[N, D, 8]");
+}
+
+#[test]
+fn variadic_inputs_and_outputs_5_1() {
+	infers("a: [N, 2], b: [N, 3]", "y = Concat(a, b, axis=1)", "y", "[N, 5]");
+	infers("a: [N, 2], b: [N, 2]", "y = Stack(a, b, axis=0)", "y", "[2, N, 2]");
+	infers("x: [N, 6]", "(a, b) = Split(x, (2, 4), axis=1)\ny = a", "b", "[N, 4]");
+	infers("x: [N, 6]", "parts = Split(x, (2, 4), axis=-1)\ny = x", "parts", "([N, 2], [N, 4])");
+	// spec §5.1: the symbols of a variadic input shape unify across its elements
+	let text = layer("a: [N, 2], b: [M, 3]", "y = Stack(a, b)");
+	rejects(&text, Code::InputShapeMismatch);
+}
+
+#[test]
+fn hparams_in_input_shapes_are_checked_or_inferred_7_2() {
+	infers("x: [N, 4], h: [N, 8]", "y = RNNCell(x, h, hidden=8)", "y", "[N, 8]");
+	infers("x: [N, 4], h: [N, 8]; k: int", "y = MLP(x, hidden=k)", "y", "[N, 4]");
+	let text = layer("x: [N, 4], h: [N, 8]", "y = RNNCell(x, h, hidden=6)");
+	let rendered = rejects(&text, Code::InputShapeMismatch);
+	assert!(
+		rendered.contains("dim 1 of input `h` of `RNNCell` must be `hidden` = 6, found 8"),
+		"{rendered}"
+	);
+	let text = layer("x: [N, 4]", "y = Conv2d(x, out=4, kernel=3)");
+	let rendered = rejects(&text, Code::InputShapeMismatch);
+	assert!(rendered.contains("has shape [N, 4], but must have rank 4"), "{rendered}");
+}
+
+#[test]
+fn operators_8_1() {
+	infers("a: [N, T, D], w: [D, E]", "y = a * w", "y", "[N, T, E]");
+	infers("a: [B, M, K], b: [K]", "y = a * b", "y", "[B, M]");
+	infers("a: [K], b: [K, N]", "y = a * b", "y", "[N]");
+	infers("a: [H, 1, M, K], b: [4, K, N]", "y = a * b", "y", "[H, 4, M, N]");
+	infers("a: [N, D]", "y = 2 * a + 1", "y", "[N, D]");
+	infers("a: [N, D], b: [D]", "y = a .+ b", "y", "[N, D]");
+	infers("a: [N, 1], b: [1, D]", "y = a .* b", "y", "[N, D]");
+	infers("a: [N, T, D]", "y = a'", "y", "[N, D, T]");
+	infers("a: [N, D]", "y = -√a ./ 2", "y", "[N, D]");
+	infers("a: [N, D], b: [N, D]", "y = a .< b .| !(a .== b)", "y", "[N, D]");
+	infers("a: [N, D]", "y = max(a, 0)", "y", "[N, D]");
+	let matmul = rejects(&layer("a: [2, 3], b: [2, 3]", "y = a * b"), Code::MatMulShapes);
+	assert!(matmul.contains("shapes [2, 3] * [2, 3] are not matmul-compatible"), "{matmul}");
+	assert!(matmul.contains("use `.*` for elementwise multiplication"), "{matmul}");
+	rejects(&layer("a: [N, 3], b: [4, D]", "y = a * b"), Code::MatMulShapes);
+	let added = rejects(&layer("a: [N, D], b: [D]", "y = a + b"), Code::UndottedShapes);
+	assert!(added.contains("use `.+` to broadcast"), "{added}");
+	rejects(&layer("a: [N, 3], b: [N, 4]", "y = a - b"), Code::UndottedShapes);
+	rejects(&layer("a: [N, 3], b: [N, 4]", "y = a .+ b"), Code::BroadcastMismatch);
+	rejects(&layer("a: [D]", "y = a'"), Code::TransposeRank);
+	// two different shape symbols are different dims for the guard rails (spec §8.1)
+	let symbolic = rejects(&layer("a: [N, D], b: [N, D]", "y = a * b"), Code::MatMulShapes);
+	assert!(symbolic.contains("shapes [N, D] * [N, D] are not matmul-compatible"), "{symbolic}");
+	rejects(&layer("a: [N, D], b: [M, D]", "y = a + b"), Code::UndottedShapes);
+	// other undecidable equalities are accepted (spec §7.3): hyper-parameters, dim expressions,
+	// and broadcasting
+	accepts(&layer("a: [N, D]; k: int", "y = Linear(a, out=k) + a"));
+	accepts(&layer("a: [N, D], b: [D, E]; k: int", "y = Reshape(a, [N, k]) * b"));
+	accepts(&layer("a: [N, H], b: [N, W]", "y = a[:, 1:end] + b"));
+	accepts(&layer("a: [N, D], b: [M, D]", "y = a .+ b"));
+}
+
+#[test]
+fn indexing_and_slicing_11() {
+	infers("x: [N, T, D]", "y = x[:, 0, :]", "y", "[N, D]");
+	infers("x: [N, T, D]", "y = x[:, 1:end, :]", "y", "[N, T - 1, D]");
+	infers("x: [N, T, D]", "y = x[:, 0:T-1]", "y", "[N, T - 1, D]");
+	infers("x: [N, T, D]", "y = x[..., -1]", "y", "[N, T]");
+	infers("x: [N, 10]", "y = x[:, 0:2:end]", "y", "[N, 5]");
+	infers("x: [N, T, D]", "y = x[0]", "y", "[T, D]");
+	infers("x: [S..., D]", "y = x[..., 0:2]", "y", "[..., 2]");
+	rejects(&layer("x: [N, 4]", "y = x[:, 4]"), Code::InvalidIndex);
+	rejects(&layer("x: [N, 4]", "y = x[:, 0:5]"), Code::InvalidIndex);
+	rejects(&layer("x: [N, 4]", "y = x[0, 0, 0]"), Code::InvalidIndex);
+}
+
+#[test]
+fn declared_shapes_are_checked_6_3() {
+	infers("x: [N, D]", "y: [N, D] = ReLU(x)", "y", "[N, D]");
+	infers("x: [N, D, S...]", "y: [N, D, 4] = ReLU(x)", "y", "[N, D, 4]");
+	rejects(&layer("x: [N, 4]", "y: [N, 5] = ReLU(x)"), Code::ShapeMismatch);
+	rejects(&layer("x: [N, 4]", "y = ReLU(x)\ny: [N, 4, 1]"), Code::ShapeMismatch);
+	rejects(
+		"import std.nn\n\nlayer T(x: [N, 4]) -> (y: [N, 5]) {\n    y = ReLU(x)\n}\n",
+		Code::ShapeMismatch,
+	);
+	accepts(
+		"import std.nn\n\nlayer T(x: [N, H]) -> (y: [N, H / 2]) {\n    y = MaxPool2d(Unsqueeze(Unsqueeze(x, axis=0), axis=0), kernel=2)[0, 0]\n}\n",
+	);
+}
+
+#[test]
+fn static_if_branches_merge_12_2() {
+	let text = layer(
+		"x: [N, D]; wide: bool",
+		"if wide {\n    y = Linear(x, out=8)\n} else {\n    y = Linear(x, out=4)\n}",
+	);
+	accepts(&text);
+	assert_eq!(shape_of(&text, "T", "y"), "[N, _]");
+	// errors in branches that may never be active are left to elaboration
+	accepts(&layer(
+		"x: [3, 4]; depth: int",
+		"y = x\nif depth == 0 {\n    assert false\n    y = x * x\n}",
+	));
+	rejects(&layer("x: [3, 4]", "y = x\nif true {\n    y = x * x\n}"), Code::MatMulShapes);
+}
+
+#[test]
+fn cond_merges_dims_and_rejects_ranks_12_3() {
+	let text = layer("x: [N, T, D], c", "cond c {\n    y = x\n} else {\n    y = x[:, 0:1, :]\n}");
+	accepts(&text);
+	assert_eq!(shape_of(&text, "T", "y"), "[N, _, D]");
+	rejects(
+		&layer("x: [N, T, D], c", "cond c {\n    y = x\n} else {\n    y = x[:, 0, :]\n}"),
+		Code::BranchRankMismatch,
+	);
+}
+
+#[test]
+fn loops_12_5_12_6_12_7() {
+	// a known iterable runs per element
+	let text = layer(
+		"x: [N, 3, 32, 32]",
+		"for w in (8, 16) {\n    x = Conv2d(x, out=w, kernel=3, pad=1)\n}\ny = x",
+	);
+	assert_eq!(shape_of(&text, "T", "y"), "[N, 16, 32, 32]");
+	let text = layer("x: [N, D]", "ys = for i in 0:3 {\n    yield Linear(x, out=i + 1)\n}\ny = x");
+	assert_eq!(shape_of(&text, "T", "ys"), "([N, 1], [N, 2], [N, 3])");
+	// otherwise carried values that change become `_`
+	let text =
+		layer("x: [N, D]; depth: int", "for i in 0:depth {\n    x = Linear(x, out=8)\n}\ny = x");
+	assert_eq!(shape_of(&text, "T", "y"), "[N, _]");
+	let text = layer("x: [N, D]; depth: int", "for i in 0:depth {\n    x = ReLU(x)\n}\ny = x");
+	assert_eq!(shape_of(&text, "T", "y"), "[N, D]");
+	// scan removes the axis in the body and stacks along it
+	let text = layer(
+		"x: [N, T, I]",
+		"let cell = RNNCell(; hidden=8)\nh = zeros([N, 8])\nys = scan xt in x, axis=1 {\n    h = cell(xt, h)\n    yield h\n}\ny = ys",
+	);
+	accepts(&text);
+	assert_eq!(shape_of(&text, "T", "ys"), "[N, T, 8]");
+	rejects(
+		&layer(
+			"x: [N, 4, I], z: [N, 5, I]",
+			"y = x\nys = scan (a, b) in (x, z), axis=1 {\n    yield a .+ b\n}",
+		),
+		Code::SequenceLengths,
+	);
+	rejects(
+		&layer("x: [N, T]", "ys = scan xt in x, axis=2 {\n    yield xt\n}\ny = ys"),
+		Code::InvalidAxis,
+	);
+	// while stacks with an unknown length
+	let text = layer(
+		"x: [N]",
+		"done = full([N], false)\nys = while !All(done), max=8, axis=1 {\n    done = done .| (x .== 0)\n    yield x\n}\ny = ys",
+	);
+	accepts(&text);
+	assert_eq!(shape_of(&text, "T", "ys"), "[N, _]");
+}
+
+#[test]
+fn shared_instances_bind_shapes_at_first_application_9_2() {
+	let text = layer(
+		"a: [N, 4], b: [N, 4]",
+		"let lin = Linear(; out=8)\np = lin(a)\nq = lin(b)\nw = lin.weight\ny = p",
+	);
+	accepts(&text);
+	assert_eq!(shape_of(&text, "T", "w"), "[4, 8]");
+	rejects(
+		&layer("a: [N, 4], b: [N, 5]", "let lin = Linear(; out=8)\np = lin(a)\nq = lin(b)\ny = p"),
+		Code::InputShapeMismatch,
+	);
+	let text = layer(
+		"t: [N, T]",
+		"let embed = Embedding(; num=100, dim=16)\ne = embed(t)\ny = e * embed.weight'",
+	);
+	assert_eq!(shape_of(&text, "T", "y"), "[N, T, 100]");
+	let text = layer(
+		"x: [N, 2]",
+		"(h, c) = LSTMCell(x, zeros([N, 4]), zeros([N, 4]), hidden=4)\ny = LSTMCell(x, h, c, hidden=4).c",
+	);
+	assert_eq!(shape_of(&text, "T", "y"), "[N, 4]");
+}
+
+#[test]
+fn op_body_errors_are_reported_at_the_call_5_3() {
+	let rendered = rejects(
+		&layer("x: [N, 3, H, W]", "y = Conv2d(x, out=4, kernel=1, groups=2)"),
+		Code::AssertionFailed,
+	);
+	assert!(rendered.contains("in `Conv2d`"), "{rendered}");
+	rejects(&layer("x: [N, 6]", "(a, b) = Split(x, (2, 3), axis=1)\ny = a"), Code::AssertionFailed);
+	rejects(&layer("x: [N, 6]", "y = Reshape(x, [N, 4])"), Code::InexactDivision);
+	rejects(&layer("x: [N, 6]", "y = Reshape(x, [_, _])"), Code::AmbiguousFill);
+}
+
+#[test]
+fn static_evaluation_errors_6_4() {
+	rejects(&layer("x", "let a = 9223372036854775807 + 1\ny = x"), Code::IntegerOverflow);
+	rejects(&layer("x", "let a = 1 ÷ 0\ny = x"), Code::DivisionByZero);
+	rejects(&layer("x", "let a = 7 / 2\ny = x"), Code::InexactDivision);
+	rejects(&layer("x", "let a = 2^-1\ny = x"), Code::NegativeExponent);
+	rejects(&layer("x", "let a = zip((1, 2), (1,))\ny = x"), Code::ZipLengths);
+	rejects(&layer("x", "let a = remove([1, 2], 3)\ny = x"), Code::InvalidAxis);
+	rejects(
+		&layer("x", "let a = for i in 0:100000 {\n    yield i\n}\ny = x"),
+		Code::EvaluationLimit,
+	);
+	rejects(&layer("x", "assert 1 > 2, \"never\"\ny = x"), Code::AssertionFailed);
+	rejects(&layer("x", "let a = broadcast([2], [3])\ny = x"), Code::BroadcastMismatch);
+	// symbolic hyper-parameters are accepted where only concrete values could fail
+	accepts(&layer("x; n: int, m: int", "let a = n / m\nassert n > m\nlet b = (1, 2)[n]\ny = x"));
+}
+
+#[test]
+fn spec_examples_infer_their_shapes_16() {
+	let text = "import std.nn\n\nlayer Attention(x: [N, T, D]; heads: int, causal: bool = false) -> (y: [N, T, D]) {\n    let Dh = D / heads\n    q = Permute(Reshape(Linear(x, out=D), [N, T, heads, Dh]), (0, 2, 1, 3))\n    k = Permute(Reshape(Linear(x, out=D), [N, T, heads, Dh]), (0, 2, 1, 3))\n    v = Permute(Reshape(Linear(x, out=D), [N, T, heads, Dh]), (0, 2, 1, 3))\n    s = q * k' / √Dh\n    if causal {\n        s = s .+ CausalMask(T)\n    }\n    a = Softmax(s, axis=-1) * v\n    y = Linear(Reshape(Permute(a, (0, 2, 1, 3)), [N, T, D]), out=D)\n}\n";
+	accepts(text);
+	let shapes = shapes(text, "Attention");
+	assert_eq!(shapes["q"], "[N, heads, T, D / heads]");
+	assert_eq!(shapes["s"], "[N, heads, T, T]");
+	assert_eq!(shapes["a"], "[N, heads, T, D / heads]");
+	assert_eq!(shapes["y"], "[N, T, D]");
+}
+
+/// A random block of assignments, loops and branches over `x`, `z` and `w`.
+fn random_block(random: &mut Lcg, expressions: &[&str], depth: u32) -> String {
+	let mut block = String::new();
+	for _ in 0..1 + random.below(4) {
+		let target = random.pick(&["x", "z", "w"]).unwrap();
+		let expression = random.pick(expressions).unwrap();
+		let assignment = format!(
+			"{target} = {expression}
+"
+		);
+		if depth == 0 {
+			block.push_str(&assignment);
+			continue;
+		}
+		let inner = random_block(random, expressions, depth - 1);
+		block.push_str(&match random.below(8) {
+			0 => format!(
+				"for i in 0:n {{
+{inner}}}
+"
+			),
+			1 => format!(
+				"for i in 0:3 {{
+{inner}}}
+"
+			),
+			2 => format!(
+				"if n > 2 {{
+{inner}}} else {{
+{assignment}}}
+"
+			),
+			3 => format!(
+				"cond c {{
+{inner}}} else {{
+{assignment}}}
+"
+			),
+			4 => format!(
+				"ws = scan xt in x, axis=0 {{
+{inner}yield xt
+}}
+"
+			),
+			5 => format!(
+				"ws = while c, max=3 {{
+c = ReLU(c)
+{inner}yield x
+}}
+"
+			),
+			_ => assignment,
+		});
+	}
+	block
+}
+
+/// Random statements over a few tensors and std ops, also in loops and branches: the checker
+/// never panics and terminates.
+#[test]
+fn random_programs_do_not_panic() {
+	let expressions = [
+		"x",
+		"z",
+		"x * z",
+		"x + z",
+		"x .+ z",
+		"x'",
+		"x[0]",
+		"x[:, 1:end]",
+		"Linear(x, out=3)",
+		"ReLU(x)",
+		"Concat(x, z, axis=1)",
+		"Reshape(x, [_])",
+		"Sum(x, axes=0)",
+		"x * z'",
+		"Conv2d(x, out=2, kernel=1)",
+		"Permute(x, (1, 0))",
+		"Unsqueeze(x, axis=0)",
+		"-x",
+		"Squeeze(x, axis=0)",
+		"Softmax(x)",
+		"x .* 2",
+		"Stack(x, z)",
+		"zeros([N, 2])",
+	];
+	let shapes = ["[N, D]", "[N, 4]", "[2, 3]", "[S..., D]", "[N, T, 4]", "[4]", "[]"];
+	let mut random = Lcg::new(11);
+	// each iteration loads and checks the std modules, so a long run uses a twentieth of the
+	// count; the small generator repeats its programs long before that
+	let iterations = random_iterations(4000) / 20;
+	let mut checked = 0;
+	for _ in 0..iterations {
+		let block = random_block(&mut random, &expressions, 2);
+		let x = random.pick(&shapes).unwrap();
+		let z = random.pick(&shapes).unwrap();
+		let inputs = format!("x: {x}, z: {z}, c; n: int");
+		let text = layer(
+			&inputs,
+			&format!(
+				"w = x
+{block}y = x"
+			),
+		);
+		let mut map = SourceMap::new();
+		let mut diagnostics = Diagnostics::new();
+		let program = load_program(
+			"t.sinnd",
+			text.into_bytes(),
+			&mut MemoryLoader::new(),
+			&mut map,
+			&mut diagnostics,
+		);
+		let semantics = check_program(&program, &mut diagnostics);
+		// like the apps: shapes are checked only after error-free static semantics
+		if !diagnostics.has_errors() {
+			checked += 1;
+			check_shapes(&program, &semantics, &mut diagnostics);
+		}
+	}
+	assert!(checked * 4 > iterations, "only {checked} programs pass the static semantics");
+}
+
+/// spec §8.5: the operators map to `std.core` ops, whose bodies declare the same shape rules for
+/// exporters as the operator rules of the checker.
+#[test]
+fn operator_rules_agree_with_std_core_ops_8_5() {
+	let cases = [
+		("a: [N, T, D], b: [D, E]", "a * b", "MatMul(a, b)"),
+		("a: [B, M, K], b: [K]", "a * b", "MatMul(a, b)"),
+		("a: [K], b: [K, N]", "a * b", "MatMul(a, b)"),
+		("a: [K], b: [K]", "a * b", "MatMul(a, b)"),
+		("a: [H, 1, M, K], b: [4, K, N]", "a * b", "MatMul(a, b)"),
+		("a: [N, 1], b: [1, D]", "a .* b", "Mul(a, b)"),
+		("a: [N, D], b: [D]", "a .+ b", "Add(a, b)"),
+		("a: [S..., D], b: [D]", "a .- b", "Sub(a, b)"),
+		("a: [N, D], b: [N, D]", "a .< b", "Less(a, b)"),
+		("a: [N, T, D], b", "a'", "Transpose(a)"),
+		("a: [S..., M, K], b", "a'", "Transpose(a)"),
+		("a: [N, D], b: [N, 1]", "max(a, b)", "max(a, b)"),
+		("a: [N, D], b", "-a", "Neg(a)"),
+	];
+	for (inputs, operator, op) in cases {
+		let by_operator = shape_of(&layer(inputs, &format!("y = {operator}")), "T", "y");
+		let by_op = shape_of(&layer(inputs, &format!("y = {op}")), "T", "y");
+		assert_eq!(by_operator, by_op, "{inputs}: {operator} vs {op}");
+	}
+}

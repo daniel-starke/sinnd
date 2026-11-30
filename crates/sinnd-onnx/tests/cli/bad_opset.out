@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: invalid opset `17`; expected 18 to 23
+try `sinnd-onnx --help` for more information

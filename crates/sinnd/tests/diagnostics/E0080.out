@@ -1,0 +1,6 @@
+E0080.sinnd:2:9: error[E0080]: shapes [N, 3] + [3] are not equal
+  |
+2 |     y = a + b
+  |         ^^^^^
+  = note: `+` needs tensors of equal shapes
+  = help: use `.+` to broadcast

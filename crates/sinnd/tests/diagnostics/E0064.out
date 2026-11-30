@@ -1,0 +1,6 @@
+E0064.sinnd:2:5: error[E0064]: an `op` body cannot contain tensor assignments
+  |
+2 |     y = Identity(x)
+  |     ^^^^^^^^^^^^^^^
+  = note: an `op` body describes only the interface: docstrings, `param`, `state`, `let`, static `if`, `assert` and output shapes
+  = help: make it a `layer` to give it a body graph

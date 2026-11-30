@@ -1,0 +1,469 @@
+# std.core: operator ops, elementwise math, tensor constructors, shape and indexing ops,
+# reductions (spec App. B). Every file imports it implicitly (spec §4).
+#
+# Ops without `@onnx` are exported through their decomposition in `std/decomp/` (interop §4.4).
+
+# --- operator ops (spec §8.5) ---
+
+@onnx("Add")
+op Add(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise sum with broadcasting: `a + b`, `a .+ b`."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Sub")
+op Sub(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise difference with broadcasting: `a - b`, `a .- b`."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Mul")
+op Mul(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise product with broadcasting: `a .* b`, `a ⊙ b`, `a * s`."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Div")
+op Div(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise quotient with broadcasting: `a ./ b`, `a / s`."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Pow")
+op Pow(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise power with broadcasting: `a .^ b`."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Neg")
+op Neg(x: [S...]) -> (y: [S...]) {
+    """Elementwise negation: `-x`."""
+}
+
+@onnx("MatMul")
+op MatMul(a: [A..., K], b: [B...]) -> (y: [R...]) {
+    """
+    Matrix product `a * b` (spec §8.1): contracts the last dim of `a` with the second-to-last dim
+    of `b`, or with its only dim if `b` has rank 1. Leading batch dims broadcast. A rank-1 `a` has
+    no row dim.
+    """
+    if len(B) == 1 {
+        assert B[0] == K, "the last dim of `a` must equal the only dim of `b`"
+        let R = A
+    } else {
+        assert B[-2] == K, "the last dim of `a` must equal the second-to-last dim of `b`"
+        let lead = B[0:-2]
+        if len(A) == 0 {
+            let R = [lead..., B[-1]]
+        } else {
+            let batch = broadcast(A[0:-1], lead)
+            let R = [batch..., A[-1], B[-1]]
+        }
+    }
+}
+
+@onnx("Transpose")
+@onnx_attr(perm=perm)
+op Transpose(x: [S..., M, K]) -> (y: [S..., K, M]) {
+    """Swaps the last two dims: `x'`."""
+    let r = len(S)
+    let perm = for i in 0:r + 2 {
+        yield ifelse(i < r, i, ifelse(i == r, r + 1, r))
+    }
+}
+
+@onnx("Equal")
+op Equal(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise `a .== b` with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+op NotEqual(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise `a .!= b` with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Less")
+op Less(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise `a .< b` with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("LessOrEqual")
+op LessEqual(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise `a .<= b` with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Greater")
+op Greater(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise `a .> b` with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("GreaterOrEqual")
+op GreaterEqual(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise `a .>= b` with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Not")
+op Not(x: [S...]) -> (y: [S...]) {
+    """Elementwise logical not: `!x`."""
+}
+
+@onnx("And")
+op And(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise logical and with broadcasting: `a .& b`."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Or")
+op Or(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise logical or with broadcasting: `a .| b`."""
+    let R = broadcast(A, B)
+}
+
+# --- elementwise math (spec §6.4: on static scalars these compute static values) ---
+
+@onnx("Exp")
+op exp(x: [S...]) -> (y: [S...]) {
+    """Elementwise exponential."""
+}
+
+@onnx("Log")
+op log(x: [S...]) -> (y: [S...]) {
+    """Elementwise natural logarithm."""
+}
+
+@onnx("Sqrt")
+op sqrt(x: [S...]) -> (y: [S...]) {
+    """Elementwise square root: `sqrt(x)`, `√x`."""
+}
+
+@onnx("Abs")
+op abs(x: [S...]) -> (y: [S...]) {
+    """Elementwise absolute value."""
+}
+
+@onnx("Sin")
+op sin(x: [S...]) -> (y: [S...]) {
+    """Elementwise sine."""
+}
+
+@onnx("Cos")
+op cos(x: [S...]) -> (y: [S...]) {
+    """Elementwise cosine."""
+}
+
+@onnx("Tanh")
+op tanh(x: [S...]) -> (y: [S...]) {
+    """Elementwise hyperbolic tangent."""
+}
+
+@onnx("Sigmoid")
+op sigmoid(x: [S...]) -> (y: [S...]) {
+    """Elementwise logistic function `1 / (1 + exp(-x))`."""
+}
+
+@onnx("Min")
+op min(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise minimum with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Max")
+op max(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise maximum with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("Erf")
+op Erf(x: [S...]) -> (y: [S...]) {
+    """Elementwise Gauss error function."""
+}
+
+# --- constructors ---
+
+@onnx("ConstantOfShape")
+@onnx_inputs(shape)
+@onnx_attr(value=0.0)
+op zeros(; shape: shape) -> (y: [shape...]) {
+    """Tensor of the given shape filled with zeros."""
+}
+
+@onnx("ConstantOfShape")
+@onnx_inputs(shape)
+@onnx_attr(value=1.0)
+op ones(; shape: shape) -> (y: [shape...]) {
+    """Tensor of the given shape filled with ones."""
+}
+
+@onnx("ConstantOfShape")
+@onnx_inputs(shape)
+@onnx_attr(value=value)
+op full(; shape: shape, value: int | float | bool) -> (y: [shape...]) {
+    """Tensor of the given shape filled with `value`; its type follows the value (interop §2.3)."""
+}
+
+@onnx("Range")
+@onnx_inputs(start, stop, step)
+op arange(; stop: int, start: int = 0, step: int = 1) -> (y: [n]) {
+    """
+    The integers `start, start + step, ...` below `stop` (above it for a negative `step`).
+
+    Args:
+        stop: end of the range, exclusive; the only positional argument, as in `arange(T)`.
+    """
+    assert step != 0, "the step of `arange` must not be 0"
+    let n = max(cdiv(stop - start, step), 0)
+}
+
+op zeros_like(x: [S...]) -> (y: [S...]) {
+    """Tensor of the shape of `x` filled with zeros."""
+}
+
+op ones_like(x: [S...]) -> (y: [S...]) {
+    """Tensor of the shape of `x` filled with ones."""
+}
+
+@onnx("Constant")
+@onnx_attr(value=value)
+op const(; value: array) -> (y: [R...]) {
+    """Constant tensor from a static scalar or nested tuple (spec §6.5); the shape is inferred."""
+    let R = dims(value)
+}
+
+# --- shape and indexing ---
+
+@onnx("Reshape")
+@onnx_inputs(x, shape)
+op Reshape(x: [S...]; shape: shape) -> (y: [R...]) {
+    """Reshape to `shape`; at most one dim may be `_` and is inferred."""
+    let R = fill(shape, prod(S) / prod(known(shape)))
+}
+
+@onnx("Transpose")
+op Permute(x: [S...]; perm: (int...)) -> (y: [R...]) {
+    """Reorders the dims: dim `i` of the result is dim `perm[i]` of `x`."""
+    assert len(perm) == len(S), "`perm` must list every dim of `x`"
+    let R = for p in perm {
+        yield S[p]
+    }
+}
+
+@onnx("Flatten")
+op Flatten(x: [S...]; axis: int = 1) -> (y: [Lead, Trail]) {
+    """Flattens to rank 2: the dims before `axis` into the first, the others into the second."""
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let Lead = prod(S[0:a])
+    let Trail = prod(S[a:end])
+}
+
+@onnx("Squeeze")
+@onnx_inputs(x, (axis,))
+op Squeeze(x: [S...]; axis: int) -> (y: [R...]) {
+    """Removes the dim `axis`, which must have size 1."""
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    assert S[a] == 1, "only a dim of size 1 can be squeezed"
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., tail...]
+}
+
+@onnx("Unsqueeze")
+@onnx_inputs(x, (axis,))
+op Unsqueeze(x: [S...]; axis: int) -> (y: [R...]) {
+    """Inserts a dim of size 1 at `axis` of the result (negative: counted from its end)."""
+    let a = ifelse(axis < 0, axis + len(S) + 1, axis)
+    let head = S[0:a]
+    let tail = S[a:end]
+    let R = [head..., 1, tail...]
+}
+
+@onnx("Expand")
+@onnx_inputs(x, shape)
+op Expand(x: [S...]; shape: shape) -> (y: [R...]) {
+    """Broadcasts `x` to `shape`."""
+    let R = broadcast(S, shape)
+}
+
+@onnx("Concat")
+op Concat(xs...; axis: int) -> (y: [R...]) {
+    """Joins tensors along `axis`; all other dims must agree."""
+    assert len(xs) >= 1, "`Concat` needs at least one input"
+    let S = dims(xs[0])
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let sizes = for x in xs {
+        yield size(x, a)
+    }
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., sum(sizes), tail...]
+}
+
+op Stack(xs...: [S...]; axis: int = 0) -> (y: [R...]) {
+    """Stacks tensors of equal shape along a new dim `axis`."""
+    assert len(xs) >= 1, "`Stack` needs at least one input"
+    let a = ifelse(axis < 0, axis + len(S) + 1, axis)
+    let head = S[0:a]
+    let tail = S[a:end]
+    let R = [head..., len(xs), tail...]
+}
+
+@onnx("Split")
+@onnx_inputs(x, sizes)
+op Split(x: [S...]; sizes: (int...), axis: int = 0) -> (ys...) {
+    """Splits `x` along `axis` into parts of the given sizes: `(a, b) = Split(x, (2, 6), axis=1)`."""
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    assert sum(sizes) == S[a], "the sizes must add up to the split dim"
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let shapes = for n in sizes {
+        yield [head..., n, tail...]
+    }
+    ys: shapes
+}
+
+@onnx("Slice")
+op Slice(x: [S...], starts: [K], ends: [K], axes: [K] = nothing, steps: [K] = nothing) -> y {
+    """
+    Slices `x` with run-time bounds (spec §11); static bounds use indexing such as `x[:, 0:T]`.
+    The result has unknown dims.
+    """
+}
+
+@onnx("Gather")
+op Gather(x: [S...], indices: [I...]; axis: int = 0) -> (y: [R...]) {
+    """Picks the entries of `x` along `axis` at `indices`, which may have any shape."""
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., I..., tail...]
+}
+
+@onnx("Shape")
+op Shape(x: [S...]) -> (y: [len(S)]) {
+    """The shape of `x` as a rank-1 tensor."""
+}
+
+@onnx("Where")
+op Where(condition: [C...], a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise `a` where `condition` holds, else `b`, with broadcasting."""
+    let R = broadcast(C, A, B)
+}
+
+@onnx("Trilu")
+@onnx_inputs(x, k)
+@onnx_attr(upper=ifelse(upper, 1, 0))
+op Trilu(x: [S..., M, K]; upper: bool = true, k: int = 0) -> (y: [S..., M, K]) {
+    """
+    Keeps the upper (or lower) triangle of the last two dims and zeros the rest.
+
+    Args:
+        k: diagonal offset; with `upper`, entries with `col - row >= k` are kept.
+    """
+}
+
+# --- reductions (the reduced dims are removed) ---
+
+@onnx("ReduceSum")
+@onnx_inputs(x, axes)
+@onnx_attr(keepdims=0)
+op Sum(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """Sum over `axes`, or over all dims if `axes` is `nothing`."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+}
+
+@onnx("ReduceMean")
+@onnx_inputs(x, axes)
+@onnx_attr(keepdims=0)
+op Mean(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """Mean over `axes`, or over all dims if `axes` is `nothing`."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+}
+
+@onnx("ReduceMax")
+@onnx_inputs(x, axes)
+@onnx_attr(keepdims=0)
+op Max(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """Maximum over `axes`, or over all dims if `axes` is `nothing`."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+}
+
+@onnx("ReduceMin")
+@onnx_inputs(x, axes)
+@onnx_attr(keepdims=0)
+op Min(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """Minimum over `axes`, or over all dims if `axes` is `nothing`."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+}
+
+@onnx("ArgMax")
+@onnx_attr(axis=axis, keepdims=ifelse(keepdims, 1, 0))
+op ArgMax(x: [S...]; axis: int = 0, keepdims: bool = false) -> (y: [R...]) {
+    """Index of the maximum along `axis`."""
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    if keepdims {
+        let R = [head..., 1, tail...]
+    } else {
+        let R = [head..., tail...]
+    }
+}
+
+@onnx("ArgMin")
+@onnx_attr(axis=axis, keepdims=ifelse(keepdims, 1, 0))
+op ArgMin(x: [S...]; axis: int = 0, keepdims: bool = false) -> (y: [R...]) {
+    """Index of the minimum along `axis`."""
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    if keepdims {
+        let R = [head..., 1, tail...]
+    } else {
+        let R = [head..., tail...]
+    }
+}
+
+op All(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """Logical and over `axes`, or over all dims if `axes` is `nothing`."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+}
+
+op Any(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+    """Logical or over `axes`, or over all dims if `axes` is `nothing`."""
+    if isnothing(axes) {
+        let R = []
+    } else {
+        let R = remove(S, axes)
+    }
+}
+
+# --- misc ---
+
+@onnx("Identity")
+op Identity(x: [S...]) -> (y: [S...]) {
+    """Returns its input unchanged."""
+}

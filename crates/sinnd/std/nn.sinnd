@@ -1,0 +1,425 @@
+# std.nn: layers for neural networks (spec App. B).
+#
+# Weights follow the SiNND layout `x * weight` (`[in, out]`). Recurrent gates are stored in the
+# order i, f, g, o (LSTM) and r, z, n (GRU); the ONNX exporter repacks them (interop §4.3).
+# Ops without `@onnx` are exported through their decomposition in `std/decomp/` (interop §4.4).
+
+# --- linear and embedding ---
+
+op Linear(x: [B..., I]; out: int, use_bias: bool = true) -> (y: [B..., out]) {
+    """Affine map `x * weight .+ bias` over the last dim."""
+    param weight: [I, out]
+    if use_bias {
+        param bias: [out]
+    }
+}
+
+op Embedding(tokens: [S...]; num: int, dim: int) -> (y: [S..., dim]) {
+    """Looks up a `dim`-sized vector for each of `num` token ids."""
+    param weight: [num, dim]
+}
+
+# --- convolution and pooling ---
+
+@onnx("Conv")
+@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[0]), dilations=dilation,
+           group=groups)
+op Conv1d(x: [N, C, L];
+          out: int, kernel: (int,), stride: (int,) = 1, pad: (int,) = 0, dilation: (int,) = 1,
+          groups: int = 1, use_bias: bool = true)
+    -> (y: [N, out, Lo]) {
+    """1-D convolution over NCL input."""
+    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
+    let Lo = (L + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1
+    param weight: [out, C / groups, kernel[0]]
+    if use_bias {
+        param bias: [out]
+    }
+}
+
+@onnx("Conv")
+@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
+           dilations=dilation, group=groups)
+op Conv2d(x: [N, C, H, W];
+          out: int, kernel: (int, int), stride: (int, int) = 1,
+          pad: (int, int) = 0, dilation: (int, int) = 1,
+          groups: int = 1, use_bias: bool = true)
+    -> (y: [N, out, Ho, Wo]) {
+    """2-D convolution over NCHW input."""
+    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
+    let Ho = (H + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1
+    let Wo = (W + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1) ÷ stride[1] + 1
+    param weight: [out, C / groups, kernel[0], kernel[1]]
+    if use_bias {
+        param bias: [out]
+    }
+}
+
+@onnx("Conv")
+@onnx_attr(kernel_shape=kernel, strides=stride,
+           pads=(pad[0], pad[1], pad[2], pad[0], pad[1], pad[2]), dilations=dilation, group=groups)
+op Conv3d(x: [N, C, D, H, W];
+          out: int, kernel: (int, int, int), stride: (int, int, int) = 1,
+          pad: (int, int, int) = 0, dilation: (int, int, int) = 1,
+          groups: int = 1, use_bias: bool = true)
+    -> (y: [N, out, Do, Ho, Wo]) {
+    """3-D convolution over NCDHW input."""
+    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
+    let Do = (D + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1
+    let Ho = (H + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1) ÷ stride[1] + 1
+    let Wo = (W + 2 * pad[2] - dilation[2] * (kernel[2] - 1) - 1) ÷ stride[2] + 1
+    param weight: [out, C / groups, kernel[0], kernel[1], kernel[2]]
+    if use_bias {
+        param bias: [out]
+    }
+}
+
+@onnx("ConvTranspose")
+@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
+           output_padding=out_pad, dilations=dilation, group=groups)
+op ConvTranspose2d(x: [N, C, H, W];
+                   out: int, kernel: (int, int), stride: (int, int) = 1,
+                   pad: (int, int) = 0, out_pad: (int, int) = 0, dilation: (int, int) = 1,
+                   groups: int = 1, use_bias: bool = true)
+    -> (y: [N, out, Ho, Wo]) {
+    """2-D transposed convolution over NCHW input."""
+    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
+    let Ho = (H - 1) * stride[0] - 2 * pad[0] + dilation[0] * (kernel[0] - 1) + out_pad[0] + 1
+    let Wo = (W - 1) * stride[1] - 2 * pad[1] + dilation[1] * (kernel[1] - 1) + out_pad[1] + 1
+    param weight: [C, out / groups, kernel[0], kernel[1]]
+    if use_bias {
+        param bias: [out]
+    }
+}
+
+@onnx("MaxPool")
+@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
+           dilations=dilation, ceil_mode=ifelse(ceil, 1, 0))
+op MaxPool2d(x: [N, C, H, W];
+             kernel: (int, int), stride: (int, int) = kernel, pad: (int, int) = 0,
+             dilation: (int, int) = 1, ceil: bool = false)
+    -> (y: [N, C, Ho, Wo]) {
+    """
+    2-D max pooling over NCHW input.
+
+    Args:
+        stride: defaults to the kernel size.
+        ceil: round the output size up instead of down.
+    """
+    let h = H + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1
+    let w = W + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1
+    if ceil {
+        let Ho = cdiv(h, stride[0]) + 1
+        let Wo = cdiv(w, stride[1]) + 1
+    } else {
+        let Ho = h ÷ stride[0] + 1
+        let Wo = w ÷ stride[1] + 1
+    }
+}
+
+@onnx("AveragePool")
+@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
+           ceil_mode=ifelse(ceil, 1, 0), count_include_pad=ifelse(count_pad, 1, 0))
+op AvgPool2d(x: [N, C, H, W];
+             kernel: (int, int), stride: (int, int) = kernel, pad: (int, int) = 0,
+             ceil: bool = false, count_pad: bool = false)
+    -> (y: [N, C, Ho, Wo]) {
+    """
+    2-D average pooling over NCHW input.
+
+    Args:
+        stride: defaults to the kernel size.
+        ceil: round the output size up instead of down.
+        count_pad: count padded zeros in the average.
+    """
+    let h = H + 2 * pad[0] - kernel[0]
+    let w = W + 2 * pad[1] - kernel[1]
+    if ceil {
+        let Ho = cdiv(h, stride[0]) + 1
+        let Wo = cdiv(w, stride[1]) + 1
+    } else {
+        let Ho = h ÷ stride[0] + 1
+        let Wo = w ÷ stride[1] + 1
+    }
+}
+
+op GlobalAvgPool2d(x: [N, C, H, W]) -> (y: [N, C]) {
+    """Mean over the spatial dims of NCHW input."""
+}
+
+@onnx("Pad")
+@onnx_inputs(x, pads, value)
+@onnx_attr(mode=mode)
+op Pad(x: [S...]; pads: (int...), mode: enum(:constant, :reflect, :edge, :wrap) = :constant,
+       value: float = 0)
+    -> (y: [R...]) {
+    """
+    Pads every dim of `x`.
+
+    Args:
+        pads: the amounts before all dims, then after all dims (`2 * rank` values).
+        value: fill value for `mode=:constant`.
+    """
+    let r = len(S)
+    assert len(pads) == 2 * r, "`pads` needs a begin and an end amount for every dim"
+    let R = for i in 0:r {
+        yield S[i] + pads[i] + pads[i + r]
+    }
+}
+
+@onnx("Resize")
+@onnx_inputs(x, nothing, scales, sizes)
+@onnx_attr(mode=mode)
+op Resize(x: [N, C, H, W];
+          size: (int, int) = nothing, scale: (int, int) = nothing,
+          mode: enum(:nearest, :linear, :cubic) = :nearest)
+    -> (y: [N, C, Ho, Wo]) {
+    """
+    Resizes the spatial dims of NCHW input.
+
+    Args:
+        size: output size `(Ho, Wo)`.
+        scale: integer factors; used if `size` is `nothing`.
+    """
+    if isnothing(size) {
+        assert !isnothing(scale), "`Resize` needs `size` or `scale`"
+        let Ho = H * scale[0]
+        let Wo = W * scale[1]
+        let scales = (1.0, 1.0, 1.0 * scale[0], 1.0 * scale[1])
+        let sizes = nothing
+    } else {
+        let Ho = size[0]
+        let Wo = size[1]
+        let scales = nothing
+        let sizes = (N, C, size[0], size[1])
+    }
+}
+
+# --- normalization ---
+
+@onnx("BatchNormalization")
+@onnx_attr(epsilon=eps, momentum=momentum)
+op BatchNorm(x: [N, C, S...]; eps: float = 1e-5, momentum: float = 0.9) -> (y: [N, C, S...]) {
+    """
+    Batch normalization over the channel dim of `[N, C, ...]` input.
+
+    Args:
+        momentum: weight of the old running statistics (ONNX convention).
+    """
+    param scale: [C]
+    param bias: [C]
+    state mean: [C]
+    "Running mean."
+    state var: [C]
+    "Running variance."
+}
+
+@onnx("LayerNormalization", version=17)
+@onnx_attr(axis=-1, epsilon=eps)
+op LayerNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
+    """Normalizes over the last dim, then scales and shifts."""
+    param scale: [D]
+    param bias: [D]
+}
+
+@onnx("GroupNormalization", version=21)
+@onnx_attr(epsilon=eps, num_groups=groups)
+op GroupNorm(x: [N, C, S...]; groups: int, eps: float = 1e-5) -> (y: [N, C, S...]) {
+    """Normalizes over groups of channels, then scales and shifts per channel."""
+    assert C % groups == 0, "`groups` must divide the channel count"
+    param scale: [C]
+    param bias: [C]
+}
+
+@onnx("RMSNormalization", version=23)
+@onnx_attr(axis=-1, epsilon=eps)
+op RMSNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
+    """Divides by the root mean square over the last dim, then scales."""
+    param scale: [D]
+}
+
+# --- activations ---
+
+@onnx("Relu")
+op ReLU(x: [S...]) -> (y: [S...]) {
+    """Rectified linear unit, `max(x, 0)` elementwise."""
+}
+
+@onnx("LeakyRelu")
+@onnx_attr(alpha=slope)
+op LeakyReLU(x: [S...]; slope: float = 0.01) -> (y: [S...]) {
+    """`x` for positive `x`, else `slope * x`, elementwise."""
+}
+
+@onnx("Gelu", version=20)
+@onnx_attr(approximate=approximate)
+op GELU(x: [S...]; approximate: enum(:none, :tanh) = :none) -> (y: [S...]) {
+    """Gaussian error linear unit `x * Φ(x)`, optionally with the tanh approximation."""
+}
+
+op SiLU(x: [S...]) -> (y: [S...]) {
+    """Sigmoid linear unit `x .* sigmoid(x)`."""
+}
+
+@onnx("Sigmoid")
+op Sigmoid(x: [S...]) -> (y: [S...]) {
+    """Elementwise logistic function, the layer form of `sigmoid`."""
+}
+
+@onnx("Tanh")
+op Tanh(x: [S...]) -> (y: [S...]) {
+    """Elementwise hyperbolic tangent, the layer form of `tanh`."""
+}
+
+@onnx("Softmax")
+op Softmax(x: [S...]; axis: int = -1) -> (y: [S...]) {
+    """Softmax along `axis`."""
+}
+
+@onnx("LogSoftmax")
+op LogSoftmax(x: [S...]; axis: int = -1) -> (y: [S...]) {
+    """Logarithm of the softmax along `axis`."""
+}
+
+# --- regularization ---
+
+@onnx("Dropout")
+@onnx_inputs(x, p)
+op Dropout(x: [S...]; p: float = 0.5) -> (y: [S...]) {
+    """Zeros entries with probability `p` during training (spec §1.2: the mode is not modeled)."""
+}
+
+# --- attention ---
+
+@onnx("Attention", version=23)
+@onnx_attr(q_num_heads=heads, kv_num_heads=heads, is_causal=ifelse(causal, 1, 0))
+@repeat(heads)
+op ScaledDotProductAttention(q: [N, T, D], k: [N, S, D], v: [N, S, E], mask = nothing;
+                             heads: int = 1, causal: bool = false)
+    -> (y: [N, T, E]) {
+    """
+    `Softmax(q * k' / √Dh .+ mask) * v` per head, without projections.
+
+    Args:
+        mask: additive mask broadcastable to `[N, heads, T, S]`.
+        causal: mask out keys after the query position.
+    """
+    assert D % heads == 0 && E % heads == 0, "`heads` must divide the feature dims"
+}
+
+@repeat(heads)
+layer MultiHeadAttention(x: [N, T, D], kv: [N, S, D] = nothing, mask = nothing;
+                         heads: int, causal: bool = false)
+    -> (y: [N, T, D]) {
+    """
+    Multi-head attention with input and output projections.
+
+    Args:
+        kv: keys and values for cross-attention; self-attention over `x` if `nothing`.
+        mask: additive mask broadcastable to `[N, heads, T, S]`.
+        causal: mask out keys after the query position.
+    """
+    let q_proj = Linear(; out=D)
+    let k_proj = Linear(; out=D)
+    let v_proj = Linear(; out=D)
+    let out_proj = Linear(; out=D)
+    if isnothing(kv) {
+        source = x
+    } else {
+        source = kv
+    }
+    a = ScaledDotProductAttention(q_proj(x), k_proj(source), v_proj(source), mask=mask,
+                                  heads=heads, causal=causal)
+    y = out_proj(a)
+}
+
+op CausalMask(; rows: int, cols: int = rows) -> (y: [rows, cols]) {
+    """Additive causal mask: `0` where `col <= row`, `-inf` above the diagonal."""
+}
+
+# --- recurrent ---
+
+op RNNCell(x: [N, I], h: [N, hidden]; hidden: int, act: enum(:tanh, :relu) = :tanh,
+           use_bias: bool = true)
+    -> (h: [N, hidden]) {
+    """Elman cell `act(x * weight_ih .+ bias_ih + h * weight_hh .+ bias_hh)`."""
+    param weight_ih: [I, hidden]
+    param weight_hh: [hidden, hidden]
+    if use_bias {
+        param bias_ih: [hidden]
+        param bias_hh: [hidden]
+    }
+}
+
+op GRUCell(x: [N, I], h: [N, hidden]; hidden: int, use_bias: bool = true)
+    -> (h: [N, hidden]) {
+    """Gated recurrent unit cell; gates r, z, n."""
+    param weight_ih: [I, 3hidden]
+    param weight_hh: [hidden, 3hidden]
+    if use_bias {
+        param bias_ih: [3hidden]
+        param bias_hh: [3hidden]
+    }
+}
+
+op LSTMCell(x: [N, I], h: [N, hidden], c: [N, hidden]; hidden: int, use_bias: bool = true)
+    -> (h: [N, hidden], c: [N, hidden]) {
+    """Long short-term memory cell; gates i, f, g, o."""
+    param weight_ih: [I, 4hidden]
+    param weight_hh: [hidden, 4hidden]
+    if use_bias {
+        param bias_ih: [4hidden]
+        param bias_hh: [4hidden]
+    }
+}
+
+@onnx("RNN")
+@onnx_inputs(x, weight_ih, weight_hh, bias_ih, nothing, h0)
+@onnx_attr(hidden_size=hidden, activations=ifelse(act == :tanh, ("Tanh",), ("Relu",)))
+op RNN(x: [N, T, I], h0: [N, hidden] = nothing;
+       hidden: int, act: enum(:tanh, :relu) = :tanh, use_bias: bool = true)
+    -> (ys: [N, T, hidden], h: [N, hidden]) {
+    """Elman RNN over the time dim of `[N, T, I]` input; all hidden states and the last one."""
+    param weight_ih: [I, hidden]
+    param weight_hh: [hidden, hidden]
+    if use_bias {
+        param bias_ih: [hidden]
+        param bias_hh: [hidden]
+    }
+}
+
+@onnx("GRU")
+@onnx_inputs(x, weight_ih, weight_hh, bias_ih, nothing, h0)
+@onnx_attr(hidden_size=hidden, linear_before_reset=1)
+op GRU(x: [N, T, I], h0: [N, hidden] = nothing; hidden: int, use_bias: bool = true)
+    -> (ys: [N, T, hidden], h: [N, hidden]) {
+    """GRU over the time dim of `[N, T, I]` input; all hidden states and the last one."""
+    param weight_ih: [I, 3hidden]
+    param weight_hh: [hidden, 3hidden]
+    if use_bias {
+        param bias_ih: [3hidden]
+        param bias_hh: [3hidden]
+    }
+}
+
+@onnx("LSTM")
+@onnx_inputs(x, weight_ih, weight_hh, bias_ih, nothing, h0, c0)
+@onnx_attr(hidden_size=hidden)
+op LSTM(x: [N, T, I], h0: [N, hidden] = nothing, c0: [N, hidden] = nothing;
+        hidden: int, use_bias: bool = true)
+    -> (ys: [N, T, hidden], h: [N, hidden], c: [N, hidden]) {
+    """LSTM over the time dim of `[N, T, I]` input; all hidden states and the last state."""
+    param weight_ih: [I, 4hidden]
+    param weight_hh: [hidden, 4hidden]
+    if use_bias {
+        param bias_ih: [4hidden]
+        param bias_hh: [4hidden]
+    }
+}
+
+# --- composite helpers ---
+
+layer MLP(x: [B..., D]; hidden: int = 4D, act: layer = GELU) -> (y: [B..., D]) {
+    """Two linear layers with an activation in between."""
+    y = Linear(act(Linear(x, out=hidden)), out=D)
+}

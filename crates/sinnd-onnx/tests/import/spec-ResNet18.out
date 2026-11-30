@@ -1,0 +1,155 @@
+##### import
+ResNet18.onnx: warning[W0008]: the model metadata `sinnd.collapsed:ResNet18/Stem` and 3 more names no item of the imported model; dropped
+import std.nn
+
+model ResNet18(img: [N, 3, 224, 224], @onnx_name("logits.weight") logits_weight: [512, 1000], @onnx_name("logits.bias") logits_bias: [1000]) -> (logits: [N, 1000]) {
+    """ResNet-18 image classifier."""
+    group "Stem" {
+        @onnx_name(weight="Stem/Conv2d.weight", bias="Stem/Conv2d.bias") x = Conv2d(img, out=64, kernel=7, stride=2, pad=3)
+        @onnx_name(scale="Stem/BatchNorm.scale", bias="Stem/BatchNorm.bias", mean="Stem/BatchNorm.mean", var="Stem/BatchNorm.var") x = BatchNorm(x)
+        x = ReLU(x)
+        x = MaxPool2d(x, kernel=3, stride=2, pad=1)
+    }
+    @onnx_name(weight="for[0]/BasicBlock/Conv2d.weight", bias="for[0]/BasicBlock/Conv2d.bias") h = Conv2d(x, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock/BatchNorm.scale", bias="for[0]/BasicBlock/BatchNorm.bias", mean="for[0]/BasicBlock/BatchNorm.mean", var="for[0]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[0]/BasicBlock/Conv2d#2.weight", bias="for[0]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock/h#2.scale", bias="for[0]/BasicBlock/h#2.bias", mean="for[0]/BasicBlock/h#2.mean", var="for[0]/BasicBlock/h#2.var") h = BatchNorm(h)
+    y = h + x
+    y = ReLU(y)
+    @onnx_name(weight="for[0]/BasicBlock#2/Conv2d.weight", bias="for[0]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock#2/BatchNorm.scale", bias="for[0]/BasicBlock#2/BatchNorm.bias", mean="for[0]/BasicBlock#2/BatchNorm.mean", var="for[0]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[0]/BasicBlock#2/Conv2d#2.weight", bias="for[0]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock#2/h#2.scale", bias="for[0]/BasicBlock#2/h#2.bias", mean="for[0]/BasicBlock#2/h#2.mean", var="for[0]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    @onnx_name(weight="for[1]/BasicBlock/Conv2d.weight", bias="for[1]/BasicBlock/Conv2d.bias") h = Conv2d(y, out=128, kernel=3, stride=2, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock/BatchNorm.scale", bias="for[1]/BasicBlock/BatchNorm.bias", mean="for[1]/BasicBlock/BatchNorm.mean", var="for[1]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[1]/BasicBlock/Conv2d#2.weight", bias="for[1]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=128, kernel=3, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock/h#2.scale", bias="for[1]/BasicBlock/h#2.bias", mean="for[1]/BasicBlock/h#2.mean", var="for[1]/BasicBlock/h#2.var") h = BatchNorm(h)
+    @onnx_name(weight="for[1]/BasicBlock/Conv2d#3.weight", bias="for[1]/BasicBlock/Conv2d#3.bias") skip = Conv2d(y, out=128, kernel=1, stride=2)
+    @onnx_name(scale="for[1]/BasicBlock/skip#2.scale", bias="for[1]/BasicBlock/skip#2.bias", mean="for[1]/BasicBlock/skip#2.mean", var="for[1]/BasicBlock/skip#2.var") skip = BatchNorm(skip)
+    y = h + skip
+    y = ReLU(y)
+    @onnx_name(weight="for[1]/BasicBlock#2/Conv2d.weight", bias="for[1]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=128, kernel=3, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock#2/BatchNorm.scale", bias="for[1]/BasicBlock#2/BatchNorm.bias", mean="for[1]/BasicBlock#2/BatchNorm.mean", var="for[1]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[1]/BasicBlock#2/Conv2d#2.weight", bias="for[1]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=128, kernel=3, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock#2/h#2.scale", bias="for[1]/BasicBlock#2/h#2.bias", mean="for[1]/BasicBlock#2/h#2.mean", var="for[1]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    @onnx_name(weight="for[2]/BasicBlock/Conv2d.weight", bias="for[2]/BasicBlock/Conv2d.bias") h = Conv2d(y, out=256, kernel=3, stride=2, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock/BatchNorm.scale", bias="for[2]/BasicBlock/BatchNorm.bias", mean="for[2]/BasicBlock/BatchNorm.mean", var="for[2]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[2]/BasicBlock/Conv2d#2.weight", bias="for[2]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=256, kernel=3, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock/h#2.scale", bias="for[2]/BasicBlock/h#2.bias", mean="for[2]/BasicBlock/h#2.mean", var="for[2]/BasicBlock/h#2.var") h = BatchNorm(h)
+    @onnx_name(weight="for[2]/BasicBlock/Conv2d#3.weight", bias="for[2]/BasicBlock/Conv2d#3.bias") skip = Conv2d(y, out=256, kernel=1, stride=2)
+    @onnx_name(scale="for[2]/BasicBlock/skip#2.scale", bias="for[2]/BasicBlock/skip#2.bias", mean="for[2]/BasicBlock/skip#2.mean", var="for[2]/BasicBlock/skip#2.var") skip = BatchNorm(skip)
+    y = h + skip
+    y = ReLU(y)
+    @onnx_name(weight="for[2]/BasicBlock#2/Conv2d.weight", bias="for[2]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=256, kernel=3, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock#2/BatchNorm.scale", bias="for[2]/BasicBlock#2/BatchNorm.bias", mean="for[2]/BasicBlock#2/BatchNorm.mean", var="for[2]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[2]/BasicBlock#2/Conv2d#2.weight", bias="for[2]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=256, kernel=3, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock#2/h#2.scale", bias="for[2]/BasicBlock#2/h#2.bias", mean="for[2]/BasicBlock#2/h#2.mean", var="for[2]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    @onnx_name(weight="for[3]/BasicBlock/Conv2d.weight", bias="for[3]/BasicBlock/Conv2d.bias") h = Conv2d(y, out=512, kernel=3, stride=2, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock/BatchNorm.scale", bias="for[3]/BasicBlock/BatchNorm.bias", mean="for[3]/BasicBlock/BatchNorm.mean", var="for[3]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[3]/BasicBlock/Conv2d#2.weight", bias="for[3]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=512, kernel=3, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock/h#2.scale", bias="for[3]/BasicBlock/h#2.bias", mean="for[3]/BasicBlock/h#2.mean", var="for[3]/BasicBlock/h#2.var") h = BatchNorm(h)
+    @onnx_name(weight="for[3]/BasicBlock/Conv2d#3.weight", bias="for[3]/BasicBlock/Conv2d#3.bias") skip = Conv2d(y, out=512, kernel=1, stride=2)
+    @onnx_name(scale="for[3]/BasicBlock/skip#2.scale", bias="for[3]/BasicBlock/skip#2.bias", mean="for[3]/BasicBlock/skip#2.mean", var="for[3]/BasicBlock/skip#2.var") skip = BatchNorm(skip)
+    y = h + skip
+    y = ReLU(y)
+    @onnx_name(weight="for[3]/BasicBlock#2/Conv2d.weight", bias="for[3]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=512, kernel=3, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock#2/BatchNorm.scale", bias="for[3]/BasicBlock#2/BatchNorm.bias", mean="for[3]/BasicBlock#2/BatchNorm.mean", var="for[3]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[3]/BasicBlock#2/Conv2d#2.weight", bias="for[3]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=512, kernel=3, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock#2/h#2.scale", bias="for[3]/BasicBlock#2/h#2.bias", mean="for[3]/BasicBlock#2/h#2.mean", var="for[3]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    y = Mean(y, axes=(2, 3))
+    y = y * logits_weight
+    logits = y .+ logits_bias
+}
+##### import --raise
+ResNet18.onnx: warning[W0008]: the model metadata `sinnd.collapsed:ResNet18/Stem` and 3 more names no item of the imported model; dropped
+import std.nn
+
+model ResNet18(img: [N, 3, 224, 224]) -> (logits: [N, 1000]) {
+    """ResNet-18 image classifier."""
+    group "Stem" {
+        @onnx_name(weight="Stem/Conv2d.weight", bias="Stem/Conv2d.bias") x = Conv2d(img, out=64, kernel=7, stride=2, pad=3)
+        @onnx_name(scale="Stem/BatchNorm.scale", bias="Stem/BatchNorm.bias", mean="Stem/BatchNorm.mean", var="Stem/BatchNorm.var") x = BatchNorm(x)
+        x = ReLU(x)
+        x = MaxPool2d(x, kernel=3, stride=2, pad=1)
+    }
+    @onnx_name(weight="for[0]/BasicBlock/Conv2d.weight", bias="for[0]/BasicBlock/Conv2d.bias") h = Conv2d(x, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock/BatchNorm.scale", bias="for[0]/BasicBlock/BatchNorm.bias", mean="for[0]/BasicBlock/BatchNorm.mean", var="for[0]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[0]/BasicBlock/Conv2d#2.weight", bias="for[0]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock/h#2.scale", bias="for[0]/BasicBlock/h#2.bias", mean="for[0]/BasicBlock/h#2.mean", var="for[0]/BasicBlock/h#2.var") h = BatchNorm(h)
+    y = h + x
+    y = ReLU(y)
+    @onnx_name(weight="for[0]/BasicBlock#2/Conv2d.weight", bias="for[0]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock#2/BatchNorm.scale", bias="for[0]/BasicBlock#2/BatchNorm.bias", mean="for[0]/BasicBlock#2/BatchNorm.mean", var="for[0]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[0]/BasicBlock#2/Conv2d#2.weight", bias="for[0]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=64, kernel=3, pad=1)
+    @onnx_name(scale="for[0]/BasicBlock#2/h#2.scale", bias="for[0]/BasicBlock#2/h#2.bias", mean="for[0]/BasicBlock#2/h#2.mean", var="for[0]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    @onnx_name(weight="for[1]/BasicBlock/Conv2d.weight", bias="for[1]/BasicBlock/Conv2d.bias") h = Conv2d(y, out=128, kernel=3, stride=2, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock/BatchNorm.scale", bias="for[1]/BasicBlock/BatchNorm.bias", mean="for[1]/BasicBlock/BatchNorm.mean", var="for[1]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[1]/BasicBlock/Conv2d#2.weight", bias="for[1]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=128, kernel=3, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock/h#2.scale", bias="for[1]/BasicBlock/h#2.bias", mean="for[1]/BasicBlock/h#2.mean", var="for[1]/BasicBlock/h#2.var") h = BatchNorm(h)
+    @onnx_name(weight="for[1]/BasicBlock/Conv2d#3.weight", bias="for[1]/BasicBlock/Conv2d#3.bias") skip = Conv2d(y, out=128, kernel=1, stride=2)
+    @onnx_name(scale="for[1]/BasicBlock/skip#2.scale", bias="for[1]/BasicBlock/skip#2.bias", mean="for[1]/BasicBlock/skip#2.mean", var="for[1]/BasicBlock/skip#2.var") skip = BatchNorm(skip)
+    y = h + skip
+    y = ReLU(y)
+    @onnx_name(weight="for[1]/BasicBlock#2/Conv2d.weight", bias="for[1]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=128, kernel=3, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock#2/BatchNorm.scale", bias="for[1]/BasicBlock#2/BatchNorm.bias", mean="for[1]/BasicBlock#2/BatchNorm.mean", var="for[1]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[1]/BasicBlock#2/Conv2d#2.weight", bias="for[1]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=128, kernel=3, pad=1)
+    @onnx_name(scale="for[1]/BasicBlock#2/h#2.scale", bias="for[1]/BasicBlock#2/h#2.bias", mean="for[1]/BasicBlock#2/h#2.mean", var="for[1]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    @onnx_name(weight="for[2]/BasicBlock/Conv2d.weight", bias="for[2]/BasicBlock/Conv2d.bias") h = Conv2d(y, out=256, kernel=3, stride=2, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock/BatchNorm.scale", bias="for[2]/BasicBlock/BatchNorm.bias", mean="for[2]/BasicBlock/BatchNorm.mean", var="for[2]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[2]/BasicBlock/Conv2d#2.weight", bias="for[2]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=256, kernel=3, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock/h#2.scale", bias="for[2]/BasicBlock/h#2.bias", mean="for[2]/BasicBlock/h#2.mean", var="for[2]/BasicBlock/h#2.var") h = BatchNorm(h)
+    @onnx_name(weight="for[2]/BasicBlock/Conv2d#3.weight", bias="for[2]/BasicBlock/Conv2d#3.bias") skip = Conv2d(y, out=256, kernel=1, stride=2)
+    @onnx_name(scale="for[2]/BasicBlock/skip#2.scale", bias="for[2]/BasicBlock/skip#2.bias", mean="for[2]/BasicBlock/skip#2.mean", var="for[2]/BasicBlock/skip#2.var") skip = BatchNorm(skip)
+    y = h + skip
+    y = ReLU(y)
+    @onnx_name(weight="for[2]/BasicBlock#2/Conv2d.weight", bias="for[2]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=256, kernel=3, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock#2/BatchNorm.scale", bias="for[2]/BasicBlock#2/BatchNorm.bias", mean="for[2]/BasicBlock#2/BatchNorm.mean", var="for[2]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[2]/BasicBlock#2/Conv2d#2.weight", bias="for[2]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=256, kernel=3, pad=1)
+    @onnx_name(scale="for[2]/BasicBlock#2/h#2.scale", bias="for[2]/BasicBlock#2/h#2.bias", mean="for[2]/BasicBlock#2/h#2.mean", var="for[2]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    @onnx_name(weight="for[3]/BasicBlock/Conv2d.weight", bias="for[3]/BasicBlock/Conv2d.bias") h = Conv2d(y, out=512, kernel=3, stride=2, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock/BatchNorm.scale", bias="for[3]/BasicBlock/BatchNorm.bias", mean="for[3]/BasicBlock/BatchNorm.mean", var="for[3]/BasicBlock/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[3]/BasicBlock/Conv2d#2.weight", bias="for[3]/BasicBlock/Conv2d#2.bias") h = Conv2d(h, out=512, kernel=3, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock/h#2.scale", bias="for[3]/BasicBlock/h#2.bias", mean="for[3]/BasicBlock/h#2.mean", var="for[3]/BasicBlock/h#2.var") h = BatchNorm(h)
+    @onnx_name(weight="for[3]/BasicBlock/Conv2d#3.weight", bias="for[3]/BasicBlock/Conv2d#3.bias") skip = Conv2d(y, out=512, kernel=1, stride=2)
+    @onnx_name(scale="for[3]/BasicBlock/skip#2.scale", bias="for[3]/BasicBlock/skip#2.bias", mean="for[3]/BasicBlock/skip#2.mean", var="for[3]/BasicBlock/skip#2.var") skip = BatchNorm(skip)
+    y = h + skip
+    y = ReLU(y)
+    @onnx_name(weight="for[3]/BasicBlock#2/Conv2d.weight", bias="for[3]/BasicBlock#2/Conv2d.bias") h = Conv2d(y, out=512, kernel=3, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock#2/BatchNorm.scale", bias="for[3]/BasicBlock#2/BatchNorm.bias", mean="for[3]/BasicBlock#2/BatchNorm.mean", var="for[3]/BasicBlock#2/BatchNorm.var") h = BatchNorm(h)
+    h = ReLU(h)
+    @onnx_name(weight="for[3]/BasicBlock#2/Conv2d#2.weight", bias="for[3]/BasicBlock#2/Conv2d#2.bias") h = Conv2d(h, out=512, kernel=3, pad=1)
+    @onnx_name(scale="for[3]/BasicBlock#2/h#2.scale", bias="for[3]/BasicBlock#2/h#2.bias", mean="for[3]/BasicBlock#2/h#2.mean", var="for[3]/BasicBlock#2/h#2.var") h = BatchNorm(h)
+    y = h + y
+    y = ReLU(y)
+    @note("raised") y = GlobalAvgPool2d(y)
+    @note("raised") @onnx_name(weight="logits.weight", bias="logits.bias") logits = Linear(y, out=1000)
+}
