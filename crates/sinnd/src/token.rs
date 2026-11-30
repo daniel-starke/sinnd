@@ -228,12 +228,13 @@ impl TokenKind {
 				| TokenKind::Float(_)
 				| TokenKind::Str { .. }
 				| TokenKind::Symbol(_)
-				| TokenKind::Keyword(
-					Keyword::True | Keyword::False | Keyword::Nothing | Keyword::End
-				) | TokenKind::RParen
+				| TokenKind::RParen
 				| TokenKind::RBracket
 				| TokenKind::Transpose
 				| TokenKind::Ellipsis
+				| TokenKind::Keyword(
+					Keyword::True | Keyword::False | Keyword::Nothing | Keyword::End
+				)
 		)
 	}
 

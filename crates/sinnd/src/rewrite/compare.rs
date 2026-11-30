@@ -152,8 +152,9 @@ impl Comparison<'_> {
 				let shared = instance
 					.and_then(|instance| self.theirs.instance(instance))
 					.is_some_and(|instance| instance.shared);
-				if a != b
-					|| shared || !same_hparams(self.ours, our_hparams, self.theirs, their_hparams)
+				let same_definition = a == b && !shared;
+				if !same_definition
+					|| !same_hparams(self.ours, our_hparams, self.theirs, their_hparams)
 					|| our_params.len() != their_params.len()
 				{
 					return false;
@@ -182,8 +183,9 @@ impl Comparison<'_> {
 				NodeKind::Layer { definition: b, hparams: their_hparams, instance, .. },
 			) => {
 				let shared = self.theirs.instance(*instance).is_some_and(|i| i.shared);
-				a == b
-					&& !shared && same_hparams(self.ours, our_hparams, self.theirs, their_hparams)
+				let same_definition = a == b && !shared;
+				same_definition
+					&& same_hparams(self.ours, our_hparams, self.theirs, their_hparams)
 					&& self.same_inputs(our_node, their_node, depth)
 			}
 			(NodeKind::Index { indices: a }, NodeKind::Index { indices: b }) => {

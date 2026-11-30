@@ -70,9 +70,9 @@ pub fn read_entry(data: &[u8], name: &str) -> Result<Vec<u8>, ZipError> {
 		if u32_at(data, local)? != LOCAL_SIGNATURE {
 			return Err(ZipError::Truncated);
 		}
-		let start = local
-			+ 30 + usize::from(u16_at(data, local + 26)?)
-			+ usize::from(u16_at(data, local + 28)?);
+		let local_name_length = usize::from(u16_at(data, local + 26)?);
+		let local_extra_length = usize::from(u16_at(data, local + 28)?);
+		let start = local + 30 + local_name_length + local_extra_length;
 		let raw = data.get(start..start + compressed).ok_or(ZipError::Truncated)?;
 		let contents = match method {
 			0 => raw.to_vec(),

@@ -623,8 +623,9 @@ impl Builder<'_> {
 				}
 			}
 			// the condition of `while` decides whether the next iteration runs
+			let expanded_own = own && !collapsed;
 			if let NodeKind::While { condition: Some(condition), .. } = &graph_node.kind
-				&& own && !collapsed
+				&& expanded_own
 			{
 				let name = self.value_label(*condition);
 				let shape = self.graph.value(*condition).map(|info| info.shape.to_string());
