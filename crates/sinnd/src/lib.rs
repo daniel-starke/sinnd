@@ -18,6 +18,7 @@ pub mod rewrite;
 pub mod semantics;
 pub mod shapes;
 pub mod solve;
+pub mod sort;
 pub mod source;
 pub mod statics;
 pub mod text;

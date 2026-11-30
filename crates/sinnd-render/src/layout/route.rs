@@ -13,6 +13,7 @@ use crate::theme::{
 	ARROW_WIDTH, BACK_EDGE_SPACING, EDGE_LABEL_GAP, LABEL_LAYER_SPACING, LAYER_SPACING,
 	NODE_RADIUS, PORT_SPACING, TRACK_SPACING,
 };
+use sinnd::sort::{sort_by, sort_by_key};
 use std::collections::BTreeMap;
 
 /// Positions closer than this are the same.
@@ -245,7 +246,7 @@ pub(crate) fn route(edges: &[LevelEdge], placement: &Placement) -> LevelLayout {
 	let span = |back: &Back| {
 		(back.source_layer + 1).saturating_sub(back.target.map_or(0, |(_, layer)| layer))
 	};
-	backs.sort_by_key(|back| (span(back), back.edge));
+	sort_by_key(&mut backs, |back| (span(back), back.edge));
 	for (order, back) in backs.iter_mut().enumerate() {
 		back.channel = content_right + BACK_EDGE_SPACING * (order + 1) as f64;
 	}
@@ -578,7 +579,7 @@ fn slide_ports(
 /// Orders the groups of a gap into tracks, the top track is 0: groups whose runs overlap get
 /// different tracks, in the order with the fewest crossings found.
 fn assign_tracks(mut groups: Vec<Group>) -> Vec<(Group, usize)> {
-	groups.sort_by(|a, b| a.order_key().total_cmp(&b.order_key()).then(a.runs.cmp(&b.runs)));
+	sort_by(&mut groups, |a, b| a.order_key().total_cmp(&b.order_key()).then(a.runs.cmp(&b.runs)));
 	for _ in 0..groups.len().min(SWAP_ROUNDS) {
 		let mut changed = false;
 		for position in 1..groups.len() {

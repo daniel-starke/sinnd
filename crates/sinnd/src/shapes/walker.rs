@@ -346,7 +346,7 @@ impl<'c, 'p> Walker<'c, 'p> {
 
 	/// Runs `f` with a static evaluator over this walker: lenient in the definition view, strict
 	/// while elaborating (spec §7.4). Warnings of the evaluation are reported.
-	pub fn evaluate<T>(&mut self, f: impl FnOnce(&mut Evaluator<'_, Self>) -> T) -> T {
+	pub fn evaluate<T>(&mut self, f: impl FnOnce(&mut Evaluator<'_>) -> T) -> T {
 		let lenient = !self.elaborating();
 		let mut evaluator = Evaluator::new(self);
 		evaluator.set_lenient(lenient);

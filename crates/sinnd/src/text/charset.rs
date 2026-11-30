@@ -3,8 +3,9 @@
 //! - **Author:** Daniel Starke
 //! - **Copyright:** Copyright 2026 Daniel Starke
 //! - **Date:** 2026-02-16
-//! - **Version:** 2026-11-28
+//! - **Version:** 2026-11-30
 
+use crate::sort::sort_by_key;
 use std::cmp::Ordering;
 
 /// A character range (inclusive on both ends).
@@ -51,7 +52,7 @@ impl CharSet {
 			}
 		}
 		// sort and merge overlapping/adjacent ranges for efficiency
-		ranges.sort_by_key(|r| r.first);
+		sort_by_key(&mut ranges, |r| r.first);
 		CharSet { ranges: Self::merge_ranges(ranges) }
 	}
 

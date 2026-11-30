@@ -19,6 +19,7 @@ use crate::theme::{
 	LABEL_CHIP_PADDING_Y, NODE_RADIUS, NODE_STROKE, SHADOW_OFFSET, SMALL_FONT_SIZE, STACK_OFFSET,
 	Theme,
 };
+use sinnd::sort::sort_by;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write};
 
@@ -535,7 +536,7 @@ fn merged_segments(wires: &[Wire], vertical: bool) -> Vec<Vertical> {
 			}
 		}
 	}
-	segments.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(a.3.total_cmp(&b.3)));
+	sort_by(&mut segments, |a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(a.3.total_cmp(&b.3)));
 	let mut merged: Vec<Vertical> = Vec::with_capacity(segments.len());
 	let mut last_key = None;
 	for (line, value, x, low, high) in segments {
@@ -554,7 +555,7 @@ fn merged_segments(wires: &[Wire], vertical: bool) -> Vec<Vertical> {
 
 fn write_wires(out: &mut String, chart: &Chart, layout: &Layout, theme: &Theme) {
 	let mut verticals = merged_segments(&layout.wires, true);
-	verticals.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.low.total_cmp(&b.low)));
+	sort_by(&mut verticals, |a, b| a.x.total_cmp(&b.x).then(a.low.total_cmp(&b.low)));
 	let mut drawn = DrawnPrefixes::default();
 	let _ = writeln!(out, "<g id=\"edges\" fill=\"none\" stroke-width=\"{}\">", Num(EDGE_STROKE));
 	for wire in &layout.wires {
@@ -709,7 +710,7 @@ fn wire_path(wire: &Wire, verticals: &[Vertical]) -> (String, Option<String>) {
 						&& *distance + BRIDGE_RADIUS <= end - 1.0
 				})
 				.collect();
-			hops.sort_by(f64::total_cmp);
+			sort_by(&mut hops, f64::total_cmp);
 			hops.dedup_by(|later, earlier| *later - *earlier < 2.0 * BRIDGE_RADIUS + 1.0);
 			// the hop bulges up: clockwise when running right
 			let sweep = if dx > 0.0 { 1 } else { 0 };
@@ -789,7 +790,7 @@ fn junctions(wires: &[Wire]) -> Vec<(Point, bool)> {
 			}
 		}
 	}
-	result.sort_by(|a, b| a.0.x.total_cmp(&b.0.x).then(a.0.y.total_cmp(&b.0.y)));
+	sort_by(&mut result, |a, b| a.0.x.total_cmp(&b.0.x).then(a.0.y.total_cmp(&b.0.y)));
 	result
 }
 

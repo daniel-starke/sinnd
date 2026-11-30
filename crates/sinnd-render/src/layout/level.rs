@@ -8,6 +8,7 @@
 //! [`super::route`] then stacks the layers and routes the edges.
 
 use crate::theme::{EDGE_LABEL_GAP, EDGE_SPACING, NODE_SPACING};
+use sinnd::sort::{sort_by, sort_by_key};
 
 /// What a node of a level is; the role decides its layer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -340,7 +341,7 @@ fn build_vertices(
 	let mut label_vertices = vec![None; edges.len()];
 	// bundles in the order of their first edge
 	let mut groups: Vec<Vec<usize>> = groups.into_values().collect();
-	groups.sort_by_key(|members| members[0]);
+	sort_by_key(&mut groups, |members| members[0]);
 	for members in groups {
 		let first = &edges[members[0]];
 		let source_rank = ranks[first.from];
@@ -454,7 +455,7 @@ fn order(placement: &mut Placement) {
 	let (above, below) = neighbors(placement, &segments);
 	// initial order: depth-first from the vertices in layer and index order
 	let mut by_rank: Vec<usize> = (0..placement.vertices.len()).collect();
-	by_rank.sort_by_key(|vertex| (placement.vertices[*vertex].rank, *vertex));
+	sort_by_key(&mut by_rank, |vertex| (placement.vertices[*vertex].rank, *vertex));
 	let mut visited = vec![false; placement.vertices.len()];
 	for start in by_rank {
 		if visited[start] {
@@ -513,7 +514,7 @@ fn order(placement: &mut Placement) {
 					.sum();
 				(sum / list.len() as f64, vertex)
 			}));
-			keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+			sort_by(&mut keyed, |a, b| a.0.total_cmp(&b.0));
 			for (slot, (_, vertex)) in placement.ranks[rank].iter_mut().zip(&keyed) {
 				*slot = *vertex;
 			}
@@ -572,7 +573,7 @@ impl CrossingCounter {
 				position[segment.lower] as f64 + port_fraction(lower, segment.lower_offset),
 			));
 		}
-		self.pairs.sort_unstable_by(|a, b| {
+		sort_by(&mut self.pairs, |a, b| {
 			a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.total_cmp(&b.2))
 		});
 		let mut total = 0;
@@ -590,7 +591,7 @@ impl CrossingCounter {
 /// The pairs `(a, b)`, `(c, d)` with `a < c` and `b > d`, by merge sort.
 #[cfg(test)]
 fn count_inversions(pairs: &mut [(f64, f64)]) -> u64 {
-	pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+	sort_by(pairs, |a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
 	let mut lower: Vec<f64> = pairs.iter().map(|pair| pair.1).collect();
 	let mut buffer = vec![0.0; lower.len()];
 	merge_count(&mut lower, &mut buffer)
@@ -742,7 +743,7 @@ fn straighten(placement: &mut Placement) {
 		}
 		paths.push(path);
 	}
-	paths.sort_by_key(|path| (std::cmp::Reverse(path.len()), path[0].0));
+	sort_by_key(&mut paths, |path| (std::cmp::Reverse(path.len()), path[0].0));
 	for path in paths {
 		straighten_path(placement, &position, &path);
 	}
@@ -763,7 +764,7 @@ fn straighten_path(placement: &mut Placement, position: &[usize], path: &[(usize
 		let mut best: Option<(usize, f64, usize, f64)> = None;
 		let mut lines: Vec<f64> =
 			part.iter().map(|(vertex, shift)| vertices[*vertex].x - shift).collect();
-		lines.sort_by(f64::total_cmp);
+		sort_by(&mut lines, f64::total_cmp);
 		lines.dedup_by(|a, b| (*a - *b).abs() <= 1e-9);
 		for line in lines {
 			let mut run_start = 0;
@@ -827,7 +828,7 @@ fn align(placement: &mut Placement) {
 			let distance = jog(&placement.vertices, segment).abs();
 			(distance > STRAIGHT && distance < ALIGN_DISTANCE).then_some((distance, index))
 		}));
-		candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+		sort_by(&mut candidates, |a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
 		let mut moved = false;
 		for &(_, index) in &candidates {
 			let segment = segments[index];
@@ -839,7 +840,7 @@ fn align(placement: &mut Placement) {
 				(segment.upper, segment.lower, distance),
 				(segment.lower, segment.upper, -distance),
 			];
-			ends.sort_by_key(|(vertex, _, _)| {
+			sort_by_key(&mut ends, |(vertex, _, _)| {
 				(!placement.vertices[*vertex].is_dummy(), touching[*vertex].len(), *vertex)
 			});
 			for (vertex, other, shift) in ends {

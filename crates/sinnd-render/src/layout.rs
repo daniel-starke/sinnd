@@ -20,6 +20,7 @@ use crate::theme::{
 use boxes::{Line, NodeBox, TextBlock, edge_label, header, node_box};
 use level::{LevelEdge, LevelNode, Role};
 use route::{LevelLayout, simplify};
+use sinnd::sort::sort_by;
 use std::collections::BTreeMap;
 
 /// Options of the layout.
@@ -812,13 +813,13 @@ fn compose(
 		}
 	}
 	// stable order: by first chart edge, then position
-	wires.sort_by(|a, b| {
+	sort_by(&mut wires, |a, b| {
 		a.edge
 			.cmp(&b.edge)
 			.then(a.value.cmp(&b.value))
 			.then_with(|| compare_points(&a.points, &b.points))
 	});
-	labels.sort_by(|a, b| {
+	sort_by(&mut labels, |a, b| {
 		a.edge.cmp(&b.edge).then(a.rect.x.total_cmp(&b.rect.x)).then(a.rect.y.total_cmp(&b.rect.y))
 	});
 	let (mut width, mut height) = (root_across, root_along);

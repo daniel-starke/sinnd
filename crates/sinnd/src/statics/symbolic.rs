@@ -12,6 +12,7 @@
 //! `(H / 2) * 2` equals `H`.
 
 use super::rational::Rational;
+use crate::sort::sort_by;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -760,7 +761,7 @@ impl fmt::Display for Poly {
 			return f.write_str("0");
 		}
 		let mut terms: Vec<_> = self.terms.iter().collect();
-		terms.sort_by(|(a, _), (b, _)| b.degree().cmp(&a.degree()).then_with(|| a.cmp(b)));
+		sort_by(&mut terms, |(a, _), (b, _)| b.degree().cmp(&a.degree()).then_with(|| a.cmp(b)));
 		for (index, (monomial, coefficient)) in terms.into_iter().enumerate() {
 			let negative = coefficient.is_negative();
 			match (index, negative) {

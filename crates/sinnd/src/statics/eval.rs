@@ -223,8 +223,9 @@ pub struct LoopResult {
 }
 
 /// Evaluates static expressions and statements.
-pub struct Evaluator<'env, E: Env> {
-	env: &'env mut E,
+pub struct Evaluator<'env> {
+	// dynamic, so that the evaluator is compiled once for all environments
+	env: &'env mut dyn Env,
 	frames: Vec<BTreeMap<String, Value>>,
 	/// The values of `end` in the enclosing indices (spec §11).
 	ends: Vec<Int>,
@@ -235,8 +236,8 @@ pub struct Evaluator<'env, E: Env> {
 	lenient: bool,
 }
 
-impl<'env, E: Env> Evaluator<'env, E> {
-	pub fn new(env: &'env mut E) -> Self {
+impl<'env> Evaluator<'env> {
+	pub fn new(env: &'env mut dyn Env) -> Self {
 		Evaluator {
 			env,
 			frames: vec![BTreeMap::new()],
@@ -257,7 +258,7 @@ impl<'env, E: Env> Evaluator<'env, E> {
 		self.lenient = lenient;
 	}
 
-	pub fn env(&mut self) -> &mut E {
+	pub fn env(&mut self) -> &mut dyn Env {
 		self.env
 	}
 

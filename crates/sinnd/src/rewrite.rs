@@ -24,6 +24,7 @@ use crate::elaborate::{LayerInput, elaborate_layer};
 use crate::graph::{Graph, NodeId, NodeKind};
 use crate::modules::{DefinitionId, ModuleId, Program};
 use crate::semantics::Semantics;
+use crate::sort::sort_by_key;
 use crate::source::Span;
 use crate::statics::{ShapeValue, Value};
 use apply::Readers;
@@ -132,7 +133,7 @@ pub fn collect_rules(
 		}
 	}
 	// spec §15.3: larger patterns first, in file order among equals
-	rules.sort_by_key(|(size, _)| std::cmp::Reverse(*size));
+	sort_by_key(&mut rules, |(size, _)| std::cmp::Reverse(*size));
 	Rules { layers: rules.into_iter().map(|(_, id)| id).collect() }
 }
 

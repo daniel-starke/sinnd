@@ -15,6 +15,7 @@ use super::{DefinitionView, definition_view};
 use crate::ast::DefinitionKind;
 use crate::modules::{DefinitionId, ModuleId, Program};
 use crate::semantics::Semantics;
+use crate::sort::sort_by_key;
 use crate::source::{SourceMap, Span};
 use std::fmt::Write;
 
@@ -107,7 +108,7 @@ fn write_view(
 			));
 		}
 	}
-	lines.sort_by_key(|(start, order, _)| (*start, *order));
+	sort_by_key(&mut lines, |(start, order, _)| (*start, *order));
 	for (_, _, line) in lines {
 		let _ = writeln!(out, "  {line}");
 	}
