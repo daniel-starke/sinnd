@@ -1,0 +1,94 @@
+model MemoryNetwork
+  doc "MemN2N for bAbI: three hops with adjacent weight tying, position and temporal encoding."
+  hparam vocab = 177
+  hparam dim = 20
+  hparam hops = 3
+  hparam memories = 50
+  hparam J = 12
+  input MemoryNetwork/story: [N, 50, 12] @dtype(:int64)
+  input MemoryNetwork/question: [N, 12] @dtype(:int64)
+  param embedding -> MemoryNetwork/embedding: [4, 177, 20]
+    doc "Embeddings E_0 = B = A^1, E_k = C^k = A^(k+1) and E_K = C^K = Wᵀ."
+  param temporal -> MemoryNetwork/temporal: [4, 50, 20]
+    doc "Temporal encodings T_A^k and T_C^k, tied like the embeddings."
+  state encoding -> MemoryNetwork/encoding: [12, 20]
+    doc "Fixed position encoding `l_kj = (1 - j/J) - (k/d)(1 - 2j/J)`."
+  index MemoryNetwork/Index = MemoryNetwork/embedding[0] -> MemoryNetwork/Index: [177, 20]
+  layer MemoryNetwork/Encode = Encode(table=MemoryNetwork/Index, words=MemoryNetwork/question, encoding=MemoryNetwork/encoding) -> MemoryNetwork/Encode/y
+    op MemoryNetwork/Encode/Gather = Gather(x=MemoryNetwork/Index, indices=MemoryNetwork/question; axis=0) -> MemoryNetwork/Encode/Gather: [N, 12, 20]
+    op MemoryNetwork/Encode/Mul = Mul ".*"(a=MemoryNetwork/Encode/Gather, b=MemoryNetwork/encoding) -> MemoryNetwork/Encode/Mul: [N, 12, 20]
+    op MemoryNetwork/Encode/y = Sum(x=MemoryNetwork/Encode/Mul; axes=(-2,), keepdims=false) -> MemoryNetwork/Encode/y: [N, 20]
+  for MemoryNetwork/for × 3
+    iteration MemoryNetwork/for[0]
+      index MemoryNetwork/for[0]/Index = MemoryNetwork/embedding[0] -> MemoryNetwork/for[0]/Index: [177, 20]
+      layer MemoryNetwork/for[0]/Encode = Encode(table=MemoryNetwork/for[0]/Index, words=MemoryNetwork/story, encoding=MemoryNetwork/encoding) -> MemoryNetwork/for[0]/Encode/y
+        op MemoryNetwork/for[0]/Encode/Gather = Gather(x=MemoryNetwork/for[0]/Index, indices=MemoryNetwork/story; axis=0) -> MemoryNetwork/for[0]/Encode/Gather: [N, 50, 12, 20]
+        op MemoryNetwork/for[0]/Encode/Mul = Mul ".*"(a=MemoryNetwork/for[0]/Encode/Gather, b=MemoryNetwork/encoding) -> MemoryNetwork/for[0]/Encode/Mul: [N, 50, 12, 20]
+        op MemoryNetwork/for[0]/Encode/y = Sum(x=MemoryNetwork/for[0]/Encode/Mul; axes=(-2,), keepdims=false) -> MemoryNetwork/for[0]/Encode/y: [N, 50, 20]
+      index MemoryNetwork/for[0]/Index#2 = MemoryNetwork/temporal[0] -> MemoryNetwork/for[0]/Index#2: [50, 20]
+      op MemoryNetwork/for[0]/m = Add ".+"(a=MemoryNetwork/for[0]/Encode/y, b=MemoryNetwork/for[0]/Index#2) -> MemoryNetwork/for[0]/m: [N, 50, 20]
+      index MemoryNetwork/for[0]/Index#3 = MemoryNetwork/embedding[1] -> MemoryNetwork/for[0]/Index#3: [177, 20]
+      layer MemoryNetwork/for[0]/Encode#2 = Encode(table=MemoryNetwork/for[0]/Index#3, words=MemoryNetwork/story, encoding=MemoryNetwork/encoding) -> MemoryNetwork/for[0]/Encode#2/y
+        op MemoryNetwork/for[0]/Encode#2/Gather = Gather(x=MemoryNetwork/for[0]/Index#3, indices=MemoryNetwork/story; axis=0) -> MemoryNetwork/for[0]/Encode#2/Gather: [N, 50, 12, 20]
+        op MemoryNetwork/for[0]/Encode#2/Mul = Mul ".*"(a=MemoryNetwork/for[0]/Encode#2/Gather, b=MemoryNetwork/encoding) -> MemoryNetwork/for[0]/Encode#2/Mul: [N, 50, 12, 20]
+        op MemoryNetwork/for[0]/Encode#2/y = Sum(x=MemoryNetwork/for[0]/Encode#2/Mul; axes=(-2,), keepdims=false) -> MemoryNetwork/for[0]/Encode#2/y: [N, 50, 20]
+      index MemoryNetwork/for[0]/Index#4 = MemoryNetwork/temporal[1] -> MemoryNetwork/for[0]/Index#4: [50, 20]
+      op MemoryNetwork/for[0]/c = Add ".+"(a=MemoryNetwork/for[0]/Encode#2/y, b=MemoryNetwork/for[0]/Index#4) -> MemoryNetwork/for[0]/c: [N, 50, 20]
+      op MemoryNetwork/for[0]/Unsqueeze = Unsqueeze(x=MemoryNetwork/Encode/y; axis=1) -> MemoryNetwork/for[0]/Unsqueeze: [N, 1, 20]
+      op MemoryNetwork/for[0]/Mul = Mul ".*"(a=MemoryNetwork/for[0]/m, b=MemoryNetwork/for[0]/Unsqueeze) -> MemoryNetwork/for[0]/Mul: [N, 50, 20]
+      op MemoryNetwork/for[0]/Sum = Sum(x=MemoryNetwork/for[0]/Mul; axes=(-1,), keepdims=false) -> MemoryNetwork/for[0]/Sum: [N, 50]
+      op MemoryNetwork/for[0]/p = Softmax(x=MemoryNetwork/for[0]/Sum; axis=-1) -> MemoryNetwork/for[0]/p: [N, 50]
+      op MemoryNetwork/for[0]/Unsqueeze#2 = Unsqueeze(x=MemoryNetwork/for[0]/p; axis=-1) -> MemoryNetwork/for[0]/Unsqueeze#2: [N, 50, 1]
+      op MemoryNetwork/for[0]/Mul#2 = Mul ".*"(a=MemoryNetwork/for[0]/Unsqueeze#2, b=MemoryNetwork/for[0]/c) -> MemoryNetwork/for[0]/Mul#2: [N, 50, 20]
+      op MemoryNetwork/for[0]/Sum#2 = Sum(x=MemoryNetwork/for[0]/Mul#2; axes=(1,), keepdims=false) -> MemoryNetwork/for[0]/Sum#2: [N, 20]
+      op MemoryNetwork/for[0]/u = Add "+"(a=MemoryNetwork/Encode/y, b=MemoryNetwork/for[0]/Sum#2) -> MemoryNetwork/for[0]/u: [N, 20]
+    iteration MemoryNetwork/for[1]
+      index MemoryNetwork/for[1]/Index = MemoryNetwork/embedding[1] -> MemoryNetwork/for[1]/Index: [177, 20]
+      layer MemoryNetwork/for[1]/Encode = Encode(table=MemoryNetwork/for[1]/Index, words=MemoryNetwork/story, encoding=MemoryNetwork/encoding) -> MemoryNetwork/for[1]/Encode/y
+        op MemoryNetwork/for[1]/Encode/Gather = Gather(x=MemoryNetwork/for[1]/Index, indices=MemoryNetwork/story; axis=0) -> MemoryNetwork/for[1]/Encode/Gather: [N, 50, 12, 20]
+        op MemoryNetwork/for[1]/Encode/Mul = Mul ".*"(a=MemoryNetwork/for[1]/Encode/Gather, b=MemoryNetwork/encoding) -> MemoryNetwork/for[1]/Encode/Mul: [N, 50, 12, 20]
+        op MemoryNetwork/for[1]/Encode/y = Sum(x=MemoryNetwork/for[1]/Encode/Mul; axes=(-2,), keepdims=false) -> MemoryNetwork/for[1]/Encode/y: [N, 50, 20]
+      index MemoryNetwork/for[1]/Index#2 = MemoryNetwork/temporal[1] -> MemoryNetwork/for[1]/Index#2: [50, 20]
+      op MemoryNetwork/for[1]/m = Add ".+"(a=MemoryNetwork/for[1]/Encode/y, b=MemoryNetwork/for[1]/Index#2) -> MemoryNetwork/for[1]/m: [N, 50, 20]
+      index MemoryNetwork/for[1]/Index#3 = MemoryNetwork/embedding[2] -> MemoryNetwork/for[1]/Index#3: [177, 20]
+      layer MemoryNetwork/for[1]/Encode#2 = Encode(table=MemoryNetwork/for[1]/Index#3, words=MemoryNetwork/story, encoding=MemoryNetwork/encoding) -> MemoryNetwork/for[1]/Encode#2/y
+        op MemoryNetwork/for[1]/Encode#2/Gather = Gather(x=MemoryNetwork/for[1]/Index#3, indices=MemoryNetwork/story; axis=0) -> MemoryNetwork/for[1]/Encode#2/Gather: [N, 50, 12, 20]
+        op MemoryNetwork/for[1]/Encode#2/Mul = Mul ".*"(a=MemoryNetwork/for[1]/Encode#2/Gather, b=MemoryNetwork/encoding) -> MemoryNetwork/for[1]/Encode#2/Mul: [N, 50, 12, 20]
+        op MemoryNetwork/for[1]/Encode#2/y = Sum(x=MemoryNetwork/for[1]/Encode#2/Mul; axes=(-2,), keepdims=false) -> MemoryNetwork/for[1]/Encode#2/y: [N, 50, 20]
+      index MemoryNetwork/for[1]/Index#4 = MemoryNetwork/temporal[2] -> MemoryNetwork/for[1]/Index#4: [50, 20]
+      op MemoryNetwork/for[1]/c = Add ".+"(a=MemoryNetwork/for[1]/Encode#2/y, b=MemoryNetwork/for[1]/Index#4) -> MemoryNetwork/for[1]/c: [N, 50, 20]
+      op MemoryNetwork/for[1]/Unsqueeze = Unsqueeze(x=MemoryNetwork/for[0]/u; axis=1) -> MemoryNetwork/for[1]/Unsqueeze: [N, 1, 20]
+      op MemoryNetwork/for[1]/Mul = Mul ".*"(a=MemoryNetwork/for[1]/m, b=MemoryNetwork/for[1]/Unsqueeze) -> MemoryNetwork/for[1]/Mul: [N, 50, 20]
+      op MemoryNetwork/for[1]/Sum = Sum(x=MemoryNetwork/for[1]/Mul; axes=(-1,), keepdims=false) -> MemoryNetwork/for[1]/Sum: [N, 50]
+      op MemoryNetwork/for[1]/p = Softmax(x=MemoryNetwork/for[1]/Sum; axis=-1) -> MemoryNetwork/for[1]/p: [N, 50]
+      op MemoryNetwork/for[1]/Unsqueeze#2 = Unsqueeze(x=MemoryNetwork/for[1]/p; axis=-1) -> MemoryNetwork/for[1]/Unsqueeze#2: [N, 50, 1]
+      op MemoryNetwork/for[1]/Mul#2 = Mul ".*"(a=MemoryNetwork/for[1]/Unsqueeze#2, b=MemoryNetwork/for[1]/c) -> MemoryNetwork/for[1]/Mul#2: [N, 50, 20]
+      op MemoryNetwork/for[1]/Sum#2 = Sum(x=MemoryNetwork/for[1]/Mul#2; axes=(1,), keepdims=false) -> MemoryNetwork/for[1]/Sum#2: [N, 20]
+      op MemoryNetwork/for[1]/u = Add "+"(a=MemoryNetwork/for[0]/u, b=MemoryNetwork/for[1]/Sum#2) -> MemoryNetwork/for[1]/u: [N, 20]
+    iteration MemoryNetwork/for[2]
+      index MemoryNetwork/for[2]/Index = MemoryNetwork/embedding[2] -> MemoryNetwork/for[2]/Index: [177, 20]
+      layer MemoryNetwork/for[2]/Encode = Encode(table=MemoryNetwork/for[2]/Index, words=MemoryNetwork/story, encoding=MemoryNetwork/encoding) -> MemoryNetwork/for[2]/Encode/y
+        op MemoryNetwork/for[2]/Encode/Gather = Gather(x=MemoryNetwork/for[2]/Index, indices=MemoryNetwork/story; axis=0) -> MemoryNetwork/for[2]/Encode/Gather: [N, 50, 12, 20]
+        op MemoryNetwork/for[2]/Encode/Mul = Mul ".*"(a=MemoryNetwork/for[2]/Encode/Gather, b=MemoryNetwork/encoding) -> MemoryNetwork/for[2]/Encode/Mul: [N, 50, 12, 20]
+        op MemoryNetwork/for[2]/Encode/y = Sum(x=MemoryNetwork/for[2]/Encode/Mul; axes=(-2,), keepdims=false) -> MemoryNetwork/for[2]/Encode/y: [N, 50, 20]
+      index MemoryNetwork/for[2]/Index#2 = MemoryNetwork/temporal[2] -> MemoryNetwork/for[2]/Index#2: [50, 20]
+      op MemoryNetwork/for[2]/m = Add ".+"(a=MemoryNetwork/for[2]/Encode/y, b=MemoryNetwork/for[2]/Index#2) -> MemoryNetwork/for[2]/m: [N, 50, 20]
+      index MemoryNetwork/for[2]/Index#3 = MemoryNetwork/embedding[3] -> MemoryNetwork/for[2]/Index#3: [177, 20]
+      layer MemoryNetwork/for[2]/Encode#2 = Encode(table=MemoryNetwork/for[2]/Index#3, words=MemoryNetwork/story, encoding=MemoryNetwork/encoding) -> MemoryNetwork/for[2]/Encode#2/y
+        op MemoryNetwork/for[2]/Encode#2/Gather = Gather(x=MemoryNetwork/for[2]/Index#3, indices=MemoryNetwork/story; axis=0) -> MemoryNetwork/for[2]/Encode#2/Gather: [N, 50, 12, 20]
+        op MemoryNetwork/for[2]/Encode#2/Mul = Mul ".*"(a=MemoryNetwork/for[2]/Encode#2/Gather, b=MemoryNetwork/encoding) -> MemoryNetwork/for[2]/Encode#2/Mul: [N, 50, 12, 20]
+        op MemoryNetwork/for[2]/Encode#2/y = Sum(x=MemoryNetwork/for[2]/Encode#2/Mul; axes=(-2,), keepdims=false) -> MemoryNetwork/for[2]/Encode#2/y: [N, 50, 20]
+      index MemoryNetwork/for[2]/Index#4 = MemoryNetwork/temporal[3] -> MemoryNetwork/for[2]/Index#4: [50, 20]
+      op MemoryNetwork/for[2]/c = Add ".+"(a=MemoryNetwork/for[2]/Encode#2/y, b=MemoryNetwork/for[2]/Index#4) -> MemoryNetwork/for[2]/c: [N, 50, 20]
+      op MemoryNetwork/for[2]/Unsqueeze = Unsqueeze(x=MemoryNetwork/for[1]/u; axis=1) -> MemoryNetwork/for[2]/Unsqueeze: [N, 1, 20]
+      op MemoryNetwork/for[2]/Mul = Mul ".*"(a=MemoryNetwork/for[2]/m, b=MemoryNetwork/for[2]/Unsqueeze) -> MemoryNetwork/for[2]/Mul: [N, 50, 20]
+      op MemoryNetwork/for[2]/Sum = Sum(x=MemoryNetwork/for[2]/Mul; axes=(-1,), keepdims=false) -> MemoryNetwork/for[2]/Sum: [N, 50]
+      op MemoryNetwork/for[2]/p = Softmax(x=MemoryNetwork/for[2]/Sum; axis=-1) -> MemoryNetwork/for[2]/p: [N, 50]
+      op MemoryNetwork/for[2]/Unsqueeze#2 = Unsqueeze(x=MemoryNetwork/for[2]/p; axis=-1) -> MemoryNetwork/for[2]/Unsqueeze#2: [N, 50, 1]
+      op MemoryNetwork/for[2]/Mul#2 = Mul ".*"(a=MemoryNetwork/for[2]/Unsqueeze#2, b=MemoryNetwork/for[2]/c) -> MemoryNetwork/for[2]/Mul#2: [N, 50, 20]
+      op MemoryNetwork/for[2]/Sum#2 = Sum(x=MemoryNetwork/for[2]/Mul#2; axes=(1,), keepdims=false) -> MemoryNetwork/for[2]/Sum#2: [N, 20]
+      op MemoryNetwork/for[2]/u = Add "+"(a=MemoryNetwork/for[1]/u, b=MemoryNetwork/for[2]/Sum#2) -> MemoryNetwork/for[2]/u: [N, 20]
+  index MemoryNetwork/Index#2 = MemoryNetwork/embedding[3] -> MemoryNetwork/Index#2: [177, 20]
+  op MemoryNetwork/Transpose = Transpose "'"(x=MemoryNetwork/Index#2) -> MemoryNetwork/Transpose: [20, 177]
+  op MemoryNetwork/logits = MatMul "*"(a=MemoryNetwork/for[2]/u, b=MemoryNetwork/Transpose) -> MemoryNetwork/logits: [N, 177]
+  output logits = MemoryNetwork/logits: [N, 177]

@@ -1,0 +1,68 @@
+model GraphSAGE
+  doc "\n    Classifies `nodes` from two rounds of sampled neighbors, here the proteins of PPI with several labels each.\n    `table` lists M neighbors of every node, drawn with repetition where a node has fewer. The last row of\n    `x` and `table` stands for a missing neighbor: zeros, and its own number.\n    "
+  hparam features = 50
+  hparam classes = 121
+  hparam dim = 128
+  hparam samples = (25, 10)
+  hparam aggregator = :mean
+  input GraphSAGE/nodes: [N] @dtype(:int64)
+  input GraphSAGE/x: [R, 50]
+  input GraphSAGE/table: [R, M] @dtype(:int64)
+  layer GraphSAGE/SampleNeighbors = SampleNeighbors(nodes=GraphSAGE/nodes, table=GraphSAGE/table; samples=10) -> GraphSAGE/SampleNeighbors/near
+    op GraphSAGE/SampleNeighbors/zeros = zeros(; shape=[M]) -> GraphSAGE/SampleNeighbors/zeros: [M]
+    op GraphSAGE/SampleNeighbors/random_uniform_like = random_uniform_like(x=GraphSAGE/SampleNeighbors/zeros; low=0.0, high=1.0, seed=nothing) -> GraphSAGE/SampleNeighbors/random_uniform_like: [M]
+    op GraphSAGE/SampleNeighbors/TopK = TopK(x=GraphSAGE/SampleNeighbors/random_uniform_like; k=10, axis=-1, largest=true) -> GraphSAGE/SampleNeighbors/TopK:values: [10], GraphSAGE/SampleNeighbors/TopK:indices: [10]
+    op GraphSAGE/SampleNeighbors/Gather = Gather(x=GraphSAGE/table, indices=GraphSAGE/nodes; axis=0) -> GraphSAGE/SampleNeighbors/Gather: [N, M]
+    op GraphSAGE/SampleNeighbors/Gather#2 = Gather(x=GraphSAGE/SampleNeighbors/Gather, indices=GraphSAGE/SampleNeighbors/TopK:indices; axis=1) -> GraphSAGE/SampleNeighbors/Gather#2: [N, 10]
+    rearrange GraphSAGE/SampleNeighbors/near = GraphSAGE/SampleNeighbors/Gather#2 [N=N, S=10] -> [(N=N, S=10)] -> GraphSAGE/SampleNeighbors/near: [10N]
+  layer GraphSAGE/SampleNeighbors#2 = SampleNeighbors(nodes=GraphSAGE/SampleNeighbors/near, table=GraphSAGE/table; samples=25) -> GraphSAGE/SampleNeighbors#2/near
+    op GraphSAGE/SampleNeighbors#2/zeros = zeros(; shape=[M]) -> GraphSAGE/SampleNeighbors#2/zeros: [M]
+    op GraphSAGE/SampleNeighbors#2/random_uniform_like = random_uniform_like(x=GraphSAGE/SampleNeighbors#2/zeros; low=0.0, high=1.0, seed=nothing) -> GraphSAGE/SampleNeighbors#2/random_uniform_like: [M]
+    op GraphSAGE/SampleNeighbors#2/TopK = TopK(x=GraphSAGE/SampleNeighbors#2/random_uniform_like; k=25, axis=-1, largest=true) -> GraphSAGE/SampleNeighbors#2/TopK:values: [25], GraphSAGE/SampleNeighbors#2/TopK:indices: [25]
+    op GraphSAGE/SampleNeighbors#2/Gather = Gather(x=GraphSAGE/table, indices=GraphSAGE/SampleNeighbors/near; axis=0) -> GraphSAGE/SampleNeighbors#2/Gather: [10N, M]
+    op GraphSAGE/SampleNeighbors#2/Gather#2 = Gather(x=GraphSAGE/SampleNeighbors#2/Gather, indices=GraphSAGE/SampleNeighbors#2/TopK:indices; axis=1) -> GraphSAGE/SampleNeighbors#2/Gather#2: [10N, 25]
+    rearrange GraphSAGE/SampleNeighbors#2/near = GraphSAGE/SampleNeighbors#2/Gather#2 [N=10N, S=25] -> [(N=10N, S=25)] -> GraphSAGE/SampleNeighbors#2/near: [250N]
+  op GraphSAGE/around = Gather(x=GraphSAGE/x, indices=GraphSAGE/SampleNeighbors/near; axis=0) -> GraphSAGE/around: [10N, 50]
+  op GraphSAGE/Gather = Gather(x=GraphSAGE/x, indices=GraphSAGE/nodes; axis=0) -> GraphSAGE/Gather: [N, 50]
+  rearrange GraphSAGE/Rearrange = GraphSAGE/around [(N=N, close=10), D=50] -> [N=N, close=10, D=50] -> GraphSAGE/Rearrange: [N, 10, 50]
+  layer GraphSAGE/first = Aggregator(x=GraphSAGE/Gather, near=GraphSAGE/Rearrange; kind=:mean, out=128, act=ReLU) shared first -> GraphSAGE/first/MeanAggregator/y
+    layer GraphSAGE/first/MeanAggregator = MeanAggregator(x=GraphSAGE/Gather, near=GraphSAGE/Rearrange; out=128, act=ReLU) -> GraphSAGE/first/MeanAggregator/y
+      param first/MeanAggregator/Linear.weight -> GraphSAGE/first/MeanAggregator/Linear/weight: [50, 128]
+      op GraphSAGE/first/MeanAggregator/Linear = Linear(x=GraphSAGE/Gather; out=128, use_bias=false) params(weight=GraphSAGE/first/MeanAggregator/Linear/weight) -> GraphSAGE/first/MeanAggregator/Linear: [N, 128]
+      op GraphSAGE/first/MeanAggregator/Mean = Mean(x=GraphSAGE/Rearrange; axes=(1,), keepdims=false) -> GraphSAGE/first/MeanAggregator/Mean: [N, 50]
+      param first/MeanAggregator/Linear#2.weight -> GraphSAGE/first/MeanAggregator/Linear#2/weight: [50, 128]
+      op GraphSAGE/first/MeanAggregator/Linear#2 = Linear(x=GraphSAGE/first/MeanAggregator/Mean; out=128, use_bias=false) params(weight=GraphSAGE/first/MeanAggregator/Linear#2/weight) -> GraphSAGE/first/MeanAggregator/Linear#2: [N, 128]
+      op GraphSAGE/first/MeanAggregator/Concat = Concat(xs=GraphSAGE/first/MeanAggregator/Linear, xs=GraphSAGE/first/MeanAggregator/Linear#2; axis=1) -> GraphSAGE/first/MeanAggregator/Concat: [N, 256]
+      op GraphSAGE/first/MeanAggregator/y = ReLU(x=GraphSAGE/first/MeanAggregator/Concat) -> GraphSAGE/first/MeanAggregator/y: [N, 256]
+  op GraphSAGE/Gather#2 = Gather(x=GraphSAGE/x, indices=GraphSAGE/SampleNeighbors#2/near; axis=0) -> GraphSAGE/Gather#2: [250N, 50]
+  rearrange GraphSAGE/Rearrange#2 = GraphSAGE/Gather#2 [(B=10N, far=25), D=50] -> [B=10N, far=25, D=50] -> GraphSAGE/Rearrange#2: [10N, 25, 50]
+  layer GraphSAGE/first#2 = Aggregator(x=GraphSAGE/around, near=GraphSAGE/Rearrange#2; kind=:mean, out=128, act=ReLU) shared first -> GraphSAGE/first#2/MeanAggregator/y
+    layer GraphSAGE/first#2/MeanAggregator = MeanAggregator(x=GraphSAGE/around, near=GraphSAGE/Rearrange#2; out=128, act=ReLU) -> GraphSAGE/first#2/MeanAggregator/y
+      op GraphSAGE/first#2/MeanAggregator/Linear = Linear(x=GraphSAGE/around; out=128, use_bias=false) params(weight=GraphSAGE/first/MeanAggregator/Linear/weight) -> GraphSAGE/first#2/MeanAggregator/Linear: [10N, 128]
+      op GraphSAGE/first#2/MeanAggregator/Mean = Mean(x=GraphSAGE/Rearrange#2; axes=(1,), keepdims=false) -> GraphSAGE/first#2/MeanAggregator/Mean: [10N, 50]
+      op GraphSAGE/first#2/MeanAggregator/Linear#2 = Linear(x=GraphSAGE/first#2/MeanAggregator/Mean; out=128, use_bias=false) params(weight=GraphSAGE/first/MeanAggregator/Linear#2/weight) -> GraphSAGE/first#2/MeanAggregator/Linear#2: [10N, 128]
+      op GraphSAGE/first#2/MeanAggregator/Concat = Concat(xs=GraphSAGE/first#2/MeanAggregator/Linear, xs=GraphSAGE/first#2/MeanAggregator/Linear#2; axis=1) -> GraphSAGE/first#2/MeanAggregator/Concat: [10N, 256]
+      op GraphSAGE/first#2/MeanAggregator/y = ReLU(x=GraphSAGE/first#2/MeanAggregator/Concat) -> GraphSAGE/first#2/MeanAggregator/y: [10N, 256]
+  rearrange GraphSAGE/Rearrange#3 = GraphSAGE/first#2/MeanAggregator/y [(N=N, close=10), W=256] -> [N=N, close=10, W=256] -> GraphSAGE/Rearrange#3: [N, 10, 256]
+  layer GraphSAGE/second = Aggregator(x=GraphSAGE/first/MeanAggregator/y, near=GraphSAGE/Rearrange#3; kind=:mean, out=128, act=Identity) shared second -> GraphSAGE/second/MeanAggregator/y
+    layer GraphSAGE/second/MeanAggregator = MeanAggregator(x=GraphSAGE/first/MeanAggregator/y, near=GraphSAGE/Rearrange#3; out=128, act=Identity) -> GraphSAGE/second/MeanAggregator/y
+      param second/MeanAggregator/Linear.weight -> GraphSAGE/second/MeanAggregator/Linear/weight: [256, 128]
+      op GraphSAGE/second/MeanAggregator/Linear = Linear(x=GraphSAGE/first/MeanAggregator/y; out=128, use_bias=false) params(weight=GraphSAGE/second/MeanAggregator/Linear/weight) -> GraphSAGE/second/MeanAggregator/Linear: [N, 128]
+      op GraphSAGE/second/MeanAggregator/Mean = Mean(x=GraphSAGE/Rearrange#3; axes=(1,), keepdims=false) -> GraphSAGE/second/MeanAggregator/Mean: [N, 256]
+      param second/MeanAggregator/Linear#2.weight -> GraphSAGE/second/MeanAggregator/Linear#2/weight: [256, 128]
+      op GraphSAGE/second/MeanAggregator/Linear#2 = Linear(x=GraphSAGE/second/MeanAggregator/Mean; out=128, use_bias=false) params(weight=GraphSAGE/second/MeanAggregator/Linear#2/weight) -> GraphSAGE/second/MeanAggregator/Linear#2: [N, 128]
+      op GraphSAGE/second/MeanAggregator/Concat = Concat(xs=GraphSAGE/second/MeanAggregator/Linear, xs=GraphSAGE/second/MeanAggregator/Linear#2; axis=1) -> GraphSAGE/second/MeanAggregator/Concat: [N, 256]
+      op GraphSAGE/second/MeanAggregator/y = Identity(x=GraphSAGE/second/MeanAggregator/Concat) -> GraphSAGE/second/MeanAggregator/y: [N, 256]
+  layer GraphSAGE/L2Normalize = L2Normalize(x=GraphSAGE/second/MeanAggregator/y; axis=1, eps=1e-6, guard=:max) -> GraphSAGE/L2Normalize/y
+    op GraphSAGE/L2Normalize/Mul = Mul ".*"(a=GraphSAGE/second/MeanAggregator/y, b=GraphSAGE/second/MeanAggregator/y) -> GraphSAGE/L2Normalize/Mul: [N, 256]
+    op GraphSAGE/L2Normalize/squares = Sum(x=GraphSAGE/L2Normalize/Mul; axes=(1,), keepdims=true) -> GraphSAGE/L2Normalize/squares: [N, 1]
+    op GraphSAGE/L2Normalize/sqrt = sqrt(x=GraphSAGE/L2Normalize/squares) -> GraphSAGE/L2Normalize/sqrt: [N, 1]
+    const GraphSAGE/L2Normalize/Const = 1e-6 -> GraphSAGE/L2Normalize/Const: []
+    op GraphSAGE/L2Normalize/norm = max(a=GraphSAGE/L2Normalize/sqrt, b=GraphSAGE/L2Normalize/Const) -> GraphSAGE/L2Normalize/norm: [N, 1]
+    op GraphSAGE/L2Normalize/y = Div "./"(a=GraphSAGE/second/MeanAggregator/y, b=GraphSAGE/L2Normalize/norm) -> GraphSAGE/L2Normalize/y: [N, 256]
+  param Linear.weight -> GraphSAGE/Linear/weight: [256, 121]
+  param Linear.bias -> GraphSAGE/Linear/bias: [121]
+  op GraphSAGE/Linear = Linear(x=GraphSAGE/L2Normalize/y; out=121, use_bias=true) params(weight=GraphSAGE/Linear/weight, bias=GraphSAGE/Linear/bias) -> GraphSAGE/Linear: [N, 121]
+  op GraphSAGE/y = sigmoid(x=GraphSAGE/Linear) -> GraphSAGE/y: [N, 121]
+  output y = GraphSAGE/y: [N, 121]
+  output embedding = GraphSAGE/L2Normalize/y: [N, 256]

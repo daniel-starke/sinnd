@@ -1,0 +1,73 @@
+model SOFTS
+  doc "\n    SOFTS for the hourly data of a transformer (ETTh1), four days ahead. The whole past of a variable is one token; the\n    calendar numbers are tokens, too. The tokens of the variables give the forecast.\n    "
+  hparam window = 96
+  hparam horizon = 96
+  hparam features = 7
+  hparam marks = 4
+  hparam dim = 256
+  hparam core = 256
+  hparam hidden = 256
+  hparam layers = 1
+  input SOFTS/past: [N, 96, 7]
+  input SOFTS/past_time: [N, 96, 4]
+  layer SOFTS/SeriesNorm = SeriesNorm(x=SOFTS/past; axis=1, eps=1e-5, guard=:inside) -> SOFTS/SeriesNorm/y, SOFTS/SeriesNorm/mean, SOFTS/SeriesNorm/std
+    op SOFTS/SeriesNorm/mean = Mean(x=SOFTS/past; axes=(1,), keepdims=true) -> SOFTS/SeriesNorm/mean: [N, 1, 7]
+    op SOFTS/SeriesNorm/centered = Sub ".-"(a=SOFTS/past, b=SOFTS/SeriesNorm/mean) -> SOFTS/SeriesNorm/centered: [N, 96, 7]
+    op SOFTS/SeriesNorm/Mul = Mul ".*"(a=SOFTS/SeriesNorm/centered, b=SOFTS/SeriesNorm/centered) -> SOFTS/SeriesNorm/Mul: [N, 96, 7]
+    op SOFTS/SeriesNorm/variance = Mean(x=SOFTS/SeriesNorm/Mul; axes=(1,), keepdims=true) -> SOFTS/SeriesNorm/variance: [N, 1, 7]
+    const SOFTS/SeriesNorm/Const = 1e-5 -> SOFTS/SeriesNorm/Const: []
+    op SOFTS/SeriesNorm/Add = Add "+"(a=SOFTS/SeriesNorm/variance, b=SOFTS/SeriesNorm/Const) -> SOFTS/SeriesNorm/Add: [N, 1, 7]
+    op SOFTS/SeriesNorm/std = sqrt(x=SOFTS/SeriesNorm/Add) -> SOFTS/SeriesNorm/std: [N, 1, 7]
+    op SOFTS/SeriesNorm/y = Div "./"(a=SOFTS/SeriesNorm/centered, b=SOFTS/SeriesNorm/std) -> SOFTS/SeriesNorm/y: [N, 96, 7]
+  op SOFTS/Concat = Concat(xs=SOFTS/SeriesNorm/y, xs=SOFTS/past_time; axis=2) -> SOFTS/Concat: [N, 96, 11]
+  op SOFTS/Transpose = Transpose "'"(x=SOFTS/Concat) -> SOFTS/Transpose: [N, 11, 96]
+  param h.weight -> SOFTS/h/weight: [96, 256]
+  param h.bias -> SOFTS/h/bias: [256]
+  op SOFTS/h = Linear(x=SOFTS/Transpose; out=256, use_bias=true) params(weight=SOFTS/h/weight, bias=SOFTS/h/bias) -> SOFTS/h: [N, 11, 256]
+  for SOFTS/for × 1
+    iteration SOFTS/for[0]
+      layer SOFTS/for[0]/EncoderLayer = EncoderLayer(x=SOFTS/h; core=256, hidden=256) -> SOFTS/for[0]/EncoderLayer/y
+        layer SOFTS/for[0]/EncoderLayer/Star = Star(x=SOFTS/h; core=256) -> SOFTS/for[0]/EncoderLayer/Star/y
+          param for[0]/EncoderLayer/Star/Linear.weight -> SOFTS/for[0]/EncoderLayer/Star/Linear/weight: [256, 256]
+          param for[0]/EncoderLayer/Star/Linear.bias -> SOFTS/for[0]/EncoderLayer/Star/Linear/bias: [256]
+          op SOFTS/for[0]/EncoderLayer/Star/Linear = Linear(x=SOFTS/h; out=256, use_bias=true) params(weight=SOFTS/for[0]/EncoderLayer/Star/Linear/weight, bias=SOFTS/for[0]/EncoderLayer/Star/Linear/bias) -> SOFTS/for[0]/EncoderLayer/Star/Linear: [N, 11, 256]
+          op SOFTS/for[0]/EncoderLayer/Star/GELU = GELU(x=SOFTS/for[0]/EncoderLayer/Star/Linear; approximate=:none) -> SOFTS/for[0]/EncoderLayer/Star/GELU: [N, 11, 256]
+          param for[0]/EncoderLayer/Star/proposal.weight -> SOFTS/for[0]/EncoderLayer/Star/proposal/weight: [256, 256]
+          param for[0]/EncoderLayer/Star/proposal.bias -> SOFTS/for[0]/EncoderLayer/Star/proposal/bias: [256]
+          op SOFTS/for[0]/EncoderLayer/Star/proposal = Linear(x=SOFTS/for[0]/EncoderLayer/Star/GELU; out=256, use_bias=true) params(weight=SOFTS/for[0]/EncoderLayer/Star/proposal/weight, bias=SOFTS/for[0]/EncoderLayer/Star/proposal/bias) -> SOFTS/for[0]/EncoderLayer/Star/proposal: [N, 11, 256]
+          op SOFTS/for[0]/EncoderLayer/Star/Softmax = Softmax(x=SOFTS/for[0]/EncoderLayer/Star/proposal; axis=1) -> SOFTS/for[0]/EncoderLayer/Star/Softmax: [N, 11, 256]
+          op SOFTS/for[0]/EncoderLayer/Star/Mul = Mul ".*"(a=SOFTS/for[0]/EncoderLayer/Star/proposal, b=SOFTS/for[0]/EncoderLayer/Star/Softmax) -> SOFTS/for[0]/EncoderLayer/Star/Mul: [N, 11, 256]
+          op SOFTS/for[0]/EncoderLayer/Star/center = Sum(x=SOFTS/for[0]/EncoderLayer/Star/Mul; axes=(1,), keepdims=true) -> SOFTS/for[0]/EncoderLayer/Star/center: [N, 1, 256]
+          op SOFTS/for[0]/EncoderLayer/Star/Expand = Expand(x=SOFTS/for[0]/EncoderLayer/Star/center; shape=[N, 11, 256]) -> SOFTS/for[0]/EncoderLayer/Star/Expand: [N, 11, 256]
+          op SOFTS/for[0]/EncoderLayer/Star/Concat = Concat(xs=SOFTS/h, xs=SOFTS/for[0]/EncoderLayer/Star/Expand; axis=2) -> SOFTS/for[0]/EncoderLayer/Star/Concat: [N, 11, 512]
+          param for[0]/EncoderLayer/Star/Linear#2.weight -> SOFTS/for[0]/EncoderLayer/Star/Linear#2/weight: [512, 256]
+          param for[0]/EncoderLayer/Star/Linear#2.bias -> SOFTS/for[0]/EncoderLayer/Star/Linear#2/bias: [256]
+          op SOFTS/for[0]/EncoderLayer/Star/Linear#2 = Linear(x=SOFTS/for[0]/EncoderLayer/Star/Concat; out=256, use_bias=true) params(weight=SOFTS/for[0]/EncoderLayer/Star/Linear#2/weight, bias=SOFTS/for[0]/EncoderLayer/Star/Linear#2/bias) -> SOFTS/for[0]/EncoderLayer/Star/Linear#2: [N, 11, 256]
+          op SOFTS/for[0]/EncoderLayer/Star/GELU#2 = GELU(x=SOFTS/for[0]/EncoderLayer/Star/Linear#2; approximate=:none) -> SOFTS/for[0]/EncoderLayer/Star/GELU#2: [N, 11, 256]
+          param for[0]/EncoderLayer/Star/y.weight -> SOFTS/for[0]/EncoderLayer/Star/y/weight: [256, 256]
+          param for[0]/EncoderLayer/Star/y.bias -> SOFTS/for[0]/EncoderLayer/Star/y/bias: [256]
+          op SOFTS/for[0]/EncoderLayer/Star/y = Linear(x=SOFTS/for[0]/EncoderLayer/Star/GELU#2; out=256, use_bias=true) params(weight=SOFTS/for[0]/EncoderLayer/Star/y/weight, bias=SOFTS/for[0]/EncoderLayer/Star/y/bias) -> SOFTS/for[0]/EncoderLayer/Star/y: [N, 11, 256]
+        op SOFTS/for[0]/EncoderLayer/Add = Add "+"(a=SOFTS/h, b=SOFTS/for[0]/EncoderLayer/Star/y) -> SOFTS/for[0]/EncoderLayer/Add: [N, 11, 256]
+        param for[0]/EncoderLayer/h.scale -> SOFTS/for[0]/EncoderLayer/h/scale: [256]
+        param for[0]/EncoderLayer/h.bias -> SOFTS/for[0]/EncoderLayer/h/bias: [256]
+        op SOFTS/for[0]/EncoderLayer/h = LayerNorm(x=SOFTS/for[0]/EncoderLayer/Add; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=SOFTS/for[0]/EncoderLayer/h/scale, bias=SOFTS/for[0]/EncoderLayer/h/bias) -> SOFTS/for[0]/EncoderLayer/h: [N, 11, 256]
+        layer SOFTS/for[0]/EncoderLayer/MLP = MLP(x=SOFTS/for[0]/EncoderLayer/h; hidden=256, act=GELU) -> SOFTS/for[0]/EncoderLayer/MLP/y
+          param for[0]/EncoderLayer/MLP/Linear.weight -> SOFTS/for[0]/EncoderLayer/MLP/Linear/weight: [256, 256]
+          param for[0]/EncoderLayer/MLP/Linear.bias -> SOFTS/for[0]/EncoderLayer/MLP/Linear/bias: [256]
+          op SOFTS/for[0]/EncoderLayer/MLP/Linear = Linear(x=SOFTS/for[0]/EncoderLayer/h; out=256, use_bias=true) params(weight=SOFTS/for[0]/EncoderLayer/MLP/Linear/weight, bias=SOFTS/for[0]/EncoderLayer/MLP/Linear/bias) -> SOFTS/for[0]/EncoderLayer/MLP/Linear: [N, 11, 256]
+          op SOFTS/for[0]/EncoderLayer/MLP/GELU = GELU(x=SOFTS/for[0]/EncoderLayer/MLP/Linear; approximate=:none) -> SOFTS/for[0]/EncoderLayer/MLP/GELU: [N, 11, 256]
+          param for[0]/EncoderLayer/MLP/y.weight -> SOFTS/for[0]/EncoderLayer/MLP/y/weight: [256, 256]
+          param for[0]/EncoderLayer/MLP/y.bias -> SOFTS/for[0]/EncoderLayer/MLP/y/bias: [256]
+          op SOFTS/for[0]/EncoderLayer/MLP/y = Linear(x=SOFTS/for[0]/EncoderLayer/MLP/GELU; out=256, use_bias=true) params(weight=SOFTS/for[0]/EncoderLayer/MLP/y/weight, bias=SOFTS/for[0]/EncoderLayer/MLP/y/bias) -> SOFTS/for[0]/EncoderLayer/MLP/y: [N, 11, 256]
+        op SOFTS/for[0]/EncoderLayer/Add#2 = Add "+"(a=SOFTS/for[0]/EncoderLayer/h, b=SOFTS/for[0]/EncoderLayer/MLP/y) -> SOFTS/for[0]/EncoderLayer/Add#2: [N, 11, 256]
+        param for[0]/EncoderLayer/y.scale -> SOFTS/for[0]/EncoderLayer/y/scale: [256]
+        param for[0]/EncoderLayer/y.bias -> SOFTS/for[0]/EncoderLayer/y/bias: [256]
+        op SOFTS/for[0]/EncoderLayer/y = LayerNorm(x=SOFTS/for[0]/EncoderLayer/Add#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=SOFTS/for[0]/EncoderLayer/y/scale, bias=SOFTS/for[0]/EncoderLayer/y/bias) -> SOFTS/for[0]/EncoderLayer/y: [N, 11, 256]
+  param Linear.weight -> SOFTS/Linear/weight: [256, 96]
+  param Linear.bias -> SOFTS/Linear/bias: [96]
+  op SOFTS/Linear = Linear(x=SOFTS/for[0]/EncoderLayer/y; out=96, use_bias=true) params(weight=SOFTS/Linear/weight, bias=SOFTS/Linear/bias) -> SOFTS/Linear: [N, 11, 96]
+  index SOFTS/Index = SOFTS/Linear[:, 0:7] -> SOFTS/Index: [N, 7, 96]
+  op SOFTS/Transpose#2 = Transpose "'"(x=SOFTS/Index) -> SOFTS/Transpose#2: [N, 96, 7]
+  op SOFTS/Mul = Mul ".*"(a=SOFTS/Transpose#2, b=SOFTS/SeriesNorm/std) -> SOFTS/Mul: [N, 96, 7]
+  op SOFTS/forecast = Add ".+"(a=SOFTS/Mul, b=SOFTS/SeriesNorm/mean) -> SOFTS/forecast: [N, 96, 7]
+  output forecast = SOFTS/forecast: [N, 96, 7]

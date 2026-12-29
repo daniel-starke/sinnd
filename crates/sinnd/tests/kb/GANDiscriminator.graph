@@ -1,0 +1,25 @@
+model GANDiscriminator
+  doc "\n    Discriminator D of the MNIST experiment: two maxout layers and the probability that x came\n    from the data rather than from G. Dropout (keep 0.8 on the input, 0.5 on the hidden layers)\n    acts in training only.\n    "
+  hparam units = 240
+  hparam pieces = 5
+  input GANDiscriminator/x: [N, 784]
+  op GANDiscriminator/Dropout = Dropout(x=GANDiscriminator/x; p=0.2) -> GANDiscriminator/Dropout: [N, 784]
+  layer GANDiscriminator/Maxout = Maxout(x=GANDiscriminator/Dropout; units=240, pieces=5) -> GANDiscriminator/Maxout/y
+    param Maxout/Linear.weight -> GANDiscriminator/Maxout/Linear/weight: [784, 1200]
+    param Maxout/Linear.bias -> GANDiscriminator/Maxout/Linear/bias: [1200]
+    op GANDiscriminator/Maxout/Linear = Linear(x=GANDiscriminator/Dropout; out=1200, use_bias=true) params(weight=GANDiscriminator/Maxout/Linear/weight, bias=GANDiscriminator/Maxout/Linear/bias) -> GANDiscriminator/Maxout/Linear: [N, 1200]
+    op GANDiscriminator/Maxout/Reshape = Reshape(x=GANDiscriminator/Maxout/Linear; shape=[N, 240, 5]) -> GANDiscriminator/Maxout/Reshape: [N, 240, 5]
+    op GANDiscriminator/Maxout/y = Max(x=GANDiscriminator/Maxout/Reshape; axes=(2,), keepdims=false) -> GANDiscriminator/Maxout/y: [N, 240]
+  op GANDiscriminator/Dropout#2 = Dropout(x=GANDiscriminator/Maxout/y; p=0.5) -> GANDiscriminator/Dropout#2: [N, 240]
+  layer GANDiscriminator/Maxout#2 = Maxout(x=GANDiscriminator/Dropout#2; units=240, pieces=5) -> GANDiscriminator/Maxout#2/y
+    param Maxout#2/Linear.weight -> GANDiscriminator/Maxout#2/Linear/weight: [240, 1200]
+    param Maxout#2/Linear.bias -> GANDiscriminator/Maxout#2/Linear/bias: [1200]
+    op GANDiscriminator/Maxout#2/Linear = Linear(x=GANDiscriminator/Dropout#2; out=1200, use_bias=true) params(weight=GANDiscriminator/Maxout#2/Linear/weight, bias=GANDiscriminator/Maxout#2/Linear/bias) -> GANDiscriminator/Maxout#2/Linear: [N, 1200]
+    op GANDiscriminator/Maxout#2/Reshape = Reshape(x=GANDiscriminator/Maxout#2/Linear; shape=[N, 240, 5]) -> GANDiscriminator/Maxout#2/Reshape: [N, 240, 5]
+    op GANDiscriminator/Maxout#2/y = Max(x=GANDiscriminator/Maxout#2/Reshape; axes=(2,), keepdims=false) -> GANDiscriminator/Maxout#2/y: [N, 240]
+  op GANDiscriminator/Dropout#3 = Dropout(x=GANDiscriminator/Maxout#2/y; p=0.5) -> GANDiscriminator/Dropout#3: [N, 240]
+  param Linear.weight -> GANDiscriminator/Linear/weight: [240, 1]
+  param Linear.bias -> GANDiscriminator/Linear/bias: [1]
+  op GANDiscriminator/Linear = Linear(x=GANDiscriminator/Dropout#3; out=1, use_bias=true) params(weight=GANDiscriminator/Linear/weight, bias=GANDiscriminator/Linear/bias) -> GANDiscriminator/Linear: [N, 1]
+  op GANDiscriminator/p = Sigmoid(x=GANDiscriminator/Linear) -> GANDiscriminator/p: [N, 1]
+  output p = GANDiscriminator/p: [N, 1]

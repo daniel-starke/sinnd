@@ -2,13 +2,15 @@
 //! initializers of an ONNX model, by name. The export looks every `param` and `state` up by its
 //! ONNX name (member path or `@onnx_name`).
 //!
-//! The data is kept as little-endian bytes of its element type. A file that cannot be read is an
-//! error; a tensor whose data cannot be used (data in an external file, an element type the
-//! export does not write) is only an error if the export reads it.
+//! The data is kept as little-endian bytes of its element type. External data of an ONNX model
+//! (interop §3.4) is read through the [`ReadRange`] of the app. A file that cannot be read is an
+//! error; a tensor whose data cannot be used (external data that cannot be read, an element type
+//! the export does not write) is only an error if the export reads it.
 
 mod json;
 
-use crate::onnx::{DataLocation, DataType, TensorProto};
+use crate::external::{self, ReadRange};
+use crate::onnx::{DataType, TensorProto};
 use crate::protobuf::DecodeError;
 use json::Json;
 use std::collections::BTreeMap;
@@ -101,7 +103,7 @@ impl fmt::Display for CheckpointError {
 	}
 }
 
-/// Reads a checkpoint file.
+/// Reads a checkpoint file without file access: external data of an ONNX model cannot be used.
 ///
 /// @param[in] file - the file name for messages
 /// @param[in] format - the format of the file
@@ -112,8 +114,25 @@ pub fn read_checkpoint(
 	format: CheckpointFormat,
 	bytes: &[u8],
 ) -> Result<Checkpoint, CheckpointError> {
+	read_checkpoint_with(file, format, bytes, &mut external::no_files)
+}
+
+/// Reads a checkpoint file; the external data of an ONNX model is read with `read`, relative to
+/// the directory of `file`.
+///
+/// @param[in] file - the file name, for messages and external data
+/// @param[in] format - the format of the file
+/// @param[in] bytes - the content of the file
+/// @param[in,out] read - reads a byte range of an external data file
+/// @returns the tensors of the file
+pub fn read_checkpoint_with(
+	file: &str,
+	format: CheckpointFormat,
+	bytes: &[u8],
+	read: &mut ReadRange,
+) -> Result<Checkpoint, CheckpointError> {
 	let tensors = match format {
-		CheckpointFormat::Onnx => read_onnx(bytes)?,
+		CheckpointFormat::Onnx => read_onnx(file, bytes, read)?,
 		CheckpointFormat::Safetensors => read_safetensors(bytes)?,
 	};
 	Ok(Checkpoint { file: file.to_owned(), tensors })
@@ -147,12 +166,16 @@ fn insert(
 	Ok(())
 }
 
-fn read_onnx(bytes: &[u8]) -> Result<BTreeMap<String, CheckpointTensor>, CheckpointError> {
+fn read_onnx(
+	file: &str,
+	bytes: &[u8],
+	read: &mut ReadRange,
+) -> Result<BTreeMap<String, CheckpointTensor>, CheckpointError> {
 	let model = crate::onnx::decode_model(bytes).map_err(CheckpointError::Onnx)?;
 	let graph = model.graph.ok_or(CheckpointError::NoGraph)?;
 	let mut tensors = BTreeMap::new();
 	for tensor in graph.initializer {
-		let data = onnx_data(&tensor)?;
+		let data = onnx_data(&tensor, file, read)?;
 		let name = tensor.name;
 		insert(
 			&mut tensors,
@@ -163,11 +186,25 @@ fn read_onnx(bytes: &[u8]) -> Result<BTreeMap<String, CheckpointTensor>, Checkpo
 	Ok(tensors)
 }
 
-/// The data of an ONNX tensor as little-endian bytes, from `raw_data` or the typed fields.
-fn onnx_data(tensor: &TensorProto) -> Result<TensorBytes, CheckpointError> {
-	if tensor.data_location == DataLocation::EXTERNAL || !tensor.external_data.is_empty() {
-		return Ok(TensorBytes::Unusable("its data is in an external file".to_owned()));
-	}
+/// The data of an ONNX tensor as little-endian bytes, from `raw_data`, the typed fields or the
+/// external data file.
+fn onnx_data(
+	tensor: &TensorProto,
+	file: &str,
+	read: &mut ReadRange,
+) -> Result<TensorBytes, CheckpointError> {
+	let external = if external::is_external(tensor) {
+		match external::load(tensor, file, read) {
+			Ok(data) => Some(data),
+			Err(reason) => {
+				return Ok(TensorBytes::Unusable(format!(
+					"its external data cannot be read: {reason}"
+				)));
+			}
+		}
+	} else {
+		None
+	};
 	if tensor.segment.is_some() {
 		return Ok(TensorBytes::Unusable("it is a segment of a tensor".to_owned()));
 	}
@@ -179,10 +216,10 @@ fn onnx_data(tensor: &TensorProto) -> Result<TensorBytes, CheckpointError> {
 	};
 	let expected = byte_count(&tensor.dims, width)
 		.ok_or_else(|| CheckpointError::InvalidDims(tensor.name.clone()))?;
-	let raw = if tensor.raw_data.is_empty() {
-		typed_bytes(tensor, width)
-	} else {
-		tensor.raw_data.clone()
+	let raw = match external {
+		Some(data) => data,
+		None if tensor.raw_data.is_empty() => typed_bytes(tensor, width),
+		None => tensor.raw_data.clone(),
 	};
 	if raw.len() != expected {
 		return Err(CheckpointError::DataSize {
@@ -311,6 +348,7 @@ fn read_safetensors(bytes: &[u8]) -> Result<BTreeMap<String, CheckpointTensor>, 
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use crate::onnx::{DataLocation, StringStringEntryProto};
 
 	/// A safetensors file of `(name, dtype, shape, data)` entries, data in order.
 	pub(crate) fn safetensors(entries: &[(&str, &str, &[u64], &[u8])]) -> Vec<u8> {
@@ -390,6 +428,32 @@ mod tests {
 		let checkpoint = read_checkpoint("c.onnx", CheckpointFormat::Onnx, &bytes).expect("read");
 		assert_eq!(checkpoint.tensors["h"].data, TensorBytes::Raw(vec![0x00, 0x3c, 0x00, 0xc0]));
 		assert!(matches!(checkpoint.tensors["x"].data, TensorBytes::Unusable(_)));
+		// with file access, external data is read relative to the checkpoint
+		let mut model = model;
+		let x = &mut model.graph.as_mut().expect("graph").initializer[1];
+		x.dims = vec![2];
+		x.external_data = [("location", "w/x.data"), ("offset", "4")]
+			.map(|(key, value)| StringStringEntryProto { key: key.into(), value: value.into() })
+			.to_vec();
+		let bytes = crate::onnx::encode_model(&model);
+		let mut requests = Vec::new();
+		let mut read = |path: &str, offset: u64, length: u64| {
+			requests.push((std::path::PathBuf::from(path), offset, length));
+			Ok(vec![7; length as usize])
+		};
+		let checkpoint =
+			read_checkpoint_with("dir/c.onnx", CheckpointFormat::Onnx, &bytes, &mut read)
+				.expect("read");
+		assert_eq!(checkpoint.tensors["x"].data, TensorBytes::Raw(vec![7; 8]));
+		assert_eq!(requests, [(std::path::Path::new("dir").join("w").join("x.data"), 4, 8)]);
+		let mut missing = |_: &str, _: u64, _: u64| Err("cannot read x.data".to_owned());
+		let checkpoint =
+			read_checkpoint_with("c.onnx", CheckpointFormat::Onnx, &bytes, &mut missing)
+				.expect("read");
+		let TensorBytes::Unusable(reason) = &checkpoint.tensors["x"].data else {
+			panic!("external data without file must be unusable");
+		};
+		assert_eq!(reason, "its external data cannot be read: cannot read x.data");
 		assert_eq!(
 			CheckpointFormat::of_path("a/B.SafeTensors"),
 			Some(CheckpointFormat::Safetensors)

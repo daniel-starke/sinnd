@@ -1,0 +1,13 @@
+model.sinnd
+-m
+Tagger
+-D
+vocab=64
+-D
+dim=8
+--weights
+random
+--external-data
+weights/out.onnx.data
+-o
+out/out.onnx

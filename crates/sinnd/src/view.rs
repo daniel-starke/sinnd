@@ -11,7 +11,7 @@ use crate::semantics::Semantics;
 use crate::shapes::walker::Walker;
 use crate::shapes::{Context, Store, ViewRecord};
 use crate::source::Span;
-use crate::statics::ShapeValue;
+use crate::statics::{ShapeValue, Value};
 use std::collections::BTreeMap;
 
 /// The definition view of one definition.
@@ -24,6 +24,10 @@ pub struct DefinitionView<'p> {
 	/// The definition of every call and operator, by the span of the expression. Calls of layer
 	/// values that are hyper-parameters are not known in the definition view.
 	pub callees: BTreeMap<Span, DefinitionId>,
+	/// The static names of the callee of every call after its static statements, with symbolic
+	/// values: hyper-parameters, shape symbols and `let` values, by the span of the call (for
+	/// `@dims`, spec §13).
+	pub call_statics: BTreeMap<Span, Vec<(String, Value)>>,
 }
 
 /// A tensor binding of a definition view.
@@ -73,7 +77,13 @@ pub fn definition_view<'p>(
 			shape: record.shapes.get(&binding.span).cloned(),
 		})
 		.collect();
-	Some(DefinitionView { id, definition, bindings, callees: record.callees })
+	Some(DefinitionView {
+		id,
+		definition,
+		bindings,
+		callees: record.callees,
+		call_statics: record.statics,
+	})
 }
 
 #[cfg(test)]

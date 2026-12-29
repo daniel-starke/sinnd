@@ -170,3 +170,27 @@ fn displays_sinnd_syntax() {
 	assert_eq!(show(c(2).pow(&h).unwrap()), "2^H");
 	assert_eq!(show(Int::Unknown), "_");
 }
+
+/// spec §7.4: bounds decide some orderings of symbolic values soundly
+#[test]
+fn bounds_are_sound_7_4() {
+	let bounds = |value: &Int| value.to_poly().unwrap().bounds();
+	let n = s("N");
+	let at_least_one = n.max(&c(1)).unwrap();
+	assert_eq!(bounds(&at_least_one).0, Some(Rational::ONE));
+	assert_eq!(bounds(&at_least_one).1, None);
+	let at_most_zero = Int::parameter("k").min(&c(0)).unwrap().sub(&c(2)).unwrap();
+	assert_eq!(bounds(&at_most_zero), (None, Some(Rational::from_int(-2))));
+	assert_eq!(bounds(&Int::runtime(1).add(&c(3)).unwrap()).0, Some(Rational::from_int(3)));
+	// a shape symbol is never negative, a hyper-parameter may be
+	assert_eq!(bounds(&n.add(&c(1)).unwrap()), (Some(Rational::ONE), None));
+	assert_eq!(bounds(&Int::parameter("k")), (None, None));
+	let (t, k) = (s("T"), Int::parameter("k"));
+	assert_eq!(t.max(&c(0)).unwrap(), t);
+	assert_eq!(c(0).min(&t).unwrap(), c(0));
+	let product = n.mul(&t).unwrap().add(&t.ceil_div(&c(2)).unwrap()).unwrap();
+	assert_eq!(product.max(&c(0)).unwrap(), product);
+	assert_eq!(k.max(&c(0)).unwrap().to_string(), "max(0, k)");
+	assert_eq!(t.sub(&c(1)).unwrap().max(&c(0)).unwrap().to_string(), "max(0, T - 1)");
+	assert_eq!(bounds(&c(0).sub(&at_least_one).unwrap()), (None, Some(Rational::from_int(-1))));
+}

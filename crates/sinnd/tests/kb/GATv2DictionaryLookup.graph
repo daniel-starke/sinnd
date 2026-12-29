@@ -1,0 +1,56 @@
+model GATv2DictionaryLookup
+  doc "\n    The test on which GAT fails: every node `asked` has a key and must find the value of the source node with\n    the same key. An unknown value is `entries`. Every source is connected to every node that asks.\n    "
+  hparam entries = 10
+  hparam dim = 128
+  input GATv2DictionaryLookup/key: [V] @dtype(:int64)
+  input GATv2DictionaryLookup/value: [V] @dtype(:int64)
+  input GATv2DictionaryLookup/src: [E] @dtype(:int64)
+  input GATv2DictionaryLookup/dst: [E] @dtype(:int64)
+  input GATv2DictionaryLookup/asked: [Q] @dtype(:int64)
+  param Embedding.weight -> GATv2DictionaryLookup/Embedding/weight: [11, 128]
+  op GATv2DictionaryLookup/Embedding = Embedding(tokens=GATv2DictionaryLookup/key; num=11, dim=128) params(weight=GATv2DictionaryLookup/Embedding/weight) -> GATv2DictionaryLookup/Embedding: [V, 128]
+  param Embedding#2.weight -> GATv2DictionaryLookup/Embedding#2/weight: [11, 128]
+  op GATv2DictionaryLookup/Embedding#2 = Embedding(tokens=GATv2DictionaryLookup/value; num=11, dim=128) params(weight=GATv2DictionaryLookup/Embedding#2/weight) -> GATv2DictionaryLookup/Embedding#2: [V, 128]
+  op GATv2DictionaryLookup/Add = Add "+"(a=GATv2DictionaryLookup/Embedding, b=GATv2DictionaryLookup/Embedding#2) -> GATv2DictionaryLookup/Add: [V, 128]
+  op GATv2DictionaryLookup/x = ReLU(x=GATv2DictionaryLookup/Add) -> GATv2DictionaryLookup/x: [V, 128]
+  layer GATv2DictionaryLookup/DynamicAttention = DynamicAttention(x=GATv2DictionaryLookup/x, src=GATv2DictionaryLookup/src, dst=GATv2DictionaryLookup/dst; out=128, heads=1, share=true) -> GATv2DictionaryLookup/DynamicAttention/SegmentReduce/y
+    param DynamicAttention/Linear.weight -> GATv2DictionaryLookup/DynamicAttention/Linear/weight: [128, 128]
+    op GATv2DictionaryLookup/DynamicAttention/Linear = Linear(x=GATv2DictionaryLookup/x; out=128, use_bias=false) params(weight=GATv2DictionaryLookup/DynamicAttention/Linear/weight) -> GATv2DictionaryLookup/DynamicAttention/Linear: [V, 128]
+    rearrange GATv2DictionaryLookup/DynamicAttention/value = GATv2DictionaryLookup/DynamicAttention/Linear [V=V, (heads=1, out=128)] -> [V=V, heads=1, out=128] -> GATv2DictionaryLookup/DynamicAttention/value: [V, 1, 128]
+    param DynamicAttention.attention -> GATv2DictionaryLookup/DynamicAttention/attention: [1, 128]
+    op GATv2DictionaryLookup/DynamicAttention/Gather = Gather(x=GATv2DictionaryLookup/DynamicAttention/value, indices=GATv2DictionaryLookup/dst; axis=0) -> GATv2DictionaryLookup/DynamicAttention/Gather: [E, 1, 128]
+    op GATv2DictionaryLookup/DynamicAttention/Gather#2 = Gather(x=GATv2DictionaryLookup/DynamicAttention/value, indices=GATv2DictionaryLookup/src; axis=0) -> GATv2DictionaryLookup/DynamicAttention/Gather#2: [E, 1, 128]
+    op GATv2DictionaryLookup/DynamicAttention/Add = Add "+"(a=GATv2DictionaryLookup/DynamicAttention/Gather, b=GATv2DictionaryLookup/DynamicAttention/Gather#2) -> GATv2DictionaryLookup/DynamicAttention/Add: [E, 1, 128]
+    op GATv2DictionaryLookup/DynamicAttention/LeakyReLU = LeakyReLU(x=GATv2DictionaryLookup/DynamicAttention/Add; slope=0.2) -> GATv2DictionaryLookup/DynamicAttention/LeakyReLU: [E, 1, 128]
+    op GATv2DictionaryLookup/DynamicAttention/Mul = Mul ".*"(a=GATv2DictionaryLookup/DynamicAttention/LeakyReLU, b=GATv2DictionaryLookup/DynamicAttention/attention) -> GATv2DictionaryLookup/DynamicAttention/Mul: [E, 1, 128]
+    op GATv2DictionaryLookup/DynamicAttention/score = Sum(x=GATv2DictionaryLookup/DynamicAttention/Mul; axes=(2,), keepdims=false) -> GATv2DictionaryLookup/DynamicAttention/score: [E, 1]
+    layer GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax = SegmentSoftmax(scores=GATv2DictionaryLookup/DynamicAttention/score, index=GATv2DictionaryLookup/dst; size=V, axis=0) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/y
+      layer GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce = SegmentReduce(x=GATv2DictionaryLookup/DynamicAttention/score, index=GATv2DictionaryLookup/dst; size=V, axis=0, reduction=:max) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y#2
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/at = Unsqueeze(x=GATv2DictionaryLookup/dst; axis=1) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/at: [E, 1]
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/full = full(; shape=[V, 1], value=-inf) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/full: [V, 1]
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y = ScatterND(x=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/full, indices=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/at, updates=GATv2DictionaryLookup/DynamicAttention/score; reduction=:max) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y: [V, 1]
+        const GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Const = -inf -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Const: []
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Equal = Equal ".=="(a=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y, b=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Const) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Equal: [V, 1]
+        const GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Const#2 = 0.0 -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Const#2: []
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y#2 = Where(condition=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Equal, a=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/Const#2, b=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y#2: [V, 1]
+      op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Gather = Gather(x=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce/y#2, indices=GATv2DictionaryLookup/dst; axis=0) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Gather: [E, 1]
+      op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Sub = Sub "-"(a=GATv2DictionaryLookup/DynamicAttention/score, b=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Gather) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Sub: [E, 1]
+      op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/weight = exp(x=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Sub) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/weight: [E, 1]
+      layer GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2 = SegmentReduce(x=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/weight, index=GATv2DictionaryLookup/dst; size=V, axis=0, reduction=:add) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/y
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/at = Unsqueeze(x=GATv2DictionaryLookup/dst; axis=1) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/at: [E, 1]
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/zeros = zeros(; shape=[V, 1]) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/zeros: [V, 1]
+        op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/y = ScatterND(x=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/zeros, indices=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/at, updates=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/weight; reduction=:add) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/y: [V, 1]
+      op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Gather#2 = Gather(x=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/SegmentReduce#2/y, indices=GATv2DictionaryLookup/dst; axis=0) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Gather#2: [E, 1]
+      op GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/y = Div "./"(a=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/weight, b=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/Gather#2) -> GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/y: [E, 1]
+    op GATv2DictionaryLookup/DynamicAttention/Gather#3 = Gather(x=GATv2DictionaryLookup/DynamicAttention/value, indices=GATv2DictionaryLookup/src; axis=0) -> GATv2DictionaryLookup/DynamicAttention/Gather#3: [E, 1, 128]
+    op GATv2DictionaryLookup/DynamicAttention/Unsqueeze = Unsqueeze(x=GATv2DictionaryLookup/DynamicAttention/SegmentSoftmax/y; axis=2) -> GATv2DictionaryLookup/DynamicAttention/Unsqueeze: [E, 1, 1]
+    op GATv2DictionaryLookup/DynamicAttention/Mul#2 = Mul ".*"(a=GATv2DictionaryLookup/DynamicAttention/Gather#3, b=GATv2DictionaryLookup/DynamicAttention/Unsqueeze) -> GATv2DictionaryLookup/DynamicAttention/Mul#2: [E, 1, 128]
+    layer GATv2DictionaryLookup/DynamicAttention/SegmentReduce = SegmentReduce(x=GATv2DictionaryLookup/DynamicAttention/Mul#2, index=GATv2DictionaryLookup/dst; size=V, axis=0, reduction=:add) -> GATv2DictionaryLookup/DynamicAttention/SegmentReduce/y
+      op GATv2DictionaryLookup/DynamicAttention/SegmentReduce/at = Unsqueeze(x=GATv2DictionaryLookup/dst; axis=1) -> GATv2DictionaryLookup/DynamicAttention/SegmentReduce/at: [E, 1]
+      op GATv2DictionaryLookup/DynamicAttention/SegmentReduce/zeros = zeros(; shape=[V, 1, 128]) -> GATv2DictionaryLookup/DynamicAttention/SegmentReduce/zeros: [V, 1, 128]
+      op GATv2DictionaryLookup/DynamicAttention/SegmentReduce/y = ScatterND(x=GATv2DictionaryLookup/DynamicAttention/SegmentReduce/zeros, indices=GATv2DictionaryLookup/DynamicAttention/SegmentReduce/at, updates=GATv2DictionaryLookup/DynamicAttention/Mul#2; reduction=:add) -> GATv2DictionaryLookup/DynamicAttention/SegmentReduce/y: [V, 1, 128]
+  index GATv2DictionaryLookup/Index = GATv2DictionaryLookup/DynamicAttention/SegmentReduce/y[:, 0] -> GATv2DictionaryLookup/Index: [V, 128]
+  op GATv2DictionaryLookup/Gather = Gather(x=GATv2DictionaryLookup/Index, indices=GATv2DictionaryLookup/asked; axis=0) -> GATv2DictionaryLookup/Gather: [Q, 128]
+  param scores.weight -> GATv2DictionaryLookup/scores/weight: [128, 10]
+  op GATv2DictionaryLookup/scores = Linear(x=GATv2DictionaryLookup/Gather; out=10, use_bias=false) params(weight=GATv2DictionaryLookup/scores/weight) -> GATv2DictionaryLookup/scores: [Q, 10]
+  output scores = GATv2DictionaryLookup/scores: [Q, 10]

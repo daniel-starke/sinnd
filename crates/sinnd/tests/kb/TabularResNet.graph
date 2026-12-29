@@ -1,0 +1,198 @@
+model TabularResNet
+  doc "The strong baseline of the same paper, with the released sizes for the census data."
+  hparam K = 6
+  hparam sizes = (9, 16, 7, 15, 6, 5, 2, 42)
+  hparam C = 8
+  hparam embedding = 348
+  hparam dim = 339
+  hparam hidden = 1296
+  hparam layers = 8
+  hparam outputs = 1
+  input TabularResNet/numbers: [N, 6]
+  input TabularResNet/categories: [N, 8] @dtype(:int64)
+  for TabularResNet/for × 8
+    iteration TabularResNet/for[0]
+      index TabularResNet/for[0]/Index = TabularResNet/categories[:, 0] -> TabularResNet/for[0]/Index: [N]
+      param for[0]/Embedding.weight -> TabularResNet/for[0]/Embedding/weight: [9, 348]
+      op TabularResNet/for[0]/Embedding = Embedding(tokens=TabularResNet/for[0]/Index; num=9, dim=348) params(weight=TabularResNet/for[0]/Embedding/weight) -> TabularResNet/for[0]/Embedding: [N, 348]
+    iteration TabularResNet/for[1]
+      index TabularResNet/for[1]/Index = TabularResNet/categories[:, 1] -> TabularResNet/for[1]/Index: [N]
+      param for[1]/Embedding.weight -> TabularResNet/for[1]/Embedding/weight: [16, 348]
+      op TabularResNet/for[1]/Embedding = Embedding(tokens=TabularResNet/for[1]/Index; num=16, dim=348) params(weight=TabularResNet/for[1]/Embedding/weight) -> TabularResNet/for[1]/Embedding: [N, 348]
+    iteration TabularResNet/for[2]
+      index TabularResNet/for[2]/Index = TabularResNet/categories[:, 2] -> TabularResNet/for[2]/Index: [N]
+      param for[2]/Embedding.weight -> TabularResNet/for[2]/Embedding/weight: [7, 348]
+      op TabularResNet/for[2]/Embedding = Embedding(tokens=TabularResNet/for[2]/Index; num=7, dim=348) params(weight=TabularResNet/for[2]/Embedding/weight) -> TabularResNet/for[2]/Embedding: [N, 348]
+    iteration TabularResNet/for[3]
+      index TabularResNet/for[3]/Index = TabularResNet/categories[:, 3] -> TabularResNet/for[3]/Index: [N]
+      param for[3]/Embedding.weight -> TabularResNet/for[3]/Embedding/weight: [15, 348]
+      op TabularResNet/for[3]/Embedding = Embedding(tokens=TabularResNet/for[3]/Index; num=15, dim=348) params(weight=TabularResNet/for[3]/Embedding/weight) -> TabularResNet/for[3]/Embedding: [N, 348]
+    iteration TabularResNet/for[4]
+      index TabularResNet/for[4]/Index = TabularResNet/categories[:, 4] -> TabularResNet/for[4]/Index: [N]
+      param for[4]/Embedding.weight -> TabularResNet/for[4]/Embedding/weight: [6, 348]
+      op TabularResNet/for[4]/Embedding = Embedding(tokens=TabularResNet/for[4]/Index; num=6, dim=348) params(weight=TabularResNet/for[4]/Embedding/weight) -> TabularResNet/for[4]/Embedding: [N, 348]
+    iteration TabularResNet/for[5]
+      index TabularResNet/for[5]/Index = TabularResNet/categories[:, 5] -> TabularResNet/for[5]/Index: [N]
+      param for[5]/Embedding.weight -> TabularResNet/for[5]/Embedding/weight: [5, 348]
+      op TabularResNet/for[5]/Embedding = Embedding(tokens=TabularResNet/for[5]/Index; num=5, dim=348) params(weight=TabularResNet/for[5]/Embedding/weight) -> TabularResNet/for[5]/Embedding: [N, 348]
+    iteration TabularResNet/for[6]
+      index TabularResNet/for[6]/Index = TabularResNet/categories[:, 6] -> TabularResNet/for[6]/Index: [N]
+      param for[6]/Embedding.weight -> TabularResNet/for[6]/Embedding/weight: [2, 348]
+      op TabularResNet/for[6]/Embedding = Embedding(tokens=TabularResNet/for[6]/Index; num=2, dim=348) params(weight=TabularResNet/for[6]/Embedding/weight) -> TabularResNet/for[6]/Embedding: [N, 348]
+    iteration TabularResNet/for[7]
+      index TabularResNet/for[7]/Index = TabularResNet/categories[:, 7] -> TabularResNet/for[7]/Index: [N]
+      param for[7]/Embedding.weight -> TabularResNet/for[7]/Embedding/weight: [42, 348]
+      op TabularResNet/for[7]/Embedding = Embedding(tokens=TabularResNet/for[7]/Index; num=42, dim=348) params(weight=TabularResNet/for[7]/Embedding/weight) -> TabularResNet/for[7]/Embedding: [N, 348]
+  op TabularResNet/Concat = Concat(xs=TabularResNet/numbers, xs=TabularResNet/for[0]/Embedding, xs=TabularResNet/for[1]/Embedding, xs=TabularResNet/for[2]/Embedding, xs=TabularResNet/for[3]/Embedding, xs=TabularResNet/for[4]/Embedding, xs=TabularResNet/for[5]/Embedding, xs=TabularResNet/for[6]/Embedding, xs=TabularResNet/for[7]/Embedding; axis=1) -> TabularResNet/Concat: [N, 2790]
+  param x.weight -> TabularResNet/x/weight: [2790, 339]
+  param x.bias -> TabularResNet/x/bias: [339]
+  op TabularResNet/x = Linear(x=TabularResNet/Concat; out=339, use_bias=true) params(weight=TabularResNet/x/weight, bias=TabularResNet/x/bias) -> TabularResNet/x: [N, 339]
+  for TabularResNet/for#2 × 8
+    iteration TabularResNet/for#2[0]
+      layer TabularResNet/for#2[0]/ResidualBlock = ResidualBlock(x=TabularResNet/x; hidden=1296) -> TabularResNet/for#2[0]/ResidualBlock/y
+        param for#2[0]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[0]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[0]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[0]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[0]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[0]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[0]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[0]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[0]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/x; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[0]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[0]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[0]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[0]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[0]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[0]/ResidualBlock/Linear.weight -> TabularResNet/for#2[0]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[0]/ResidualBlock/Linear.bias -> TabularResNet/for#2[0]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[0]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[0]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[0]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[0]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[0]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[0]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[0]/ResidualBlock/Linear) -> TabularResNet/for#2[0]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[0]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[0]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[0]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[0]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[0]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[0]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[0]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[0]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[0]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[0]/ResidualBlock/y = Add "+"(a=TabularResNet/x, b=TabularResNet/for#2[0]/ResidualBlock/Linear#2) -> TabularResNet/for#2[0]/ResidualBlock/y: [N, 339]
+    iteration TabularResNet/for#2[1]
+      layer TabularResNet/for#2[1]/ResidualBlock = ResidualBlock(x=TabularResNet/for#2[0]/ResidualBlock/y; hidden=1296) -> TabularResNet/for#2[1]/ResidualBlock/y
+        param for#2[1]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[1]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[1]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[1]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[1]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[1]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[1]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[1]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[1]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/for#2[0]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[1]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[1]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[1]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[1]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[1]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[1]/ResidualBlock/Linear.weight -> TabularResNet/for#2[1]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[1]/ResidualBlock/Linear.bias -> TabularResNet/for#2[1]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[1]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[1]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[1]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[1]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[1]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[1]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[1]/ResidualBlock/Linear) -> TabularResNet/for#2[1]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[1]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[1]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[1]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[1]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[1]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[1]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[1]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[1]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[1]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[1]/ResidualBlock/y = Add "+"(a=TabularResNet/for#2[0]/ResidualBlock/y, b=TabularResNet/for#2[1]/ResidualBlock/Linear#2) -> TabularResNet/for#2[1]/ResidualBlock/y: [N, 339]
+    iteration TabularResNet/for#2[2]
+      layer TabularResNet/for#2[2]/ResidualBlock = ResidualBlock(x=TabularResNet/for#2[1]/ResidualBlock/y; hidden=1296) -> TabularResNet/for#2[2]/ResidualBlock/y
+        param for#2[2]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[2]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[2]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[2]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[2]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[2]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[2]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[2]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[2]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/for#2[1]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[2]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[2]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[2]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[2]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[2]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[2]/ResidualBlock/Linear.weight -> TabularResNet/for#2[2]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[2]/ResidualBlock/Linear.bias -> TabularResNet/for#2[2]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[2]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[2]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[2]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[2]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[2]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[2]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[2]/ResidualBlock/Linear) -> TabularResNet/for#2[2]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[2]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[2]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[2]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[2]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[2]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[2]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[2]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[2]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[2]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[2]/ResidualBlock/y = Add "+"(a=TabularResNet/for#2[1]/ResidualBlock/y, b=TabularResNet/for#2[2]/ResidualBlock/Linear#2) -> TabularResNet/for#2[2]/ResidualBlock/y: [N, 339]
+    iteration TabularResNet/for#2[3]
+      layer TabularResNet/for#2[3]/ResidualBlock = ResidualBlock(x=TabularResNet/for#2[2]/ResidualBlock/y; hidden=1296) -> TabularResNet/for#2[3]/ResidualBlock/y
+        param for#2[3]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[3]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[3]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[3]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[3]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[3]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[3]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[3]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[3]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/for#2[2]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[3]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[3]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[3]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[3]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[3]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[3]/ResidualBlock/Linear.weight -> TabularResNet/for#2[3]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[3]/ResidualBlock/Linear.bias -> TabularResNet/for#2[3]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[3]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[3]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[3]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[3]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[3]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[3]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[3]/ResidualBlock/Linear) -> TabularResNet/for#2[3]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[3]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[3]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[3]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[3]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[3]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[3]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[3]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[3]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[3]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[3]/ResidualBlock/y = Add "+"(a=TabularResNet/for#2[2]/ResidualBlock/y, b=TabularResNet/for#2[3]/ResidualBlock/Linear#2) -> TabularResNet/for#2[3]/ResidualBlock/y: [N, 339]
+    iteration TabularResNet/for#2[4]
+      layer TabularResNet/for#2[4]/ResidualBlock = ResidualBlock(x=TabularResNet/for#2[3]/ResidualBlock/y; hidden=1296) -> TabularResNet/for#2[4]/ResidualBlock/y
+        param for#2[4]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[4]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[4]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[4]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[4]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[4]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[4]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[4]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[4]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/for#2[3]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[4]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[4]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[4]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[4]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[4]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[4]/ResidualBlock/Linear.weight -> TabularResNet/for#2[4]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[4]/ResidualBlock/Linear.bias -> TabularResNet/for#2[4]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[4]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[4]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[4]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[4]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[4]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[4]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[4]/ResidualBlock/Linear) -> TabularResNet/for#2[4]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[4]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[4]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[4]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[4]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[4]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[4]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[4]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[4]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[4]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[4]/ResidualBlock/y = Add "+"(a=TabularResNet/for#2[3]/ResidualBlock/y, b=TabularResNet/for#2[4]/ResidualBlock/Linear#2) -> TabularResNet/for#2[4]/ResidualBlock/y: [N, 339]
+    iteration TabularResNet/for#2[5]
+      layer TabularResNet/for#2[5]/ResidualBlock = ResidualBlock(x=TabularResNet/for#2[4]/ResidualBlock/y; hidden=1296) -> TabularResNet/for#2[5]/ResidualBlock/y
+        param for#2[5]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[5]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[5]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[5]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[5]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[5]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[5]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[5]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[5]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/for#2[4]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[5]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[5]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[5]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[5]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[5]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[5]/ResidualBlock/Linear.weight -> TabularResNet/for#2[5]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[5]/ResidualBlock/Linear.bias -> TabularResNet/for#2[5]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[5]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[5]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[5]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[5]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[5]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[5]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[5]/ResidualBlock/Linear) -> TabularResNet/for#2[5]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[5]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[5]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[5]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[5]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[5]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[5]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[5]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[5]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[5]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[5]/ResidualBlock/y = Add "+"(a=TabularResNet/for#2[4]/ResidualBlock/y, b=TabularResNet/for#2[5]/ResidualBlock/Linear#2) -> TabularResNet/for#2[5]/ResidualBlock/y: [N, 339]
+    iteration TabularResNet/for#2[6]
+      layer TabularResNet/for#2[6]/ResidualBlock = ResidualBlock(x=TabularResNet/for#2[5]/ResidualBlock/y; hidden=1296) -> TabularResNet/for#2[6]/ResidualBlock/y
+        param for#2[6]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[6]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[6]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[6]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[6]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[6]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[6]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[6]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[6]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/for#2[5]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[6]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[6]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[6]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[6]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[6]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[6]/ResidualBlock/Linear.weight -> TabularResNet/for#2[6]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[6]/ResidualBlock/Linear.bias -> TabularResNet/for#2[6]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[6]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[6]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[6]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[6]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[6]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[6]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[6]/ResidualBlock/Linear) -> TabularResNet/for#2[6]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[6]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[6]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[6]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[6]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[6]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[6]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[6]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[6]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[6]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[6]/ResidualBlock/y = Add "+"(a=TabularResNet/for#2[5]/ResidualBlock/y, b=TabularResNet/for#2[6]/ResidualBlock/Linear#2) -> TabularResNet/for#2[6]/ResidualBlock/y: [N, 339]
+    iteration TabularResNet/for#2[7]
+      layer TabularResNet/for#2[7]/ResidualBlock = ResidualBlock(x=TabularResNet/for#2[6]/ResidualBlock/y; hidden=1296) -> TabularResNet/for#2[7]/ResidualBlock/y
+        param for#2[7]/ResidualBlock/BatchNorm.scale -> TabularResNet/for#2[7]/ResidualBlock/BatchNorm/scale: [339]
+        param for#2[7]/ResidualBlock/BatchNorm.bias -> TabularResNet/for#2[7]/ResidualBlock/BatchNorm/bias: [339]
+        state for#2[7]/ResidualBlock/BatchNorm.mean -> TabularResNet/for#2[7]/ResidualBlock/BatchNorm/mean: [339]
+          doc "Running mean."
+        state for#2[7]/ResidualBlock/BatchNorm.var -> TabularResNet/for#2[7]/ResidualBlock/BatchNorm/var: [339]
+          doc "Running variance."
+        op TabularResNet/for#2[7]/ResidualBlock/BatchNorm = BatchNorm(x=TabularResNet/for#2[6]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/for#2[7]/ResidualBlock/BatchNorm/scale, bias=TabularResNet/for#2[7]/ResidualBlock/BatchNorm/bias, mean=TabularResNet/for#2[7]/ResidualBlock/BatchNorm/mean, var=TabularResNet/for#2[7]/ResidualBlock/BatchNorm/var) -> TabularResNet/for#2[7]/ResidualBlock/BatchNorm: [N, 339]
+        param for#2[7]/ResidualBlock/Linear.weight -> TabularResNet/for#2[7]/ResidualBlock/Linear/weight: [339, 1296]
+        param for#2[7]/ResidualBlock/Linear.bias -> TabularResNet/for#2[7]/ResidualBlock/Linear/bias: [1296]
+        op TabularResNet/for#2[7]/ResidualBlock/Linear = Linear(x=TabularResNet/for#2[7]/ResidualBlock/BatchNorm; out=1296, use_bias=true) params(weight=TabularResNet/for#2[7]/ResidualBlock/Linear/weight, bias=TabularResNet/for#2[7]/ResidualBlock/Linear/bias) -> TabularResNet/for#2[7]/ResidualBlock/Linear: [N, 1296]
+        op TabularResNet/for#2[7]/ResidualBlock/ReLU = ReLU(x=TabularResNet/for#2[7]/ResidualBlock/Linear) -> TabularResNet/for#2[7]/ResidualBlock/ReLU: [N, 1296]
+        param for#2[7]/ResidualBlock/Linear#2.weight -> TabularResNet/for#2[7]/ResidualBlock/Linear#2/weight: [1296, 339]
+        param for#2[7]/ResidualBlock/Linear#2.bias -> TabularResNet/for#2[7]/ResidualBlock/Linear#2/bias: [339]
+        op TabularResNet/for#2[7]/ResidualBlock/Linear#2 = Linear(x=TabularResNet/for#2[7]/ResidualBlock/ReLU; out=339, use_bias=true) params(weight=TabularResNet/for#2[7]/ResidualBlock/Linear#2/weight, bias=TabularResNet/for#2[7]/ResidualBlock/Linear#2/bias) -> TabularResNet/for#2[7]/ResidualBlock/Linear#2: [N, 339]
+        op TabularResNet/for#2[7]/ResidualBlock/y = Add "+"(a=TabularResNet/for#2[6]/ResidualBlock/y, b=TabularResNet/for#2[7]/ResidualBlock/Linear#2) -> TabularResNet/for#2[7]/ResidualBlock/y: [N, 339]
+  param BatchNorm.scale -> TabularResNet/BatchNorm/scale: [339]
+  param BatchNorm.bias -> TabularResNet/BatchNorm/bias: [339]
+  state BatchNorm.mean -> TabularResNet/BatchNorm/mean: [339]
+    doc "Running mean."
+  state BatchNorm.var -> TabularResNet/BatchNorm/var: [339]
+    doc "Running variance."
+  op TabularResNet/BatchNorm = BatchNorm(x=TabularResNet/for#2[7]/ResidualBlock/y; eps=1e-5, momentum=0.9) params(scale=TabularResNet/BatchNorm/scale, bias=TabularResNet/BatchNorm/bias, mean=TabularResNet/BatchNorm/mean, var=TabularResNet/BatchNorm/var) -> TabularResNet/BatchNorm: [N, 339]
+  op TabularResNet/ReLU = ReLU(x=TabularResNet/BatchNorm) -> TabularResNet/ReLU: [N, 339]
+  param y.weight -> TabularResNet/y/weight: [339, 1]
+  param y.bias -> TabularResNet/y/bias: [1]
+  op TabularResNet/y = Linear(x=TabularResNet/ReLU; out=1, use_bias=true) params(weight=TabularResNet/y/weight, bias=TabularResNet/y/bias) -> TabularResNet/y: [N, 1]
+  output y = TabularResNet/y: [N, 1]

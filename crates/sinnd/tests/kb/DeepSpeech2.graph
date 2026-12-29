@@ -1,0 +1,208 @@
+model DeepSpeech2
+  doc "\n    Deep Speech 2 of PaddlePaddle for LibriSpeech. `frames` holds the normalized logarithmic\n    spectrogram, one frame every 10 ms; `logits` scores the 28 characters and the blank (the last\n    class) every 30 ms. `text` is the best (greedy) CTC path without repetitions and blanks; the\n    places after the characters hold blanks.\n    "
+  hparam classes = 29
+  hparam channels = 32
+  hparam hidden = 2048
+  hparam layers = 3
+  hparam limit = 24.0
+  input DeepSpeech2/frames: [N, T, 161]
+  group DeepSpeech2/Convolutions over frequency and time "Convolutions over frequency and time"
+    op DeepSpeech2/Convolutions over frequency and time/Transpose = Transpose "'"(x=DeepSpeech2/frames) -> DeepSpeech2/Convolutions over frequency and time/Transpose: [N, 161, T]
+    op DeepSpeech2/Convolutions over frequency and time/x = Unsqueeze(x=DeepSpeech2/Convolutions over frequency and time/Transpose; axis=1) -> DeepSpeech2/Convolutions over frequency and time/x: [N, 1, 161, T]
+    param Convolutions over frequency and time/x#2.weight -> DeepSpeech2/Convolutions over frequency and time/x#2/weight: [32, 1, 41, 11]
+    op DeepSpeech2/Convolutions over frequency and time/x#2 = Conv(x=DeepSpeech2/Convolutions over frequency and time/x; out=32, kernel=(41, 11), stride=(2, 3), pad=(20, 5), dilation=(1,), groups=1, use_bias=false) params(weight=DeepSpeech2/Convolutions over frequency and time/x#2/weight) -> DeepSpeech2/Convolutions over frequency and time/x#2: [N, 32, 81, (T - 1) ÷ 3 + 1]
+    param Convolutions over frequency and time/BatchNorm.scale -> DeepSpeech2/Convolutions over frequency and time/BatchNorm/scale: [32]
+    param Convolutions over frequency and time/BatchNorm.bias -> DeepSpeech2/Convolutions over frequency and time/BatchNorm/bias: [32]
+    state Convolutions over frequency and time/BatchNorm.mean -> DeepSpeech2/Convolutions over frequency and time/BatchNorm/mean: [32]
+      doc "Running mean."
+    state Convolutions over frequency and time/BatchNorm.var -> DeepSpeech2/Convolutions over frequency and time/BatchNorm/var: [32]
+      doc "Running variance."
+    op DeepSpeech2/Convolutions over frequency and time/BatchNorm = BatchNorm(x=DeepSpeech2/Convolutions over frequency and time/x#2; eps=1e-5, momentum=0.9) params(scale=DeepSpeech2/Convolutions over frequency and time/BatchNorm/scale, bias=DeepSpeech2/Convolutions over frequency and time/BatchNorm/bias, mean=DeepSpeech2/Convolutions over frequency and time/BatchNorm/mean, var=DeepSpeech2/Convolutions over frequency and time/BatchNorm/var) -> DeepSpeech2/Convolutions over frequency and time/BatchNorm: [N, 32, 81, (T - 1) ÷ 3 + 1]
+    layer DeepSpeech2/Convolutions over frequency and time/ClippedReLU = ClippedReLU(x=DeepSpeech2/Convolutions over frequency and time/BatchNorm; limit=24.0) -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU/y
+      const DeepSpeech2/Convolutions over frequency and time/ClippedReLU/Const = 0.0 -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU/Const: []
+      op DeepSpeech2/Convolutions over frequency and time/ClippedReLU/max = max(a=DeepSpeech2/Convolutions over frequency and time/BatchNorm, b=DeepSpeech2/Convolutions over frequency and time/ClippedReLU/Const) -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU/max: [N, 32, 81, (T - 1) ÷ 3 + 1]
+      const DeepSpeech2/Convolutions over frequency and time/ClippedReLU/Const#2 = 24.0 -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU/Const#2: []
+      op DeepSpeech2/Convolutions over frequency and time/ClippedReLU/y = min(a=DeepSpeech2/Convolutions over frequency and time/ClippedReLU/max, b=DeepSpeech2/Convolutions over frequency and time/ClippedReLU/Const#2) -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU/y: [N, 32, 81, (T - 1) ÷ 3 + 1]
+    param Convolutions over frequency and time/x#4.weight -> DeepSpeech2/Convolutions over frequency and time/x#4/weight: [32, 32, 21, 11]
+    op DeepSpeech2/Convolutions over frequency and time/x#4 = Conv(x=DeepSpeech2/Convolutions over frequency and time/ClippedReLU/y; out=32, kernel=(21, 11), stride=(2, 1), pad=(10, 5), dilation=(1,), groups=1, use_bias=false) params(weight=DeepSpeech2/Convolutions over frequency and time/x#4/weight) -> DeepSpeech2/Convolutions over frequency and time/x#4: [N, 32, 41, (T - 1) ÷ 3 + 1]
+    param Convolutions over frequency and time/BatchNorm#2.scale -> DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/scale: [32]
+    param Convolutions over frequency and time/BatchNorm#2.bias -> DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/bias: [32]
+    state Convolutions over frequency and time/BatchNorm#2.mean -> DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/mean: [32]
+      doc "Running mean."
+    state Convolutions over frequency and time/BatchNorm#2.var -> DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/var: [32]
+      doc "Running variance."
+    op DeepSpeech2/Convolutions over frequency and time/BatchNorm#2 = BatchNorm(x=DeepSpeech2/Convolutions over frequency and time/x#4; eps=1e-5, momentum=0.9) params(scale=DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/scale, bias=DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/bias, mean=DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/mean, var=DeepSpeech2/Convolutions over frequency and time/BatchNorm#2/var) -> DeepSpeech2/Convolutions over frequency and time/BatchNorm#2: [N, 32, 41, (T - 1) ÷ 3 + 1]
+    layer DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2 = ClippedReLU(x=DeepSpeech2/Convolutions over frequency and time/BatchNorm#2; limit=24.0) -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/y
+      const DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/Const = 0.0 -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/Const: []
+      op DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/max = max(a=DeepSpeech2/Convolutions over frequency and time/BatchNorm#2, b=DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/Const) -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/max: [N, 32, 41, (T - 1) ÷ 3 + 1]
+      const DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/Const#2 = 24.0 -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/Const#2: []
+      op DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/y = min(a=DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/max, b=DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/Const#2) -> DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/y: [N, 32, 41, (T - 1) ÷ 3 + 1]
+  rearrange DeepSpeech2/y = DeepSpeech2/Convolutions over frequency and time/ClippedReLU#2/y [N=N, C=32, F=41, S=(T - 1) ÷ 3 + 1] -> [N=N, S=(T - 1) ÷ 3 + 1, (C=32, F=41)] -> DeepSpeech2/y: [N, (T - 1) ÷ 3 + 1, 1312]
+  for DeepSpeech2/for × 3
+    iteration DeepSpeech2/for[0]
+      layer DeepSpeech2/for[0]/BidirectionalRNN = BidirectionalRNN(x=DeepSpeech2/y; hidden=2048, limit=24.0) -> DeepSpeech2/for[0]/BidirectionalRNN/y
+        param for[0]/BidirectionalRNN/Linear.weight -> DeepSpeech2/for[0]/BidirectionalRNN/Linear/weight: [1312, 2048]
+        op DeepSpeech2/for[0]/BidirectionalRNN/Linear = Linear(x=DeepSpeech2/y; out=2048, use_bias=false) params(weight=DeepSpeech2/for[0]/BidirectionalRNN/Linear/weight) -> DeepSpeech2/for[0]/BidirectionalRNN/Linear: [N, (T - 1) ÷ 3 + 1, 2048]
+        op DeepSpeech2/for[0]/BidirectionalRNN/Transpose = Transpose "'"(x=DeepSpeech2/for[0]/BidirectionalRNN/Linear) -> DeepSpeech2/for[0]/BidirectionalRNN/Transpose: [N, 2048, (T - 1) ÷ 3 + 1]
+        param for[0]/BidirectionalRNN/BatchNorm.scale -> DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/scale: [2048]
+        param for[0]/BidirectionalRNN/BatchNorm.bias -> DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/bias: [2048]
+        state for[0]/BidirectionalRNN/BatchNorm.mean -> DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/mean: [2048]
+          doc "Running mean."
+        state for[0]/BidirectionalRNN/BatchNorm.var -> DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/var: [2048]
+          doc "Running variance."
+        op DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm = BatchNorm(x=DeepSpeech2/for[0]/BidirectionalRNN/Transpose; eps=1e-5, momentum=0.9) params(scale=DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/scale, bias=DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/bias, mean=DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/mean, var=DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm/var) -> DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm: [N, 2048, (T - 1) ÷ 3 + 1]
+        op DeepSpeech2/for[0]/BidirectionalRNN/u = Transpose "'"(x=DeepSpeech2/for[0]/BidirectionalRNN/BatchNorm) -> DeepSpeech2/for[0]/BidirectionalRNN/u: [N, (T - 1) ÷ 3 + 1, 2048]
+        op DeepSpeech2/for[0]/BidirectionalRNN/h = zeros(; shape=[N, 2048]) -> DeepSpeech2/for[0]/BidirectionalRNN/h: [N, 2048]
+        scan DeepSpeech2/for[0]/BidirectionalRNN/scan axis=1 reverse=false (step=DeepSpeech2/for[0]/BidirectionalRNN/u, h=DeepSpeech2/for[0]/BidirectionalRNN/h) -> DeepSpeech2/for[0]/BidirectionalRNN/scan:h: [N, 2048], DeepSpeech2/for[0]/BidirectionalRNN/scan:forward: [N, (T - 1) ÷ 3 + 1, 2048]
+          element DeepSpeech2/for[0]/BidirectionalRNN/scan/step: [N, 2048]
+          carry h = DeepSpeech2/for[0]/BidirectionalRNN/scan/h: [N, 2048] -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+          yield DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+          layer DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell = RecurrentCell(x=DeepSpeech2/for[0]/BidirectionalRNN/scan/step, h=DeepSpeech2/for[0]/BidirectionalRNN/scan/h; limit=24.0) -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+            param for[0]/BidirectionalRNN/scan/RecurrentCell.weight -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/weight: [2048, 2048]
+            param for[0]/BidirectionalRNN/scan/RecurrentCell.bias -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/bias: [2048]
+            op DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/MatMul = MatMul "*"(a=DeepSpeech2/for[0]/BidirectionalRNN/scan/h, b=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/weight) -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/MatMul: [N, 2048]
+            op DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/Add = Add "+"(a=DeepSpeech2/for[0]/BidirectionalRNN/scan/step, b=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/MatMul) -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/Add: [N, 2048]
+            op DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/Add#2 = Add ".+"(a=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/Add, b=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/bias) -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/Add#2: [N, 2048]
+            layer DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU = ClippedReLU(x=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/Add#2; limit=24.0) -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+              const DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const = 0.0 -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const: []
+              op DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max = max(a=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/Add#2, b=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const) -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max: [N, 2048]
+              const DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2 = 24.0 -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2: []
+              op DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y = min(a=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max, b=DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2) -> DeepSpeech2/for[0]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y: [N, 2048]
+        op DeepSpeech2/for[0]/BidirectionalRNN/h#2 = zeros(; shape=[N, 2048]) -> DeepSpeech2/for[0]/BidirectionalRNN/h#2: [N, 2048]
+        scan DeepSpeech2/for[0]/BidirectionalRNN/scan#2 axis=1 reverse=true (step=DeepSpeech2/for[0]/BidirectionalRNN/u, h=DeepSpeech2/for[0]/BidirectionalRNN/h#2) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2:h: [N, 2048], DeepSpeech2/for[0]/BidirectionalRNN/scan#2:backward: [N, (T - 1) ÷ 3 + 1, 2048]
+          element DeepSpeech2/for[0]/BidirectionalRNN/scan#2/step: [N, 2048]
+          carry h = DeepSpeech2/for[0]/BidirectionalRNN/scan#2/h: [N, 2048] -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+          yield DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+          layer DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell = RecurrentCell(x=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/step, h=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/h; limit=24.0) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+            param for[0]/BidirectionalRNN/scan#2/RecurrentCell.weight -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/weight: [2048, 2048]
+            param for[0]/BidirectionalRNN/scan#2/RecurrentCell.bias -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/bias: [2048]
+            op DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/MatMul = MatMul "*"(a=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/h, b=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/weight) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/MatMul: [N, 2048]
+            op DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/Add = Add "+"(a=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/step, b=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/MatMul) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/Add: [N, 2048]
+            op DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/Add#2 = Add ".+"(a=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/Add, b=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/bias) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/Add#2: [N, 2048]
+            layer DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU = ClippedReLU(x=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/Add#2; limit=24.0) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+              const DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const = 0.0 -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const: []
+              op DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max = max(a=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/Add#2, b=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max: [N, 2048]
+              const DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2 = 24.0 -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2: []
+              op DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y = min(a=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max, b=DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2) -> DeepSpeech2/for[0]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y: [N, 2048]
+        op DeepSpeech2/for[0]/BidirectionalRNN/y = Concat(xs=DeepSpeech2/for[0]/BidirectionalRNN/scan:forward, xs=DeepSpeech2/for[0]/BidirectionalRNN/scan#2:backward; axis=2) -> DeepSpeech2/for[0]/BidirectionalRNN/y: [N, (T - 1) ÷ 3 + 1, 4096]
+    iteration DeepSpeech2/for[1]
+      layer DeepSpeech2/for[1]/BidirectionalRNN = BidirectionalRNN(x=DeepSpeech2/for[0]/BidirectionalRNN/y; hidden=2048, limit=24.0) -> DeepSpeech2/for[1]/BidirectionalRNN/y
+        param for[1]/BidirectionalRNN/Linear.weight -> DeepSpeech2/for[1]/BidirectionalRNN/Linear/weight: [4096, 2048]
+        op DeepSpeech2/for[1]/BidirectionalRNN/Linear = Linear(x=DeepSpeech2/for[0]/BidirectionalRNN/y; out=2048, use_bias=false) params(weight=DeepSpeech2/for[1]/BidirectionalRNN/Linear/weight) -> DeepSpeech2/for[1]/BidirectionalRNN/Linear: [N, (T - 1) ÷ 3 + 1, 2048]
+        op DeepSpeech2/for[1]/BidirectionalRNN/Transpose = Transpose "'"(x=DeepSpeech2/for[1]/BidirectionalRNN/Linear) -> DeepSpeech2/for[1]/BidirectionalRNN/Transpose: [N, 2048, (T - 1) ÷ 3 + 1]
+        param for[1]/BidirectionalRNN/BatchNorm.scale -> DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/scale: [2048]
+        param for[1]/BidirectionalRNN/BatchNorm.bias -> DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/bias: [2048]
+        state for[1]/BidirectionalRNN/BatchNorm.mean -> DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/mean: [2048]
+          doc "Running mean."
+        state for[1]/BidirectionalRNN/BatchNorm.var -> DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/var: [2048]
+          doc "Running variance."
+        op DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm = BatchNorm(x=DeepSpeech2/for[1]/BidirectionalRNN/Transpose; eps=1e-5, momentum=0.9) params(scale=DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/scale, bias=DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/bias, mean=DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/mean, var=DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm/var) -> DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm: [N, 2048, (T - 1) ÷ 3 + 1]
+        op DeepSpeech2/for[1]/BidirectionalRNN/u = Transpose "'"(x=DeepSpeech2/for[1]/BidirectionalRNN/BatchNorm) -> DeepSpeech2/for[1]/BidirectionalRNN/u: [N, (T - 1) ÷ 3 + 1, 2048]
+        op DeepSpeech2/for[1]/BidirectionalRNN/h = zeros(; shape=[N, 2048]) -> DeepSpeech2/for[1]/BidirectionalRNN/h: [N, 2048]
+        scan DeepSpeech2/for[1]/BidirectionalRNN/scan axis=1 reverse=false (step=DeepSpeech2/for[1]/BidirectionalRNN/u, h=DeepSpeech2/for[1]/BidirectionalRNN/h) -> DeepSpeech2/for[1]/BidirectionalRNN/scan:h: [N, 2048], DeepSpeech2/for[1]/BidirectionalRNN/scan:forward: [N, (T - 1) ÷ 3 + 1, 2048]
+          element DeepSpeech2/for[1]/BidirectionalRNN/scan/step: [N, 2048]
+          carry h = DeepSpeech2/for[1]/BidirectionalRNN/scan/h: [N, 2048] -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+          yield DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+          layer DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell = RecurrentCell(x=DeepSpeech2/for[1]/BidirectionalRNN/scan/step, h=DeepSpeech2/for[1]/BidirectionalRNN/scan/h; limit=24.0) -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+            param for[1]/BidirectionalRNN/scan/RecurrentCell.weight -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/weight: [2048, 2048]
+            param for[1]/BidirectionalRNN/scan/RecurrentCell.bias -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/bias: [2048]
+            op DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/MatMul = MatMul "*"(a=DeepSpeech2/for[1]/BidirectionalRNN/scan/h, b=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/weight) -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/MatMul: [N, 2048]
+            op DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/Add = Add "+"(a=DeepSpeech2/for[1]/BidirectionalRNN/scan/step, b=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/MatMul) -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/Add: [N, 2048]
+            op DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/Add#2 = Add ".+"(a=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/Add, b=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/bias) -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/Add#2: [N, 2048]
+            layer DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU = ClippedReLU(x=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/Add#2; limit=24.0) -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+              const DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const = 0.0 -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const: []
+              op DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max = max(a=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/Add#2, b=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const) -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max: [N, 2048]
+              const DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2 = 24.0 -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2: []
+              op DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y = min(a=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max, b=DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2) -> DeepSpeech2/for[1]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y: [N, 2048]
+        op DeepSpeech2/for[1]/BidirectionalRNN/h#2 = zeros(; shape=[N, 2048]) -> DeepSpeech2/for[1]/BidirectionalRNN/h#2: [N, 2048]
+        scan DeepSpeech2/for[1]/BidirectionalRNN/scan#2 axis=1 reverse=true (step=DeepSpeech2/for[1]/BidirectionalRNN/u, h=DeepSpeech2/for[1]/BidirectionalRNN/h#2) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2:h: [N, 2048], DeepSpeech2/for[1]/BidirectionalRNN/scan#2:backward: [N, (T - 1) ÷ 3 + 1, 2048]
+          element DeepSpeech2/for[1]/BidirectionalRNN/scan#2/step: [N, 2048]
+          carry h = DeepSpeech2/for[1]/BidirectionalRNN/scan#2/h: [N, 2048] -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+          yield DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+          layer DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell = RecurrentCell(x=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/step, h=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/h; limit=24.0) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+            param for[1]/BidirectionalRNN/scan#2/RecurrentCell.weight -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/weight: [2048, 2048]
+            param for[1]/BidirectionalRNN/scan#2/RecurrentCell.bias -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/bias: [2048]
+            op DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/MatMul = MatMul "*"(a=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/h, b=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/weight) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/MatMul: [N, 2048]
+            op DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/Add = Add "+"(a=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/step, b=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/MatMul) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/Add: [N, 2048]
+            op DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/Add#2 = Add ".+"(a=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/Add, b=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/bias) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/Add#2: [N, 2048]
+            layer DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU = ClippedReLU(x=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/Add#2; limit=24.0) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+              const DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const = 0.0 -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const: []
+              op DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max = max(a=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/Add#2, b=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max: [N, 2048]
+              const DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2 = 24.0 -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2: []
+              op DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y = min(a=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max, b=DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2) -> DeepSpeech2/for[1]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y: [N, 2048]
+        op DeepSpeech2/for[1]/BidirectionalRNN/y = Concat(xs=DeepSpeech2/for[1]/BidirectionalRNN/scan:forward, xs=DeepSpeech2/for[1]/BidirectionalRNN/scan#2:backward; axis=2) -> DeepSpeech2/for[1]/BidirectionalRNN/y: [N, (T - 1) ÷ 3 + 1, 4096]
+    iteration DeepSpeech2/for[2]
+      layer DeepSpeech2/for[2]/BidirectionalRNN = BidirectionalRNN(x=DeepSpeech2/for[1]/BidirectionalRNN/y; hidden=2048, limit=24.0) -> DeepSpeech2/for[2]/BidirectionalRNN/y
+        param for[2]/BidirectionalRNN/Linear.weight -> DeepSpeech2/for[2]/BidirectionalRNN/Linear/weight: [4096, 2048]
+        op DeepSpeech2/for[2]/BidirectionalRNN/Linear = Linear(x=DeepSpeech2/for[1]/BidirectionalRNN/y; out=2048, use_bias=false) params(weight=DeepSpeech2/for[2]/BidirectionalRNN/Linear/weight) -> DeepSpeech2/for[2]/BidirectionalRNN/Linear: [N, (T - 1) ÷ 3 + 1, 2048]
+        op DeepSpeech2/for[2]/BidirectionalRNN/Transpose = Transpose "'"(x=DeepSpeech2/for[2]/BidirectionalRNN/Linear) -> DeepSpeech2/for[2]/BidirectionalRNN/Transpose: [N, 2048, (T - 1) ÷ 3 + 1]
+        param for[2]/BidirectionalRNN/BatchNorm.scale -> DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/scale: [2048]
+        param for[2]/BidirectionalRNN/BatchNorm.bias -> DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/bias: [2048]
+        state for[2]/BidirectionalRNN/BatchNorm.mean -> DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/mean: [2048]
+          doc "Running mean."
+        state for[2]/BidirectionalRNN/BatchNorm.var -> DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/var: [2048]
+          doc "Running variance."
+        op DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm = BatchNorm(x=DeepSpeech2/for[2]/BidirectionalRNN/Transpose; eps=1e-5, momentum=0.9) params(scale=DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/scale, bias=DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/bias, mean=DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/mean, var=DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm/var) -> DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm: [N, 2048, (T - 1) ÷ 3 + 1]
+        op DeepSpeech2/for[2]/BidirectionalRNN/u = Transpose "'"(x=DeepSpeech2/for[2]/BidirectionalRNN/BatchNorm) -> DeepSpeech2/for[2]/BidirectionalRNN/u: [N, (T - 1) ÷ 3 + 1, 2048]
+        op DeepSpeech2/for[2]/BidirectionalRNN/h = zeros(; shape=[N, 2048]) -> DeepSpeech2/for[2]/BidirectionalRNN/h: [N, 2048]
+        scan DeepSpeech2/for[2]/BidirectionalRNN/scan axis=1 reverse=false (step=DeepSpeech2/for[2]/BidirectionalRNN/u, h=DeepSpeech2/for[2]/BidirectionalRNN/h) -> DeepSpeech2/for[2]/BidirectionalRNN/scan:h: [N, 2048], DeepSpeech2/for[2]/BidirectionalRNN/scan:forward: [N, (T - 1) ÷ 3 + 1, 2048]
+          element DeepSpeech2/for[2]/BidirectionalRNN/scan/step: [N, 2048]
+          carry h = DeepSpeech2/for[2]/BidirectionalRNN/scan/h: [N, 2048] -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+          yield DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+          layer DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell = RecurrentCell(x=DeepSpeech2/for[2]/BidirectionalRNN/scan/step, h=DeepSpeech2/for[2]/BidirectionalRNN/scan/h; limit=24.0) -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+            param for[2]/BidirectionalRNN/scan/RecurrentCell.weight -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/weight: [2048, 2048]
+            param for[2]/BidirectionalRNN/scan/RecurrentCell.bias -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/bias: [2048]
+            op DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/MatMul = MatMul "*"(a=DeepSpeech2/for[2]/BidirectionalRNN/scan/h, b=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/weight) -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/MatMul: [N, 2048]
+            op DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/Add = Add "+"(a=DeepSpeech2/for[2]/BidirectionalRNN/scan/step, b=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/MatMul) -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/Add: [N, 2048]
+            op DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/Add#2 = Add ".+"(a=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/Add, b=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/bias) -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/Add#2: [N, 2048]
+            layer DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU = ClippedReLU(x=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/Add#2; limit=24.0) -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y
+              const DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const = 0.0 -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const: []
+              op DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max = max(a=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/Add#2, b=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const) -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max: [N, 2048]
+              const DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2 = 24.0 -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2: []
+              op DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y = min(a=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/max, b=DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/Const#2) -> DeepSpeech2/for[2]/BidirectionalRNN/scan/RecurrentCell/ClippedReLU/y: [N, 2048]
+        op DeepSpeech2/for[2]/BidirectionalRNN/h#2 = zeros(; shape=[N, 2048]) -> DeepSpeech2/for[2]/BidirectionalRNN/h#2: [N, 2048]
+        scan DeepSpeech2/for[2]/BidirectionalRNN/scan#2 axis=1 reverse=true (step=DeepSpeech2/for[2]/BidirectionalRNN/u, h=DeepSpeech2/for[2]/BidirectionalRNN/h#2) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2:h: [N, 2048], DeepSpeech2/for[2]/BidirectionalRNN/scan#2:backward: [N, (T - 1) ÷ 3 + 1, 2048]
+          element DeepSpeech2/for[2]/BidirectionalRNN/scan#2/step: [N, 2048]
+          carry h = DeepSpeech2/for[2]/BidirectionalRNN/scan#2/h: [N, 2048] -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+          yield DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+          layer DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell = RecurrentCell(x=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/step, h=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/h; limit=24.0) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+            param for[2]/BidirectionalRNN/scan#2/RecurrentCell.weight -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/weight: [2048, 2048]
+            param for[2]/BidirectionalRNN/scan#2/RecurrentCell.bias -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/bias: [2048]
+            op DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/MatMul = MatMul "*"(a=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/h, b=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/weight) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/MatMul: [N, 2048]
+            op DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/Add = Add "+"(a=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/step, b=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/MatMul) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/Add: [N, 2048]
+            op DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/Add#2 = Add ".+"(a=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/Add, b=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/bias) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/Add#2: [N, 2048]
+            layer DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU = ClippedReLU(x=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/Add#2; limit=24.0) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y
+              const DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const = 0.0 -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const: []
+              op DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max = max(a=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/Add#2, b=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max: [N, 2048]
+              const DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2 = 24.0 -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2: []
+              op DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y = min(a=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/max, b=DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/Const#2) -> DeepSpeech2/for[2]/BidirectionalRNN/scan#2/RecurrentCell/ClippedReLU/y: [N, 2048]
+        op DeepSpeech2/for[2]/BidirectionalRNN/y = Concat(xs=DeepSpeech2/for[2]/BidirectionalRNN/scan:forward, xs=DeepSpeech2/for[2]/BidirectionalRNN/scan#2:backward; axis=2) -> DeepSpeech2/for[2]/BidirectionalRNN/y: [N, (T - 1) ÷ 3 + 1, 4096]
+  param logits.weight -> DeepSpeech2/logits/weight: [4096, 29]
+  param logits.bias -> DeepSpeech2/logits/bias: [29]
+  op DeepSpeech2/logits = Linear(x=DeepSpeech2/for[2]/BidirectionalRNN/y; out=29, use_bias=true) params(weight=DeepSpeech2/logits/weight, bias=DeepSpeech2/logits/bias) -> DeepSpeech2/logits: [N, (T - 1) ÷ 3 + 1, 29]
+  group DeepSpeech2/CTC decoding "CTC decoding"
+    op DeepSpeech2/CTC decoding/path = ArgMax(x=DeepSpeech2/logits; axis=2, keepdims=false) -> DeepSpeech2/CTC decoding/path: [N, (T - 1) ÷ 3 + 1]
+    op DeepSpeech2/CTC decoding/Pad = Pad(x=DeepSpeech2/CTC decoding/path; pads=(0, 1, 0, 0), mode=:constant, value=28.0) -> DeepSpeech2/CTC decoding/Pad: [N, (T - 1) ÷ 3 + 2]
+    index DeepSpeech2/CTC decoding/before = DeepSpeech2/CTC decoding/Pad[:, 0:((T - 1) ÷ 3 + 1)] -> DeepSpeech2/CTC decoding/before: [N, (T - 1) ÷ 3 + 1]
+    const DeepSpeech2/CTC decoding/Const = 28 -> DeepSpeech2/CTC decoding/Const: []
+    op DeepSpeech2/CTC decoding/NotEqual = NotEqual ".!="(a=DeepSpeech2/CTC decoding/path, b=DeepSpeech2/CTC decoding/Const) -> DeepSpeech2/CTC decoding/NotEqual: [N, (T - 1) ÷ 3 + 1]
+    op DeepSpeech2/CTC decoding/NotEqual#2 = NotEqual ".!="(a=DeepSpeech2/CTC decoding/path, b=DeepSpeech2/CTC decoding/before) -> DeepSpeech2/CTC decoding/NotEqual#2: [N, (T - 1) ÷ 3 + 1]
+    op DeepSpeech2/CTC decoding/kept = And ".&"(a=DeepSpeech2/CTC decoding/NotEqual, b=DeepSpeech2/CTC decoding/NotEqual#2) -> DeepSpeech2/CTC decoding/kept: [N, (T - 1) ÷ 3 + 1]
+    const DeepSpeech2/CTC decoding/Const#2 = 1 -> DeepSpeech2/CTC decoding/Const#2: []
+    const DeepSpeech2/CTC decoding/Const#3 = 0 -> DeepSpeech2/CTC decoding/Const#3: []
+    op DeepSpeech2/CTC decoding/Where = Where(condition=DeepSpeech2/CTC decoding/kept, a=DeepSpeech2/CTC decoding/Const#2, b=DeepSpeech2/CTC decoding/Const#3) -> DeepSpeech2/CTC decoding/Where: [N, (T - 1) ÷ 3 + 1]
+    op DeepSpeech2/CTC decoding/CumSum = CumSum(x=DeepSpeech2/CTC decoding/Where; axis=1, exclusive=true, reverse=false) -> DeepSpeech2/CTC decoding/CumSum: [N, (T - 1) ÷ 3 + 1]
+    const DeepSpeech2/CTC decoding/Const#4 = (T - 1) ÷ 3 + 1 -> DeepSpeech2/CTC decoding/Const#4: []
+    op DeepSpeech2/CTC decoding/place = Where(condition=DeepSpeech2/CTC decoding/kept, a=DeepSpeech2/CTC decoding/CumSum, b=DeepSpeech2/CTC decoding/Const#4) -> DeepSpeech2/CTC decoding/place: [N, (T - 1) ÷ 3 + 1]
+    op DeepSpeech2/CTC decoding/arange = arange(; stop=N, start=0, step=1) -> DeepSpeech2/CTC decoding/arange: [N]
+    op DeepSpeech2/CTC decoding/Unsqueeze = Unsqueeze(x=DeepSpeech2/CTC decoding/arange; axis=1) -> DeepSpeech2/CTC decoding/Unsqueeze: [N, 1]
+    op DeepSpeech2/CTC decoding/Expand = Expand(x=DeepSpeech2/CTC decoding/Unsqueeze; shape=[N, (T - 1) ÷ 3 + 1]) -> DeepSpeech2/CTC decoding/Expand: [N, (T - 1) ÷ 3 + 1]
+    op DeepSpeech2/CTC decoding/at = Stack(xs=DeepSpeech2/CTC decoding/Expand, xs=DeepSpeech2/CTC decoding/place; axis=2) -> DeepSpeech2/CTC decoding/at: [N, (T - 1) ÷ 3 + 1, 2]
+    op DeepSpeech2/CTC decoding/arange#2 = arange(; stop=29, start=28, step=1) -> DeepSpeech2/CTC decoding/arange#2: [1]
+    op DeepSpeech2/CTC decoding/blanks = Expand(x=DeepSpeech2/CTC decoding/arange#2; shape=[N, (T - 1) ÷ 3 + 2]) -> DeepSpeech2/CTC decoding/blanks: [N, (T - 1) ÷ 3 + 2]
+    const DeepSpeech2/CTC decoding/Const#5 = 28 -> DeepSpeech2/CTC decoding/Const#5: []
+    op DeepSpeech2/CTC decoding/Where#2 = Where(condition=DeepSpeech2/CTC decoding/kept, a=DeepSpeech2/CTC decoding/path, b=DeepSpeech2/CTC decoding/Const#5) -> DeepSpeech2/CTC decoding/Where#2: [N, (T - 1) ÷ 3 + 1]
+    op DeepSpeech2/CTC decoding/ScatterND = ScatterND(x=DeepSpeech2/CTC decoding/blanks, indices=DeepSpeech2/CTC decoding/at, updates=DeepSpeech2/CTC decoding/Where#2; reduction=:none) -> DeepSpeech2/CTC decoding/ScatterND: [N, (T - 1) ÷ 3 + 2]
+    index DeepSpeech2/CTC decoding/text = DeepSpeech2/CTC decoding/ScatterND[:, 0:((T - 1) ÷ 3 + 1)] -> DeepSpeech2/CTC decoding/text: [N, (T - 1) ÷ 3 + 1]
+  output logits = DeepSpeech2/logits: [N, (T - 1) ÷ 3 + 1, 29]
+  output text = DeepSpeech2/CTC decoding/text: [N, (T - 1) ÷ 3 + 1]

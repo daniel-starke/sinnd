@@ -570,6 +570,10 @@ impl Checker<'_> {
 
 	fn call(&mut self, callee: &Expr, args: &Args, span: Span) -> CallResult {
 		let target = self.callee(callee);
+		if let Callee::Builtin(Builtin::Rearrange) = target {
+			let value = self.rearrange(args, span);
+			return CallResult { value, definition: None };
+		}
 		let values = self.eval_args(args);
 		let unknown = CallResult { value: Value::Unknown, definition: None };
 		match target {
@@ -622,6 +626,88 @@ impl Checker<'_> {
 			}
 			Callee::Unknown => unknown,
 		}
+	}
+
+	/// `Rearrange(x, from, to)` (spec §7.5): the patterns are no values; the names of `from` that
+	/// are not bound yet become shape symbols of the definition.
+	fn rearrange(&mut self, args: &Args, span: Span) -> Value {
+		let name = crate::rearrange::NAME;
+		let mut positional = Vec::with_capacity(args.items.len());
+		for arg in &args.items {
+			match arg {
+				Arg::Positional(expr) if !matches!(expr.kind, ExprKind::Splat(_)) => {
+					positional.push(expr)
+				}
+				other => {
+					self.error(
+						Code::UnknownArgument,
+						other.span(),
+						format!("`{name}` takes positional arguments only"),
+					);
+					return Value::Unknown;
+				}
+			}
+		}
+		if args.semicolon.is_some() {
+			self.error(
+				Code::UnknownArgument,
+				args.span,
+				format!("`{name}` takes positional arguments only"),
+			);
+			return Value::Unknown;
+		}
+		let [x, from, to] = positional.as_slice() else {
+			let code =
+				if positional.len() < 3 { Code::MissingArgument } else { Code::TooManyArguments };
+			let message = format!("`{name}` takes 3 arguments, found {}", positional.len());
+			self.push(
+				Diagnostic::new(code, span, message)
+					.with_help("write `Rearrange(x, [N, C, H, W], [N, H, W, C])`"),
+			);
+			return Value::Unknown;
+		};
+		match self.operand(x) {
+			Value::Tensor | Value::Unknown => {}
+			other => self.error(
+				Code::ExpectedTensor,
+				x.span,
+				format!("`{name}` needs a tensor, found {}", other.describe()),
+			),
+		}
+		let patterns = match crate::rearrange::Patterns::parse(from, to) {
+			Ok(patterns) => patterns,
+			Err(diagnostic) => {
+				self.push(*diagnostic);
+				return Value::Tensor;
+			}
+		};
+		for ident in patterns.names() {
+			let splat = patterns.is_splat(&ident.name);
+			let expected = if splat { Ty::Shape } else { Ty::Int };
+			match self.lookup(&ident.name).map(|binding| binding.value.clone()) {
+				// spec §7.5: a bound name names the axis and checks its size
+				Some(Value::Static(ty)) if ty == expected || ty == Ty::Unknown => {}
+				Some(Value::Unknown) => {}
+				Some(other) => {
+					let kind = if splat { "dims (`shape`)" } else { "a dim (`int`)" };
+					self.error(
+						if other.is_tensor() { Code::ExpectedStatic } else { Code::TypeMismatch },
+						ident.span,
+						format!(
+							"`{}` is {}, but a pattern name is {kind}",
+							ident.name,
+							other.describe()
+						),
+					);
+				}
+				None => {
+					let value = Value::Static(expected);
+					let binding = Binding { class: Class::ShapeSymbol, value, span: ident.span };
+					self.insert(&ident.name, binding);
+				}
+			}
+		}
+		Value::Tensor
 	}
 
 	fn callee(&mut self, callee: &Expr) -> Callee {
@@ -692,7 +778,7 @@ impl Checker<'_> {
 					splat: false,
 					span: expr.span,
 				},
-				Arg::Named { name, value } => ArgValue {
+				Arg::Named { name, value, .. } => ArgValue {
 					name: Some(name),
 					value: self.operand(value),
 					splat: false,
@@ -1033,10 +1119,12 @@ impl Checker<'_> {
 		if !self.builtin_arguments(name, args, (arity, arity), span) {
 			return Value::Unknown;
 		}
+		let rounds = matches!(name, "floor" | "ceil" | "round");
 		let mut result = Ty::Int;
 		for arg in args {
 			match &arg.value {
 				Value::Static(ty) if ty.is_number() => result = join_types(&result, ty),
+				Value::Static(Ty::Unknown) if rounds => {}
 				Value::Static(Ty::Unknown) | Value::Unknown => return Value::Unknown,
 				other => {
 					self.error(
@@ -1048,8 +1136,11 @@ impl Checker<'_> {
 				}
 			}
 		}
-		let keeps_type = matches!(name, "abs" | "min" | "max");
-		Value::Static(if keeps_type { result } else { Ty::Float })
+		Value::Static(match name {
+			"abs" | "sign" | "min" | "max" => result,
+			_ if rounds => Ty::Int,
+			_ => Ty::Float,
+		})
 	}
 
 	/// Checks the argument list of a builtin: positional, not splatted, `min..=max` arguments.
@@ -1276,15 +1367,13 @@ impl Checker<'_> {
 				for index in [0, 1] {
 					match arg(index) {
 						Value::Static(Ty::Int) => {}
-						Value::Static(Ty::Float) if builtin == Builtin::Div => result = Ty::Float,
+						Value::Static(Ty::Float) => result = Ty::Float,
 						Value::Static(Ty::Unknown) | Value::Unknown => result = Ty::Unknown,
 						other => {
-							let expected =
-								if builtin == Builtin::Div { "a number" } else { "an `int`" };
 							self.error(
 								Code::TypeMismatch,
 								arg_span(index),
-								format!("`{name}` expects {expected}, found {}", other.describe()),
+								format!("`{name}` expects a number, found {}", other.describe()),
 							);
 							return Value::Unknown;
 						}
@@ -1292,7 +1381,39 @@ impl Checker<'_> {
 				}
 				Value::Static(result)
 			}
+			Builtin::Spread => {
+				self.expect_int(arg(1), arg_span(1), "the length of `spread`");
+				match arg(0) {
+					Value::Static(Ty::Tuple(items)) => {
+						let mut element = items.first().cloned().unwrap_or(Ty::Unknown);
+						for item in items.iter().skip(1) {
+							element = join_types(&element, item);
+						}
+						Value::Static(Ty::List(Box::new(element)))
+					}
+					Value::Static(Ty::List(item)) => Value::Static(Ty::List(item.clone())),
+					Value::Static(ty) if ty.is_number() || *ty == Ty::Bool => {
+						Value::Static(Ty::List(Box::new(ty.clone())))
+					}
+					// `spread` always gives a tuple, also of a union-typed hyper-parameter
+					Value::Static(Ty::Unknown) | Value::Unknown => {
+						Value::Static(Ty::List(Box::new(Ty::Unknown)))
+					}
+					other => {
+						self.error(
+							Code::TypeMismatch,
+							arg_span(0),
+							format!(
+								"`spread` expects a scalar or a tuple, found {}",
+								other.describe()
+							),
+						);
+						Value::Unknown
+					}
+				}
+			}
 			Builtin::Inf => Value::Static(Ty::Float),
+			Builtin::Rearrange => Value::Unknown,
 		}
 	}
 

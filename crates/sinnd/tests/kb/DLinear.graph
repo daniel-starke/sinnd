@@ -1,0 +1,30 @@
+model DLinear
+  doc "\n    DLinear for the hourly data of a transformer (ETTh1): two weeks of the past give the next four days. A moving\n    average is the trend, the rest the season. Each part has a linear layer of its own; the forecast is their sum.\n    "
+  hparam window = 336
+  hparam horizon = 96
+  hparam features = 7
+  hparam average = 25
+  hparam separate = false
+  input DLinear/past: [N, 336, 7]
+  layer DLinear/SeriesDecomposition = SeriesDecomposition(x=DLinear/past; window=25) -> DLinear/SeriesDecomposition/seasonal, DLinear/SeriesDecomposition/trend
+    op DLinear/SeriesDecomposition/padded = Pad(x=DLinear/past; pads=(0, 12, 0, 0, 12, 0), mode=:edge, value=0.0) -> DLinear/SeriesDecomposition/padded: [N, 360, 7]
+    op DLinear/SeriesDecomposition/Transpose = Transpose "'"(x=DLinear/SeriesDecomposition/padded) -> DLinear/SeriesDecomposition/Transpose: [N, 7, 360]
+    op DLinear/SeriesDecomposition/AvgPool = AvgPool(x=DLinear/SeriesDecomposition/Transpose; kernel=(25,), stride=(1,), pad=(0,), ceil=false, count_pad=false) -> DLinear/SeriesDecomposition/AvgPool: [N, 7, 336]
+    op DLinear/SeriesDecomposition/trend = Transpose "'"(x=DLinear/SeriesDecomposition/AvgPool) -> DLinear/SeriesDecomposition/trend: [N, 336, 7]
+    op DLinear/SeriesDecomposition/seasonal = Sub "-"(a=DLinear/past, b=DLinear/SeriesDecomposition/trend) -> DLinear/SeriesDecomposition/seasonal: [N, 336, 7]
+  layer DLinear/TimeLinear = TimeLinear(x=DLinear/SeriesDecomposition/seasonal; out=96, separate=false) -> DLinear/TimeLinear/y
+    op DLinear/TimeLinear/Transpose = Transpose "'"(x=DLinear/SeriesDecomposition/seasonal) -> DLinear/TimeLinear/Transpose: [N, 7, 336]
+    param TimeLinear/Linear.weight -> DLinear/TimeLinear/Linear/weight: [336, 96]
+    param TimeLinear/Linear.bias -> DLinear/TimeLinear/Linear/bias: [96]
+    op DLinear/TimeLinear/Linear = Linear(x=DLinear/TimeLinear/Transpose; out=96, use_bias=true) params(weight=DLinear/TimeLinear/Linear/weight, bias=DLinear/TimeLinear/Linear/bias) -> DLinear/TimeLinear/Linear: [N, 7, 96]
+    op DLinear/TimeLinear/y = Transpose "'"(x=DLinear/TimeLinear/Linear) -> DLinear/TimeLinear/y: [N, 96, 7]
+  layer DLinear/TimeLinear#2 = TimeLinear(x=DLinear/SeriesDecomposition/trend; out=96, separate=false) -> DLinear/TimeLinear#2/y
+    op DLinear/TimeLinear#2/Transpose = Transpose "'"(x=DLinear/SeriesDecomposition/trend) -> DLinear/TimeLinear#2/Transpose: [N, 7, 336]
+    param TimeLinear#2/Linear.weight -> DLinear/TimeLinear#2/Linear/weight: [336, 96]
+    param TimeLinear#2/Linear.bias -> DLinear/TimeLinear#2/Linear/bias: [96]
+    op DLinear/TimeLinear#2/Linear = Linear(x=DLinear/TimeLinear#2/Transpose; out=96, use_bias=true) params(weight=DLinear/TimeLinear#2/Linear/weight, bias=DLinear/TimeLinear#2/Linear/bias) -> DLinear/TimeLinear#2/Linear: [N, 7, 96]
+    op DLinear/TimeLinear#2/y = Transpose "'"(x=DLinear/TimeLinear#2/Linear) -> DLinear/TimeLinear#2/y: [N, 96, 7]
+  op DLinear/forecast = Add "+"(a=DLinear/TimeLinear/y, b=DLinear/TimeLinear#2/y) -> DLinear/forecast: [N, 96, 7]
+  output forecast = DLinear/forecast: [N, 96, 7]
+  output season = DLinear/TimeLinear/y: [N, 96, 7]
+  output trend = DLinear/TimeLinear#2/y: [N, 96, 7]

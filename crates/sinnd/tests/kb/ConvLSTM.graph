@@ -1,0 +1,153 @@
+model ConvLSTM
+  doc "\n    The two-layer Moving-MNIST model of section 4.1: `T` observed frames, `steps` predicted ones.\n    Every forecasting layer continues from the last states of its encoding layer.\n    "
+  hparam steps = 10
+  hparam patch = 4
+  hparam hidden = (128, 128)
+  hparam kernel = 5
+  hparam state_kernel = 5
+  input ConvLSTM/frames: [N, T, 1, 64, 64]
+  rearrange ConvLSTM/x = ConvLSTM/frames [N=N, T=T, 1, (H=16, P=4), (W=16, Q=4)] -> [N=N, T=T, (P=4, Q=4), H=16, W=16] -> ConvLSTM/x: [N, T, 16, 16, 16]
+  for ConvLSTM/for × 2
+    iteration ConvLSTM/for[0]
+      layer ConvLSTM/for[0]/EncodingLayer = EncodingLayer(x=ConvLSTM/x; hidden=128, kernel=5, state_kernel=5) -> ConvLSTM/for[0]/EncodingLayer/scan:states, ConvLSTM/for[0]/EncodingLayer/scan:h, ConvLSTM/for[0]/EncodingLayer/scan:c
+        op ConvLSTM/for[0]/EncodingLayer/h = zeros(; shape=[N, 128, 16, 16]) -> ConvLSTM/for[0]/EncodingLayer/h: [N, 128, 16, 16]
+        op ConvLSTM/for[0]/EncodingLayer/c = zeros(; shape=[N, 128, 16, 16]) -> ConvLSTM/for[0]/EncodingLayer/c: [N, 128, 16, 16]
+        scan ConvLSTM/for[0]/EncodingLayer/scan axis=1 reverse=false (x_t=ConvLSTM/x, h=ConvLSTM/for[0]/EncodingLayer/h, c=ConvLSTM/for[0]/EncodingLayer/c) -> ConvLSTM/for[0]/EncodingLayer/scan:h: [N, 128, 16, 16], ConvLSTM/for[0]/EncodingLayer/scan:c: [N, 128, 16, 16], ConvLSTM/for[0]/EncodingLayer/scan:states: [N, T, 128, 16, 16]
+          element ConvLSTM/for[0]/EncodingLayer/scan/x_t: [N, 16, 16, 16]
+          carry h = ConvLSTM/for[0]/EncodingLayer/scan/h: [N, 128, 16, 16] -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/h_next
+          carry c = ConvLSTM/for[0]/EncodingLayer/scan/c: [N, 128, 16, 16] -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/c_next
+          yield ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/h_next
+          layer ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell = ConvLSTMCell(h=ConvLSTM/for[0]/EncodingLayer/scan/h, c=ConvLSTM/for[0]/EncodingLayer/scan/c, x=ConvLSTM/for[0]/EncodingLayer/scan/x_t; hidden=128, kernel=5, state_kernel=5) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/h_next, ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/c_next
+            param for[0]/EncodingLayer/scan/ConvLSTMCell.peephole_i -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/peephole_i: [128, 1, 1]
+            param for[0]/EncodingLayer/scan/ConvLSTMCell.peephole_f -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/peephole_f: [128, 1, 1]
+            param for[0]/EncodingLayer/scan/ConvLSTMCell.peephole_o -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/peephole_o: [128, 1, 1]
+            param for[0]/EncodingLayer/scan/ConvLSTMCell/a.weight -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a/weight: [512, 128, 5, 5]
+            param for[0]/EncodingLayer/scan/ConvLSTMCell/a.bias -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a/bias: [512]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a = Conv(x=ConvLSTM/for[0]/EncodingLayer/scan/h; out=512, kernel=(5, 5), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a/weight, bias=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a/bias) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a: [N, 512, 16, 16]
+            param for[0]/EncodingLayer/scan/ConvLSTMCell/Conv.weight -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Conv/weight: [512, 16, 5, 5]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Conv = Conv(x=ConvLSTM/for[0]/EncodingLayer/scan/x_t; out=512, kernel=(5, 5), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Conv/weight) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Conv: [N, 512, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a#2 = Add "+"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a, b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Conv) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a#2: [N, 512, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split = Split(x=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/a#2; sizes=(128, 128, 128, 128), axis=1) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[0]: [N, 128, 16, 16], ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[1]: [N, 128, 16, 16], ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[2]: [N, 128, 16, 16], ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[3]: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul = Mul ".*"(a=ConvLSTM/for[0]/EncodingLayer/scan/c, b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/peephole_i) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add = Add "+"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[0], b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/i#2 = sigmoid(x=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/i#2: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#2 = Mul ".*"(a=ConvLSTM/for[0]/EncodingLayer/scan/c, b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/peephole_f) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#2: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add#2 = Add "+"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[1], b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#2) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add#2: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/f#2 = sigmoid(x=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add#2) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/f#2: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#3 = Mul ".*"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/f#2, b=ConvLSTM/for[0]/EncodingLayer/scan/c) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#3: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/tanh = tanh(x=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[2]) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/tanh: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#4 = Mul ".*"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/i#2, b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/tanh) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#4: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/c_next = Add "+"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#3, b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#4) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/c_next: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#5 = Mul ".*"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/c_next, b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/peephole_o) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#5: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add#3 = Add "+"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Split:ys[3], b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Mul#5) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add#3: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/o#2 = sigmoid(x=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/Add#3) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/o#2: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/tanh#2 = tanh(x=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/c_next) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/tanh#2: [N, 128, 16, 16]
+            op ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/h_next = Mul ".*"(a=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/o#2, b=ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/tanh#2) -> ConvLSTM/for[0]/EncodingLayer/scan/ConvLSTMCell/h_next: [N, 128, 16, 16]
+    iteration ConvLSTM/for[1]
+      layer ConvLSTM/for[1]/EncodingLayer = EncodingLayer(x=ConvLSTM/for[0]/EncodingLayer/scan:states; hidden=128, kernel=5, state_kernel=5) -> ConvLSTM/for[1]/EncodingLayer/scan:states, ConvLSTM/for[1]/EncodingLayer/scan:h, ConvLSTM/for[1]/EncodingLayer/scan:c
+        op ConvLSTM/for[1]/EncodingLayer/h = zeros(; shape=[N, 128, 16, 16]) -> ConvLSTM/for[1]/EncodingLayer/h: [N, 128, 16, 16]
+        op ConvLSTM/for[1]/EncodingLayer/c = zeros(; shape=[N, 128, 16, 16]) -> ConvLSTM/for[1]/EncodingLayer/c: [N, 128, 16, 16]
+        scan ConvLSTM/for[1]/EncodingLayer/scan axis=1 reverse=false (x_t=ConvLSTM/for[0]/EncodingLayer/scan:states, h=ConvLSTM/for[1]/EncodingLayer/h, c=ConvLSTM/for[1]/EncodingLayer/c) -> ConvLSTM/for[1]/EncodingLayer/scan:h: [N, 128, 16, 16], ConvLSTM/for[1]/EncodingLayer/scan:c: [N, 128, 16, 16], ConvLSTM/for[1]/EncodingLayer/scan:states: [N, T, 128, 16, 16]
+          element ConvLSTM/for[1]/EncodingLayer/scan/x_t: [N, 128, 16, 16]
+          carry h = ConvLSTM/for[1]/EncodingLayer/scan/h: [N, 128, 16, 16] -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/h_next
+          carry c = ConvLSTM/for[1]/EncodingLayer/scan/c: [N, 128, 16, 16] -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/c_next
+          yield ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/h_next
+          layer ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell = ConvLSTMCell(h=ConvLSTM/for[1]/EncodingLayer/scan/h, c=ConvLSTM/for[1]/EncodingLayer/scan/c, x=ConvLSTM/for[1]/EncodingLayer/scan/x_t; hidden=128, kernel=5, state_kernel=5) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/h_next, ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/c_next
+            param for[1]/EncodingLayer/scan/ConvLSTMCell.peephole_i -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/peephole_i: [128, 1, 1]
+            param for[1]/EncodingLayer/scan/ConvLSTMCell.peephole_f -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/peephole_f: [128, 1, 1]
+            param for[1]/EncodingLayer/scan/ConvLSTMCell.peephole_o -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/peephole_o: [128, 1, 1]
+            param for[1]/EncodingLayer/scan/ConvLSTMCell/a.weight -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a/weight: [512, 128, 5, 5]
+            param for[1]/EncodingLayer/scan/ConvLSTMCell/a.bias -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a/bias: [512]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a = Conv(x=ConvLSTM/for[1]/EncodingLayer/scan/h; out=512, kernel=(5, 5), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a/weight, bias=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a/bias) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a: [N, 512, 16, 16]
+            param for[1]/EncodingLayer/scan/ConvLSTMCell/Conv.weight -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Conv/weight: [512, 128, 5, 5]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Conv = Conv(x=ConvLSTM/for[1]/EncodingLayer/scan/x_t; out=512, kernel=(5, 5), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Conv/weight) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Conv: [N, 512, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a#2 = Add "+"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a, b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Conv) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a#2: [N, 512, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split = Split(x=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/a#2; sizes=(128, 128, 128, 128), axis=1) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[0]: [N, 128, 16, 16], ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[1]: [N, 128, 16, 16], ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[2]: [N, 128, 16, 16], ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[3]: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul = Mul ".*"(a=ConvLSTM/for[1]/EncodingLayer/scan/c, b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/peephole_i) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add = Add "+"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[0], b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/i#2 = sigmoid(x=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/i#2: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#2 = Mul ".*"(a=ConvLSTM/for[1]/EncodingLayer/scan/c, b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/peephole_f) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#2: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add#2 = Add "+"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[1], b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#2) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add#2: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/f#2 = sigmoid(x=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add#2) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/f#2: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#3 = Mul ".*"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/f#2, b=ConvLSTM/for[1]/EncodingLayer/scan/c) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#3: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/tanh = tanh(x=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[2]) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/tanh: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#4 = Mul ".*"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/i#2, b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/tanh) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#4: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/c_next = Add "+"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#3, b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#4) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/c_next: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#5 = Mul ".*"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/c_next, b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/peephole_o) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#5: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add#3 = Add "+"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Split:ys[3], b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Mul#5) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add#3: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/o#2 = sigmoid(x=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/Add#3) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/o#2: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/tanh#2 = tanh(x=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/c_next) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/tanh#2: [N, 128, 16, 16]
+            op ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/h_next = Mul ".*"(a=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/o#2, b=ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/tanh#2) -> ConvLSTM/for[1]/EncodingLayer/scan/ConvLSTMCell/h_next: [N, 128, 16, 16]
+  layer ConvLSTM/ForecastingLayer = ForecastingLayer(h=ConvLSTM/for[0]/EncodingLayer/scan:h, c=ConvLSTM/for[0]/EncodingLayer/scan:c, x=nothing; hidden=128, kernel=5, state_kernel=5, steps=10) -> ConvLSTM/ForecastingLayer/states#2
+    op ConvLSTM/ForecastingLayer/arange = arange(; stop=10, start=0, step=1) -> ConvLSTM/ForecastingLayer/arange: [10]
+    scan ConvLSTM/ForecastingLayer/scan axis=0 reverse=false (i=ConvLSTM/ForecastingLayer/arange, h=ConvLSTM/for[0]/EncodingLayer/scan:h, c=ConvLSTM/for[0]/EncodingLayer/scan:c) -> ConvLSTM/ForecastingLayer/scan:h: [N, 128, 16, 16], ConvLSTM/ForecastingLayer/scan:c: [N, 128, 16, 16], ConvLSTM/ForecastingLayer/scan:states: [10, N, 128, 16, 16]
+      element ConvLSTM/ForecastingLayer/scan/i: []
+      carry h = ConvLSTM/ForecastingLayer/scan/h: [N, 128, 16, 16] -> ConvLSTM/ForecastingLayer/scan/cell/h_next
+      carry c = ConvLSTM/ForecastingLayer/scan/c: [N, 128, 16, 16] -> ConvLSTM/ForecastingLayer/scan/cell/c_next
+      yield ConvLSTM/ForecastingLayer/scan/cell/h_next
+      layer ConvLSTM/ForecastingLayer/scan/cell = ConvLSTMCell(h=ConvLSTM/ForecastingLayer/scan/h, c=ConvLSTM/ForecastingLayer/scan/c, x=nothing; hidden=128, kernel=5, state_kernel=5) shared ForecastingLayer.cell -> ConvLSTM/ForecastingLayer/scan/cell/h_next, ConvLSTM/ForecastingLayer/scan/cell/c_next
+        param ForecastingLayer.cell.peephole_i -> ConvLSTM/ForecastingLayer/scan/cell/peephole_i: [128, 1, 1]
+        param ForecastingLayer.cell.peephole_f -> ConvLSTM/ForecastingLayer/scan/cell/peephole_f: [128, 1, 1]
+        param ForecastingLayer.cell.peephole_o -> ConvLSTM/ForecastingLayer/scan/cell/peephole_o: [128, 1, 1]
+        param ForecastingLayer.cell/a.weight -> ConvLSTM/ForecastingLayer/scan/cell/a/weight: [512, 128, 5, 5]
+        param ForecastingLayer.cell/a.bias -> ConvLSTM/ForecastingLayer/scan/cell/a/bias: [512]
+        op ConvLSTM/ForecastingLayer/scan/cell/a = Conv(x=ConvLSTM/ForecastingLayer/scan/h; out=512, kernel=(5, 5), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=ConvLSTM/ForecastingLayer/scan/cell/a/weight, bias=ConvLSTM/ForecastingLayer/scan/cell/a/bias) -> ConvLSTM/ForecastingLayer/scan/cell/a: [N, 512, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Split = Split(x=ConvLSTM/ForecastingLayer/scan/cell/a; sizes=(128, 128, 128, 128), axis=1) -> ConvLSTM/ForecastingLayer/scan/cell/Split:ys[0]: [N, 128, 16, 16], ConvLSTM/ForecastingLayer/scan/cell/Split:ys[1]: [N, 128, 16, 16], ConvLSTM/ForecastingLayer/scan/cell/Split:ys[2]: [N, 128, 16, 16], ConvLSTM/ForecastingLayer/scan/cell/Split:ys[3]: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Mul = Mul ".*"(a=ConvLSTM/ForecastingLayer/scan/c, b=ConvLSTM/ForecastingLayer/scan/cell/peephole_i) -> ConvLSTM/ForecastingLayer/scan/cell/Mul: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Add = Add "+"(a=ConvLSTM/ForecastingLayer/scan/cell/Split:ys[0], b=ConvLSTM/ForecastingLayer/scan/cell/Mul) -> ConvLSTM/ForecastingLayer/scan/cell/Add: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/i#2 = sigmoid(x=ConvLSTM/ForecastingLayer/scan/cell/Add) -> ConvLSTM/ForecastingLayer/scan/cell/i#2: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Mul#2 = Mul ".*"(a=ConvLSTM/ForecastingLayer/scan/c, b=ConvLSTM/ForecastingLayer/scan/cell/peephole_f) -> ConvLSTM/ForecastingLayer/scan/cell/Mul#2: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Add#2 = Add "+"(a=ConvLSTM/ForecastingLayer/scan/cell/Split:ys[1], b=ConvLSTM/ForecastingLayer/scan/cell/Mul#2) -> ConvLSTM/ForecastingLayer/scan/cell/Add#2: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/f#2 = sigmoid(x=ConvLSTM/ForecastingLayer/scan/cell/Add#2) -> ConvLSTM/ForecastingLayer/scan/cell/f#2: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Mul#3 = Mul ".*"(a=ConvLSTM/ForecastingLayer/scan/cell/f#2, b=ConvLSTM/ForecastingLayer/scan/c) -> ConvLSTM/ForecastingLayer/scan/cell/Mul#3: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/tanh = tanh(x=ConvLSTM/ForecastingLayer/scan/cell/Split:ys[2]) -> ConvLSTM/ForecastingLayer/scan/cell/tanh: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Mul#4 = Mul ".*"(a=ConvLSTM/ForecastingLayer/scan/cell/i#2, b=ConvLSTM/ForecastingLayer/scan/cell/tanh) -> ConvLSTM/ForecastingLayer/scan/cell/Mul#4: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/c_next = Add "+"(a=ConvLSTM/ForecastingLayer/scan/cell/Mul#3, b=ConvLSTM/ForecastingLayer/scan/cell/Mul#4) -> ConvLSTM/ForecastingLayer/scan/cell/c_next: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Mul#5 = Mul ".*"(a=ConvLSTM/ForecastingLayer/scan/cell/c_next, b=ConvLSTM/ForecastingLayer/scan/cell/peephole_o) -> ConvLSTM/ForecastingLayer/scan/cell/Mul#5: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/Add#3 = Add "+"(a=ConvLSTM/ForecastingLayer/scan/cell/Split:ys[3], b=ConvLSTM/ForecastingLayer/scan/cell/Mul#5) -> ConvLSTM/ForecastingLayer/scan/cell/Add#3: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/o#2 = sigmoid(x=ConvLSTM/ForecastingLayer/scan/cell/Add#3) -> ConvLSTM/ForecastingLayer/scan/cell/o#2: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/tanh#2 = tanh(x=ConvLSTM/ForecastingLayer/scan/cell/c_next) -> ConvLSTM/ForecastingLayer/scan/cell/tanh#2: [N, 128, 16, 16]
+        op ConvLSTM/ForecastingLayer/scan/cell/h_next = Mul ".*"(a=ConvLSTM/ForecastingLayer/scan/cell/o#2, b=ConvLSTM/ForecastingLayer/scan/cell/tanh#2) -> ConvLSTM/ForecastingLayer/scan/cell/h_next: [N, 128, 16, 16]
+    rearrange ConvLSTM/ForecastingLayer/states#2 = ConvLSTM/ForecastingLayer/scan:states [S=10, N=N, B...=[128, 16, 16]] -> [N=N, S=10, B...=[128, 16, 16]] -> ConvLSTM/ForecastingLayer/states#2: [N, 10, 128, 16, 16]
+  for ConvLSTM/for#2 × 1
+    iteration ConvLSTM/for#2[0]
+      layer ConvLSTM/for#2[0]/ForecastingLayer = ForecastingLayer(h=ConvLSTM/for[1]/EncodingLayer/scan:h, c=ConvLSTM/for[1]/EncodingLayer/scan:c, x=ConvLSTM/ForecastingLayer/states#2; hidden=128, kernel=5, state_kernel=5, steps=10) -> ConvLSTM/for#2[0]/ForecastingLayer/scan:states
+        scan ConvLSTM/for#2[0]/ForecastingLayer/scan axis=1 reverse=false (x_t=ConvLSTM/ForecastingLayer/states#2, h=ConvLSTM/for[1]/EncodingLayer/scan:h, c=ConvLSTM/for[1]/EncodingLayer/scan:c) -> ConvLSTM/for#2[0]/ForecastingLayer/scan:h: [N, 128, 16, 16], ConvLSTM/for#2[0]/ForecastingLayer/scan:c: [N, 128, 16, 16], ConvLSTM/for#2[0]/ForecastingLayer/scan:states: [N, 10, 128, 16, 16]
+          element ConvLSTM/for#2[0]/ForecastingLayer/scan/x_t: [N, 128, 16, 16]
+          carry h = ConvLSTM/for#2[0]/ForecastingLayer/scan/h: [N, 128, 16, 16] -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/h_next
+          carry c = ConvLSTM/for#2[0]/ForecastingLayer/scan/c: [N, 128, 16, 16] -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/c_next
+          yield ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/h_next
+          layer ConvLSTM/for#2[0]/ForecastingLayer/scan/cell = ConvLSTMCell(h=ConvLSTM/for#2[0]/ForecastingLayer/scan/h, c=ConvLSTM/for#2[0]/ForecastingLayer/scan/c, x=ConvLSTM/for#2[0]/ForecastingLayer/scan/x_t; hidden=128, kernel=5, state_kernel=5) shared for#2[0]/ForecastingLayer.cell -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/h_next, ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/c_next
+            param for#2[0]/ForecastingLayer.cell.peephole_i -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/peephole_i: [128, 1, 1]
+            param for#2[0]/ForecastingLayer.cell.peephole_f -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/peephole_f: [128, 1, 1]
+            param for#2[0]/ForecastingLayer.cell.peephole_o -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/peephole_o: [128, 1, 1]
+            param for#2[0]/ForecastingLayer.cell/a.weight -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a/weight: [512, 128, 5, 5]
+            param for#2[0]/ForecastingLayer.cell/a.bias -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a/bias: [512]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a = Conv(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/h; out=512, kernel=(5, 5), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a/weight, bias=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a/bias) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a: [N, 512, 16, 16]
+            param for#2[0]/ForecastingLayer.cell/Conv.weight -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Conv/weight: [512, 128, 5, 5]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Conv = Conv(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/x_t; out=512, kernel=(5, 5), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Conv/weight) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Conv: [N, 512, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a#2 = Add "+"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Conv) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a#2: [N, 512, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split = Split(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/a#2; sizes=(128, 128, 128, 128), axis=1) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[0]: [N, 128, 16, 16], ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[1]: [N, 128, 16, 16], ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[2]: [N, 128, 16, 16], ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[3]: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul = Mul ".*"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/c, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/peephole_i) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add = Add "+"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[0], b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/i#2 = sigmoid(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/i#2: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#2 = Mul ".*"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/c, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/peephole_f) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#2: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add#2 = Add "+"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[1], b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#2) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add#2: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/f#2 = sigmoid(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add#2) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/f#2: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#3 = Mul ".*"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/f#2, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/c) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#3: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/tanh = tanh(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[2]) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/tanh: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#4 = Mul ".*"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/i#2, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/tanh) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#4: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/c_next = Add "+"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#3, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#4) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/c_next: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#5 = Mul ".*"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/c_next, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/peephole_o) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#5: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add#3 = Add "+"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Split:ys[3], b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Mul#5) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add#3: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/o#2 = sigmoid(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/Add#3) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/o#2: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/tanh#2 = tanh(x=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/c_next) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/tanh#2: [N, 128, 16, 16]
+            op ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/h_next = Mul ".*"(a=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/o#2, b=ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/tanh#2) -> ConvLSTM/for#2[0]/ForecastingLayer/scan/cell/h_next: [N, 128, 16, 16]
+      op ConvLSTM/for#2[0]/all_states = Concat(xs=ConvLSTM/ForecastingLayer/states#2, xs=ConvLSTM/for#2[0]/ForecastingLayer/scan:states; axis=2) -> ConvLSTM/for#2[0]/all_states: [N, 10, 256, 16, 16]
+  rearrange ConvLSTM/maps = ConvLSTM/for#2[0]/all_states [N=N, S=10, F=256, H=16, W=16] -> [(N=N, S=10), F=256, H=16, W=16] -> ConvLSTM/maps: [10N, 256, 16, 16]
+  param Conv.weight -> ConvLSTM/Conv/weight: [16, 256, 1, 1]
+  param Conv.bias -> ConvLSTM/Conv/bias: [16]
+  op ConvLSTM/Conv = Conv(x=ConvLSTM/maps; out=16, kernel=(1, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=ConvLSTM/Conv/weight, bias=ConvLSTM/Conv/bias) -> ConvLSTM/Conv: [10N, 16, 16, 16]
+  op ConvLSTM/patches = sigmoid(x=ConvLSTM/Conv) -> ConvLSTM/patches: [10N, 16, 16, 16]
+  rearrange ConvLSTM/forecast = ConvLSTM/patches [(N=N, steps=10), (P=4, Q=4), H=16, W=16] -> [N=N, steps=10, 1, (H=16, P=4), (W=16, Q=4)] -> ConvLSTM/forecast: [N, 10, 1, 64, 64]
+  output forecast = ConvLSTM/forecast: [N, 10, 1, 64, 64]

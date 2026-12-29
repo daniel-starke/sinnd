@@ -23,6 +23,8 @@ mod raise;
 mod recurrent;
 pub(crate) mod tensor;
 
+pub use tensor::{MAX_READ_VALUES, element_count};
+
 use crate::onnx::{FunctionProto, ModelProto};
 use build::Scope;
 use catalog::Catalog;
@@ -88,6 +90,10 @@ pub(crate) struct Importer<'d> {
 	/// ONNX names of initializers that the model metadata `sinnd.state:<name>` declares as
 	/// `state` (interop §3.5).
 	pub states: BTreeSet<String>,
+	/// Dims `_` read by `Shape` so far, for the id of the next one.
+	pub runtime_sizes: u32,
+	/// The names in the static expressions of the definition being emitted.
+	pub static_names: BTreeSet<String>,
 }
 
 /// Prefix of the model metadata that marks an initializer as `state` (interop §3.5).
@@ -153,6 +159,8 @@ pub fn import(
 			.filter_map(|entry| entry.key.strip_prefix(STATE_METADATA))
 			.map(str::to_owned)
 			.collect(),
+		runtime_sizes: 0,
+		static_names: BTreeSet::new(),
 	};
 	importer.model(model).ok()
 }
@@ -235,7 +243,8 @@ impl Importer<'_> {
 			}
 			let (mut input, input_name) = self.signature_input(body, value, &mut cx);
 			if !is_model {
-				// a layer takes the shapes of each call (spec §5.4)
+				// a layer takes the shapes of each call (spec §5.4); the symbols its body uses are
+				// bound below
 				input.shape = None;
 				input.annotations.clear();
 			}
@@ -252,11 +261,19 @@ impl Importer<'_> {
 		}
 		let bound: Vec<(usize, String)> =
 			inputs.iter().map(|(value, _, name)| (*value, name.clone())).collect();
+		self.static_names.clear();
 		let (body_stmts, names) =
 			self.emit_body(body, &mut cx, &BTreeMap::new(), &bound, &output_names)?;
 		stmts.append(&mut cx.hoisted);
 		stmts.extend(body_stmts);
 		self.output_fixups(body, &names, &output_names, &mut stmts)?;
+		if !is_model {
+			let mut unbound = std::mem::take(&mut self.static_names);
+			for (value, input, _) in &mut inputs {
+				let shape = body.value(*value).map(|data| &data.shape);
+				input.shape = shape.and_then(|shape| self.binding_shape(shape, &mut unbound));
+			}
+		}
 		let outputs = body
 			.outputs
 			.iter()
@@ -284,6 +301,25 @@ impl Importer<'_> {
 			body: Some(ast.block(stmts)),
 			span: self.span,
 		})
+	}
+
+	/// The shape of a layer input that binds the symbols of `unbound` it has as whole dims (spec
+	/// §7.2), which are removed from it; every other dim is `_`. `None` if it binds none.
+	fn binding_shape(
+		&mut self,
+		shape: &ShapeValue,
+		unbound: &mut BTreeSet<String>,
+	) -> Option<sinnd::ast::Shape> {
+		let mut binds = false;
+		let dims = shape.dims()?.iter().map(|dim| match dim.symbol_name() {
+			Some(name) if unbound.remove(name) => {
+				binds = true;
+				dim.clone()
+			}
+			_ => Int::Unknown,
+		});
+		let dims = ShapeValue::Ranked(dims.collect());
+		if binds { self.shape_ast(&dims) } else { None }
 	}
 
 	/// Model-level `sinnd.<name>:<id>` metadata (interop §3.5) names containers, which a flat
@@ -336,7 +372,9 @@ fn output_shape(shape: &ShapeValue, input_symbols: &BTreeSet<String>) -> ShapeVa
 			.map(|dim| {
 				let mut symbols = BTreeSet::new();
 				dim.collect_symbols(&mut symbols);
-				if symbols.is_subset(input_symbols) && !matches!(dim, Int::Unknown) {
+				// run-time dims (`let` names of the body, interop §3.3) are `_` in the signature
+				let opaque = matches!(dim, Int::Symbolic(poly) if poly.has_opaque());
+				if symbols.is_subset(input_symbols) && !matches!(dim, Int::Unknown) && !opaque {
 					dim.clone()
 				} else {
 					Int::Unknown

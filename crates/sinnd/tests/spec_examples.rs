@@ -237,8 +237,8 @@ fn spec_ids_and_member_paths_exist() {
 	};
 	for (model, needle) in [
 		("ResNet18", " ResNet18/Stem/x#2 "),
-		("ResNet18", "ResNet18/Stem/Conv2d/weight"),
-		("ResNet18", "param Stem/Conv2d.weight "),
+		("ResNet18", "ResNet18/Stem/Conv/weight"),
+		("ResNet18", "param Stem/Conv.weight "),
 		("Encoder", " Encoder/for[3]/Block/x#2 "),
 		("GPT", "GPT/embed/weight"),
 		("GPT", "param embed.weight "),

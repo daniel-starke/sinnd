@@ -914,7 +914,8 @@ impl Printer<'_> {
 			}
 			match arg {
 				Arg::Positional(expr) => self.expr(expr),
-				Arg::Named { name, value } => {
+				Arg::Named { name, punned: true, .. } => self.ident(name),
+				Arg::Named { name, value, .. } => {
 					self.ident(name);
 					self.punct("=");
 					self.expr(value);

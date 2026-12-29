@@ -481,7 +481,7 @@ impl Generator {
 		let mut items = Vec::new();
 		for _ in 0..self.rng.below(3) {
 			items.push(match self.rng.below(3) {
-				0 => Arg::Named { name: self.ident(), value: self.expr(depth) },
+				0 => Arg::Named { name: self.ident(), value: self.expr(depth), punned: false },
 				1 => {
 					let inner = self.boxed(depth);
 					Arg::Positional(self.builder.expr(ExprKind::Splat(inner)))
@@ -492,7 +492,15 @@ impl Generator {
 		let semicolon = if self.chance(30) { Some(items.len()) } else { None };
 		if semicolon.is_some() {
 			for _ in 0..self.rng.below(3) {
-				items.push(Arg::Named { name: self.ident(), value: self.expr(depth) });
+				if self.chance(30) {
+					// spec §9.1: `name` after the `;` is short for `name=name`
+					let name = self.ident();
+					let value = self.builder.expr(ExprKind::Name(name.name.clone()));
+					items.push(Arg::Named { name, value, punned: true });
+				} else {
+					let value = self.expr(depth);
+					items.push(Arg::Named { name: self.ident(), value, punned: false });
+				}
 			}
 		}
 		Args { items, semicolon, span: self.builder.span() }

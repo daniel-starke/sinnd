@@ -6,7 +6,7 @@
 use super::tensor::{Elements, TensorData, read, widen};
 use crate::onnx::{AttributeProto, AttributeType};
 use sinnd::solve::same_float;
-use sinnd::statics::{Int, Value};
+use sinnd::statics::{FloatValue, Int, Value};
 
 /// An attribute value.
 #[derive(Debug, Clone, PartialEq)]
@@ -79,12 +79,12 @@ impl Attr {
 	pub fn to_value(&self) -> Option<Value> {
 		Some(match self {
 			Attr::Int(int) => Value::Int(Int::Concrete(*int)),
-			Attr::Float(float) => Value::Float(Some(*float)),
+			Attr::Float(float) => Value::Float(FloatValue::Concrete(*float)),
 			Attr::Str(text) => Value::Str(text.clone()),
 			Attr::Ints(ints) => Value::Tuple(ints.iter().map(|&i| Value::Int(i.into())).collect()),
-			Attr::Floats(floats) => {
-				Value::Tuple(floats.iter().map(|&f| Value::Float(Some(f))).collect())
-			}
+			Attr::Floats(floats) => Value::Tuple(
+				floats.iter().map(|&f| Value::Float(FloatValue::Concrete(f))).collect(),
+			),
 			Attr::Strings(strings) => {
 				Value::Tuple(strings.iter().map(|s| Value::Str(s.clone())).collect())
 			}
@@ -133,7 +133,7 @@ pub(crate) fn tensor_value(data: &TensorData) -> Option<Value> {
 	let scalar = |index: usize| -> Option<Value> {
 		Some(match &data.elements {
 			Elements::Int(values) => Value::Int(Int::Concrete(*values.get(index)?)),
-			Elements::Float(values) => Value::Float(Some(*values.get(index)?)),
+			Elements::Float(values) => Value::Float(FloatValue::Concrete(*values.get(index)?)),
 			Elements::Bool(values) => Value::Bool(Some(*values.get(index)?)),
 		})
 	};
@@ -174,9 +174,13 @@ pub(crate) fn default(op_type: &str, name: &str, spatial: Option<usize>) -> Opti
 	let string = |value: &str| Some(Attr::Str(value.to_owned()));
 	match (op_type, name) {
 		("Conv" | "ConvTranspose" | "MaxPool" | "AveragePool", "auto_pad") => string("NOTSET"),
-		("Conv" | "ConvTranspose" | "MaxPool" | "AveragePool", "strides" | "dilations") => ones(),
-		("Conv" | "ConvTranspose" | "MaxPool" | "AveragePool", "pads") => zeros(2),
-		("Conv" | "ConvTranspose", "group") => int(1),
+		(
+			"Conv" | "ConvTranspose" | "DeformConv" | "MaxPool" | "AveragePool",
+			"strides" | "dilations",
+		) => ones(),
+		("Conv" | "ConvTranspose" | "DeformConv" | "MaxPool" | "AveragePool", "pads") => zeros(2),
+		("Conv" | "ConvTranspose" | "DeformConv", "group") => int(1),
+		("DeformConv", "offset_group") => int(1),
 		("ConvTranspose", "output_padding") => zeros(1),
 		("MaxPool" | "AveragePool", "ceil_mode") => int(0),
 		("MaxPool", "storage_order") => int(0),
@@ -185,21 +189,32 @@ pub(crate) fn default(op_type: &str, name: &str, spatial: Option<usize>) -> Opti
 		("BatchNormalization", "momentum") => float(0.9),
 		("BatchNormalization", "training_mode") => int(0),
 		("LayerNormalization" | "RMSNormalization", "axis") => int(-1),
-		("LayerNormalization" | "GroupNormalization" | "RMSNormalization", "epsilon") => {
-			float(1e-5)
-		}
+		(
+			"LayerNormalization"
+			| "GroupNormalization"
+			| "RMSNormalization"
+			| "InstanceNormalization",
+			"epsilon",
+		) => float(1e-5),
 		("LayerNormalization" | "GroupNormalization" | "RMSNormalization", "stash_type") => int(1),
+		("LRN", "alpha") => float(1e-4),
+		("LRN", "beta") => float(0.75),
+		("LRN", "bias") => float(1.0),
+		("HardSigmoid", "alpha") => float(0.2),
+		("HardSigmoid", "beta") => float(0.5),
 		("LeakyRelu", "alpha") => float(0.01),
 		("Gelu", "approximate") => string("none"),
 		("Softmax" | "LogSoftmax", "axis") => int(-1),
 		("Flatten", "axis") => int(1),
-		("Gather" | "Split", "axis") => int(0),
+		("Gather" | "GatherElements" | "Split", "axis") => int(0),
 		("ArgMax" | "ArgMin", "axis") => int(0),
 		("ArgMax" | "ArgMin", "keepdims") => int(1),
 		("ArgMax" | "ArgMin", "select_last_index") => int(0),
 		("ReduceSum" | "ReduceMean" | "ReduceMax" | "ReduceMin", "keepdims") => int(1),
 		("ReduceSum" | "ReduceMean" | "ReduceMax" | "ReduceMin", "noop_with_empty_axes") => int(0),
 		("Trilu", "upper") => int(1),
+		("TopK", "axis") => int(-1),
+		("TopK", "largest" | "sorted") => int(1),
 		("Pad", "mode") => string("constant"),
 		("Resize", "mode") => string("nearest"),
 		("Resize", "antialias" | "exclude_outside") => int(0),
@@ -208,14 +223,38 @@ pub(crate) fn default(op_type: &str, name: &str, spatial: Option<usize>) -> Opti
 		("Resize", "extrapolation_value") => float(0.0),
 		("Resize", "keep_aspect_ratio_policy") => string("stretch"),
 		("Resize", "nearest_mode") => string("round_prefer_floor"),
+		("MaxRoiPool" | "RoiAlign", "spatial_scale") => float(1.0),
+		("RoiAlign", "output_height" | "output_width") => int(1),
+		("RoiAlign", "sampling_ratio") => int(0),
+		("RoiAlign", "mode") => string("avg"),
+		("RoiAlign", "coordinate_transformation_mode") => string("half_pixel"),
+		("NonMaxSuppression", "center_point_box") => int(0),
+		("ScatterND", "reduction") => string("none"),
+		("DepthToSpace", "mode") => string("DCR"),
+		("GridSample", "mode") => string("linear"),
+		("GridSample", "padding_mode") => string("zeros"),
+		("GridSample", "align_corners") => int(0),
+		("DFT", "inverse" | "onesided") => int(0),
+		("STFT", "onesided") => int(1),
 		("Attention", "is_causal" | "qk_matmul_output_mode") => int(0),
 		("Attention", "softcap") => float(0.0),
+		("RotaryEmbedding", "interleaved") => int(0),
 		("Reshape", "allowzero") => int(0),
 		("Shape", "start") => int(0),
 		("ConstantOfShape", "value") => {
 			Some(Attr::Tensor(TensorData { dims: vec![1], elements: Elements::Float(vec![0.0]) }))
 		}
 		_ => None,
+	}
+}
+
+/// The value of attribute `name` of operator `op_type` in the spelling of opset 23: `GridSample`
+/// before opset 20 calls its modes `bilinear` and `bicubic`.
+pub(crate) fn current_spelling(op_type: &str, name: &str, attr: Attr) -> Attr {
+	match (op_type, name, &attr) {
+		("GridSample", "mode", Attr::Str(mode)) if mode == "bilinear" => Attr::Str("linear".into()),
+		("GridSample", "mode", Attr::Str(mode)) if mode == "bicubic" => Attr::Str("cubic".into()),
+		_ => attr,
 	}
 }
 
@@ -232,6 +271,13 @@ mod tests {
 		assert!(Attr::Tensor(one(vec![1])).same(&Attr::Tensor(one(vec![]))));
 		assert_eq!(default("MaxPool", "strides", Some(2)), Some(Attr::Ints(vec![1, 1])));
 		assert_eq!(default("Conv", "kernel_shape", Some(2)), None);
+		assert_eq!(default("DFT", "onesided", None), Some(Attr::Int(0)));
+		assert_eq!(default("STFT", "onesided", None), Some(Attr::Int(1)));
+		let bilinear = Attr::Str("bilinear".to_owned());
+		assert_eq!(
+			current_spelling("GridSample", "mode", bilinear),
+			Attr::Str("linear".to_owned())
+		);
 	}
 
 	#[test]

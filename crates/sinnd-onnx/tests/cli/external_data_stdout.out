@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: `--external-data` needs `-o <file>`: the data file is placed next to the model
+try `sinnd-onnx --help` for more information

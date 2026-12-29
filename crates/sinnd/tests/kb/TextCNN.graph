@@ -1,0 +1,43 @@
+model TextCNN
+  doc "CNN-non-static: windows of 3, 4 and 5 words with 100 feature maps each, dropout, softmax."
+  hparam vocab = 18765
+  hparam dim = 300
+  hparam filters = 100
+  hparam widths = (3, 4, 5)
+  hparam classes = 2
+  hparam p = 0.5
+  input TextCNN/tokens: [N, L] @dtype(:int64)
+  param words.weight -> TextCNN/words/weight: [18766, 300]
+  op TextCNN/words = Embedding(tokens=TextCNN/tokens; num=18766, dim=300) params(weight=TextCNN/words/weight) -> TextCNN/words: [N, L, 300]
+  for TextCNN/for × 3
+    iteration TextCNN/for[0]
+      layer TextCNN/for[0]/TextCNNWindow = TextCNNWindow(words=TextCNN/words; filters=100, width=3) -> TextCNN/for[0]/TextCNNWindow/pooled
+        op TextCNN/for[0]/TextCNNWindow/Transpose = Transpose "'"(x=TextCNN/words) -> TextCNN/for[0]/TextCNNWindow/Transpose: [N, 300, L]
+        param for[0]/TextCNNWindow/Conv.weight -> TextCNN/for[0]/TextCNNWindow/Conv/weight: [100, 300, 3]
+        param for[0]/TextCNNWindow/Conv.bias -> TextCNN/for[0]/TextCNNWindow/Conv/bias: [100]
+        op TextCNN/for[0]/TextCNNWindow/Conv = Conv(x=TextCNN/for[0]/TextCNNWindow/Transpose; out=100, kernel=(3,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=TextCNN/for[0]/TextCNNWindow/Conv/weight, bias=TextCNN/for[0]/TextCNNWindow/Conv/bias) -> TextCNN/for[0]/TextCNNWindow/Conv: [N, 100, L - 2]
+        op TextCNN/for[0]/TextCNNWindow/maps = ReLU(x=TextCNN/for[0]/TextCNNWindow/Conv) -> TextCNN/for[0]/TextCNNWindow/maps: [N, 100, L - 2]
+        op TextCNN/for[0]/TextCNNWindow/pooled = Max(x=TextCNN/for[0]/TextCNNWindow/maps; axes=(2,), keepdims=false) -> TextCNN/for[0]/TextCNNWindow/pooled: [N, 100]
+    iteration TextCNN/for[1]
+      layer TextCNN/for[1]/TextCNNWindow = TextCNNWindow(words=TextCNN/words; filters=100, width=4) -> TextCNN/for[1]/TextCNNWindow/pooled
+        op TextCNN/for[1]/TextCNNWindow/Transpose = Transpose "'"(x=TextCNN/words) -> TextCNN/for[1]/TextCNNWindow/Transpose: [N, 300, L]
+        param for[1]/TextCNNWindow/Conv.weight -> TextCNN/for[1]/TextCNNWindow/Conv/weight: [100, 300, 4]
+        param for[1]/TextCNNWindow/Conv.bias -> TextCNN/for[1]/TextCNNWindow/Conv/bias: [100]
+        op TextCNN/for[1]/TextCNNWindow/Conv = Conv(x=TextCNN/for[1]/TextCNNWindow/Transpose; out=100, kernel=(4,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=TextCNN/for[1]/TextCNNWindow/Conv/weight, bias=TextCNN/for[1]/TextCNNWindow/Conv/bias) -> TextCNN/for[1]/TextCNNWindow/Conv: [N, 100, L - 3]
+        op TextCNN/for[1]/TextCNNWindow/maps = ReLU(x=TextCNN/for[1]/TextCNNWindow/Conv) -> TextCNN/for[1]/TextCNNWindow/maps: [N, 100, L - 3]
+        op TextCNN/for[1]/TextCNNWindow/pooled = Max(x=TextCNN/for[1]/TextCNNWindow/maps; axes=(2,), keepdims=false) -> TextCNN/for[1]/TextCNNWindow/pooled: [N, 100]
+    iteration TextCNN/for[2]
+      layer TextCNN/for[2]/TextCNNWindow = TextCNNWindow(words=TextCNN/words; filters=100, width=5) -> TextCNN/for[2]/TextCNNWindow/pooled
+        op TextCNN/for[2]/TextCNNWindow/Transpose = Transpose "'"(x=TextCNN/words) -> TextCNN/for[2]/TextCNNWindow/Transpose: [N, 300, L]
+        param for[2]/TextCNNWindow/Conv.weight -> TextCNN/for[2]/TextCNNWindow/Conv/weight: [100, 300, 5]
+        param for[2]/TextCNNWindow/Conv.bias -> TextCNN/for[2]/TextCNNWindow/Conv/bias: [100]
+        op TextCNN/for[2]/TextCNNWindow/Conv = Conv(x=TextCNN/for[2]/TextCNNWindow/Transpose; out=100, kernel=(5,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=TextCNN/for[2]/TextCNNWindow/Conv/weight, bias=TextCNN/for[2]/TextCNNWindow/Conv/bias) -> TextCNN/for[2]/TextCNNWindow/Conv: [N, 100, L - 4]
+        op TextCNN/for[2]/TextCNNWindow/maps = ReLU(x=TextCNN/for[2]/TextCNNWindow/Conv) -> TextCNN/for[2]/TextCNNWindow/maps: [N, 100, L - 4]
+        op TextCNN/for[2]/TextCNNWindow/pooled = Max(x=TextCNN/for[2]/TextCNNWindow/maps; axes=(2,), keepdims=false) -> TextCNN/for[2]/TextCNNWindow/pooled: [N, 100]
+  op TextCNN/Concat = Concat(xs=TextCNN/for[0]/TextCNNWindow/pooled, xs=TextCNN/for[1]/TextCNNWindow/pooled, xs=TextCNN/for[2]/TextCNNWindow/pooled; axis=1) -> TextCNN/Concat: [N, 300]
+  op TextCNN/Dropout = Dropout(x=TextCNN/Concat; p=0.5) -> TextCNN/Dropout: [N, 300]
+  param Linear.weight -> TextCNN/Linear/weight: [300, 2]
+  param Linear.bias -> TextCNN/Linear/bias: [2]
+  op TextCNN/Linear = Linear(x=TextCNN/Dropout; out=2, use_bias=true) params(weight=TextCNN/Linear/weight, bias=TextCNN/Linear/bias) -> TextCNN/Linear: [N, 2]
+  op TextCNN/prob = Softmax(x=TextCNN/Linear; axis=-1) -> TextCNN/prob: [N, 2]
+  output prob = TextCNN/prob: [N, 2]

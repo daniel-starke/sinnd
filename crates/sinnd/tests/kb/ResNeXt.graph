@@ -1,0 +1,601 @@
+model ResNeXt
+  doc "ResNeXt-50 (32x4d): the ResNet-50 layout with grouped 3x3 convolutions."
+  hparam depths = (3, 4, 6, 3)
+  hparam cardinality = 32
+  hparam group_width = 4
+  hparam classes = 1000
+  input ResNeXt/img: [N, 3, 224, 224]
+  group ResNeXt/Stem "Stem" @collapsed
+    param Stem/Conv.weight -> ResNeXt/Stem/Conv/weight: [64, 3, 7, 7]
+    op ResNeXt/Stem/Conv = Conv(x=ResNeXt/img; out=64, kernel=(7,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/Stem/Conv/weight) -> ResNeXt/Stem/Conv: [N, 64, 112, 112]
+    param Stem/BatchNorm.scale -> ResNeXt/Stem/BatchNorm/scale: [64]
+    param Stem/BatchNorm.bias -> ResNeXt/Stem/BatchNorm/bias: [64]
+    state Stem/BatchNorm.mean -> ResNeXt/Stem/BatchNorm/mean: [64]
+      doc "Running mean."
+    state Stem/BatchNorm.var -> ResNeXt/Stem/BatchNorm/var: [64]
+      doc "Running variance."
+    op ResNeXt/Stem/BatchNorm = BatchNorm(x=ResNeXt/Stem/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/Stem/BatchNorm/scale, bias=ResNeXt/Stem/BatchNorm/bias, mean=ResNeXt/Stem/BatchNorm/mean, var=ResNeXt/Stem/BatchNorm/var) -> ResNeXt/Stem/BatchNorm: [N, 64, 112, 112]
+    op ResNeXt/Stem/x = ReLU(x=ResNeXt/Stem/BatchNorm) -> ResNeXt/Stem/x: [N, 64, 112, 112]
+    op ResNeXt/Stem/x#2 = MaxPool(x=ResNeXt/Stem/x; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=false) -> ResNeXt/Stem/x#2: [N, 64, 56, 56]
+  for ResNeXt/for × 4
+    iteration ResNeXt/for[0]
+      for ResNeXt/for[0]/for × 3
+        iteration ResNeXt/for[0]/for[0]
+          layer ResNeXt/for[0]/for[0]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/Stem/x#2; width=128, cardinality=32, stride=1, out=256) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/y
+            param for[0]/for[0]/ResNeXtBlock/Conv.weight -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv/weight: [128, 64, 1, 1]
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv = Conv(x=ResNeXt/Stem/x#2; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv: [N, 128, 56, 56]
+            param for[0]/for[0]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/scale: [128]
+            param for[0]/for[0]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/bias: [128]
+            state for[0]/for[0]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/mean: [128]
+              doc "Running mean."
+            state for[0]/for[0]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/var: [128]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm: [N, 128, 56, 56]
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/h: [N, 128, 56, 56]
+            param for[0]/for[0]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#2/weight: [128, 4, 3, 3]
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#2: [N, 128, 56, 56]
+            param for[0]/for[0]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/scale: [128]
+            param for[0]/for[0]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/bias: [128]
+            state for[0]/for[0]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/mean: [128]
+              doc "Running mean."
+            state for[0]/for[0]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/var: [128]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2: [N, 128, 56, 56]
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/h#2: [N, 128, 56, 56]
+            param for[0]/for[0]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#3/weight: [256, 128, 1, 1]
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/h#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#3: [N, 256, 56, 56]
+            param for[0]/for[0]/ResNeXtBlock/h#3.scale -> ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/scale: [256]
+            param for[0]/for[0]/ResNeXtBlock/h#3.bias -> ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/bias: [256]
+            state for[0]/for[0]/ResNeXtBlock/h#3.mean -> ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/mean: [256]
+              doc "Running mean."
+            state for[0]/for[0]/ResNeXtBlock/h#3.var -> ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3/var) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3: [N, 256, 56, 56]
+            cluster ResNeXt/for[0]/for[0]/ResNeXtBlock/@cluster @label("projection")
+              param for[0]/for[0]/ResNeXtBlock/Conv#4.weight -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#4/weight: [256, 64, 1, 1]
+              op ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#4 = Conv(x=ResNeXt/Stem/x#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#4/weight) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#4: [N, 256, 56, 56]
+              param for[0]/for[0]/ResNeXtBlock/skip#2.scale -> ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/scale: [256]
+              param for[0]/for[0]/ResNeXtBlock/skip#2.bias -> ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/bias: [256]
+              state for[0]/for[0]/ResNeXtBlock/skip#2.mean -> ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/mean: [256]
+                doc "Running mean."
+              state for[0]/for[0]/ResNeXtBlock/skip#2.var -> ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/var: [256]
+                doc "Running variance."
+              op ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2 = BatchNorm(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/scale, bias=ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/bias, mean=ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/mean, var=ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2/var) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2: [N, 256, 56, 56]
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[0]/for[0]/ResNeXtBlock/h#3, b=ResNeXt/for[0]/for[0]/ResNeXtBlock/skip#2) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/Add: [N, 256, 56, 56]
+            op ResNeXt/for[0]/for[0]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/Add) -> ResNeXt/for[0]/for[0]/ResNeXtBlock/y: [N, 256, 56, 56]
+        iteration ResNeXt/for[0]/for[1]
+          layer ResNeXt/for[0]/for[1]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/y; width=128, cardinality=32, stride=1, out=256) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/y
+            param for[0]/for[1]/ResNeXtBlock/Conv.weight -> ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv/weight: [128, 256, 1, 1]
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[0]/for[0]/ResNeXtBlock/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv: [N, 128, 56, 56]
+            param for[0]/for[1]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/scale: [128]
+            param for[0]/for[1]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/bias: [128]
+            state for[0]/for[1]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/mean: [128]
+              doc "Running mean."
+            state for[0]/for[1]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/var: [128]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm: [N, 128, 56, 56]
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/h: [N, 128, 56, 56]
+            param for[0]/for[1]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#2/weight: [128, 4, 3, 3]
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#2: [N, 128, 56, 56]
+            param for[0]/for[1]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/scale: [128]
+            param for[0]/for[1]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/bias: [128]
+            state for[0]/for[1]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/mean: [128]
+              doc "Running mean."
+            state for[0]/for[1]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/var: [128]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2: [N, 128, 56, 56]
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/h#2: [N, 128, 56, 56]
+            param for[0]/for[1]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#3/weight: [256, 128, 1, 1]
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/h#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#3: [N, 256, 56, 56]
+            param for[0]/for[1]/ResNeXtBlock/h#3.scale -> ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/scale: [256]
+            param for[0]/for[1]/ResNeXtBlock/h#3.bias -> ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/bias: [256]
+            state for[0]/for[1]/ResNeXtBlock/h#3.mean -> ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/mean: [256]
+              doc "Running mean."
+            state for[0]/for[1]/ResNeXtBlock/h#3.var -> ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3/var) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3: [N, 256, 56, 56]
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[0]/for[1]/ResNeXtBlock/h#3, b=ResNeXt/for[0]/for[0]/ResNeXtBlock/y) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/Add: [N, 256, 56, 56]
+            op ResNeXt/for[0]/for[1]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/Add) -> ResNeXt/for[0]/for[1]/ResNeXtBlock/y: [N, 256, 56, 56]
+        iteration ResNeXt/for[0]/for[2]
+          layer ResNeXt/for[0]/for[2]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/y; width=128, cardinality=32, stride=1, out=256) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/y
+            param for[0]/for[2]/ResNeXtBlock/Conv.weight -> ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv/weight: [128, 256, 1, 1]
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[0]/for[1]/ResNeXtBlock/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv: [N, 128, 56, 56]
+            param for[0]/for[2]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/scale: [128]
+            param for[0]/for[2]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/bias: [128]
+            state for[0]/for[2]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/mean: [128]
+              doc "Running mean."
+            state for[0]/for[2]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/var: [128]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm: [N, 128, 56, 56]
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/h: [N, 128, 56, 56]
+            param for[0]/for[2]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#2/weight: [128, 4, 3, 3]
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#2: [N, 128, 56, 56]
+            param for[0]/for[2]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/scale: [128]
+            param for[0]/for[2]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/bias: [128]
+            state for[0]/for[2]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/mean: [128]
+              doc "Running mean."
+            state for[0]/for[2]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/var: [128]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2: [N, 128, 56, 56]
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/h#2: [N, 128, 56, 56]
+            param for[0]/for[2]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#3/weight: [256, 128, 1, 1]
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/h#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#3: [N, 256, 56, 56]
+            param for[0]/for[2]/ResNeXtBlock/h#3.scale -> ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/scale: [256]
+            param for[0]/for[2]/ResNeXtBlock/h#3.bias -> ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/bias: [256]
+            state for[0]/for[2]/ResNeXtBlock/h#3.mean -> ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/mean: [256]
+              doc "Running mean."
+            state for[0]/for[2]/ResNeXtBlock/h#3.var -> ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3/var) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3: [N, 256, 56, 56]
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[0]/for[2]/ResNeXtBlock/h#3, b=ResNeXt/for[0]/for[1]/ResNeXtBlock/y) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/Add: [N, 256, 56, 56]
+            op ResNeXt/for[0]/for[2]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/Add) -> ResNeXt/for[0]/for[2]/ResNeXtBlock/y: [N, 256, 56, 56]
+    iteration ResNeXt/for[1]
+      for ResNeXt/for[1]/for × 4
+        iteration ResNeXt/for[1]/for[0]
+          layer ResNeXt/for[1]/for[0]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/y; width=256, cardinality=32, stride=2, out=512) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/y
+            param for[1]/for[0]/ResNeXtBlock/Conv.weight -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv/weight: [256, 256, 1, 1]
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv: [N, 256, 56, 56]
+            param for[1]/for[0]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/scale: [256]
+            param for[1]/for[0]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/bias: [256]
+            state for[1]/for[0]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[1]/for[0]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm: [N, 256, 56, 56]
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/h: [N, 256, 56, 56]
+            param for[1]/for[0]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#2/weight: [256, 8, 3, 3]
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/h; out=256, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#2: [N, 256, 28, 28]
+            param for[1]/for[0]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/scale: [256]
+            param for[1]/for[0]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/bias: [256]
+            state for[1]/for[0]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[1]/for[0]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2: [N, 256, 28, 28]
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/h#2: [N, 256, 28, 28]
+            param for[1]/for[0]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#3/weight: [512, 256, 1, 1]
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[0]/ResNeXtBlock/h#3.scale -> ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/scale: [512]
+            param for[1]/for[0]/ResNeXtBlock/h#3.bias -> ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/bias: [512]
+            state for[1]/for[0]/ResNeXtBlock/h#3.mean -> ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[0]/ResNeXtBlock/h#3.var -> ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3/var) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3: [N, 512, 28, 28]
+            cluster ResNeXt/for[1]/for[0]/ResNeXtBlock/@cluster @label("projection")
+              param for[1]/for[0]/ResNeXtBlock/Conv#4.weight -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#4/weight: [512, 256, 1, 1]
+              op ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#4 = Conv(x=ResNeXt/for[0]/for[2]/ResNeXtBlock/y; out=512, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#4/weight) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#4: [N, 512, 28, 28]
+              param for[1]/for[0]/ResNeXtBlock/skip#2.scale -> ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/scale: [512]
+              param for[1]/for[0]/ResNeXtBlock/skip#2.bias -> ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/bias: [512]
+              state for[1]/for[0]/ResNeXtBlock/skip#2.mean -> ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/mean: [512]
+                doc "Running mean."
+              state for[1]/for[0]/ResNeXtBlock/skip#2.var -> ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/var: [512]
+                doc "Running variance."
+              op ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2 = BatchNorm(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/scale, bias=ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/bias, mean=ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/mean, var=ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2/var) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[1]/for[0]/ResNeXtBlock/h#3, b=ResNeXt/for[1]/for[0]/ResNeXtBlock/skip#2) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/Add: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[0]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/Add) -> ResNeXt/for[1]/for[0]/ResNeXtBlock/y: [N, 512, 28, 28]
+        iteration ResNeXt/for[1]/for[1]
+          layer ResNeXt/for[1]/for[1]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/y; width=256, cardinality=32, stride=1, out=512) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/y
+            param for[1]/for[1]/ResNeXtBlock/Conv.weight -> ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv/weight: [256, 512, 1, 1]
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[1]/for[0]/ResNeXtBlock/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv: [N, 256, 28, 28]
+            param for[1]/for[1]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/scale: [256]
+            param for[1]/for[1]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/bias: [256]
+            state for[1]/for[1]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[1]/for[1]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm: [N, 256, 28, 28]
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/h: [N, 256, 28, 28]
+            param for[1]/for[1]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#2/weight: [256, 8, 3, 3]
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#2: [N, 256, 28, 28]
+            param for[1]/for[1]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/scale: [256]
+            param for[1]/for[1]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/bias: [256]
+            state for[1]/for[1]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[1]/for[1]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2: [N, 256, 28, 28]
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/h#2: [N, 256, 28, 28]
+            param for[1]/for[1]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#3/weight: [512, 256, 1, 1]
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[1]/ResNeXtBlock/h#3.scale -> ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/scale: [512]
+            param for[1]/for[1]/ResNeXtBlock/h#3.bias -> ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/bias: [512]
+            state for[1]/for[1]/ResNeXtBlock/h#3.mean -> ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[1]/ResNeXtBlock/h#3.var -> ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3/var) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[1]/for[1]/ResNeXtBlock/h#3, b=ResNeXt/for[1]/for[0]/ResNeXtBlock/y) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/Add: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[1]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/Add) -> ResNeXt/for[1]/for[1]/ResNeXtBlock/y: [N, 512, 28, 28]
+        iteration ResNeXt/for[1]/for[2]
+          layer ResNeXt/for[1]/for[2]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/y; width=256, cardinality=32, stride=1, out=512) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/y
+            param for[1]/for[2]/ResNeXtBlock/Conv.weight -> ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv/weight: [256, 512, 1, 1]
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[1]/for[1]/ResNeXtBlock/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv: [N, 256, 28, 28]
+            param for[1]/for[2]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/scale: [256]
+            param for[1]/for[2]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/bias: [256]
+            state for[1]/for[2]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[1]/for[2]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm: [N, 256, 28, 28]
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/h: [N, 256, 28, 28]
+            param for[1]/for[2]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#2/weight: [256, 8, 3, 3]
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#2: [N, 256, 28, 28]
+            param for[1]/for[2]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/scale: [256]
+            param for[1]/for[2]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/bias: [256]
+            state for[1]/for[2]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[1]/for[2]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2: [N, 256, 28, 28]
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/h#2: [N, 256, 28, 28]
+            param for[1]/for[2]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#3/weight: [512, 256, 1, 1]
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[2]/ResNeXtBlock/h#3.scale -> ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/scale: [512]
+            param for[1]/for[2]/ResNeXtBlock/h#3.bias -> ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/bias: [512]
+            state for[1]/for[2]/ResNeXtBlock/h#3.mean -> ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[2]/ResNeXtBlock/h#3.var -> ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3/var) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[1]/for[2]/ResNeXtBlock/h#3, b=ResNeXt/for[1]/for[1]/ResNeXtBlock/y) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/Add: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[2]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/Add) -> ResNeXt/for[1]/for[2]/ResNeXtBlock/y: [N, 512, 28, 28]
+        iteration ResNeXt/for[1]/for[3]
+          layer ResNeXt/for[1]/for[3]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/y; width=256, cardinality=32, stride=1, out=512) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/y
+            param for[1]/for[3]/ResNeXtBlock/Conv.weight -> ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv/weight: [256, 512, 1, 1]
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[1]/for[2]/ResNeXtBlock/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv: [N, 256, 28, 28]
+            param for[1]/for[3]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/scale: [256]
+            param for[1]/for[3]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/bias: [256]
+            state for[1]/for[3]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[1]/for[3]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm: [N, 256, 28, 28]
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/h: [N, 256, 28, 28]
+            param for[1]/for[3]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#2/weight: [256, 8, 3, 3]
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#2: [N, 256, 28, 28]
+            param for[1]/for[3]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/scale: [256]
+            param for[1]/for[3]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/bias: [256]
+            state for[1]/for[3]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[1]/for[3]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2: [N, 256, 28, 28]
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/h#2: [N, 256, 28, 28]
+            param for[1]/for[3]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#3/weight: [512, 256, 1, 1]
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[3]/ResNeXtBlock/h#3.scale -> ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/scale: [512]
+            param for[1]/for[3]/ResNeXtBlock/h#3.bias -> ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/bias: [512]
+            state for[1]/for[3]/ResNeXtBlock/h#3.mean -> ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[3]/ResNeXtBlock/h#3.var -> ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3/var) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[1]/for[3]/ResNeXtBlock/h#3, b=ResNeXt/for[1]/for[2]/ResNeXtBlock/y) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/Add: [N, 512, 28, 28]
+            op ResNeXt/for[1]/for[3]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/Add) -> ResNeXt/for[1]/for[3]/ResNeXtBlock/y: [N, 512, 28, 28]
+    iteration ResNeXt/for[2]
+      for ResNeXt/for[2]/for × 6
+        iteration ResNeXt/for[2]/for[0]
+          layer ResNeXt/for[2]/for[0]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/y; width=512, cardinality=32, stride=2, out=1024) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/y
+            param for[2]/for[0]/ResNeXtBlock/Conv.weight -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv/weight: [512, 512, 1, 1]
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv: [N, 512, 28, 28]
+            param for[2]/for[0]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/scale: [512]
+            param for[2]/for[0]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/bias: [512]
+            state for[2]/for[0]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[2]/for[0]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm: [N, 512, 28, 28]
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/h: [N, 512, 28, 28]
+            param for[2]/for[0]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#2/weight: [512, 16, 3, 3]
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/h; out=512, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#2: [N, 512, 14, 14]
+            param for[2]/for[0]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/scale: [512]
+            param for[2]/for[0]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/bias: [512]
+            state for[2]/for[0]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[2]/for[0]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/h#2: [N, 512, 14, 14]
+            param for[2]/for[0]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#3/weight: [1024, 512, 1, 1]
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[0]/ResNeXtBlock/h#3.scale -> ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/scale: [1024]
+            param for[2]/for[0]/ResNeXtBlock/h#3.bias -> ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/bias: [1024]
+            state for[2]/for[0]/ResNeXtBlock/h#3.mean -> ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[0]/ResNeXtBlock/h#3.var -> ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3/var) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3: [N, 1024, 14, 14]
+            cluster ResNeXt/for[2]/for[0]/ResNeXtBlock/@cluster @label("projection")
+              param for[2]/for[0]/ResNeXtBlock/Conv#4.weight -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#4/weight: [1024, 512, 1, 1]
+              op ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#4 = Conv(x=ResNeXt/for[1]/for[3]/ResNeXtBlock/y; out=1024, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#4/weight) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#4: [N, 1024, 14, 14]
+              param for[2]/for[0]/ResNeXtBlock/skip#2.scale -> ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/scale: [1024]
+              param for[2]/for[0]/ResNeXtBlock/skip#2.bias -> ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/bias: [1024]
+              state for[2]/for[0]/ResNeXtBlock/skip#2.mean -> ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/mean: [1024]
+                doc "Running mean."
+              state for[2]/for[0]/ResNeXtBlock/skip#2.var -> ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/var: [1024]
+                doc "Running variance."
+              op ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2 = BatchNorm(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/scale, bias=ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/bias, mean=ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/mean, var=ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2/var) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[2]/for[0]/ResNeXtBlock/h#3, b=ResNeXt/for[2]/for[0]/ResNeXtBlock/skip#2) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/Add: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[0]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/Add) -> ResNeXt/for[2]/for[0]/ResNeXtBlock/y: [N, 1024, 14, 14]
+        iteration ResNeXt/for[2]/for[1]
+          layer ResNeXt/for[2]/for[1]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/y; width=512, cardinality=32, stride=1, out=1024) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/y
+            param for[2]/for[1]/ResNeXtBlock/Conv.weight -> ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv/weight: [512, 1024, 1, 1]
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[2]/for[0]/ResNeXtBlock/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv: [N, 512, 14, 14]
+            param for[2]/for[1]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/scale: [512]
+            param for[2]/for[1]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/bias: [512]
+            state for[2]/for[1]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[2]/for[1]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/h: [N, 512, 14, 14]
+            param for[2]/for[1]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#2/weight: [512, 16, 3, 3]
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#2: [N, 512, 14, 14]
+            param for[2]/for[1]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/scale: [512]
+            param for[2]/for[1]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/bias: [512]
+            state for[2]/for[1]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[2]/for[1]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/h#2: [N, 512, 14, 14]
+            param for[2]/for[1]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#3/weight: [1024, 512, 1, 1]
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[1]/ResNeXtBlock/h#3.scale -> ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/scale: [1024]
+            param for[2]/for[1]/ResNeXtBlock/h#3.bias -> ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/bias: [1024]
+            state for[2]/for[1]/ResNeXtBlock/h#3.mean -> ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[1]/ResNeXtBlock/h#3.var -> ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3/var) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[2]/for[1]/ResNeXtBlock/h#3, b=ResNeXt/for[2]/for[0]/ResNeXtBlock/y) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/Add: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[1]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/Add) -> ResNeXt/for[2]/for[1]/ResNeXtBlock/y: [N, 1024, 14, 14]
+        iteration ResNeXt/for[2]/for[2]
+          layer ResNeXt/for[2]/for[2]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/y; width=512, cardinality=32, stride=1, out=1024) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/y
+            param for[2]/for[2]/ResNeXtBlock/Conv.weight -> ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv/weight: [512, 1024, 1, 1]
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[2]/for[1]/ResNeXtBlock/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv: [N, 512, 14, 14]
+            param for[2]/for[2]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/scale: [512]
+            param for[2]/for[2]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/bias: [512]
+            state for[2]/for[2]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[2]/for[2]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/h: [N, 512, 14, 14]
+            param for[2]/for[2]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#2/weight: [512, 16, 3, 3]
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#2: [N, 512, 14, 14]
+            param for[2]/for[2]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/scale: [512]
+            param for[2]/for[2]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/bias: [512]
+            state for[2]/for[2]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[2]/for[2]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/h#2: [N, 512, 14, 14]
+            param for[2]/for[2]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#3/weight: [1024, 512, 1, 1]
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[2]/ResNeXtBlock/h#3.scale -> ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/scale: [1024]
+            param for[2]/for[2]/ResNeXtBlock/h#3.bias -> ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/bias: [1024]
+            state for[2]/for[2]/ResNeXtBlock/h#3.mean -> ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[2]/ResNeXtBlock/h#3.var -> ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3/var) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[2]/for[2]/ResNeXtBlock/h#3, b=ResNeXt/for[2]/for[1]/ResNeXtBlock/y) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/Add: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[2]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/Add) -> ResNeXt/for[2]/for[2]/ResNeXtBlock/y: [N, 1024, 14, 14]
+        iteration ResNeXt/for[2]/for[3]
+          layer ResNeXt/for[2]/for[3]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/y; width=512, cardinality=32, stride=1, out=1024) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/y
+            param for[2]/for[3]/ResNeXtBlock/Conv.weight -> ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv/weight: [512, 1024, 1, 1]
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[2]/for[2]/ResNeXtBlock/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv: [N, 512, 14, 14]
+            param for[2]/for[3]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/scale: [512]
+            param for[2]/for[3]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/bias: [512]
+            state for[2]/for[3]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[2]/for[3]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/h: [N, 512, 14, 14]
+            param for[2]/for[3]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#2/weight: [512, 16, 3, 3]
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#2: [N, 512, 14, 14]
+            param for[2]/for[3]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/scale: [512]
+            param for[2]/for[3]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/bias: [512]
+            state for[2]/for[3]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[2]/for[3]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/h#2: [N, 512, 14, 14]
+            param for[2]/for[3]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#3/weight: [1024, 512, 1, 1]
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[3]/ResNeXtBlock/h#3.scale -> ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/scale: [1024]
+            param for[2]/for[3]/ResNeXtBlock/h#3.bias -> ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/bias: [1024]
+            state for[2]/for[3]/ResNeXtBlock/h#3.mean -> ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[3]/ResNeXtBlock/h#3.var -> ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3/var) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[2]/for[3]/ResNeXtBlock/h#3, b=ResNeXt/for[2]/for[2]/ResNeXtBlock/y) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/Add: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[3]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/Add) -> ResNeXt/for[2]/for[3]/ResNeXtBlock/y: [N, 1024, 14, 14]
+        iteration ResNeXt/for[2]/for[4]
+          layer ResNeXt/for[2]/for[4]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/y; width=512, cardinality=32, stride=1, out=1024) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/y
+            param for[2]/for[4]/ResNeXtBlock/Conv.weight -> ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv/weight: [512, 1024, 1, 1]
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[2]/for[3]/ResNeXtBlock/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv: [N, 512, 14, 14]
+            param for[2]/for[4]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/scale: [512]
+            param for[2]/for[4]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/bias: [512]
+            state for[2]/for[4]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[2]/for[4]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/h: [N, 512, 14, 14]
+            param for[2]/for[4]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#2/weight: [512, 16, 3, 3]
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#2: [N, 512, 14, 14]
+            param for[2]/for[4]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/scale: [512]
+            param for[2]/for[4]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/bias: [512]
+            state for[2]/for[4]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[2]/for[4]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/h#2: [N, 512, 14, 14]
+            param for[2]/for[4]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#3/weight: [1024, 512, 1, 1]
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[4]/ResNeXtBlock/h#3.scale -> ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/scale: [1024]
+            param for[2]/for[4]/ResNeXtBlock/h#3.bias -> ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/bias: [1024]
+            state for[2]/for[4]/ResNeXtBlock/h#3.mean -> ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[4]/ResNeXtBlock/h#3.var -> ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3/var) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[2]/for[4]/ResNeXtBlock/h#3, b=ResNeXt/for[2]/for[3]/ResNeXtBlock/y) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/Add: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[4]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/Add) -> ResNeXt/for[2]/for[4]/ResNeXtBlock/y: [N, 1024, 14, 14]
+        iteration ResNeXt/for[2]/for[5]
+          layer ResNeXt/for[2]/for[5]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/y; width=512, cardinality=32, stride=1, out=1024) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/y
+            param for[2]/for[5]/ResNeXtBlock/Conv.weight -> ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv/weight: [512, 1024, 1, 1]
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[2]/for[4]/ResNeXtBlock/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv: [N, 512, 14, 14]
+            param for[2]/for[5]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/scale: [512]
+            param for[2]/for[5]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/bias: [512]
+            state for[2]/for[5]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[2]/for[5]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/h: [N, 512, 14, 14]
+            param for[2]/for[5]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#2/weight: [512, 16, 3, 3]
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#2: [N, 512, 14, 14]
+            param for[2]/for[5]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/scale: [512]
+            param for[2]/for[5]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/bias: [512]
+            state for[2]/for[5]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[2]/for[5]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2: [N, 512, 14, 14]
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/h#2: [N, 512, 14, 14]
+            param for[2]/for[5]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#3/weight: [1024, 512, 1, 1]
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[5]/ResNeXtBlock/h#3.scale -> ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/scale: [1024]
+            param for[2]/for[5]/ResNeXtBlock/h#3.bias -> ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/bias: [1024]
+            state for[2]/for[5]/ResNeXtBlock/h#3.mean -> ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[5]/ResNeXtBlock/h#3.var -> ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3/var) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[2]/for[5]/ResNeXtBlock/h#3, b=ResNeXt/for[2]/for[4]/ResNeXtBlock/y) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/Add: [N, 1024, 14, 14]
+            op ResNeXt/for[2]/for[5]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/Add) -> ResNeXt/for[2]/for[5]/ResNeXtBlock/y: [N, 1024, 14, 14]
+    iteration ResNeXt/for[3]
+      for ResNeXt/for[3]/for × 3
+        iteration ResNeXt/for[3]/for[0]
+          layer ResNeXt/for[3]/for[0]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/y; width=1024, cardinality=32, stride=2, out=2048) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/y
+            param for[3]/for[0]/ResNeXtBlock/Conv.weight -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv/weight: [1024, 1024, 1, 1]
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/y; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv: [N, 1024, 14, 14]
+            param for[3]/for[0]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/scale: [1024]
+            param for[3]/for[0]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/bias: [1024]
+            state for[3]/for[0]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/mean: [1024]
+              doc "Running mean."
+            state for[3]/for[0]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm: [N, 1024, 14, 14]
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/h: [N, 1024, 14, 14]
+            param for[3]/for[0]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#2/weight: [1024, 32, 3, 3]
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/h; out=1024, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#2: [N, 1024, 7, 7]
+            param for[3]/for[0]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/scale: [1024]
+            param for[3]/for[0]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/bias: [1024]
+            state for[3]/for[0]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/mean: [1024]
+              doc "Running mean."
+            state for[3]/for[0]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2: [N, 1024, 7, 7]
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/h#2: [N, 1024, 7, 7]
+            param for[3]/for[0]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#3/weight: [2048, 1024, 1, 1]
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/h#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#3: [N, 2048, 7, 7]
+            param for[3]/for[0]/ResNeXtBlock/h#3.scale -> ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/scale: [2048]
+            param for[3]/for[0]/ResNeXtBlock/h#3.bias -> ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/bias: [2048]
+            state for[3]/for[0]/ResNeXtBlock/h#3.mean -> ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/mean: [2048]
+              doc "Running mean."
+            state for[3]/for[0]/ResNeXtBlock/h#3.var -> ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/var: [2048]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3/var) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3: [N, 2048, 7, 7]
+            cluster ResNeXt/for[3]/for[0]/ResNeXtBlock/@cluster @label("projection")
+              param for[3]/for[0]/ResNeXtBlock/Conv#4.weight -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#4/weight: [2048, 1024, 1, 1]
+              op ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#4 = Conv(x=ResNeXt/for[2]/for[5]/ResNeXtBlock/y; out=2048, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#4/weight) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#4: [N, 2048, 7, 7]
+              param for[3]/for[0]/ResNeXtBlock/skip#2.scale -> ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/scale: [2048]
+              param for[3]/for[0]/ResNeXtBlock/skip#2.bias -> ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/bias: [2048]
+              state for[3]/for[0]/ResNeXtBlock/skip#2.mean -> ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/mean: [2048]
+                doc "Running mean."
+              state for[3]/for[0]/ResNeXtBlock/skip#2.var -> ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/var: [2048]
+                doc "Running variance."
+              op ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2 = BatchNorm(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/scale, bias=ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/bias, mean=ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/mean, var=ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2/var) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2: [N, 2048, 7, 7]
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[3]/for[0]/ResNeXtBlock/h#3, b=ResNeXt/for[3]/for[0]/ResNeXtBlock/skip#2) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/Add: [N, 2048, 7, 7]
+            op ResNeXt/for[3]/for[0]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/Add) -> ResNeXt/for[3]/for[0]/ResNeXtBlock/y: [N, 2048, 7, 7]
+        iteration ResNeXt/for[3]/for[1]
+          layer ResNeXt/for[3]/for[1]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/y; width=1024, cardinality=32, stride=1, out=2048) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/y
+            param for[3]/for[1]/ResNeXtBlock/Conv.weight -> ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv/weight: [1024, 2048, 1, 1]
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[3]/for[0]/ResNeXtBlock/y; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv: [N, 1024, 7, 7]
+            param for[3]/for[1]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/scale: [1024]
+            param for[3]/for[1]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/bias: [1024]
+            state for[3]/for[1]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/mean: [1024]
+              doc "Running mean."
+            state for[3]/for[1]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm: [N, 1024, 7, 7]
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/h: [N, 1024, 7, 7]
+            param for[3]/for[1]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#2/weight: [1024, 32, 3, 3]
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/h; out=1024, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#2: [N, 1024, 7, 7]
+            param for[3]/for[1]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/scale: [1024]
+            param for[3]/for[1]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/bias: [1024]
+            state for[3]/for[1]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/mean: [1024]
+              doc "Running mean."
+            state for[3]/for[1]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2: [N, 1024, 7, 7]
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/h#2: [N, 1024, 7, 7]
+            param for[3]/for[1]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#3/weight: [2048, 1024, 1, 1]
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/h#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#3: [N, 2048, 7, 7]
+            param for[3]/for[1]/ResNeXtBlock/h#3.scale -> ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/scale: [2048]
+            param for[3]/for[1]/ResNeXtBlock/h#3.bias -> ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/bias: [2048]
+            state for[3]/for[1]/ResNeXtBlock/h#3.mean -> ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/mean: [2048]
+              doc "Running mean."
+            state for[3]/for[1]/ResNeXtBlock/h#3.var -> ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/var: [2048]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3/var) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3: [N, 2048, 7, 7]
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[3]/for[1]/ResNeXtBlock/h#3, b=ResNeXt/for[3]/for[0]/ResNeXtBlock/y) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/Add: [N, 2048, 7, 7]
+            op ResNeXt/for[3]/for[1]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/Add) -> ResNeXt/for[3]/for[1]/ResNeXtBlock/y: [N, 2048, 7, 7]
+        iteration ResNeXt/for[3]/for[2]
+          layer ResNeXt/for[3]/for[2]/ResNeXtBlock = ResNeXtBlock(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/y; width=1024, cardinality=32, stride=1, out=2048) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/y
+            param for[3]/for[2]/ResNeXtBlock/Conv.weight -> ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv/weight: [1024, 2048, 1, 1]
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv = Conv(x=ResNeXt/for[3]/for[1]/ResNeXtBlock/y; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv/weight) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv: [N, 1024, 7, 7]
+            param for[3]/for[2]/ResNeXtBlock/BatchNorm.scale -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/scale: [1024]
+            param for[3]/for[2]/ResNeXtBlock/BatchNorm.bias -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/bias: [1024]
+            state for[3]/for[2]/ResNeXtBlock/BatchNorm.mean -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/mean: [1024]
+              doc "Running mean."
+            state for[3]/for[2]/ResNeXtBlock/BatchNorm.var -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm = BatchNorm(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/scale, bias=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/bias, mean=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/mean, var=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm/var) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm: [N, 1024, 7, 7]
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/h = ReLU(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/h: [N, 1024, 7, 7]
+            param for[3]/for[2]/ResNeXtBlock/Conv#2.weight -> ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#2/weight: [1024, 32, 3, 3]
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#2 = Conv(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/h; out=1024, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=32, use_bias=false) params(weight=ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#2/weight) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#2: [N, 1024, 7, 7]
+            param for[3]/for[2]/ResNeXtBlock/BatchNorm#2.scale -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/scale: [1024]
+            param for[3]/for[2]/ResNeXtBlock/BatchNorm#2.bias -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/bias: [1024]
+            state for[3]/for[2]/ResNeXtBlock/BatchNorm#2.mean -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/mean: [1024]
+              doc "Running mean."
+            state for[3]/for[2]/ResNeXtBlock/BatchNorm#2.var -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/var: [1024]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2 = BatchNorm(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/scale, bias=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/bias, mean=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/mean, var=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2/var) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2: [N, 1024, 7, 7]
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/h#2 = ReLU(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/BatchNorm#2) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/h#2: [N, 1024, 7, 7]
+            param for[3]/for[2]/ResNeXtBlock/Conv#3.weight -> ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#3/weight: [2048, 1024, 1, 1]
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#3 = Conv(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/h#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#3/weight) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#3: [N, 2048, 7, 7]
+            param for[3]/for[2]/ResNeXtBlock/h#3.scale -> ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/scale: [2048]
+            param for[3]/for[2]/ResNeXtBlock/h#3.bias -> ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/bias: [2048]
+            state for[3]/for[2]/ResNeXtBlock/h#3.mean -> ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/mean: [2048]
+              doc "Running mean."
+            state for[3]/for[2]/ResNeXtBlock/h#3.var -> ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/var: [2048]
+              doc "Running variance."
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3 = BatchNorm(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/scale, bias=ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/bias, mean=ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/mean, var=ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3/var) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3: [N, 2048, 7, 7]
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/Add = Add "+"(a=ResNeXt/for[3]/for[2]/ResNeXtBlock/h#3, b=ResNeXt/for[3]/for[1]/ResNeXtBlock/y) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/Add: [N, 2048, 7, 7]
+            op ResNeXt/for[3]/for[2]/ResNeXtBlock/y = ReLU(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/Add) -> ResNeXt/for[3]/for[2]/ResNeXtBlock/y: [N, 2048, 7, 7]
+  op ResNeXt/x#3 = GlobalAvgPool(x=ResNeXt/for[3]/for[2]/ResNeXtBlock/y) -> ResNeXt/x#3: [N, 2048]
+  param logits.weight -> ResNeXt/logits/weight: [2048, 1000]
+  param logits.bias -> ResNeXt/logits/bias: [1000]
+  op ResNeXt/logits = Linear(x=ResNeXt/x#3; out=1000, use_bias=true) params(weight=ResNeXt/logits/weight, bias=ResNeXt/logits/bias) -> ResNeXt/logits: [N, 1000]
+  output logits = ResNeXt/logits: [N, 1000]

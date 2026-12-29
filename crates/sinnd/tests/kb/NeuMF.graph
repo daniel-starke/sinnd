@@ -1,0 +1,44 @@
+model NeuMF
+  doc "Neural matrix factorization (Figure 3): both of them, each with its own embeddings, and one common output."
+  hparam users = 6040
+  hparam items = 3706
+  hparam dim = 8
+  hparam widths = (64, 32, 16, 8)
+  input NeuMF/user: [N] @dtype(:int64)
+  input NeuMF/item: [N] @dtype(:int64)
+  layer NeuMF/Product = Product(user=NeuMF/user, item=NeuMF/item; users=6040, items=3706, dim=8) -> NeuMF/Product/y
+    param Product/Embedding.weight -> NeuMF/Product/Embedding/weight: [6040, 8]
+    op NeuMF/Product/Embedding = Embedding(tokens=NeuMF/user; num=6040, dim=8) params(weight=NeuMF/Product/Embedding/weight) -> NeuMF/Product/Embedding: [N, 8]
+    param Product/Embedding#2.weight -> NeuMF/Product/Embedding#2/weight: [3706, 8]
+    op NeuMF/Product/Embedding#2 = Embedding(tokens=NeuMF/item; num=3706, dim=8) params(weight=NeuMF/Product/Embedding#2/weight) -> NeuMF/Product/Embedding#2: [N, 8]
+    op NeuMF/Product/y = Mul ".*"(a=NeuMF/Product/Embedding, b=NeuMF/Product/Embedding#2) -> NeuMF/Product/y: [N, 8]
+  layer NeuMF/Perceptron = Perceptron(user=NeuMF/user, item=NeuMF/item; users=6040, items=3706, widths=(64, 32, 16, 8)) -> NeuMF/Perceptron/for[2]/y
+    param Perceptron/Embedding.weight -> NeuMF/Perceptron/Embedding/weight: [6040, 32]
+    op NeuMF/Perceptron/Embedding = Embedding(tokens=NeuMF/user; num=6040, dim=32) params(weight=NeuMF/Perceptron/Embedding/weight) -> NeuMF/Perceptron/Embedding: [N, 32]
+    param Perceptron/Embedding#2.weight -> NeuMF/Perceptron/Embedding#2/weight: [3706, 32]
+    op NeuMF/Perceptron/Embedding#2 = Embedding(tokens=NeuMF/item; num=3706, dim=32) params(weight=NeuMF/Perceptron/Embedding#2/weight) -> NeuMF/Perceptron/Embedding#2: [N, 32]
+    op NeuMF/Perceptron/y = Concat(xs=NeuMF/Perceptron/Embedding, xs=NeuMF/Perceptron/Embedding#2; axis=1) -> NeuMF/Perceptron/y: [N, 64]
+    for NeuMF/Perceptron/for × 3
+      iteration NeuMF/Perceptron/for[0]
+        param Perceptron/for[0]/Linear.weight -> NeuMF/Perceptron/for[0]/Linear/weight: [64, 32]
+        param Perceptron/for[0]/Linear.bias -> NeuMF/Perceptron/for[0]/Linear/bias: [32]
+        op NeuMF/Perceptron/for[0]/Linear = Linear(x=NeuMF/Perceptron/y; out=32, use_bias=true) params(weight=NeuMF/Perceptron/for[0]/Linear/weight, bias=NeuMF/Perceptron/for[0]/Linear/bias) -> NeuMF/Perceptron/for[0]/Linear: [N, 32]
+        op NeuMF/Perceptron/for[0]/y = ReLU(x=NeuMF/Perceptron/for[0]/Linear) -> NeuMF/Perceptron/for[0]/y: [N, 32]
+      iteration NeuMF/Perceptron/for[1]
+        param Perceptron/for[1]/Linear.weight -> NeuMF/Perceptron/for[1]/Linear/weight: [32, 16]
+        param Perceptron/for[1]/Linear.bias -> NeuMF/Perceptron/for[1]/Linear/bias: [16]
+        op NeuMF/Perceptron/for[1]/Linear = Linear(x=NeuMF/Perceptron/for[0]/y; out=16, use_bias=true) params(weight=NeuMF/Perceptron/for[1]/Linear/weight, bias=NeuMF/Perceptron/for[1]/Linear/bias) -> NeuMF/Perceptron/for[1]/Linear: [N, 16]
+        op NeuMF/Perceptron/for[1]/y = ReLU(x=NeuMF/Perceptron/for[1]/Linear) -> NeuMF/Perceptron/for[1]/y: [N, 16]
+      iteration NeuMF/Perceptron/for[2]
+        param Perceptron/for[2]/Linear.weight -> NeuMF/Perceptron/for[2]/Linear/weight: [16, 8]
+        param Perceptron/for[2]/Linear.bias -> NeuMF/Perceptron/for[2]/Linear/bias: [8]
+        op NeuMF/Perceptron/for[2]/Linear = Linear(x=NeuMF/Perceptron/for[1]/y; out=8, use_bias=true) params(weight=NeuMF/Perceptron/for[2]/Linear/weight, bias=NeuMF/Perceptron/for[2]/Linear/bias) -> NeuMF/Perceptron/for[2]/Linear: [N, 8]
+        op NeuMF/Perceptron/for[2]/y = ReLU(x=NeuMF/Perceptron/for[2]/Linear) -> NeuMF/Perceptron/for[2]/y: [N, 8]
+  op NeuMF/Concat = Concat(xs=NeuMF/Product/y, xs=NeuMF/Perceptron/for[2]/y; axis=1) -> NeuMF/Concat: [N, 16]
+  layer NeuMF/Prediction = Prediction(x=NeuMF/Concat) -> NeuMF/Prediction/y
+    param Prediction/Linear.weight -> NeuMF/Prediction/Linear/weight: [16, 1]
+    param Prediction/Linear.bias -> NeuMF/Prediction/Linear/bias: [1]
+    op NeuMF/Prediction/Linear = Linear(x=NeuMF/Concat; out=1, use_bias=true) params(weight=NeuMF/Prediction/Linear/weight, bias=NeuMF/Prediction/Linear/bias) -> NeuMF/Prediction/Linear: [N, 1]
+    op NeuMF/Prediction/sigmoid = sigmoid(x=NeuMF/Prediction/Linear) -> NeuMF/Prediction/sigmoid: [N, 1]
+    rearrange NeuMF/Prediction/y = NeuMF/Prediction/sigmoid [N=N, 1] -> [N=N] -> NeuMF/Prediction/y: [N]
+  output probability = NeuMF/Prediction/y: [N]

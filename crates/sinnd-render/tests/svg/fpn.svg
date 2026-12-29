@@ -18,7 +18,7 @@
 </g>
 <g id="n-FPN_2f_for_23_2">
 <title>FPN/for#2</title>
-<rect x="24.5" y="172.26" width="119.92" height="100.58" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
+<rect x="24.5" y="172.26" width="123.3" height="100.58" rx="8" fill="#fffaf0" stroke="#d6b66f"/>
 <g fill="#1f2328">
 <g font-size="10" font-weight="bold"><text x="32.5" y="186.54">for</text>
 </g>
@@ -102,19 +102,19 @@ DownStage(out=w)</title>
 <g font-weight="bold"><text x="104.58" y="124.79" text-anchor="middle">DownStage</text>
 </g>
 </g>
-<g id="n-FPN_2f_Conv2d">
-<title>FPN/Conv2d
-Conv2d(out=out, kernel=1)</title>
-<rect x="72.74" y="195.9" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
-<rect x="72.74" y="194.9" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
-<text x="104.58" y="211.04" text-anchor="middle">Conv2d</text>
+<g id="n-FPN_2f_Conv">
+<title>FPN/Conv
+Conv(out=out, kernel=1)</title>
+<rect x="73.37" y="195.9" width="62.41" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="73.37" y="194.9" width="62.41" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="104.58" y="211.04" text-anchor="middle">Conv?d</text>
 </g>
 <g id="n-FPN_2f_Resize">
 <title>FPN/Resize
 Resize(size=(H / 4, W / 4))</title>
-<rect x="76.35" y="237.87" width="56.45" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
-<rect x="76.35" y="236.87" width="56.45" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
-<text x="104.58" y="253.01" text-anchor="middle">Resize</text>
+<rect x="69.36" y="237.87" width="70.44" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
+<rect x="69.36" y="236.87" width="70.44" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
+<text x="104.58" y="253.01" text-anchor="middle">Resize?d</text>
 </g>
 <g id="n-FPN_2f_p">
 <title>FPN/p

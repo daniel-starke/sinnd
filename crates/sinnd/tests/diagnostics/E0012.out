@@ -1,5 +1,5 @@
-E0012.sinnd:2:14: error[E0012]: expected named argument `name=value`, found identifier `out`
+E0012.sinnd:2:14: error[E0012]: expected named argument `name=value` or `name`, found integer literal
   |
-2 |     y = f(x; out)
-  |              ^^^
+2 |     y = f(x; 1)
+  |              ^
   = help: only named arguments may follow the `;`

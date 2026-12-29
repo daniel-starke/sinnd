@@ -1,0 +1,152 @@
+model IndRNN
+  doc "\n    The MNIST classifier of section 5.2, which reads one pixel per step. Every layer is followed by\n    a batch normalization over the sequences and the steps.\n    "
+  hparam hidden = 128
+  hparam layers = 6
+  hparam classes = 10
+  input IndRNN/pixels: [N, T]
+  op IndRNN/h = Unsqueeze(x=IndRNN/pixels; axis=2) -> IndRNN/h: [N, T, 1]
+  for IndRNN/for × 6
+    iteration IndRNN/for[0]
+      layer IndRNN/for[0]/IndRNNLayer = IndRNNLayer(x=IndRNN/h; hidden=128) -> IndRNN/for[0]/IndRNNLayer/scan:h
+        param for[0]/IndRNNLayer.recurrent_weight -> IndRNN/for[0]/IndRNNLayer/recurrent_weight: [128]
+        op IndRNN/for[0]/IndRNNLayer/state_t = zeros(; shape=[N, 128]) -> IndRNN/for[0]/IndRNNLayer/state_t: [N, 128]
+        param for[0]/IndRNNLayer/Linear.weight -> IndRNN/for[0]/IndRNNLayer/Linear/weight: [1, 128]
+        param for[0]/IndRNNLayer/Linear.bias -> IndRNN/for[0]/IndRNNLayer/Linear/bias: [128]
+        op IndRNN/for[0]/IndRNNLayer/Linear = Linear(x=IndRNN/h; out=128, use_bias=true) params(weight=IndRNN/for[0]/IndRNNLayer/Linear/weight, bias=IndRNN/for[0]/IndRNNLayer/Linear/bias) -> IndRNN/for[0]/IndRNNLayer/Linear: [N, T, 128]
+        scan IndRNN/for[0]/IndRNNLayer/scan axis=1 reverse=false (drive_t=IndRNN/for[0]/IndRNNLayer/Linear, state_t=IndRNN/for[0]/IndRNNLayer/state_t) -> IndRNN/for[0]/IndRNNLayer/scan:state_t: [N, 128], IndRNN/for[0]/IndRNNLayer/scan:h: [N, T, 128]
+          element IndRNN/for[0]/IndRNNLayer/scan/drive_t: [N, 128]
+          carry state_t = IndRNN/for[0]/IndRNNLayer/scan/state_t: [N, 128] -> IndRNN/for[0]/IndRNNLayer/scan/state_t#2
+          yield IndRNN/for[0]/IndRNNLayer/scan/state_t#2
+          op IndRNN/for[0]/IndRNNLayer/scan/Mul = Mul ".*"(a=IndRNN/for[0]/IndRNNLayer/recurrent_weight, b=IndRNN/for[0]/IndRNNLayer/scan/state_t) -> IndRNN/for[0]/IndRNNLayer/scan/Mul: [N, 128]
+          op IndRNN/for[0]/IndRNNLayer/scan/Add = Add "+"(a=IndRNN/for[0]/IndRNNLayer/scan/drive_t, b=IndRNN/for[0]/IndRNNLayer/scan/Mul) -> IndRNN/for[0]/IndRNNLayer/scan/Add: [N, 128]
+          op IndRNN/for[0]/IndRNNLayer/scan/state_t#2 = ReLU(x=IndRNN/for[0]/IndRNNLayer/scan/Add) -> IndRNN/for[0]/IndRNNLayer/scan/state_t#2: [N, 128]
+      op IndRNN/for[0]/Transpose = Transpose "'"(x=IndRNN/for[0]/IndRNNLayer/scan:h) -> IndRNN/for[0]/Transpose: [N, 128, T]
+      param for[0]/BatchNorm.scale -> IndRNN/for[0]/BatchNorm/scale: [128]
+      param for[0]/BatchNorm.bias -> IndRNN/for[0]/BatchNorm/bias: [128]
+      state for[0]/BatchNorm.mean -> IndRNN/for[0]/BatchNorm/mean: [128]
+        doc "Running mean."
+      state for[0]/BatchNorm.var -> IndRNN/for[0]/BatchNorm/var: [128]
+        doc "Running variance."
+      op IndRNN/for[0]/BatchNorm = BatchNorm(x=IndRNN/for[0]/Transpose; eps=1e-5, momentum=0.9) params(scale=IndRNN/for[0]/BatchNorm/scale, bias=IndRNN/for[0]/BatchNorm/bias, mean=IndRNN/for[0]/BatchNorm/mean, var=IndRNN/for[0]/BatchNorm/var) -> IndRNN/for[0]/BatchNorm: [N, 128, T]
+      op IndRNN/for[0]/h = Transpose "'"(x=IndRNN/for[0]/BatchNorm) -> IndRNN/for[0]/h: [N, T, 128]
+    iteration IndRNN/for[1]
+      layer IndRNN/for[1]/IndRNNLayer = IndRNNLayer(x=IndRNN/for[0]/h; hidden=128) -> IndRNN/for[1]/IndRNNLayer/scan:h
+        param for[1]/IndRNNLayer.recurrent_weight -> IndRNN/for[1]/IndRNNLayer/recurrent_weight: [128]
+        op IndRNN/for[1]/IndRNNLayer/state_t = zeros(; shape=[N, 128]) -> IndRNN/for[1]/IndRNNLayer/state_t: [N, 128]
+        param for[1]/IndRNNLayer/Linear.weight -> IndRNN/for[1]/IndRNNLayer/Linear/weight: [128, 128]
+        param for[1]/IndRNNLayer/Linear.bias -> IndRNN/for[1]/IndRNNLayer/Linear/bias: [128]
+        op IndRNN/for[1]/IndRNNLayer/Linear = Linear(x=IndRNN/for[0]/h; out=128, use_bias=true) params(weight=IndRNN/for[1]/IndRNNLayer/Linear/weight, bias=IndRNN/for[1]/IndRNNLayer/Linear/bias) -> IndRNN/for[1]/IndRNNLayer/Linear: [N, T, 128]
+        scan IndRNN/for[1]/IndRNNLayer/scan axis=1 reverse=false (drive_t=IndRNN/for[1]/IndRNNLayer/Linear, state_t=IndRNN/for[1]/IndRNNLayer/state_t) -> IndRNN/for[1]/IndRNNLayer/scan:state_t: [N, 128], IndRNN/for[1]/IndRNNLayer/scan:h: [N, T, 128]
+          element IndRNN/for[1]/IndRNNLayer/scan/drive_t: [N, 128]
+          carry state_t = IndRNN/for[1]/IndRNNLayer/scan/state_t: [N, 128] -> IndRNN/for[1]/IndRNNLayer/scan/state_t#2
+          yield IndRNN/for[1]/IndRNNLayer/scan/state_t#2
+          op IndRNN/for[1]/IndRNNLayer/scan/Mul = Mul ".*"(a=IndRNN/for[1]/IndRNNLayer/recurrent_weight, b=IndRNN/for[1]/IndRNNLayer/scan/state_t) -> IndRNN/for[1]/IndRNNLayer/scan/Mul: [N, 128]
+          op IndRNN/for[1]/IndRNNLayer/scan/Add = Add "+"(a=IndRNN/for[1]/IndRNNLayer/scan/drive_t, b=IndRNN/for[1]/IndRNNLayer/scan/Mul) -> IndRNN/for[1]/IndRNNLayer/scan/Add: [N, 128]
+          op IndRNN/for[1]/IndRNNLayer/scan/state_t#2 = ReLU(x=IndRNN/for[1]/IndRNNLayer/scan/Add) -> IndRNN/for[1]/IndRNNLayer/scan/state_t#2: [N, 128]
+      op IndRNN/for[1]/Transpose = Transpose "'"(x=IndRNN/for[1]/IndRNNLayer/scan:h) -> IndRNN/for[1]/Transpose: [N, 128, T]
+      param for[1]/BatchNorm.scale -> IndRNN/for[1]/BatchNorm/scale: [128]
+      param for[1]/BatchNorm.bias -> IndRNN/for[1]/BatchNorm/bias: [128]
+      state for[1]/BatchNorm.mean -> IndRNN/for[1]/BatchNorm/mean: [128]
+        doc "Running mean."
+      state for[1]/BatchNorm.var -> IndRNN/for[1]/BatchNorm/var: [128]
+        doc "Running variance."
+      op IndRNN/for[1]/BatchNorm = BatchNorm(x=IndRNN/for[1]/Transpose; eps=1e-5, momentum=0.9) params(scale=IndRNN/for[1]/BatchNorm/scale, bias=IndRNN/for[1]/BatchNorm/bias, mean=IndRNN/for[1]/BatchNorm/mean, var=IndRNN/for[1]/BatchNorm/var) -> IndRNN/for[1]/BatchNorm: [N, 128, T]
+      op IndRNN/for[1]/h = Transpose "'"(x=IndRNN/for[1]/BatchNorm) -> IndRNN/for[1]/h: [N, T, 128]
+    iteration IndRNN/for[2]
+      layer IndRNN/for[2]/IndRNNLayer = IndRNNLayer(x=IndRNN/for[1]/h; hidden=128) -> IndRNN/for[2]/IndRNNLayer/scan:h
+        param for[2]/IndRNNLayer.recurrent_weight -> IndRNN/for[2]/IndRNNLayer/recurrent_weight: [128]
+        op IndRNN/for[2]/IndRNNLayer/state_t = zeros(; shape=[N, 128]) -> IndRNN/for[2]/IndRNNLayer/state_t: [N, 128]
+        param for[2]/IndRNNLayer/Linear.weight -> IndRNN/for[2]/IndRNNLayer/Linear/weight: [128, 128]
+        param for[2]/IndRNNLayer/Linear.bias -> IndRNN/for[2]/IndRNNLayer/Linear/bias: [128]
+        op IndRNN/for[2]/IndRNNLayer/Linear = Linear(x=IndRNN/for[1]/h; out=128, use_bias=true) params(weight=IndRNN/for[2]/IndRNNLayer/Linear/weight, bias=IndRNN/for[2]/IndRNNLayer/Linear/bias) -> IndRNN/for[2]/IndRNNLayer/Linear: [N, T, 128]
+        scan IndRNN/for[2]/IndRNNLayer/scan axis=1 reverse=false (drive_t=IndRNN/for[2]/IndRNNLayer/Linear, state_t=IndRNN/for[2]/IndRNNLayer/state_t) -> IndRNN/for[2]/IndRNNLayer/scan:state_t: [N, 128], IndRNN/for[2]/IndRNNLayer/scan:h: [N, T, 128]
+          element IndRNN/for[2]/IndRNNLayer/scan/drive_t: [N, 128]
+          carry state_t = IndRNN/for[2]/IndRNNLayer/scan/state_t: [N, 128] -> IndRNN/for[2]/IndRNNLayer/scan/state_t#2
+          yield IndRNN/for[2]/IndRNNLayer/scan/state_t#2
+          op IndRNN/for[2]/IndRNNLayer/scan/Mul = Mul ".*"(a=IndRNN/for[2]/IndRNNLayer/recurrent_weight, b=IndRNN/for[2]/IndRNNLayer/scan/state_t) -> IndRNN/for[2]/IndRNNLayer/scan/Mul: [N, 128]
+          op IndRNN/for[2]/IndRNNLayer/scan/Add = Add "+"(a=IndRNN/for[2]/IndRNNLayer/scan/drive_t, b=IndRNN/for[2]/IndRNNLayer/scan/Mul) -> IndRNN/for[2]/IndRNNLayer/scan/Add: [N, 128]
+          op IndRNN/for[2]/IndRNNLayer/scan/state_t#2 = ReLU(x=IndRNN/for[2]/IndRNNLayer/scan/Add) -> IndRNN/for[2]/IndRNNLayer/scan/state_t#2: [N, 128]
+      op IndRNN/for[2]/Transpose = Transpose "'"(x=IndRNN/for[2]/IndRNNLayer/scan:h) -> IndRNN/for[2]/Transpose: [N, 128, T]
+      param for[2]/BatchNorm.scale -> IndRNN/for[2]/BatchNorm/scale: [128]
+      param for[2]/BatchNorm.bias -> IndRNN/for[2]/BatchNorm/bias: [128]
+      state for[2]/BatchNorm.mean -> IndRNN/for[2]/BatchNorm/mean: [128]
+        doc "Running mean."
+      state for[2]/BatchNorm.var -> IndRNN/for[2]/BatchNorm/var: [128]
+        doc "Running variance."
+      op IndRNN/for[2]/BatchNorm = BatchNorm(x=IndRNN/for[2]/Transpose; eps=1e-5, momentum=0.9) params(scale=IndRNN/for[2]/BatchNorm/scale, bias=IndRNN/for[2]/BatchNorm/bias, mean=IndRNN/for[2]/BatchNorm/mean, var=IndRNN/for[2]/BatchNorm/var) -> IndRNN/for[2]/BatchNorm: [N, 128, T]
+      op IndRNN/for[2]/h = Transpose "'"(x=IndRNN/for[2]/BatchNorm) -> IndRNN/for[2]/h: [N, T, 128]
+    iteration IndRNN/for[3]
+      layer IndRNN/for[3]/IndRNNLayer = IndRNNLayer(x=IndRNN/for[2]/h; hidden=128) -> IndRNN/for[3]/IndRNNLayer/scan:h
+        param for[3]/IndRNNLayer.recurrent_weight -> IndRNN/for[3]/IndRNNLayer/recurrent_weight: [128]
+        op IndRNN/for[3]/IndRNNLayer/state_t = zeros(; shape=[N, 128]) -> IndRNN/for[3]/IndRNNLayer/state_t: [N, 128]
+        param for[3]/IndRNNLayer/Linear.weight -> IndRNN/for[3]/IndRNNLayer/Linear/weight: [128, 128]
+        param for[3]/IndRNNLayer/Linear.bias -> IndRNN/for[3]/IndRNNLayer/Linear/bias: [128]
+        op IndRNN/for[3]/IndRNNLayer/Linear = Linear(x=IndRNN/for[2]/h; out=128, use_bias=true) params(weight=IndRNN/for[3]/IndRNNLayer/Linear/weight, bias=IndRNN/for[3]/IndRNNLayer/Linear/bias) -> IndRNN/for[3]/IndRNNLayer/Linear: [N, T, 128]
+        scan IndRNN/for[3]/IndRNNLayer/scan axis=1 reverse=false (drive_t=IndRNN/for[3]/IndRNNLayer/Linear, state_t=IndRNN/for[3]/IndRNNLayer/state_t) -> IndRNN/for[3]/IndRNNLayer/scan:state_t: [N, 128], IndRNN/for[3]/IndRNNLayer/scan:h: [N, T, 128]
+          element IndRNN/for[3]/IndRNNLayer/scan/drive_t: [N, 128]
+          carry state_t = IndRNN/for[3]/IndRNNLayer/scan/state_t: [N, 128] -> IndRNN/for[3]/IndRNNLayer/scan/state_t#2
+          yield IndRNN/for[3]/IndRNNLayer/scan/state_t#2
+          op IndRNN/for[3]/IndRNNLayer/scan/Mul = Mul ".*"(a=IndRNN/for[3]/IndRNNLayer/recurrent_weight, b=IndRNN/for[3]/IndRNNLayer/scan/state_t) -> IndRNN/for[3]/IndRNNLayer/scan/Mul: [N, 128]
+          op IndRNN/for[3]/IndRNNLayer/scan/Add = Add "+"(a=IndRNN/for[3]/IndRNNLayer/scan/drive_t, b=IndRNN/for[3]/IndRNNLayer/scan/Mul) -> IndRNN/for[3]/IndRNNLayer/scan/Add: [N, 128]
+          op IndRNN/for[3]/IndRNNLayer/scan/state_t#2 = ReLU(x=IndRNN/for[3]/IndRNNLayer/scan/Add) -> IndRNN/for[3]/IndRNNLayer/scan/state_t#2: [N, 128]
+      op IndRNN/for[3]/Transpose = Transpose "'"(x=IndRNN/for[3]/IndRNNLayer/scan:h) -> IndRNN/for[3]/Transpose: [N, 128, T]
+      param for[3]/BatchNorm.scale -> IndRNN/for[3]/BatchNorm/scale: [128]
+      param for[3]/BatchNorm.bias -> IndRNN/for[3]/BatchNorm/bias: [128]
+      state for[3]/BatchNorm.mean -> IndRNN/for[3]/BatchNorm/mean: [128]
+        doc "Running mean."
+      state for[3]/BatchNorm.var -> IndRNN/for[3]/BatchNorm/var: [128]
+        doc "Running variance."
+      op IndRNN/for[3]/BatchNorm = BatchNorm(x=IndRNN/for[3]/Transpose; eps=1e-5, momentum=0.9) params(scale=IndRNN/for[3]/BatchNorm/scale, bias=IndRNN/for[3]/BatchNorm/bias, mean=IndRNN/for[3]/BatchNorm/mean, var=IndRNN/for[3]/BatchNorm/var) -> IndRNN/for[3]/BatchNorm: [N, 128, T]
+      op IndRNN/for[3]/h = Transpose "'"(x=IndRNN/for[3]/BatchNorm) -> IndRNN/for[3]/h: [N, T, 128]
+    iteration IndRNN/for[4]
+      layer IndRNN/for[4]/IndRNNLayer = IndRNNLayer(x=IndRNN/for[3]/h; hidden=128) -> IndRNN/for[4]/IndRNNLayer/scan:h
+        param for[4]/IndRNNLayer.recurrent_weight -> IndRNN/for[4]/IndRNNLayer/recurrent_weight: [128]
+        op IndRNN/for[4]/IndRNNLayer/state_t = zeros(; shape=[N, 128]) -> IndRNN/for[4]/IndRNNLayer/state_t: [N, 128]
+        param for[4]/IndRNNLayer/Linear.weight -> IndRNN/for[4]/IndRNNLayer/Linear/weight: [128, 128]
+        param for[4]/IndRNNLayer/Linear.bias -> IndRNN/for[4]/IndRNNLayer/Linear/bias: [128]
+        op IndRNN/for[4]/IndRNNLayer/Linear = Linear(x=IndRNN/for[3]/h; out=128, use_bias=true) params(weight=IndRNN/for[4]/IndRNNLayer/Linear/weight, bias=IndRNN/for[4]/IndRNNLayer/Linear/bias) -> IndRNN/for[4]/IndRNNLayer/Linear: [N, T, 128]
+        scan IndRNN/for[4]/IndRNNLayer/scan axis=1 reverse=false (drive_t=IndRNN/for[4]/IndRNNLayer/Linear, state_t=IndRNN/for[4]/IndRNNLayer/state_t) -> IndRNN/for[4]/IndRNNLayer/scan:state_t: [N, 128], IndRNN/for[4]/IndRNNLayer/scan:h: [N, T, 128]
+          element IndRNN/for[4]/IndRNNLayer/scan/drive_t: [N, 128]
+          carry state_t = IndRNN/for[4]/IndRNNLayer/scan/state_t: [N, 128] -> IndRNN/for[4]/IndRNNLayer/scan/state_t#2
+          yield IndRNN/for[4]/IndRNNLayer/scan/state_t#2
+          op IndRNN/for[4]/IndRNNLayer/scan/Mul = Mul ".*"(a=IndRNN/for[4]/IndRNNLayer/recurrent_weight, b=IndRNN/for[4]/IndRNNLayer/scan/state_t) -> IndRNN/for[4]/IndRNNLayer/scan/Mul: [N, 128]
+          op IndRNN/for[4]/IndRNNLayer/scan/Add = Add "+"(a=IndRNN/for[4]/IndRNNLayer/scan/drive_t, b=IndRNN/for[4]/IndRNNLayer/scan/Mul) -> IndRNN/for[4]/IndRNNLayer/scan/Add: [N, 128]
+          op IndRNN/for[4]/IndRNNLayer/scan/state_t#2 = ReLU(x=IndRNN/for[4]/IndRNNLayer/scan/Add) -> IndRNN/for[4]/IndRNNLayer/scan/state_t#2: [N, 128]
+      op IndRNN/for[4]/Transpose = Transpose "'"(x=IndRNN/for[4]/IndRNNLayer/scan:h) -> IndRNN/for[4]/Transpose: [N, 128, T]
+      param for[4]/BatchNorm.scale -> IndRNN/for[4]/BatchNorm/scale: [128]
+      param for[4]/BatchNorm.bias -> IndRNN/for[4]/BatchNorm/bias: [128]
+      state for[4]/BatchNorm.mean -> IndRNN/for[4]/BatchNorm/mean: [128]
+        doc "Running mean."
+      state for[4]/BatchNorm.var -> IndRNN/for[4]/BatchNorm/var: [128]
+        doc "Running variance."
+      op IndRNN/for[4]/BatchNorm = BatchNorm(x=IndRNN/for[4]/Transpose; eps=1e-5, momentum=0.9) params(scale=IndRNN/for[4]/BatchNorm/scale, bias=IndRNN/for[4]/BatchNorm/bias, mean=IndRNN/for[4]/BatchNorm/mean, var=IndRNN/for[4]/BatchNorm/var) -> IndRNN/for[4]/BatchNorm: [N, 128, T]
+      op IndRNN/for[4]/h = Transpose "'"(x=IndRNN/for[4]/BatchNorm) -> IndRNN/for[4]/h: [N, T, 128]
+    iteration IndRNN/for[5]
+      layer IndRNN/for[5]/IndRNNLayer = IndRNNLayer(x=IndRNN/for[4]/h; hidden=128) -> IndRNN/for[5]/IndRNNLayer/scan:h
+        param for[5]/IndRNNLayer.recurrent_weight -> IndRNN/for[5]/IndRNNLayer/recurrent_weight: [128]
+        op IndRNN/for[5]/IndRNNLayer/state_t = zeros(; shape=[N, 128]) -> IndRNN/for[5]/IndRNNLayer/state_t: [N, 128]
+        param for[5]/IndRNNLayer/Linear.weight -> IndRNN/for[5]/IndRNNLayer/Linear/weight: [128, 128]
+        param for[5]/IndRNNLayer/Linear.bias -> IndRNN/for[5]/IndRNNLayer/Linear/bias: [128]
+        op IndRNN/for[5]/IndRNNLayer/Linear = Linear(x=IndRNN/for[4]/h; out=128, use_bias=true) params(weight=IndRNN/for[5]/IndRNNLayer/Linear/weight, bias=IndRNN/for[5]/IndRNNLayer/Linear/bias) -> IndRNN/for[5]/IndRNNLayer/Linear: [N, T, 128]
+        scan IndRNN/for[5]/IndRNNLayer/scan axis=1 reverse=false (drive_t=IndRNN/for[5]/IndRNNLayer/Linear, state_t=IndRNN/for[5]/IndRNNLayer/state_t) -> IndRNN/for[5]/IndRNNLayer/scan:state_t: [N, 128], IndRNN/for[5]/IndRNNLayer/scan:h: [N, T, 128]
+          element IndRNN/for[5]/IndRNNLayer/scan/drive_t: [N, 128]
+          carry state_t = IndRNN/for[5]/IndRNNLayer/scan/state_t: [N, 128] -> IndRNN/for[5]/IndRNNLayer/scan/state_t#2
+          yield IndRNN/for[5]/IndRNNLayer/scan/state_t#2
+          op IndRNN/for[5]/IndRNNLayer/scan/Mul = Mul ".*"(a=IndRNN/for[5]/IndRNNLayer/recurrent_weight, b=IndRNN/for[5]/IndRNNLayer/scan/state_t) -> IndRNN/for[5]/IndRNNLayer/scan/Mul: [N, 128]
+          op IndRNN/for[5]/IndRNNLayer/scan/Add = Add "+"(a=IndRNN/for[5]/IndRNNLayer/scan/drive_t, b=IndRNN/for[5]/IndRNNLayer/scan/Mul) -> IndRNN/for[5]/IndRNNLayer/scan/Add: [N, 128]
+          op IndRNN/for[5]/IndRNNLayer/scan/state_t#2 = ReLU(x=IndRNN/for[5]/IndRNNLayer/scan/Add) -> IndRNN/for[5]/IndRNNLayer/scan/state_t#2: [N, 128]
+      op IndRNN/for[5]/Transpose = Transpose "'"(x=IndRNN/for[5]/IndRNNLayer/scan:h) -> IndRNN/for[5]/Transpose: [N, 128, T]
+      param for[5]/BatchNorm.scale -> IndRNN/for[5]/BatchNorm/scale: [128]
+      param for[5]/BatchNorm.bias -> IndRNN/for[5]/BatchNorm/bias: [128]
+      state for[5]/BatchNorm.mean -> IndRNN/for[5]/BatchNorm/mean: [128]
+        doc "Running mean."
+      state for[5]/BatchNorm.var -> IndRNN/for[5]/BatchNorm/var: [128]
+        doc "Running variance."
+      op IndRNN/for[5]/BatchNorm = BatchNorm(x=IndRNN/for[5]/Transpose; eps=1e-5, momentum=0.9) params(scale=IndRNN/for[5]/BatchNorm/scale, bias=IndRNN/for[5]/BatchNorm/bias, mean=IndRNN/for[5]/BatchNorm/mean, var=IndRNN/for[5]/BatchNorm/var) -> IndRNN/for[5]/BatchNorm: [N, 128, T]
+      op IndRNN/for[5]/h = Transpose "'"(x=IndRNN/for[5]/BatchNorm) -> IndRNN/for[5]/h: [N, T, 128]
+  index IndRNN/Index = IndRNN/for[5]/h[:, T - 1] -> IndRNN/Index: [N, 128]
+  param Linear.weight -> IndRNN/Linear/weight: [128, 10]
+  param Linear.bias -> IndRNN/Linear/bias: [10]
+  op IndRNN/Linear = Linear(x=IndRNN/Index; out=10, use_bias=true) params(weight=IndRNN/Linear/weight, bias=IndRNN/Linear/bias) -> IndRNN/Linear: [N, 10]
+  op IndRNN/prob = Softmax(x=IndRNN/Linear; axis=-1) -> IndRNN/prob: [N, 10]
+  output prob = IndRNN/prob: [N, 10]

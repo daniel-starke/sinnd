@@ -1,0 +1,29 @@
+model DQN
+  doc "\n    The network of the Nature paper. `frames` holds the last four steps, see `AtariState`. The\n    released code pads the screen by one pixel, which the paper does not mention; most later\n    implementations do not (`pad=0`).\n    "
+  hparam actions = 18
+  hparam hidden = 512
+  hparam pad = 1
+  input DQN/frames: [N, 4, 84, 84]
+  layer DQN/QNetwork = QNetwork(frames=DQN/frames; actions=18, hidden=512, pad=1) -> DQN/QNetwork/q
+    layer DQN/QNetwork/Torso = Torso(frames=DQN/frames; pad=1) -> DQN/QNetwork/Torso/x#3
+      param QNetwork/Torso/Conv.weight -> DQN/QNetwork/Torso/Conv/weight: [32, 4, 8, 8]
+      param QNetwork/Torso/Conv.bias -> DQN/QNetwork/Torso/Conv/bias: [32]
+      op DQN/QNetwork/Torso/Conv = Conv(x=DQN/frames; out=32, kernel=(8,), stride=(4,), pad=(1,), dilation=(1,), groups=1, use_bias=true) params(weight=DQN/QNetwork/Torso/Conv/weight, bias=DQN/QNetwork/Torso/Conv/bias) -> DQN/QNetwork/Torso/Conv: [N, 32, 20, 20]
+      op DQN/QNetwork/Torso/x = ReLU(x=DQN/QNetwork/Torso/Conv) -> DQN/QNetwork/Torso/x: [N, 32, 20, 20]
+      param QNetwork/Torso/Conv#2.weight -> DQN/QNetwork/Torso/Conv#2/weight: [64, 32, 4, 4]
+      param QNetwork/Torso/Conv#2.bias -> DQN/QNetwork/Torso/Conv#2/bias: [64]
+      op DQN/QNetwork/Torso/Conv#2 = Conv(x=DQN/QNetwork/Torso/x; out=64, kernel=(4,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=DQN/QNetwork/Torso/Conv#2/weight, bias=DQN/QNetwork/Torso/Conv#2/bias) -> DQN/QNetwork/Torso/Conv#2: [N, 64, 9, 9]
+      op DQN/QNetwork/Torso/x#2 = ReLU(x=DQN/QNetwork/Torso/Conv#2) -> DQN/QNetwork/Torso/x#2: [N, 64, 9, 9]
+      param QNetwork/Torso/Conv#3.weight -> DQN/QNetwork/Torso/Conv#3/weight: [64, 64, 3, 3]
+      param QNetwork/Torso/Conv#3.bias -> DQN/QNetwork/Torso/Conv#3/bias: [64]
+      op DQN/QNetwork/Torso/Conv#3 = Conv(x=DQN/QNetwork/Torso/x#2; out=64, kernel=(3,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=DQN/QNetwork/Torso/Conv#3/weight, bias=DQN/QNetwork/Torso/Conv#3/bias) -> DQN/QNetwork/Torso/Conv#3: [N, 64, 7, 7]
+      op DQN/QNetwork/Torso/ReLU = ReLU(x=DQN/QNetwork/Torso/Conv#3) -> DQN/QNetwork/Torso/ReLU: [N, 64, 7, 7]
+      op DQN/QNetwork/Torso/x#3 = Flatten(x=DQN/QNetwork/Torso/ReLU; axis=1) -> DQN/QNetwork/Torso/x#3: [N, 3136]
+    param QNetwork/Linear.weight -> DQN/QNetwork/Linear/weight: [3136, 512]
+    param QNetwork/Linear.bias -> DQN/QNetwork/Linear/bias: [512]
+    op DQN/QNetwork/Linear = Linear(x=DQN/QNetwork/Torso/x#3; out=512, use_bias=true) params(weight=DQN/QNetwork/Linear/weight, bias=DQN/QNetwork/Linear/bias) -> DQN/QNetwork/Linear: [N, 512]
+    op DQN/QNetwork/ReLU = ReLU(x=DQN/QNetwork/Linear) -> DQN/QNetwork/ReLU: [N, 512]
+    param QNetwork/q.weight -> DQN/QNetwork/q/weight: [512, 18]
+    param QNetwork/q.bias -> DQN/QNetwork/q/bias: [18]
+    op DQN/QNetwork/q = Linear(x=DQN/QNetwork/ReLU; out=18, use_bias=true) params(weight=DQN/QNetwork/q/weight, bias=DQN/QNetwork/q/bias) -> DQN/QNetwork/q: [N, 18]
+  output q = DQN/QNetwork/q: [N, 18]

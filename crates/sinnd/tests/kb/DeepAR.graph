@@ -1,0 +1,120 @@
+model DeepAR
+  doc "\n    Draws `samples` possible futures. Each value drawn is the input of the next step. Missing values of the past\n    are drawn in the same way.\n    "
+  hparam features = 3
+  hparam items = 370
+  hparam embedding = 20
+  hparam hidden = 40
+  hparam layers = 3
+  hparam samples = 200
+  hparam kind = :gaussian
+  hparam limit = 1000
+  hparam levels = (0.5, 0.9)
+  input DeepAR/past: [N, C]
+  input DeepAR/observed: [N, C]
+  input DeepAR/item: [N] @dtype(:int64)
+  input DeepAR/covariates: [N, T, 3]
+  layer DeepAR/SeriesScale = SeriesScale(z=DeepAR/past, observed=DeepAR/observed) -> DeepAR/SeriesScale/scale
+    op DeepAR/SeriesScale/Mul = Mul ".*"(a=DeepAR/past, b=DeepAR/observed) -> DeepAR/SeriesScale/Mul: [N, C]
+    op DeepAR/SeriesScale/Sum = Sum(x=DeepAR/SeriesScale/Mul; axes=(1,), keepdims=true) -> DeepAR/SeriesScale/Sum: [N, 1]
+    op DeepAR/SeriesScale/Sum#2 = Sum(x=DeepAR/observed; axes=(1,), keepdims=true) -> DeepAR/SeriesScale/Sum#2: [N, 1]
+    const DeepAR/SeriesScale/Const = 1.0 -> DeepAR/SeriesScale/Const: []
+    op DeepAR/SeriesScale/max = max(a=DeepAR/SeriesScale/Sum#2, b=DeepAR/SeriesScale/Const) -> DeepAR/SeriesScale/max: [N, 1]
+    op DeepAR/SeriesScale/Div = Div "./"(a=DeepAR/SeriesScale/Sum, b=DeepAR/SeriesScale/max) -> DeepAR/SeriesScale/Div: [N, 1]
+    const DeepAR/SeriesScale/Const#2 = 1.0 -> DeepAR/SeriesScale/Const#2: []
+    op DeepAR/SeriesScale/scale = Add ".+"(a=DeepAR/SeriesScale/Const#2, b=DeepAR/SeriesScale/Div) -> DeepAR/SeriesScale/scale: [N, 1]
+  param Embedding.weight -> DeepAR/Embedding/weight: [370, 20]
+  op DeepAR/Embedding = Embedding(tokens=DeepAR/item; num=370, dim=20) params(weight=DeepAR/Embedding/weight) -> DeepAR/Embedding: [N, 20]
+  op DeepAR/Unsqueeze = Unsqueeze(x=DeepAR/Embedding; axis=1) -> DeepAR/Unsqueeze: [N, 1, 20]
+  op DeepAR/name = Expand(x=DeepAR/Unsqueeze; shape=[N, T, 20]) -> DeepAR/name: [N, T, 20]
+  op DeepAR/inputs = Concat(xs=DeepAR/covariates, xs=DeepAR/name; axis=2) -> DeepAR/inputs: [N, T, 23]
+  op DeepAR/future = zeros(; shape=[N, -C + T]) -> DeepAR/future: [N, -C + T]
+  op DeepAR/known = Concat(xs=DeepAR/past, xs=DeepAR/future; axis=1) -> DeepAR/known: [N, T]
+  op DeepAR/is_known = Concat(xs=DeepAR/observed, xs=DeepAR/future; axis=1) -> DeepAR/is_known: [N, T]
+  op DeepAR/zeros = zeros(; shape=[200N, T]) -> DeepAR/zeros: [200N, T]
+  op DeepAR/noise = random_normal_like(x=DeepAR/zeros; mean=0.0, scale=1.0, seed=nothing) -> DeepAR/noise: [200N, T]
+  layer DeepAR/Repeat = Repeat(x=DeepAR/SeriesScale/scale; times=200) -> DeepAR/Repeat/y
+    op DeepAR/Repeat/Unsqueeze = Unsqueeze(x=DeepAR/SeriesScale/scale; axis=1) -> DeepAR/Repeat/Unsqueeze: [N, 1, 1]
+    op DeepAR/Repeat/Expand = Expand(x=DeepAR/Repeat/Unsqueeze; shape=[N, 200, 1]) -> DeepAR/Repeat/Expand: [N, 200, 1]
+    op DeepAR/Repeat/y = Reshape(x=DeepAR/Repeat/Expand; shape=[200N, 1]) -> DeepAR/Repeat/y: [200N, 1]
+  op DeepAR/h = zeros(; shape=[3, 200N, 40]) -> DeepAR/h: [3, 200N, 40]
+  op DeepAR/z = zeros(; shape=[200N, 1]) -> DeepAR/z: [200N, 1]
+  scan DeepAR/scan axis=1 reverse=false (x=DeepAR/inputs, value=DeepAR/known, seen=DeepAR/is_known, e=DeepAR/noise, h=DeepAR/h, c=DeepAR/h, z=DeepAR/z) -> DeepAR/scan:h: [3, 200N, 40], DeepAR/scan:c: [3, 200N, 40], DeepAR/scan:z: [200N, 1], DeepAR/scan:values: [200N, T]
+    element DeepAR/scan/x: [N, 23]
+    element DeepAR/scan/value: [N]
+    element DeepAR/scan/seen: [N]
+    element DeepAR/scan/e: [200N]
+    carry h = DeepAR/scan/h: [3, 200N, 40] -> DeepAR/scan/Cells/next_h
+    carry c = DeepAR/scan/c: [3, 200N, 40] -> DeepAR/scan/Cells/next_c
+    carry z = DeepAR/scan/z: [200N, 1] -> DeepAR/scan/z#2
+    yield DeepAR/scan/Index
+    op DeepAR/scan/Div = Div "./"(a=DeepAR/scan/z, b=DeepAR/Repeat/y) -> DeepAR/scan/Div: [200N, 1]
+    layer DeepAR/scan/Repeat = Repeat(x=DeepAR/scan/x; times=200) -> DeepAR/scan/Repeat/y
+      op DeepAR/scan/Repeat/Unsqueeze = Unsqueeze(x=DeepAR/scan/x; axis=1) -> DeepAR/scan/Repeat/Unsqueeze: [N, 1, 23]
+      op DeepAR/scan/Repeat/Expand = Expand(x=DeepAR/scan/Repeat/Unsqueeze; shape=[N, 200, 23]) -> DeepAR/scan/Repeat/Expand: [N, 200, 23]
+      op DeepAR/scan/Repeat/y = Reshape(x=DeepAR/scan/Repeat/Expand; shape=[200N, 23]) -> DeepAR/scan/Repeat/y: [200N, 23]
+    op DeepAR/scan/Concat = Concat(xs=DeepAR/scan/Div, xs=DeepAR/scan/Repeat/y; axis=1) -> DeepAR/scan/Concat: [200N, 24]
+    layer DeepAR/scan/Cells = Cells(x=DeepAR/scan/Concat, h=DeepAR/scan/h, c=DeepAR/scan/c) -> DeepAR/scan/Cells/for[2]/LSTMCell:h, DeepAR/scan/Cells/next_h, DeepAR/scan/Cells/next_c
+      for DeepAR/scan/Cells/for × 3
+        iteration DeepAR/scan/Cells/for[0]
+          index DeepAR/scan/Cells/for[0]/Index = DeepAR/scan/h[0] -> DeepAR/scan/Cells/for[0]/Index: [200N, 40]
+          index DeepAR/scan/Cells/for[0]/Index#2 = DeepAR/scan/c[0] -> DeepAR/scan/Cells/for[0]/Index#2: [200N, 40]
+          param scan/Cells/for[0]/LSTMCell.weight_ih -> DeepAR/scan/Cells/for[0]/LSTMCell/weight_ih: [24, 160]
+          param scan/Cells/for[0]/LSTMCell.weight_hh -> DeepAR/scan/Cells/for[0]/LSTMCell/weight_hh: [40, 160]
+          param scan/Cells/for[0]/LSTMCell.bias_ih -> DeepAR/scan/Cells/for[0]/LSTMCell/bias_ih: [160]
+          param scan/Cells/for[0]/LSTMCell.bias_hh -> DeepAR/scan/Cells/for[0]/LSTMCell/bias_hh: [160]
+          op DeepAR/scan/Cells/for[0]/LSTMCell = LSTMCell(x=DeepAR/scan/Concat, h=DeepAR/scan/Cells/for[0]/Index, c=DeepAR/scan/Cells/for[0]/Index#2; hidden=40, use_bias=true) params(weight_ih=DeepAR/scan/Cells/for[0]/LSTMCell/weight_ih, weight_hh=DeepAR/scan/Cells/for[0]/LSTMCell/weight_hh, bias_ih=DeepAR/scan/Cells/for[0]/LSTMCell/bias_ih, bias_hh=DeepAR/scan/Cells/for[0]/LSTMCell/bias_hh) -> DeepAR/scan/Cells/for[0]/LSTMCell:h: [200N, 40], DeepAR/scan/Cells/for[0]/LSTMCell:c: [200N, 40]
+        iteration DeepAR/scan/Cells/for[1]
+          index DeepAR/scan/Cells/for[1]/Index = DeepAR/scan/h[1] -> DeepAR/scan/Cells/for[1]/Index: [200N, 40]
+          index DeepAR/scan/Cells/for[1]/Index#2 = DeepAR/scan/c[1] -> DeepAR/scan/Cells/for[1]/Index#2: [200N, 40]
+          param scan/Cells/for[1]/LSTMCell.weight_ih -> DeepAR/scan/Cells/for[1]/LSTMCell/weight_ih: [40, 160]
+          param scan/Cells/for[1]/LSTMCell.weight_hh -> DeepAR/scan/Cells/for[1]/LSTMCell/weight_hh: [40, 160]
+          param scan/Cells/for[1]/LSTMCell.bias_ih -> DeepAR/scan/Cells/for[1]/LSTMCell/bias_ih: [160]
+          param scan/Cells/for[1]/LSTMCell.bias_hh -> DeepAR/scan/Cells/for[1]/LSTMCell/bias_hh: [160]
+          op DeepAR/scan/Cells/for[1]/LSTMCell = LSTMCell(x=DeepAR/scan/Cells/for[0]/LSTMCell:h, h=DeepAR/scan/Cells/for[1]/Index, c=DeepAR/scan/Cells/for[1]/Index#2; hidden=40, use_bias=true) params(weight_ih=DeepAR/scan/Cells/for[1]/LSTMCell/weight_ih, weight_hh=DeepAR/scan/Cells/for[1]/LSTMCell/weight_hh, bias_ih=DeepAR/scan/Cells/for[1]/LSTMCell/bias_ih, bias_hh=DeepAR/scan/Cells/for[1]/LSTMCell/bias_hh) -> DeepAR/scan/Cells/for[1]/LSTMCell:h: [200N, 40], DeepAR/scan/Cells/for[1]/LSTMCell:c: [200N, 40]
+        iteration DeepAR/scan/Cells/for[2]
+          index DeepAR/scan/Cells/for[2]/Index = DeepAR/scan/h[2] -> DeepAR/scan/Cells/for[2]/Index: [200N, 40]
+          index DeepAR/scan/Cells/for[2]/Index#2 = DeepAR/scan/c[2] -> DeepAR/scan/Cells/for[2]/Index#2: [200N, 40]
+          param scan/Cells/for[2]/LSTMCell.weight_ih -> DeepAR/scan/Cells/for[2]/LSTMCell/weight_ih: [40, 160]
+          param scan/Cells/for[2]/LSTMCell.weight_hh -> DeepAR/scan/Cells/for[2]/LSTMCell/weight_hh: [40, 160]
+          param scan/Cells/for[2]/LSTMCell.bias_ih -> DeepAR/scan/Cells/for[2]/LSTMCell/bias_ih: [160]
+          param scan/Cells/for[2]/LSTMCell.bias_hh -> DeepAR/scan/Cells/for[2]/LSTMCell/bias_hh: [160]
+          op DeepAR/scan/Cells/for[2]/LSTMCell = LSTMCell(x=DeepAR/scan/Cells/for[1]/LSTMCell:h, h=DeepAR/scan/Cells/for[2]/Index, c=DeepAR/scan/Cells/for[2]/Index#2; hidden=40, use_bias=true) params(weight_ih=DeepAR/scan/Cells/for[2]/LSTMCell/weight_ih, weight_hh=DeepAR/scan/Cells/for[2]/LSTMCell/weight_hh, bias_ih=DeepAR/scan/Cells/for[2]/LSTMCell/bias_ih, bias_hh=DeepAR/scan/Cells/for[2]/LSTMCell/bias_hh) -> DeepAR/scan/Cells/for[2]/LSTMCell:h: [200N, 40], DeepAR/scan/Cells/for[2]/LSTMCell:c: [200N, 40]
+      op DeepAR/scan/Cells/next_h = Stack(xs=DeepAR/scan/Cells/for[0]/LSTMCell:h, xs=DeepAR/scan/Cells/for[1]/LSTMCell:h, xs=DeepAR/scan/Cells/for[2]/LSTMCell:h; axis=0) -> DeepAR/scan/Cells/next_h: [3, 200N, 40]
+      op DeepAR/scan/Cells/next_c = Stack(xs=DeepAR/scan/Cells/for[0]/LSTMCell:c, xs=DeepAR/scan/Cells/for[1]/LSTMCell:c, xs=DeepAR/scan/Cells/for[2]/LSTMCell:c; axis=0) -> DeepAR/scan/Cells/next_c: [3, 200N, 40]
+    layer DeepAR/scan/Likelihood = Likelihood(y=DeepAR/scan/Cells/for[2]/LSTMCell:h, scale=DeepAR/Repeat/y; kind=:gaussian) -> DeepAR/scan/Likelihood/mean, DeepAR/scan/Likelihood/spread
+      param scan/Likelihood/Linear.weight -> DeepAR/scan/Likelihood/Linear/weight: [40, 2]
+      param scan/Likelihood/Linear.bias -> DeepAR/scan/Likelihood/Linear/bias: [2]
+      op DeepAR/scan/Likelihood/Linear = Linear(x=DeepAR/scan/Cells/for[2]/LSTMCell:h; out=2, use_bias=true) params(weight=DeepAR/scan/Likelihood/Linear/weight, bias=DeepAR/scan/Likelihood/Linear/bias) -> DeepAR/scan/Likelihood/Linear: [200N, 2]
+      op DeepAR/scan/Likelihood/Split = Split(x=DeepAR/scan/Likelihood/Linear; sizes=(1, 1), axis=-1) -> DeepAR/scan/Likelihood/Split:ys[0]: [200N, 1], DeepAR/scan/Likelihood/Split:ys[1]: [200N, 1]
+      op DeepAR/scan/Likelihood/mean = Mul ".*"(a=DeepAR/Repeat/y, b=DeepAR/scan/Likelihood/Split:ys[0]) -> DeepAR/scan/Likelihood/mean: [200N, 1]
+      op DeepAR/scan/Likelihood/Softplus = Softplus(x=DeepAR/scan/Likelihood/Split:ys[1]) -> DeepAR/scan/Likelihood/Softplus: [200N, 1]
+      op DeepAR/scan/Likelihood/spread = Mul ".*"(a=DeepAR/Repeat/y, b=DeepAR/scan/Likelihood/Softplus) -> DeepAR/scan/Likelihood/spread: [200N, 1]
+    op DeepAR/scan/Unsqueeze = Unsqueeze(x=DeepAR/scan/e; axis=1) -> DeepAR/scan/Unsqueeze: [200N, 1]
+    layer DeepAR/scan/Draw = Draw(mean=DeepAR/scan/Likelihood/mean, spread=DeepAR/scan/Likelihood/spread, noise=DeepAR/scan/Unsqueeze; kind=:gaussian, limit=1000) -> DeepAR/scan/Draw/z
+      op DeepAR/scan/Draw/Mul = Mul ".*"(a=DeepAR/scan/Likelihood/spread, b=DeepAR/scan/Unsqueeze) -> DeepAR/scan/Draw/Mul: [200N, 1]
+      op DeepAR/scan/Draw/z = Add "+"(a=DeepAR/scan/Likelihood/mean, b=DeepAR/scan/Draw/Mul) -> DeepAR/scan/Draw/z: [200N, 1]
+    op DeepAR/scan/Unsqueeze#2 = Unsqueeze(x=DeepAR/scan/seen; axis=1) -> DeepAR/scan/Unsqueeze#2: [N, 1]
+    layer DeepAR/scan/Repeat#2 = Repeat(x=DeepAR/scan/Unsqueeze#2; times=200) -> DeepAR/scan/Repeat#2/y
+      op DeepAR/scan/Repeat#2/Unsqueeze = Unsqueeze(x=DeepAR/scan/Unsqueeze#2; axis=1) -> DeepAR/scan/Repeat#2/Unsqueeze: [N, 1, 1]
+      op DeepAR/scan/Repeat#2/Expand = Expand(x=DeepAR/scan/Repeat#2/Unsqueeze; shape=[N, 200, 1]) -> DeepAR/scan/Repeat#2/Expand: [N, 200, 1]
+      op DeepAR/scan/Repeat#2/y = Reshape(x=DeepAR/scan/Repeat#2/Expand; shape=[200N, 1]) -> DeepAR/scan/Repeat#2/y: [200N, 1]
+    const DeepAR/scan/Const = 0.5 -> DeepAR/scan/Const: []
+    op DeepAR/scan/Greater = Greater ".>"(a=DeepAR/scan/Repeat#2/y, b=DeepAR/scan/Const) -> DeepAR/scan/Greater: [200N, 1]
+    op DeepAR/scan/Unsqueeze#3 = Unsqueeze(x=DeepAR/scan/value; axis=1) -> DeepAR/scan/Unsqueeze#3: [N, 1]
+    layer DeepAR/scan/Repeat#3 = Repeat(x=DeepAR/scan/Unsqueeze#3; times=200) -> DeepAR/scan/Repeat#3/y
+      op DeepAR/scan/Repeat#3/Unsqueeze = Unsqueeze(x=DeepAR/scan/Unsqueeze#3; axis=1) -> DeepAR/scan/Repeat#3/Unsqueeze: [N, 1, 1]
+      op DeepAR/scan/Repeat#3/Expand = Expand(x=DeepAR/scan/Repeat#3/Unsqueeze; shape=[N, 200, 1]) -> DeepAR/scan/Repeat#3/Expand: [N, 200, 1]
+      op DeepAR/scan/Repeat#3/y = Reshape(x=DeepAR/scan/Repeat#3/Expand; shape=[200N, 1]) -> DeepAR/scan/Repeat#3/y: [200N, 1]
+    op DeepAR/scan/z#2 = Where(condition=DeepAR/scan/Greater, a=DeepAR/scan/Repeat#3/y, b=DeepAR/scan/Draw/z) -> DeepAR/scan/z#2: [200N, 1]
+    index DeepAR/scan/Index = DeepAR/scan/z#2[:, 0] -> DeepAR/scan/Index: [200N]
+  index DeepAR/Index = DeepAR/scan:values[:, (C):(T)] -> DeepAR/Index: [200N, -C + T]
+  op DeepAR/paths = Reshape(x=DeepAR/Index; shape=[N, 200, -C + T]) -> DeepAR/paths: [N, 200, -C + T]
+  op DeepAR/TopK = TopK(x=DeepAR/paths; k=200, axis=1, largest=false) -> DeepAR/TopK:values: [N, 200, -C + T], DeepAR/TopK:indices: [N, 200, -C + T]
+  for DeepAR/for × 2
+    iteration DeepAR/for[0]
+      index DeepAR/for[0]/Index = DeepAR/TopK:values[:, 100] -> DeepAR/for[0]/Index: [N, -C + T]
+    iteration DeepAR/for[1]
+      index DeepAR/for[1]/Index = DeepAR/TopK:values[:, 179] -> DeepAR/for[1]/Index: [N, -C + T]
+  op DeepAR/quantiles = Stack(xs=DeepAR/for[0]/Index, xs=DeepAR/for[1]/Index; axis=1) -> DeepAR/quantiles: [N, 2, -C + T]
+  output paths = DeepAR/paths: [N, 200, -C + T]
+  output quantiles = DeepAR/quantiles: [N, 2, -C + T]

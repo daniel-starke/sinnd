@@ -6,14 +6,16 @@
 use super::walker::{Walker, pattern_names};
 use super::{InstanceState, MAX_APPLICATION_DEPTH, conflict};
 use crate::ast::DefinitionKind;
-use crate::ast::{Block, Dim, Else, Expr, ExprKind, LoopKind, Shape, StmtKind, Value as AstValue};
+use crate::ast::{
+	Block, Dim, Else, Expr, ExprKind, Loop, LoopKind, Pattern, Shape, StmtKind, Value as AstValue,
+};
 use crate::diag::{Code, Diagnostic};
 use crate::elaborate::MAX_ELABORATION_DEPTH;
 use crate::format::format_shape;
 use crate::modules::DefinitionId;
 use crate::semantics::types::TypeSpec;
 use crate::source::Span;
-use crate::statics::{CallArg, Int, LayerRef, ShapeValue, Value};
+use crate::statics::{CallArg, FloatValue, Int, LayerRef, ShapeValue, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The argument of one tensor input.
@@ -94,8 +96,17 @@ impl<'c, 'p> Walker<'c, 'p> {
 			info.as_ref().map(|info| info.hparams.clone()).unwrap_or_default();
 		given.extend(args);
 		if let Some(state) = info.as_ref().and_then(|info| info.state.as_ref()) {
-			// spec §9.2: later applications of a shared instance unify with the first one
-			callee.frames = vec![state.names.clone()];
+			// spec §9.2: later applications of a shared instance keep the hyper-parameters and the
+			// shape symbols of its parameters from the first one; the other symbols bind anew
+			let kept = instance_names(callee.definition);
+			let names = state.names.iter().filter(|(name, _)| kept.contains(name.as_str()));
+			let frame: BTreeMap<String, Value> =
+				names.map(|(name, value)| (name.clone(), value.clone())).collect();
+			let is_given = |name: &String| {
+				given.iter().any(|arg| arg.name.as_ref().is_some_and(|given| given.name == *name))
+			};
+			callee.kept_names = frame.keys().filter(|name| !is_given(name)).cloned().collect();
+			callee.frames = vec![frame];
 		}
 		let (inputs, hparams) = callee.bind_arguments(given);
 		let outputs = callee.instantiate(inputs, hparams);
@@ -109,6 +120,7 @@ impl<'c, 'p> Walker<'c, 'p> {
 		for diagnostic in diagnostics {
 			self.forward(diagnostic);
 		}
+		self.record_call_statics(span, &state.names);
 		let outputs = match applied {
 			Some(applied) => match opened {
 				Some(node) => self.close_layer(node, applied, outputs),
@@ -124,6 +136,21 @@ impl<'c, 'p> Walker<'c, 'p> {
 			info.state = Some(state);
 		}
 		outputs
+	}
+
+	/// Records the static names of the callee of a call of the definition for its definition view
+	/// (for `@dims`, spec §13).
+	fn record_call_statics(&mut self, span: Span, names: &BTreeMap<String, Value>) {
+		if self.depth > 0 {
+			return;
+		}
+		let Some(view) = self.store.view.as_mut() else { return };
+		let statics = names
+			.iter()
+			.filter(|(_, value)| !value.holds_tensor_or_layer())
+			.map(|(name, value)| (name.clone(), value.clone()))
+			.collect();
+		view.statics.insert(span, statics);
 	}
 
 	/// The members of a layer value (spec §9.2): its `param`s and `state`s with their shapes, and
@@ -506,7 +533,11 @@ impl<'c, 'p> Walker<'c, 'p> {
 			},
 			Dim::Unknown(_) | Dim::Any(_) | Dim::Variadic(_) => return,
 		};
-		if actual.equals(&expected) != Some(false) {
+		let equal = actual.equals(&expected);
+		if equal != Some(false) {
+			if equal.is_none() && self.is_kept(dim) {
+				self.undecidable_shared_dim(site, axis, actual, &expected);
+			}
 			return;
 		}
 		let expected_text = match name {
@@ -546,7 +577,49 @@ impl<'c, 'p> Walker<'c, 'p> {
 				self.signature.name
 			);
 			self.shape_error(site, format!("{message} ({})", problem.describe()));
+		} else if self.kept_names.contains(name)
+			&& let (ShapeValue::Ranked(found), ShapeValue::Ranked(first)) = (&actual, &expected)
+		{
+			// the dims before a splat keep their axis
+			let gap = site.pattern.dims.iter().take_while(|dim| matches!(dim, Dim::Expr(_)));
+			let offset = gap.count();
+			let undecidable =
+				found.iter().zip(first).enumerate().find(|(_, (found, first))| {
+					!first.is_unknown() && found.equals(first).is_none()
+				});
+			if let Some((index, (found, first))) = undecidable {
+				self.undecidable_shared_dim(site, super::axis(offset + index), found, first);
+			}
 		}
+	}
+
+	/// Warns that a dim of a later application of a shared instance may differ from the first one
+	/// (spec §9.2). A dim that was unknown at the first application claims nothing.
+	fn undecidable_shared_dim(&mut self, site: &DimSite<'_>, axis: i64, found: &Int, first: &Int) {
+		if !self.elaborating() || first.is_unknown() {
+			return;
+		}
+		let callee = &self.signature.name;
+		let message = format!(
+			"dim {axis} of {} of the shared `{callee}` is {found}, but was {first} at its first application; whether they are equal cannot be decided",
+			site.what()
+		);
+		let note = format!("`{callee}` declares `{}: {}`", site.input, format_shape(site.pattern));
+		self.report(
+			Diagnostic::new(Code::UndecidableSharedDim, site.span, message)
+				.with_note(note)
+				.with_help(
+					"a layer around the call, with a name for every dim, binds them anew (spec §9.2)",
+				),
+		);
+	}
+
+	/// Whether an input dim depends on the first application of a shared instance.
+	fn is_kept(&self, dim: &Dim) -> bool {
+		let Dim::Expr(expr) = dim else { return false };
+		let mut names = Vec::new();
+		crate::ast::collect_names(expr, &mut names);
+		names.iter().any(|name| self.kept_names.contains(name))
 	}
 }
 
@@ -560,8 +633,7 @@ pub(crate) fn convert(value: Value, spec: &TypeSpec) -> Value {
 		)
 	};
 	match (spec, value) {
-		(TypeSpec::Float, Value::Int(Int::Concrete(value))) => Value::Float(Some(value as f64)),
-		(TypeSpec::Float, Value::Int(_)) => Value::Float(None),
+		(TypeSpec::Float, Value::Int(int)) => Value::Float(FloatValue::from_int(&int)),
 		(TypeSpec::Tuple(items), Value::Tuple(values)) if items.len() == values.len() => {
 			Value::Tuple(
 				items.iter().zip(values).map(|(item, value)| convert(value, item)).collect(),
@@ -598,11 +670,114 @@ pub(crate) fn convert(value: Value, spec: &TypeSpec) -> Value {
 	}
 }
 
+/// The names a shared instance keeps from its first application (spec §9.2): the
+/// hyper-parameters and every name that the shape of a `param` or `state`, or a static `if`
+/// condition, depends on, through the `let`s and the loops of the body.
+fn instance_names(definition: &crate::ast::Definition) -> BTreeSet<String> {
+	let mut uses: BTreeMap<String, Vec<String>> = BTreeMap::new();
+	let mut roots = Vec::new();
+	if let Some(body) = &definition.body {
+		instance_uses(body, &mut uses, &mut roots);
+	}
+	let mut kept: BTreeSet<String> =
+		definition.signature.hparams.iter().map(|hparam| hparam.name.name.clone()).collect();
+	while let Some(name) = roots.pop() {
+		if kept.insert(name.clone())
+			&& let Some(used) = uses.get(&name)
+		{
+			roots.extend(used.iter().cloned());
+		}
+	}
+	kept
+}
+
+/// Adds the names `used` to those that each name of `pattern` depends on.
+fn add_uses(pattern: &Pattern, used: &[String], uses: &mut BTreeMap<String, Vec<String>>) {
+	let mut bound = Vec::new();
+	pattern_names(pattern, &mut bound);
+	for name in bound {
+		uses.entry(name).or_default().extend(used.iter().cloned());
+	}
+}
+
+/// Collects the names that the `let`s and loop variables of `block` depend on (`uses`), and the
+/// names of `param` shapes and `if` conditions (`roots`).
+fn instance_uses(block: &Block, uses: &mut BTreeMap<String, Vec<String>>, roots: &mut Vec<String>) {
+	for stmt in &block.stmts {
+		match &stmt.kind {
+			StmtKind::Let { pattern, value } => {
+				let mut used = Vec::new();
+				match value {
+					// `len(S)` depends on the rank of `S` only; a parameter shape that changes
+					// with the rank is caught when it changes (E0119)
+					AstValue::Expr(expr) => crate::ast::collect_value_names(expr, &mut used),
+					// the tuple of a loop: its length, its elements and what selects them
+					AstValue::Loop(lp) => {
+						loop_uses(lp, uses, &mut used);
+						if let LoopKind::For { iterable, .. } = &lp.kind {
+							crate::ast::collect_value_names(iterable, &mut used);
+						}
+						for stmt in &lp.body.stmts {
+							if let StmtKind::Yield(value) = &stmt.kind {
+								crate::ast::collect_value_names(value, &mut used);
+							}
+						}
+					}
+				}
+				add_uses(pattern, &used, uses);
+			}
+			StmtKind::Param { shape: Some(shape), .. } => shape_uses(shape, roots),
+			StmtKind::If(conditional) => {
+				let mut current = conditional;
+				loop {
+					crate::ast::collect_names(&current.condition, roots);
+					instance_uses(&current.then_body, uses, roots);
+					match &current.else_branch {
+						None => break,
+						Some(Else::Block(block)) => {
+							instance_uses(block, uses, roots);
+							break;
+						}
+						Some(Else::Chain(next)) => current = next,
+					}
+				}
+			}
+			StmtKind::Group { body, .. } => instance_uses(body, uses, roots),
+			StmtKind::Loop(lp) => loop_uses(lp, uses, roots),
+			_ => {}
+		}
+	}
+}
+
+/// The part of [`instance_uses`] for a loop: its variables depend on what it runs over.
+fn loop_uses(lp: &Loop, uses: &mut BTreeMap<String, Vec<String>>, roots: &mut Vec<String>) {
+	let mut used = Vec::new();
+	match &lp.kind {
+		LoopKind::For { pattern, iterable: source }
+		| LoopKind::Scan { pattern, sequence: source, .. } => {
+			crate::ast::collect_value_names(source, &mut used);
+			add_uses(pattern, &used, uses);
+		}
+		LoopKind::While { .. } => {}
+	}
+	instance_uses(&lp.body, uses, roots);
+}
+
+fn shape_uses(shape: &Shape, names: &mut Vec<String>) {
+	for dim in &shape.dims {
+		match dim {
+			Dim::Expr(expr) => crate::ast::collect_names(expr, names),
+			Dim::Variadic(ident) => names.push(ident.name.clone()),
+			Dim::Unknown(_) | Dim::Any(_) => {}
+		}
+	}
+}
+
 /// A value of a hyper-parameter that is neither given nor inferred.
 fn typed_unknown(spec: &TypeSpec) -> Value {
 	match spec {
 		TypeSpec::Int => Value::Int(Int::Unknown),
-		TypeSpec::Float => Value::Float(None),
+		TypeSpec::Float => Value::Float(FloatValue::Unknown),
 		TypeSpec::Bool => Value::Bool(None),
 		_ => Value::Unknown,
 	}
@@ -652,8 +827,10 @@ fn block_names(block: &Block, names: &mut BTreeSet<String>) {
 			}
 			StmtKind::Assign { targets, value, .. } => {
 				names.extend(targets.names.iter().map(|target| target.name.clone()));
-				if let AstValue::Loop(lp) = value {
-					loop_names(lp, names);
+				match value {
+					AstValue::Loop(lp) => loop_names(lp, names),
+					// spec §7.5: `Rearrange` binds the new names of its `from` pattern
+					AstValue::Expr(expr) => crate::rearrange::pattern_names_of(expr, names),
 				}
 			}
 			StmtKind::If(conditional) | StmtKind::Cond(conditional) => {

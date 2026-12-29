@@ -63,8 +63,16 @@ impl Host for TestHost {
 	}
 }
 
-/// The golden form of a written file: the dump of an ONNX model, else the text.
-fn describe(data: &[u8]) -> String {
+/// The golden form of a written file: the size of an external data file, the dump of an ONNX
+/// model, else the text.
+fn describe(path: &str, data: &[u8]) -> String {
+	if path.ends_with(".data") {
+		return format!(
+			"{} bytes of external data
+",
+			data.len()
+		);
+	}
 	match std::str::from_utf8(data) {
 		Ok(text) if !text.contains('\0') && !data.is_empty() => text.to_owned(),
 		_ => match decode_model(data) {
@@ -84,11 +92,13 @@ fn run_in(directory: &Path, args: Vec<String>, stdin: Vec<u8>) -> (String, u8, S
 	let mut out = String::new();
 	if let Some(stdout) = host.written.remove("-") {
 		out.push_str("--- stdout\n");
-		out.push_str(&describe(&stdout));
+		out.push_str(&describe("-", &stdout));
 	}
 	for (path, data) in &host.written {
+		// the same golden file on every platform
+		let path = path.replace('\\', "/");
 		out.push_str(&format!("--- file {path}\n"));
-		out.push_str(&describe(data));
+		out.push_str(&describe(&path, data));
 	}
 	(outcome.stderr, outcome.exit.code(), out)
 }
@@ -313,6 +323,18 @@ fn fixtures() -> Vec<(PathBuf, Vec<u8>)> {
 	custom
 		.opset_import
 		.push(onnx::OperatorSetIdProto { domain: "com.example".to_owned(), version: 1 });
+	let mut external = small.clone();
+	if let Some(graph) = external.graph.as_mut() {
+		let bias = &mut graph.initializer[1];
+		bias.float_data.clear();
+		bias.data_location = onnx::DataLocation::EXTERNAL;
+		bias.external_data = [("location", "missing.data"), ("offset", "0"), ("length", "12")]
+			.map(|(key, value)| onnx::StringStringEntryProto {
+				key: key.to_owned(),
+				value: value.to_owned(),
+			})
+			.to_vec();
+	}
 	let mut metadata = small.clone();
 	metadata.metadata_props.push(onnx::StringStringEntryProto {
 		key: "sinnd.label:Small/@cluster".to_owned(),
@@ -326,6 +348,7 @@ fn fixtures() -> Vec<(PathBuf, Vec<u8>)> {
 		(diagnostics.join("E0112.onnx"), onnx::encode_model(&sequence)),
 		(diagnostics.join("W0007.onnx"), onnx::encode_model(&custom)),
 		(diagnostics.join("W0008.onnx"), onnx::encode_model(&metadata)),
+		(diagnostics.join("W0013.onnx"), onnx::encode_model(&external)),
 	]
 	.into_iter()
 	.chain(checkpoints())

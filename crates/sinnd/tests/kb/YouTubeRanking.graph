@@ -1,0 +1,73 @@
+model YouTubeRanking
+  doc "\n    Ranking of the candidates (Figure 7) by the expected watch time. `numbers` are the time since the last watch and\n    the number of earlier impressions; the real network has hundreds of features.\n    "
+  hparam features = 2
+  hparam videos = 1000000
+  hparam languages = 100
+  hparam dim = 32
+  hparam small = 8
+  hparam steps = 100
+  hparam widths = (1024, 512, 256)
+  input YouTubeRanking/shown: [N] @dtype(:int64)
+  input YouTubeRanking/watched: [N, W] @dtype(:int64)
+  input YouTubeRanking/user_language: [N] @dtype(:int64)
+  input YouTubeRanking/video_language: [N] @dtype(:int64)
+  input YouTubeRanking/numbers: [N, 2]
+  param language.weight -> YouTubeRanking/language/weight: [100, 8]
+  param video.weight -> YouTubeRanking/video/weight: [1000000, 32]
+  op YouTubeRanking/video = Embedding(tokens=YouTubeRanking/shown; num=1000000, dim=32) shared video params(weight=YouTubeRanking/video/weight) -> YouTubeRanking/video: [N, 32]
+  op YouTubeRanking/video#2 = Embedding(tokens=YouTubeRanking/watched; num=1000000, dim=32) shared video params(weight=YouTubeRanking/video/weight) -> YouTubeRanking/video#2: [N, W, 32]
+  layer YouTubeRanking/Average = Average(vectors=YouTubeRanking/video#2, ids=YouTubeRanking/watched) -> YouTubeRanking/Average/y
+    const YouTubeRanking/Average/Const = 0 -> YouTubeRanking/Average/Const: []
+    op YouTubeRanking/Average/Greater = Greater ".>"(a=YouTubeRanking/watched, b=YouTubeRanking/Average/Const) -> YouTubeRanking/Average/Greater: [N, W]
+    const YouTubeRanking/Average/Const#2 = 1.0 -> YouTubeRanking/Average/Const#2: []
+    const YouTubeRanking/Average/Const#3 = 0.0 -> YouTubeRanking/Average/Const#3: []
+    op YouTubeRanking/Average/known = Where(condition=YouTubeRanking/Average/Greater, a=YouTubeRanking/Average/Const#2, b=YouTubeRanking/Average/Const#3) -> YouTubeRanking/Average/known: [N, W]
+    op YouTubeRanking/Average/Unsqueeze = Unsqueeze(x=YouTubeRanking/Average/known; axis=2) -> YouTubeRanking/Average/Unsqueeze: [N, W, 1]
+    op YouTubeRanking/Average/Mul = Mul ".*"(a=YouTubeRanking/video#2, b=YouTubeRanking/Average/Unsqueeze) -> YouTubeRanking/Average/Mul: [N, W, 32]
+    op YouTubeRanking/Average/total = Sum(x=YouTubeRanking/Average/Mul; axes=(1,), keepdims=false) -> YouTubeRanking/Average/total: [N, 32]
+    op YouTubeRanking/Average/Sum = Sum(x=YouTubeRanking/Average/known; axes=(1,), keepdims=true) -> YouTubeRanking/Average/Sum: [N, 1]
+    const YouTubeRanking/Average/Const#4 = 1.0 -> YouTubeRanking/Average/Const#4: []
+    op YouTubeRanking/Average/max = max(a=YouTubeRanking/Average/Sum, b=YouTubeRanking/Average/Const#4) -> YouTubeRanking/Average/max: [N, 1]
+    op YouTubeRanking/Average/y = Div "./"(a=YouTubeRanking/Average/total, b=YouTubeRanking/Average/max) -> YouTubeRanking/Average/y: [N, 32]
+  op YouTubeRanking/language = Embedding(tokens=YouTubeRanking/user_language; num=100, dim=8) shared language params(weight=YouTubeRanking/language/weight) -> YouTubeRanking/language: [N, 8]
+  op YouTubeRanking/language#2 = Embedding(tokens=YouTubeRanking/video_language; num=100, dim=8) shared language params(weight=YouTubeRanking/language/weight) -> YouTubeRanking/language#2: [N, 8]
+  layer YouTubeRanking/Quantiles = Quantiles(x=YouTubeRanking/numbers; steps=100) -> YouTubeRanking/Quantiles/y
+    state Quantiles.borders -> YouTubeRanking/Quantiles/borders: [2, 101]
+    index YouTubeRanking/Quantiles/low = YouTubeRanking/Quantiles/borders[:, 0:100] -> YouTubeRanking/Quantiles/low: [2, 100]
+    op YouTubeRanking/Quantiles/Unsqueeze = Unsqueeze(x=YouTubeRanking/numbers; axis=2) -> YouTubeRanking/Quantiles/Unsqueeze: [N, 2, 1]
+    op YouTubeRanking/Quantiles/Sub = Sub ".-"(a=YouTubeRanking/Quantiles/Unsqueeze, b=YouTubeRanking/Quantiles/low) -> YouTubeRanking/Quantiles/Sub: [N, 2, 100]
+    index YouTubeRanking/Quantiles/Index = YouTubeRanking/Quantiles/borders[:, 1:101] -> YouTubeRanking/Quantiles/Index: [2, 100]
+    op YouTubeRanking/Quantiles/Sub#2 = Sub "-"(a=YouTubeRanking/Quantiles/Index, b=YouTubeRanking/Quantiles/low) -> YouTubeRanking/Quantiles/Sub#2: [2, 100]
+    op YouTubeRanking/Quantiles/part = Div "./"(a=YouTubeRanking/Quantiles/Sub, b=YouTubeRanking/Quantiles/Sub#2) -> YouTubeRanking/Quantiles/part: [N, 2, 100]
+    const YouTubeRanking/Quantiles/Const = 0.0 -> YouTubeRanking/Quantiles/Const: []
+    op YouTubeRanking/Quantiles/max = max(a=YouTubeRanking/Quantiles/part, b=YouTubeRanking/Quantiles/Const) -> YouTubeRanking/Quantiles/max: [N, 2, 100]
+    const YouTubeRanking/Quantiles/Const#2 = 1.0 -> YouTubeRanking/Quantiles/Const#2: []
+    op YouTubeRanking/Quantiles/min = min(a=YouTubeRanking/Quantiles/max, b=YouTubeRanking/Quantiles/Const#2) -> YouTubeRanking/Quantiles/min: [N, 2, 100]
+    op YouTubeRanking/Quantiles/rank = Mean(x=YouTubeRanking/Quantiles/min; axes=(2,), keepdims=false) -> YouTubeRanking/Quantiles/rank: [N, 2]
+    op YouTubeRanking/Quantiles/Mul = Mul ".*"(a=YouTubeRanking/Quantiles/rank, b=YouTubeRanking/Quantiles/rank) -> YouTubeRanking/Quantiles/Mul: [N, 2]
+    op YouTubeRanking/Quantiles/sqrt = sqrt(x=YouTubeRanking/Quantiles/rank) -> YouTubeRanking/Quantiles/sqrt: [N, 2]
+    op YouTubeRanking/Quantiles/y = Concat(xs=YouTubeRanking/Quantiles/rank, xs=YouTubeRanking/Quantiles/Mul, xs=YouTubeRanking/Quantiles/sqrt; axis=1) -> YouTubeRanking/Quantiles/y: [N, 6]
+  op YouTubeRanking/x = Concat(xs=YouTubeRanking/video, xs=YouTubeRanking/Average/y, xs=YouTubeRanking/language, xs=YouTubeRanking/language#2, xs=YouTubeRanking/Quantiles/y; axis=1) -> YouTubeRanking/x: [N, 86]
+  layer YouTubeRanking/Tower = Tower(x=YouTubeRanking/x; widths=(1024, 512, 256)) -> YouTubeRanking/Tower/for[2]/y
+    for YouTubeRanking/Tower/for × 3
+      iteration YouTubeRanking/Tower/for[0]
+        param Tower/for[0]/Linear.weight -> YouTubeRanking/Tower/for[0]/Linear/weight: [86, 1024]
+        param Tower/for[0]/Linear.bias -> YouTubeRanking/Tower/for[0]/Linear/bias: [1024]
+        op YouTubeRanking/Tower/for[0]/Linear = Linear(x=YouTubeRanking/x; out=1024, use_bias=true) params(weight=YouTubeRanking/Tower/for[0]/Linear/weight, bias=YouTubeRanking/Tower/for[0]/Linear/bias) -> YouTubeRanking/Tower/for[0]/Linear: [N, 1024]
+        op YouTubeRanking/Tower/for[0]/y = ReLU(x=YouTubeRanking/Tower/for[0]/Linear) -> YouTubeRanking/Tower/for[0]/y: [N, 1024]
+      iteration YouTubeRanking/Tower/for[1]
+        param Tower/for[1]/Linear.weight -> YouTubeRanking/Tower/for[1]/Linear/weight: [1024, 512]
+        param Tower/for[1]/Linear.bias -> YouTubeRanking/Tower/for[1]/Linear/bias: [512]
+        op YouTubeRanking/Tower/for[1]/Linear = Linear(x=YouTubeRanking/Tower/for[0]/y; out=512, use_bias=true) params(weight=YouTubeRanking/Tower/for[1]/Linear/weight, bias=YouTubeRanking/Tower/for[1]/Linear/bias) -> YouTubeRanking/Tower/for[1]/Linear: [N, 512]
+        op YouTubeRanking/Tower/for[1]/y = ReLU(x=YouTubeRanking/Tower/for[1]/Linear) -> YouTubeRanking/Tower/for[1]/y: [N, 512]
+      iteration YouTubeRanking/Tower/for[2]
+        param Tower/for[2]/Linear.weight -> YouTubeRanking/Tower/for[2]/Linear/weight: [512, 256]
+        param Tower/for[2]/Linear.bias -> YouTubeRanking/Tower/for[2]/Linear/bias: [256]
+        op YouTubeRanking/Tower/for[2]/Linear = Linear(x=YouTubeRanking/Tower/for[1]/y; out=256, use_bias=true) params(weight=YouTubeRanking/Tower/for[2]/Linear/weight, bias=YouTubeRanking/Tower/for[2]/Linear/bias) -> YouTubeRanking/Tower/for[2]/Linear: [N, 256]
+        op YouTubeRanking/Tower/for[2]/y = ReLU(x=YouTubeRanking/Tower/for[2]/Linear) -> YouTubeRanking/Tower/for[2]/y: [N, 256]
+  param Linear.weight -> YouTubeRanking/Linear/weight: [256, 1]
+  param Linear.bias -> YouTubeRanking/Linear/bias: [1]
+  op YouTubeRanking/Linear = Linear(x=YouTubeRanking/Tower/for[2]/y; out=1, use_bias=true) params(weight=YouTubeRanking/Linear/weight, bias=YouTubeRanking/Linear/bias) -> YouTubeRanking/Linear: [N, 1]
+  op YouTubeRanking/odds = exp(x=YouTubeRanking/Linear) -> YouTubeRanking/odds: [N, 1]
+  rearrange YouTubeRanking/watch_time = YouTubeRanking/odds [N=N, 1] -> [N=N] -> YouTubeRanking/watch_time: [N]
+  output watch_time = YouTubeRanking/watch_time: [N]

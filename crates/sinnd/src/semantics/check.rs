@@ -165,7 +165,8 @@ struct YieldSlot {
 }
 
 /// Annotations whose arguments are static expressions over the definition (interop §2.2).
-const EXPRESSION_ANNOTATIONS: &[&str] = &["onnx_attr", "onnx_inputs", "nnef_attr"];
+const EXPRESSION_ANNOTATIONS: &[&str] =
+	&["onnx_attr", "onnx_inputs", "onnx_decompose_if", "nnef_attr"];
 
 pub(super) struct Checker<'a> {
 	pub program: &'a Program,
@@ -269,7 +270,7 @@ impl<'a> Checker<'a> {
 		if self.annotation { self.anywhere.get(name).cloned() } else { None }
 	}
 
-	fn insert(&mut self, name: &str, binding: Binding) {
+	pub(super) fn insert(&mut self, name: &str, binding: Binding) {
 		self.dropped.remove(name);
 		if let Some(frame) = self.frames.last_mut() {
 			frame.names.insert(name.to_owned(), binding);

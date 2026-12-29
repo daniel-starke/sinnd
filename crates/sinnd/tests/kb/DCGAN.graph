@@ -1,0 +1,53 @@
+model DCGAN
+  doc "\n    DCGAN generator for 64x64 images (dcgan.torch): the noise z ~ N(0, I) is projected to a 4x4\n    map of 8 ngf channels, four fractionally-strided convolutions double the size and halve the\n    channels, tanh gives pixels in [-1, 1]. No pooling, no fully connected hidden layers.\n    "
+  hparam nz = 100
+  hparam ngf = 64
+  hparam channels = 3
+  input DCGAN/z: [N, 100, 1, 1]
+  param ConvTranspose.weight -> DCGAN/ConvTranspose/weight: [100, 512, 4, 4]
+  op DCGAN/ConvTranspose = ConvTranspose(x=DCGAN/z; out=512, kernel=(4,), stride=(1,), pad=(0,), out_pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGAN/ConvTranspose/weight) -> DCGAN/ConvTranspose: [N, 512, 4, 4]
+  param BatchNorm.scale -> DCGAN/BatchNorm/scale: [512]
+  param BatchNorm.bias -> DCGAN/BatchNorm/bias: [512]
+  state BatchNorm.mean -> DCGAN/BatchNorm/mean: [512]
+    doc "Running mean."
+  state BatchNorm.var -> DCGAN/BatchNorm/var: [512]
+    doc "Running variance."
+  op DCGAN/BatchNorm = BatchNorm(x=DCGAN/ConvTranspose; eps=1e-5, momentum=0.9) params(scale=DCGAN/BatchNorm/scale, bias=DCGAN/BatchNorm/bias, mean=DCGAN/BatchNorm/mean, var=DCGAN/BatchNorm/var) -> DCGAN/BatchNorm: [N, 512, 4, 4]
+  op DCGAN/x = ReLU(x=DCGAN/BatchNorm) -> DCGAN/x: [N, 512, 4, 4]
+  layer DCGAN/UpBlock = UpBlock(x=DCGAN/x; out=256) -> DCGAN/UpBlock/y
+    param UpBlock/ConvTranspose.weight -> DCGAN/UpBlock/ConvTranspose/weight: [512, 256, 4, 4]
+    op DCGAN/UpBlock/ConvTranspose = ConvTranspose(x=DCGAN/x; out=256, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGAN/UpBlock/ConvTranspose/weight) -> DCGAN/UpBlock/ConvTranspose: [N, 256, 8, 8]
+    param UpBlock/BatchNorm.scale -> DCGAN/UpBlock/BatchNorm/scale: [256]
+    param UpBlock/BatchNorm.bias -> DCGAN/UpBlock/BatchNorm/bias: [256]
+    state UpBlock/BatchNorm.mean -> DCGAN/UpBlock/BatchNorm/mean: [256]
+      doc "Running mean."
+    state UpBlock/BatchNorm.var -> DCGAN/UpBlock/BatchNorm/var: [256]
+      doc "Running variance."
+    op DCGAN/UpBlock/BatchNorm = BatchNorm(x=DCGAN/UpBlock/ConvTranspose; eps=1e-5, momentum=0.9) params(scale=DCGAN/UpBlock/BatchNorm/scale, bias=DCGAN/UpBlock/BatchNorm/bias, mean=DCGAN/UpBlock/BatchNorm/mean, var=DCGAN/UpBlock/BatchNorm/var) -> DCGAN/UpBlock/BatchNorm: [N, 256, 8, 8]
+    op DCGAN/UpBlock/y = ReLU(x=DCGAN/UpBlock/BatchNorm) -> DCGAN/UpBlock/y: [N, 256, 8, 8]
+  layer DCGAN/UpBlock#2 = UpBlock(x=DCGAN/UpBlock/y; out=128) -> DCGAN/UpBlock#2/y
+    param UpBlock#2/ConvTranspose.weight -> DCGAN/UpBlock#2/ConvTranspose/weight: [256, 128, 4, 4]
+    op DCGAN/UpBlock#2/ConvTranspose = ConvTranspose(x=DCGAN/UpBlock/y; out=128, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGAN/UpBlock#2/ConvTranspose/weight) -> DCGAN/UpBlock#2/ConvTranspose: [N, 128, 16, 16]
+    param UpBlock#2/BatchNorm.scale -> DCGAN/UpBlock#2/BatchNorm/scale: [128]
+    param UpBlock#2/BatchNorm.bias -> DCGAN/UpBlock#2/BatchNorm/bias: [128]
+    state UpBlock#2/BatchNorm.mean -> DCGAN/UpBlock#2/BatchNorm/mean: [128]
+      doc "Running mean."
+    state UpBlock#2/BatchNorm.var -> DCGAN/UpBlock#2/BatchNorm/var: [128]
+      doc "Running variance."
+    op DCGAN/UpBlock#2/BatchNorm = BatchNorm(x=DCGAN/UpBlock#2/ConvTranspose; eps=1e-5, momentum=0.9) params(scale=DCGAN/UpBlock#2/BatchNorm/scale, bias=DCGAN/UpBlock#2/BatchNorm/bias, mean=DCGAN/UpBlock#2/BatchNorm/mean, var=DCGAN/UpBlock#2/BatchNorm/var) -> DCGAN/UpBlock#2/BatchNorm: [N, 128, 16, 16]
+    op DCGAN/UpBlock#2/y = ReLU(x=DCGAN/UpBlock#2/BatchNorm) -> DCGAN/UpBlock#2/y: [N, 128, 16, 16]
+  layer DCGAN/UpBlock#3 = UpBlock(x=DCGAN/UpBlock#2/y; out=64) -> DCGAN/UpBlock#3/y
+    param UpBlock#3/ConvTranspose.weight -> DCGAN/UpBlock#3/ConvTranspose/weight: [128, 64, 4, 4]
+    op DCGAN/UpBlock#3/ConvTranspose = ConvTranspose(x=DCGAN/UpBlock#2/y; out=64, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGAN/UpBlock#3/ConvTranspose/weight) -> DCGAN/UpBlock#3/ConvTranspose: [N, 64, 32, 32]
+    param UpBlock#3/BatchNorm.scale -> DCGAN/UpBlock#3/BatchNorm/scale: [64]
+    param UpBlock#3/BatchNorm.bias -> DCGAN/UpBlock#3/BatchNorm/bias: [64]
+    state UpBlock#3/BatchNorm.mean -> DCGAN/UpBlock#3/BatchNorm/mean: [64]
+      doc "Running mean."
+    state UpBlock#3/BatchNorm.var -> DCGAN/UpBlock#3/BatchNorm/var: [64]
+      doc "Running variance."
+    op DCGAN/UpBlock#3/BatchNorm = BatchNorm(x=DCGAN/UpBlock#3/ConvTranspose; eps=1e-5, momentum=0.9) params(scale=DCGAN/UpBlock#3/BatchNorm/scale, bias=DCGAN/UpBlock#3/BatchNorm/bias, mean=DCGAN/UpBlock#3/BatchNorm/mean, var=DCGAN/UpBlock#3/BatchNorm/var) -> DCGAN/UpBlock#3/BatchNorm: [N, 64, 32, 32]
+    op DCGAN/UpBlock#3/y = ReLU(x=DCGAN/UpBlock#3/BatchNorm) -> DCGAN/UpBlock#3/y: [N, 64, 32, 32]
+  param ConvTranspose#2.weight -> DCGAN/ConvTranspose#2/weight: [64, 3, 4, 4]
+  op DCGAN/ConvTranspose#2 = ConvTranspose(x=DCGAN/UpBlock#3/y; out=3, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGAN/ConvTranspose#2/weight) -> DCGAN/ConvTranspose#2: [N, 3, 64, 64]
+  op DCGAN/img = Tanh(x=DCGAN/ConvTranspose#2) -> DCGAN/img: [N, 3, 64, 64]
+  output img = DCGAN/img: [N, 3, 64, 64]

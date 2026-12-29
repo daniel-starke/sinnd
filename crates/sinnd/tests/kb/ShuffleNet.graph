@@ -1,0 +1,656 @@
+model ShuffleNet
+  doc "ShuffleNet V2 1x (Table 5)."
+  hparam widths = (116, 232, 464)
+  hparam repeats = (4, 8, 4)
+  hparam classes = 1000
+  input ShuffleNet/img: [N, 3, 224, 224]
+  param Conv.weight -> ShuffleNet/Conv/weight: [24, 3, 3, 3]
+  op ShuffleNet/Conv = Conv(x=ShuffleNet/img; out=24, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/Conv/weight) -> ShuffleNet/Conv: [N, 24, 112, 112]
+  param BatchNorm.scale -> ShuffleNet/BatchNorm/scale: [24]
+  param BatchNorm.bias -> ShuffleNet/BatchNorm/bias: [24]
+  state BatchNorm.mean -> ShuffleNet/BatchNorm/mean: [24]
+    doc "Running mean."
+  state BatchNorm.var -> ShuffleNet/BatchNorm/var: [24]
+    doc "Running variance."
+  op ShuffleNet/BatchNorm = BatchNorm(x=ShuffleNet/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/BatchNorm/scale, bias=ShuffleNet/BatchNorm/bias, mean=ShuffleNet/BatchNorm/mean, var=ShuffleNet/BatchNorm/var) -> ShuffleNet/BatchNorm: [N, 24, 112, 112]
+  op ShuffleNet/x = ReLU(x=ShuffleNet/BatchNorm) -> ShuffleNet/x: [N, 24, 112, 112]
+  op ShuffleNet/x#2 = MaxPool(x=ShuffleNet/x; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=false) -> ShuffleNet/x#2: [N, 24, 56, 56]
+  for ShuffleNet/for × 3
+    iteration ShuffleNet/for[0]
+      group ShuffleNet/for[0]/Stage "Stage"
+        for ShuffleNet/for[0]/Stage/for × 4
+          iteration ShuffleNet/for[0]/Stage/for[0]
+            layer ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/x#2; out=116, stride=2) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y
+              param for[0]/Stage/for[0]/ShuffleUnit/Conv.weight -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv/weight: [24, 1, 3, 3]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv = Conv(x=ShuffleNet/x#2; out=24, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=24, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv: [N, 24, 28, 28]
+              param for[0]/Stage/for[0]/ShuffleUnit/left.scale -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/scale: [24]
+              param for[0]/Stage/for[0]/ShuffleUnit/left.bias -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/bias: [24]
+              state for[0]/Stage/for[0]/ShuffleUnit/left.mean -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/mean: [24]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/ShuffleUnit/left.var -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/var: [24]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left = BatchNorm(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/scale, bias=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/bias, mean=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/mean, var=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left/var) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left: [N, 24, 28, 28]
+              param for[0]/Stage/for[0]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#2/weight: [58, 24, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[0]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/scale: [58]
+              param for[0]/Stage/for[0]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/bias: [58]
+              state for[0]/Stage/for[0]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left#2 = ReLU(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[0]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#3/weight: [58, 24, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/x#2; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#3: [N, 58, 56, 56]
+              param for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/scale: [58]
+              param for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/bias: [58]
+              state for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2: [N, 58, 56, 56]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h: [N, 58, 56, 56]
+              param for[0]/Stage/for[0]/ShuffleUnit/Conv#4.weight -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#4/weight: [58, 1, 3, 3]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#4 = Conv(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h; out=58, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=58, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#4/weight) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#4: [N, 58, 28, 28]
+              param for[0]/Stage/for[0]/ShuffleUnit/h#2.scale -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/scale: [58]
+              param for[0]/Stage/for[0]/ShuffleUnit/h#2.bias -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/bias: [58]
+              state for[0]/Stage/for[0]/ShuffleUnit/h#2.mean -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/ShuffleUnit/h#2.var -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#4; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2/var) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[0]/ShuffleUnit/Conv#5.weight -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#5/weight: [58, 58, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#5 = Conv(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#2; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#5/weight) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#5: [N, 58, 28, 28]
+              param for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3.scale -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/scale: [58]
+              param for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3.bias -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/bias: [58]
+              state for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3.mean -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3.var -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Conv#5; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/scale, bias=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/bias, mean=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/mean, var=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3/var) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/BatchNorm#3) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#3: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/left#2, xs=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Concat: [N, 116, 28, 28]
+              layer ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/Concat [N=N, (groups=2, Cg=58), H=28, W=28] -> [N=N, (Cg=58, groups=2), H=28, W=28] -> ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y: [N, 116, 28, 28]
+          iteration ShuffleNet/for[0]/Stage/for[1]
+            layer ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y; out=116, stride=1) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Split = Split(x=ShuffleNet/for[0]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y; sizes=(58, 58), axis=1) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Split:ys[0]: [N, 58, 28, 28], ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Split:ys[1]: [N, 58, 28, 28]
+              param for[0]/Stage/for[1]/ShuffleUnit/Conv.weight -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv/weight: [58, 58, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Split:ys[1]; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv: [N, 58, 28, 28]
+              param for[0]/Stage/for[1]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/scale: [58]
+              param for[0]/Stage/for[1]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/bias: [58]
+              state for[0]/Stage/for[1]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[1]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h: [N, 58, 28, 28]
+              param for[0]/Stage/for[1]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#2/weight: [58, 1, 3, 3]
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h; out=58, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=58, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[1]/ShuffleUnit/h#2.scale -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/scale: [58]
+              param for[0]/Stage/for[1]/ShuffleUnit/h#2.bias -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/bias: [58]
+              state for[0]/Stage/for[1]/ShuffleUnit/h#2.mean -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[1]/ShuffleUnit/h#2.var -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2/var) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[1]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#3/weight: [58, 58, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#2; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#3: [N, 58, 28, 28]
+              param for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/scale: [58]
+              param for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/bias: [58]
+              state for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#3: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Concat: [N, 116, 28, 28]
+              layer ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/Concat [N=N, (groups=2, Cg=58), H=28, W=28] -> [N=N, (Cg=58, groups=2), H=28, W=28] -> ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y: [N, 116, 28, 28]
+          iteration ShuffleNet/for[0]/Stage/for[2]
+            layer ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y; out=116, stride=1) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Split = Split(x=ShuffleNet/for[0]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y; sizes=(58, 58), axis=1) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Split:ys[0]: [N, 58, 28, 28], ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Split:ys[1]: [N, 58, 28, 28]
+              param for[0]/Stage/for[2]/ShuffleUnit/Conv.weight -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv/weight: [58, 58, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Split:ys[1]; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv: [N, 58, 28, 28]
+              param for[0]/Stage/for[2]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/scale: [58]
+              param for[0]/Stage/for[2]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/bias: [58]
+              state for[0]/Stage/for[2]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[2]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h: [N, 58, 28, 28]
+              param for[0]/Stage/for[2]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#2/weight: [58, 1, 3, 3]
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h; out=58, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=58, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[2]/ShuffleUnit/h#2.scale -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/scale: [58]
+              param for[0]/Stage/for[2]/ShuffleUnit/h#2.bias -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/bias: [58]
+              state for[0]/Stage/for[2]/ShuffleUnit/h#2.mean -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[2]/ShuffleUnit/h#2.var -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2/var) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[2]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#3/weight: [58, 58, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#2; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#3: [N, 58, 28, 28]
+              param for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/scale: [58]
+              param for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/bias: [58]
+              state for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#3: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Concat: [N, 116, 28, 28]
+              layer ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/Concat [N=N, (groups=2, Cg=58), H=28, W=28] -> [N=N, (Cg=58, groups=2), H=28, W=28] -> ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y: [N, 116, 28, 28]
+          iteration ShuffleNet/for[0]/Stage/for[3]
+            layer ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y; out=116, stride=1) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Split = Split(x=ShuffleNet/for[0]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y; sizes=(58, 58), axis=1) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Split:ys[0]: [N, 58, 28, 28], ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Split:ys[1]: [N, 58, 28, 28]
+              param for[0]/Stage/for[3]/ShuffleUnit/Conv.weight -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv/weight: [58, 58, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Split:ys[1]; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv: [N, 58, 28, 28]
+              param for[0]/Stage/for[3]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/scale: [58]
+              param for[0]/Stage/for[3]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/bias: [58]
+              state for[0]/Stage/for[3]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[3]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h: [N, 58, 28, 28]
+              param for[0]/Stage/for[3]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#2/weight: [58, 1, 3, 3]
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h; out=58, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=58, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[3]/ShuffleUnit/h#2.scale -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/scale: [58]
+              param for[0]/Stage/for[3]/ShuffleUnit/h#2.bias -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/bias: [58]
+              state for[0]/Stage/for[3]/ShuffleUnit/h#2.mean -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[3]/ShuffleUnit/h#2.var -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2/var) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2: [N, 58, 28, 28]
+              param for[0]/Stage/for[3]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#3/weight: [58, 58, 1, 1]
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#2; out=58, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#3: [N, 58, 28, 28]
+              param for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/scale: [58]
+              param for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/bias: [58]
+              state for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/mean: [58]
+                doc "Running mean."
+              state for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/var: [58]
+                doc "Running variance."
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#3: [N, 58, 28, 28]
+              op ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Concat: [N, 116, 28, 28]
+              layer ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/Concat [N=N, (groups=2, Cg=58), H=28, W=28] -> [N=N, (Cg=58, groups=2), H=28, W=28] -> ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y: [N, 116, 28, 28]
+    iteration ShuffleNet/for[1]
+      group ShuffleNet/for[1]/Stage "Stage"
+        for ShuffleNet/for[1]/Stage/for × 8
+          iteration ShuffleNet/for[1]/Stage/for[0]
+            layer ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y; out=232, stride=2) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y
+              param for[1]/Stage/for[0]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y; out=116, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[0]/ShuffleUnit/left.scale -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/scale: [116]
+              param for[1]/Stage/for[0]/ShuffleUnit/left.bias -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/bias: [116]
+              state for[1]/Stage/for[0]/ShuffleUnit/left.mean -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/ShuffleUnit/left.var -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left = BatchNorm(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/scale, bias=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/bias, mean=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/mean, var=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left/var) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left: [N, 116, 14, 14]
+              param for[1]/Stage/for[0]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#2/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[0]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[0]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[0]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left#2 = ReLU(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[0]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[0]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#3: [N, 116, 28, 28]
+              param for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2: [N, 116, 28, 28]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h: [N, 116, 28, 28]
+              param for[1]/Stage/for[0]/ShuffleUnit/Conv#4.weight -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#4/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#4 = Conv(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h; out=116, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#4/weight) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#4: [N, 116, 14, 14]
+              param for[1]/Stage/for[0]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[0]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[0]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#4; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[0]/ShuffleUnit/Conv#5.weight -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#5/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#5 = Conv(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#5/weight) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#5: [N, 116, 14, 14]
+              param for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3.scale -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/scale: [116]
+              param for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3.bias -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/bias: [116]
+              state for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3.mean -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3.var -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Conv#5; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/scale, bias=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/bias, mean=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/mean, var=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3/var) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/BatchNorm#3) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/left#2, xs=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+          iteration ShuffleNet/for[1]/Stage/for[1]
+            layer ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y; out=232, stride=1) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Split = Split(x=ShuffleNet/for[1]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y; sizes=(116, 116), axis=1) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Split:ys[0]: [N, 116, 14, 14], ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Split:ys[1]: [N, 116, 14, 14]
+              param for[1]/Stage/for[1]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Split:ys[1]; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[1]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[1]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[1]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h: [N, 116, 14, 14]
+              param for[1]/Stage/for[1]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#2/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h; out=116, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[1]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[1]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[1]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[1]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#3: [N, 116, 14, 14]
+              param for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+          iteration ShuffleNet/for[1]/Stage/for[2]
+            layer ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y; out=232, stride=1) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Split = Split(x=ShuffleNet/for[1]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y; sizes=(116, 116), axis=1) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Split:ys[0]: [N, 116, 14, 14], ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Split:ys[1]: [N, 116, 14, 14]
+              param for[1]/Stage/for[2]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Split:ys[1]; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[2]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[2]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[2]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[2]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h: [N, 116, 14, 14]
+              param for[1]/Stage/for[2]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#2/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h; out=116, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[2]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[2]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[2]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[2]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[2]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#3: [N, 116, 14, 14]
+              param for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+          iteration ShuffleNet/for[1]/Stage/for[3]
+            layer ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y; out=232, stride=1) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Split = Split(x=ShuffleNet/for[1]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y; sizes=(116, 116), axis=1) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Split:ys[0]: [N, 116, 14, 14], ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Split:ys[1]: [N, 116, 14, 14]
+              param for[1]/Stage/for[3]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Split:ys[1]; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[3]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[3]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[3]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[3]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h: [N, 116, 14, 14]
+              param for[1]/Stage/for[3]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#2/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h; out=116, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[3]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[3]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[3]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[3]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[3]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#3: [N, 116, 14, 14]
+              param for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+          iteration ShuffleNet/for[1]/Stage/for[4]
+            layer ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y; out=232, stride=1) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Split = Split(x=ShuffleNet/for[1]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y; sizes=(116, 116), axis=1) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Split:ys[0]: [N, 116, 14, 14], ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Split:ys[1]: [N, 116, 14, 14]
+              param for[1]/Stage/for[4]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Split:ys[1]; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[4]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[4]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[4]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[4]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h: [N, 116, 14, 14]
+              param for[1]/Stage/for[4]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#2/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h; out=116, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[4]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[4]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[4]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[4]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[4]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#3: [N, 116, 14, 14]
+              param for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+          iteration ShuffleNet/for[1]/Stage/for[5]
+            layer ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/ChannelShuffle/y; out=232, stride=1) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Split = Split(x=ShuffleNet/for[1]/Stage/for[4]/ShuffleUnit/ChannelShuffle/y; sizes=(116, 116), axis=1) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Split:ys[0]: [N, 116, 14, 14], ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Split:ys[1]: [N, 116, 14, 14]
+              param for[1]/Stage/for[5]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Split:ys[1]; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[5]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[5]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[5]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[5]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h: [N, 116, 14, 14]
+              param for[1]/Stage/for[5]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#2/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h; out=116, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[5]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[5]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[5]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[5]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[5]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#3: [N, 116, 14, 14]
+              param for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+          iteration ShuffleNet/for[1]/Stage/for[6]
+            layer ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/ChannelShuffle/y; out=232, stride=1) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Split = Split(x=ShuffleNet/for[1]/Stage/for[5]/ShuffleUnit/ChannelShuffle/y; sizes=(116, 116), axis=1) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Split:ys[0]: [N, 116, 14, 14], ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Split:ys[1]: [N, 116, 14, 14]
+              param for[1]/Stage/for[6]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Split:ys[1]; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[6]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[6]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[6]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[6]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h: [N, 116, 14, 14]
+              param for[1]/Stage/for[6]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#2/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h; out=116, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[6]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[6]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[6]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[6]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[6]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#3: [N, 116, 14, 14]
+              param for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+          iteration ShuffleNet/for[1]/Stage/for[7]
+            layer ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/ChannelShuffle/y; out=232, stride=1) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Split = Split(x=ShuffleNet/for[1]/Stage/for[6]/ShuffleUnit/ChannelShuffle/y; sizes=(116, 116), axis=1) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Split:ys[0]: [N, 116, 14, 14], ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Split:ys[1]: [N, 116, 14, 14]
+              param for[1]/Stage/for[7]/ShuffleUnit/Conv.weight -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Split:ys[1]; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv: [N, 116, 14, 14]
+              param for[1]/Stage/for[7]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/scale: [116]
+              param for[1]/Stage/for[7]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/bias: [116]
+              state for[1]/Stage/for[7]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[7]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h: [N, 116, 14, 14]
+              param for[1]/Stage/for[7]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#2/weight: [116, 1, 3, 3]
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h; out=116, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=116, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[7]/ShuffleUnit/h#2.scale -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/scale: [116]
+              param for[1]/Stage/for[7]/ShuffleUnit/h#2.bias -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/bias: [116]
+              state for[1]/Stage/for[7]/ShuffleUnit/h#2.mean -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[7]/ShuffleUnit/h#2.var -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2/var) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2: [N, 116, 14, 14]
+              param for[1]/Stage/for[7]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#3/weight: [116, 116, 1, 1]
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#2; out=116, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#3: [N, 116, 14, 14]
+              param for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/scale: [116]
+              param for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/bias: [116]
+              state for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/mean: [116]
+                doc "Running mean."
+              state for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/var: [116]
+                doc "Running variance."
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#3: [N, 116, 14, 14]
+              op ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Concat: [N, 232, 14, 14]
+              layer ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/Concat [N=N, (groups=2, Cg=116), H=14, W=14] -> [N=N, (Cg=116, groups=2), H=14, W=14] -> ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle/y: [N, 232, 14, 14]
+    iteration ShuffleNet/for[2]
+      group ShuffleNet/for[2]/Stage "Stage"
+        for ShuffleNet/for[2]/Stage/for × 4
+          iteration ShuffleNet/for[2]/Stage/for[0]
+            layer ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle/y; out=464, stride=2) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y
+              param for[2]/Stage/for[0]/ShuffleUnit/Conv.weight -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv/weight: [232, 1, 3, 3]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle/y; out=232, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=232, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv: [N, 232, 7, 7]
+              param for[2]/Stage/for[0]/ShuffleUnit/left.scale -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/scale: [232]
+              param for[2]/Stage/for[0]/ShuffleUnit/left.bias -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/bias: [232]
+              state for[2]/Stage/for[0]/ShuffleUnit/left.mean -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/ShuffleUnit/left.var -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left = BatchNorm(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/scale, bias=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/bias, mean=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/mean, var=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left/var) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left: [N, 232, 7, 7]
+              param for[2]/Stage/for[0]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#2/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[0]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/scale: [232]
+              param for[2]/Stage/for[0]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/bias: [232]
+              state for[2]/Stage/for[0]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left#2 = ReLU(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[0]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#3/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[1]/Stage/for[7]/ShuffleUnit/ChannelShuffle/y; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#3: [N, 232, 14, 14]
+              param for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/scale: [232]
+              param for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/bias: [232]
+              state for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2: [N, 232, 14, 14]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h: [N, 232, 14, 14]
+              param for[2]/Stage/for[0]/ShuffleUnit/Conv#4.weight -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#4/weight: [232, 1, 3, 3]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#4 = Conv(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h; out=232, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=232, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#4/weight) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#4: [N, 232, 7, 7]
+              param for[2]/Stage/for[0]/ShuffleUnit/h#2.scale -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/scale: [232]
+              param for[2]/Stage/for[0]/ShuffleUnit/h#2.bias -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/bias: [232]
+              state for[2]/Stage/for[0]/ShuffleUnit/h#2.mean -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/ShuffleUnit/h#2.var -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#4; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2/var) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[0]/ShuffleUnit/Conv#5.weight -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#5/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#5 = Conv(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#2; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#5/weight) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#5: [N, 232, 7, 7]
+              param for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3.scale -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/scale: [232]
+              param for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3.bias -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/bias: [232]
+              state for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3.mean -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3.var -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Conv#5; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/scale, bias=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/bias, mean=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/mean, var=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3/var) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/BatchNorm#3) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#3: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/left#2, xs=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Concat: [N, 464, 7, 7]
+              layer ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/Concat [N=N, (groups=2, Cg=232), H=7, W=7] -> [N=N, (Cg=232, groups=2), H=7, W=7] -> ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y: [N, 464, 7, 7]
+          iteration ShuffleNet/for[2]/Stage/for[1]
+            layer ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y; out=464, stride=1) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Split = Split(x=ShuffleNet/for[2]/Stage/for[0]/ShuffleUnit/ChannelShuffle/y; sizes=(232, 232), axis=1) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Split:ys[0]: [N, 232, 7, 7], ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Split:ys[1]: [N, 232, 7, 7]
+              param for[2]/Stage/for[1]/ShuffleUnit/Conv.weight -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Split:ys[1]; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv: [N, 232, 7, 7]
+              param for[2]/Stage/for[1]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/scale: [232]
+              param for[2]/Stage/for[1]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/bias: [232]
+              state for[2]/Stage/for[1]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h: [N, 232, 7, 7]
+              param for[2]/Stage/for[1]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#2/weight: [232, 1, 3, 3]
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h; out=232, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=232, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[1]/ShuffleUnit/h#2.scale -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/scale: [232]
+              param for[2]/Stage/for[1]/ShuffleUnit/h#2.bias -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/bias: [232]
+              state for[2]/Stage/for[1]/ShuffleUnit/h#2.mean -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/ShuffleUnit/h#2.var -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2/var) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[1]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#3/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#2; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#3: [N, 232, 7, 7]
+              param for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/scale: [232]
+              param for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/bias: [232]
+              state for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#3: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Concat: [N, 464, 7, 7]
+              layer ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/Concat [N=N, (groups=2, Cg=232), H=7, W=7] -> [N=N, (Cg=232, groups=2), H=7, W=7] -> ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y: [N, 464, 7, 7]
+          iteration ShuffleNet/for[2]/Stage/for[2]
+            layer ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y; out=464, stride=1) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Split = Split(x=ShuffleNet/for[2]/Stage/for[1]/ShuffleUnit/ChannelShuffle/y; sizes=(232, 232), axis=1) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Split:ys[0]: [N, 232, 7, 7], ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Split:ys[1]: [N, 232, 7, 7]
+              param for[2]/Stage/for[2]/ShuffleUnit/Conv.weight -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Split:ys[1]; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv: [N, 232, 7, 7]
+              param for[2]/Stage/for[2]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/scale: [232]
+              param for[2]/Stage/for[2]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/bias: [232]
+              state for[2]/Stage/for[2]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[2]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h: [N, 232, 7, 7]
+              param for[2]/Stage/for[2]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#2/weight: [232, 1, 3, 3]
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h; out=232, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=232, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[2]/ShuffleUnit/h#2.scale -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/scale: [232]
+              param for[2]/Stage/for[2]/ShuffleUnit/h#2.bias -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/bias: [232]
+              state for[2]/Stage/for[2]/ShuffleUnit/h#2.mean -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[2]/ShuffleUnit/h#2.var -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2/var) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[2]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#3/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#2; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#3: [N, 232, 7, 7]
+              param for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/scale: [232]
+              param for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/bias: [232]
+              state for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#3: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Concat: [N, 464, 7, 7]
+              layer ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/Concat [N=N, (groups=2, Cg=232), H=7, W=7] -> [N=N, (Cg=232, groups=2), H=7, W=7] -> ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y: [N, 464, 7, 7]
+          iteration ShuffleNet/for[2]/Stage/for[3]
+            layer ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit = ShuffleUnit(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y; out=464, stride=1) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Split = Split(x=ShuffleNet/for[2]/Stage/for[2]/ShuffleUnit/ChannelShuffle/y; sizes=(232, 232), axis=1) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Split:ys[0]: [N, 232, 7, 7], ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Split:ys[1]: [N, 232, 7, 7]
+              param for[2]/Stage/for[3]/ShuffleUnit/Conv.weight -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv = Conv(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Split:ys[1]; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv/weight) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv: [N, 232, 7, 7]
+              param for[2]/Stage/for[3]/ShuffleUnit/BatchNorm.scale -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/scale: [232]
+              param for[2]/Stage/for[3]/ShuffleUnit/BatchNorm.bias -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/bias: [232]
+              state for[2]/Stage/for[3]/ShuffleUnit/BatchNorm.mean -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[3]/ShuffleUnit/BatchNorm.var -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm = BatchNorm(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/scale, bias=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/bias, mean=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/mean, var=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm/var) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h = ReLU(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h: [N, 232, 7, 7]
+              param for[2]/Stage/for[3]/ShuffleUnit/Conv#2.weight -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#2/weight: [232, 1, 3, 3]
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#2 = Conv(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h; out=232, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=232, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#2/weight) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[3]/ShuffleUnit/h#2.scale -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/scale: [232]
+              param for[2]/Stage/for[3]/ShuffleUnit/h#2.bias -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/bias: [232]
+              state for[2]/Stage/for[3]/ShuffleUnit/h#2.mean -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[3]/ShuffleUnit/h#2.var -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/scale, bias=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/bias, mean=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/mean, var=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2/var) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2: [N, 232, 7, 7]
+              param for[2]/Stage/for[3]/ShuffleUnit/Conv#3.weight -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#3/weight: [232, 232, 1, 1]
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#3 = Conv(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#2; out=232, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#3/weight) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#3: [N, 232, 7, 7]
+              param for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2.scale -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/scale: [232]
+              param for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2.bias -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/bias: [232]
+              state for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2.mean -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/mean: [232]
+                doc "Running mean."
+              state for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2.var -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/var: [232]
+                doc "Running variance."
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2 = BatchNorm(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Conv#3; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/scale, bias=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/bias, mean=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/mean, var=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2/var) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#3 = ReLU(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/BatchNorm#2) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#3: [N, 232, 7, 7]
+              op ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Concat = Concat(xs=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Split:ys[0], xs=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/h#3; axis=1) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Concat: [N, 464, 7, 7]
+              layer ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/ChannelShuffle = ChannelShuffle(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Concat; groups=2) -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y
+                rearrange ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y = ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/Concat [N=N, (groups=2, Cg=232), H=7, W=7] -> [N=N, (Cg=232, groups=2), H=7, W=7] -> ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y: [N, 464, 7, 7]
+  param Conv#2.weight -> ShuffleNet/Conv#2/weight: [1024, 464, 1, 1]
+  op ShuffleNet/Conv#2 = Conv(x=ShuffleNet/for[2]/Stage/for[3]/ShuffleUnit/ChannelShuffle/y; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ShuffleNet/Conv#2/weight) -> ShuffleNet/Conv#2: [N, 1024, 7, 7]
+  param BatchNorm#2.scale -> ShuffleNet/BatchNorm#2/scale: [1024]
+  param BatchNorm#2.bias -> ShuffleNet/BatchNorm#2/bias: [1024]
+  state BatchNorm#2.mean -> ShuffleNet/BatchNorm#2/mean: [1024]
+    doc "Running mean."
+  state BatchNorm#2.var -> ShuffleNet/BatchNorm#2/var: [1024]
+    doc "Running variance."
+  op ShuffleNet/BatchNorm#2 = BatchNorm(x=ShuffleNet/Conv#2; eps=1e-5, momentum=0.9) params(scale=ShuffleNet/BatchNorm#2/scale, bias=ShuffleNet/BatchNorm#2/bias, mean=ShuffleNet/BatchNorm#2/mean, var=ShuffleNet/BatchNorm#2/var) -> ShuffleNet/BatchNorm#2: [N, 1024, 7, 7]
+  op ShuffleNet/x#3 = ReLU(x=ShuffleNet/BatchNorm#2) -> ShuffleNet/x#3: [N, 1024, 7, 7]
+  op ShuffleNet/x#4 = GlobalAvgPool(x=ShuffleNet/x#3) -> ShuffleNet/x#4: [N, 1024]
+  param logits.weight -> ShuffleNet/logits/weight: [1024, 1000]
+  param logits.bias -> ShuffleNet/logits/bias: [1000]
+  op ShuffleNet/logits = Linear(x=ShuffleNet/x#4; out=1000, use_bias=true) params(weight=ShuffleNet/logits/weight, bias=ShuffleNet/logits/bias) -> ShuffleNet/logits: [N, 1000]
+  output logits = ShuffleNet/logits: [N, 1000]

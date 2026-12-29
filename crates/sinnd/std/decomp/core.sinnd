@@ -7,6 +7,61 @@ layer NotEqual(a: [A...], b: [B...]) -> (y: [R...]) {
     y = !(a .== b)
 }
 
+layer FloorDiv(a: [A...], b: [B...]) -> (y: [R...]) {
+    """`(a - Mod(a, b)) / b`, which divides exactly; ONNX `Div` truncates."""
+    let R = broadcast(A, B)
+    y = (a .- Mod(a, b)) ./ b
+}
+
+layer BitShift(a: [A...], b: [B...]; direction: enum(:left, :right)) -> (y: [R...]) {
+    """Multiplication by or floored division by `2 .^ b`."""
+    let R = broadcast(A, B)
+    factor = 2.^b
+    if direction == :left {
+        y = a .* factor
+    } else {
+        y = FloorDiv(a, factor)
+    }
+}
+
+layer ArgSort(x: [S...]; axis: int = -1, descending: bool = false) -> (indices: [S...]) {
+    """`TopK` of all entries along `axis` (ONNX `TopK` puts the lower index first on ties)."""
+    (_, indices) = TopK(x, k=max(size(x, axis), 1), axis=axis, largest=descending)
+}
+
+layer atan2(y: [A...], x: [B...]) -> (z: [R...]) {
+    """
+    `atan(y / x)`, moved by `±π` for `x < 0`; `0` at the origin. Signed zeros are not told apart:
+    `y = -0` with `x < 0` gives `π`.
+    """
+    let R = broadcast(A, B)
+    q = atan(y ./ x)
+    turned = q + Where(y .< 0.0, -3.141592653589793, 3.141592653589793)
+    z = Where(x .< 0.0, turned, Where((x .== 0.0) .& (y .== 0.0), 0.0, q))
+}
+
+layer Inverse(x: [S..., M, M]) -> (y: [S..., M, M]) {
+    """
+    Gauss-Jordan elimination with partial pivoting on `[x | I]`, unrolled over the `M` columns:
+    the row with the largest magnitude in the column is swapped into place (as a one-hot row
+    product, so batch dims need no gather), scaled to a unit pivot and subtracted from all other
+    rows.
+    """
+    rows = arange(M)
+    identity = Where(Reshape(rows, [M, 1]) .== Reshape(rows, [1, M]), 1.0, 0.0)
+    a = Concat(x, Expand(identity, [S..., M, M]), axis=-1)
+    for k in 0:M {
+        unit = Where(rows .== k, 1.0, 0.0)
+        candidates = Where(rows .>= k, abs(a[..., :, k]), -1.0)
+        chosen = Where(rows .== ArgMax(candidates, axis=-1, keepdims=true), 1.0, 0.0)
+        pivot_row = MatMul(Unsqueeze(chosen, axis=-2), a)
+        a = a + Unsqueeze(unit .- chosen, axis=-1) .* (pivot_row .- a[..., k:k + 1, :])
+        row = a[..., k:k + 1, :] ./ a[..., k:k + 1, k:k + 1]
+        a = a - Unsqueeze(a[..., :, k] .- unit, axis=-1) .* row
+    }
+    y = a[..., :, M:2 * M]
+}
+
 layer zeros_like(x: [S...]) -> (y: [S...]) {
     """`zeros` of the shape of `x`; its dims come from `x` at run time (spec §7.4)."""
     y = zeros(S)
@@ -29,22 +84,36 @@ layer Stack(xs...: [S...]; axis: int = 0) -> (y: [R...]) {
     y = Concat(parts..., axis=a)
 }
 
-layer All(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+layer All(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
     """`Min` over `axes`; the exporter casts to and from a numeric type (interop §2.3)."""
-    if isnothing(axes) {
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)
     }
-    y = Min(x, axes=axes)
+    y = Min(x, axes=axes, keepdims=keepdims)
 }
 
-layer Any(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
+layer Any(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
     """`Max` over `axes`; the exporter casts to and from a numeric type (interop §2.3)."""
-    if isnothing(axes) {
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)
     }
-    y = Max(x, axes=axes)
+    y = Max(x, axes=axes, keepdims=keepdims)
 }

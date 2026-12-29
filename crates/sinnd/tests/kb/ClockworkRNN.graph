@@ -1,0 +1,45 @@
+model ClockworkRNN
+  doc "The largest word classifier of section 4.2: 13 channels per frame, 25 spoken words."
+  hparam units = 102
+  hparam modules = 7
+  hparam classes = 25
+  input ClockworkRNN/frames: [N, T, 13]
+  param Linear.weight -> ClockworkRNN/Linear/weight: [13, 102]
+  param Linear.bias -> ClockworkRNN/Linear/bias: [102]
+  op ClockworkRNN/Linear = Linear(x=ClockworkRNN/frames; out=102, use_bias=true) params(weight=ClockworkRNN/Linear/weight, bias=ClockworkRNN/Linear/bias) -> ClockworkRNN/Linear: [N, T, 102]
+  layer ClockworkRNN/Clockwork = Clockwork(drive=ClockworkRNN/Linear; units=102, modules=7) -> ClockworkRNN/Clockwork/scan:y
+    param Clockwork.recurrent_weight -> ClockworkRNN/Clockwork/recurrent_weight: [102, 102]
+    op ClockworkRNN/Clockwork/arange = arange(; stop=102, start=0, step=1) -> ClockworkRNN/Clockwork/arange: [102]
+    const ClockworkRNN/Clockwork/Const = 7 -> ClockworkRNN/Clockwork/Const: []
+    op ClockworkRNN/Clockwork/Mul = Mul "*"(a=ClockworkRNN/Clockwork/arange, b=ClockworkRNN/Clockwork/Const) -> ClockworkRNN/Clockwork/Mul: [102]
+    const ClockworkRNN/Clockwork/Const#2 = 102 -> ClockworkRNN/Clockwork/Const#2: []
+    op ClockworkRNN/Clockwork/index = FloorDiv(a=ClockworkRNN/Clockwork/Mul, b=ClockworkRNN/Clockwork/Const#2) -> ClockworkRNN/Clockwork/index: [102]
+    op ClockworkRNN/Clockwork/Unsqueeze = Unsqueeze(x=ClockworkRNN/Clockwork/index; axis=1) -> ClockworkRNN/Clockwork/Unsqueeze: [102, 1]
+    op ClockworkRNN/Clockwork/Unsqueeze#2 = Unsqueeze(x=ClockworkRNN/Clockwork/index; axis=0) -> ClockworkRNN/Clockwork/Unsqueeze#2: [1, 102]
+    op ClockworkRNN/Clockwork/connected = GreaterEqual ".>="(a=ClockworkRNN/Clockwork/Unsqueeze, b=ClockworkRNN/Clockwork/Unsqueeze#2) -> ClockworkRNN/Clockwork/connected: [102, 102]
+    const ClockworkRNN/Clockwork/Const#3 = 0.0 -> ClockworkRNN/Clockwork/Const#3: []
+    op ClockworkRNN/Clockwork/weight = Where(condition=ClockworkRNN/Clockwork/connected, a=ClockworkRNN/Clockwork/recurrent_weight, b=ClockworkRNN/Clockwork/Const#3) -> ClockworkRNN/Clockwork/weight: [102, 102]
+    op ClockworkRNN/Clockwork/arange#2 = arange(; stop=T, start=0, step=1) -> ClockworkRNN/Clockwork/arange#2: [T]
+    op ClockworkRNN/Clockwork/Unsqueeze#3 = Unsqueeze(x=ClockworkRNN/Clockwork/arange#2; axis=1) -> ClockworkRNN/Clockwork/Unsqueeze#3: [T, 1]
+    const ClockworkRNN/Clockwork/Const#4 = 2 -> ClockworkRNN/Clockwork/Const#4: []
+    op ClockworkRNN/Clockwork/Pow = Pow ".^"(a=ClockworkRNN/Clockwork/Const#4, b=ClockworkRNN/Clockwork/index) -> ClockworkRNN/Clockwork/Pow: [102]
+    op ClockworkRNN/Clockwork/Mod = Mod(a=ClockworkRNN/Clockwork/Unsqueeze#3, b=ClockworkRNN/Clockwork/Pow) -> ClockworkRNN/Clockwork/Mod: [T, 102]
+    const ClockworkRNN/Clockwork/Const#5 = 0 -> ClockworkRNN/Clockwork/Const#5: []
+    op ClockworkRNN/Clockwork/active = Equal ".=="(a=ClockworkRNN/Clockwork/Mod, b=ClockworkRNN/Clockwork/Const#5) -> ClockworkRNN/Clockwork/active: [T, 102]
+    op ClockworkRNN/Clockwork/h = zeros(; shape=[N, 102]) -> ClockworkRNN/Clockwork/h: [N, 102]
+    op ClockworkRNN/Clockwork/Expand = Expand(x=ClockworkRNN/Clockwork/active; shape=[N, T, 102]) -> ClockworkRNN/Clockwork/Expand: [N, T, 102]
+    scan ClockworkRNN/Clockwork/scan axis=1 reverse=false (drive_t=ClockworkRNN/Linear, active_t=ClockworkRNN/Clockwork/Expand, h=ClockworkRNN/Clockwork/h) -> ClockworkRNN/Clockwork/scan:h: [N, 102], ClockworkRNN/Clockwork/scan:y: [N, T, 102]
+      element ClockworkRNN/Clockwork/scan/drive_t: [N, 102]
+      element ClockworkRNN/Clockwork/scan/active_t: [N, 102]
+      carry h = ClockworkRNN/Clockwork/scan/h: [N, 102] -> ClockworkRNN/Clockwork/scan/h#2
+      yield ClockworkRNN/Clockwork/scan/h#2
+      op ClockworkRNN/Clockwork/scan/MatMul = MatMul "*"(a=ClockworkRNN/Clockwork/scan/h, b=ClockworkRNN/Clockwork/weight) -> ClockworkRNN/Clockwork/scan/MatMul: [N, 102]
+      op ClockworkRNN/Clockwork/scan/Add = Add "+"(a=ClockworkRNN/Clockwork/scan/drive_t, b=ClockworkRNN/Clockwork/scan/MatMul) -> ClockworkRNN/Clockwork/scan/Add: [N, 102]
+      op ClockworkRNN/Clockwork/scan/tanh = tanh(x=ClockworkRNN/Clockwork/scan/Add) -> ClockworkRNN/Clockwork/scan/tanh: [N, 102]
+      op ClockworkRNN/Clockwork/scan/h#2 = Where(condition=ClockworkRNN/Clockwork/scan/active_t, a=ClockworkRNN/Clockwork/scan/tanh, b=ClockworkRNN/Clockwork/scan/h) -> ClockworkRNN/Clockwork/scan/h#2: [N, 102]
+  index ClockworkRNN/Index = ClockworkRNN/Clockwork/scan:y[:, T - 1] -> ClockworkRNN/Index: [N, 102]
+  param Linear#2.weight -> ClockworkRNN/Linear#2/weight: [102, 25]
+  param Linear#2.bias -> ClockworkRNN/Linear#2/bias: [25]
+  op ClockworkRNN/Linear#2 = Linear(x=ClockworkRNN/Index; out=25, use_bias=true) params(weight=ClockworkRNN/Linear#2/weight, bias=ClockworkRNN/Linear#2/bias) -> ClockworkRNN/Linear#2: [N, 25]
+  op ClockworkRNN/prob = Softmax(x=ClockworkRNN/Linear#2; axis=-1) -> ClockworkRNN/prob: [N, 25]
+  output prob = ClockworkRNN/prob: [N, 25]

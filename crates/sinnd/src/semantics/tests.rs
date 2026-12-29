@@ -50,7 +50,7 @@ fn body(statements: &str) -> String {
 
 #[test]
 fn implicit_conversions_5_2() {
-	accepts(&body("y = Conv2d(x, out=8, kernel=3)\ny = LayerNorm(y, eps=1)\ny = Sum(y, axes=-1)"));
+	accepts(&body("y = Conv(x, out=8, kernel=3)\ny = LayerNorm(y, eps=1)\ny = Sum(y, axes=-1)"));
 	rejects(&body("y = Linear(x, out=2.0)"), Code::TypeMismatch);
 	rejects(&body("y = Pad(x, pads=(1, 1), mode=:bilinear)"), Code::TypeMismatch);
 	rejects(&body("y = Pad(x, pads=(1, 1), mode=\"edge\")"), Code::TypeMismatch);
@@ -72,6 +72,7 @@ fn math_functions_dispatch_by_kind_6_4() {
 		"let a = max(2, n)\nparam w: [a, abs(-3)]\nlet r = sqrt(4) * 2.0\ny = x .* w[0]",
 	));
 	accepts(&body("y = sqrt(x) + sqrt(z)"));
+	accepts(&body("param w: [ceil(2.5), round(n / 3.0)]\ny = floor(x) .+ sign(z)"));
 	rejects(&body("let a = max(2, 3, 4)\ny = x"), Code::TooManyArguments);
 	rejects(&body("let r = sqrt(4)\nparam w: [r]\ny = x"), Code::TypeMismatch);
 }
@@ -452,4 +453,32 @@ fn random_programs_do_not_panic() {
 		);
 		check_program(&program, &mut diagnostics);
 	}
+}
+
+#[test]
+fn rearrange_binds_the_new_names_of_its_from_pattern_7_5() {
+	// `N` and `D` name the dims of the input; `h` and `e` become shape symbols
+	accepts(&body(
+		"let k = n\ny = Rearrange(x, [N, (k, e)], [k, N, e])\nlet total = k * e\ny = Linear(y; out=total)",
+	));
+	// a name of `to` must be one of `from`, so unbound names never reach `to`
+	rejects(&body("y = Rearrange(x, [N, D], [N, D, q])"), Code::PatternAxesDiffer);
+	// pattern names are static dims, not tensors or other static values
+	rejects(&body("y = Rearrange(x, [z, D], [D, z])"), Code::ExpectedStatic);
+	rejects(&body("y = Rearrange(x, [flag, D], [D, flag])"), Code::TypeMismatch);
+	rejects(&body("let S = (1, 2)\ny = Rearrange(x, [S..., D], [D, S...])"), Code::TypeMismatch);
+	// the call takes three positional arguments and a tensor
+	rejects(&body("y = Rearrange(x, [N, D])"), Code::MissingArgument);
+	rejects(&body("y = Rearrange(x, [N, D], [D, N], [N])"), Code::TooManyArguments);
+	rejects(&body("y = Rearrange(x, [N, D]; to=[D, N])"), Code::UnknownArgument);
+	rejects(&body("y = Rearrange(n, [N, D], [D, N])"), Code::ExpectedTensor);
+	rejects(&body("y = Rearrange(x, [N, D + 1], [N, D])"), Code::InvalidPattern);
+	rejects(&body("y = Rearrange(x, [N, N], [N])"), Code::RepeatedPatternName);
+}
+
+#[test]
+fn rearrange_can_be_shadowed_7_5() {
+	// spec §6.4: a definition shadows the builtin, with a warning
+	let text = "op Rearrange(x) -> y\n\nlayer T(x) -> y {\n    y = Rearrange(x)\n}\n";
+	assert_eq!(codes(text), [Code::ShadowedImport]);
 }

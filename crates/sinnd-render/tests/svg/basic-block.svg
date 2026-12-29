@@ -139,9 +139,9 @@
 <g font-weight="bold"><text x="188.74" y="50.54" text-anchor="middle">x</text>
 </g>
 </g>
-<g id="n-BasicBlock_2f_Conv2d">
-<title>BasicBlock/Conv2d
-Conv2d(out=out, kernel=3, stride=stride, pad=1)</title>
+<g id="n-BasicBlock_2f_Conv">
+<title>BasicBlock/Conv
+Conv(out=out, kernel=3, stride=stride, pad=1)</title>
 <rect x="22.77" y="159.95" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="22.77" y="158.95" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="54.61" y="175.09" text-anchor="middle">Conv2d</text>
@@ -160,9 +160,9 @@ ReLU</title>
 <rect x="30.59" y="337.12" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="54.61" y="353.26" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-BasicBlock_2f_Conv2d_23_2">
-<title>BasicBlock/Conv2d#2
-Conv2d(out=out, kernel=3, pad=1)</title>
+<g id="n-BasicBlock_2f_Conv_23_2">
+<title>BasicBlock/Conv#2
+Conv(out=out, kernel=3, pad=1)</title>
 <rect x="22.77" y="393.37" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="22.77" y="392.37" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="54.61" y="408.51" text-anchor="middle">Conv2d</text>
@@ -174,9 +174,9 @@ BatchNorm</title>
 <rect x="12" y="434.34" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="54.61" y="450.48" text-anchor="middle">BatchNorm</text>
 </g>
-<g id="n-BasicBlock_2f_Conv2d_23_3">
-<title>BasicBlock/Conv2d#3
-Conv2d(out=out, kernel=1, stride=stride)</title>
+<g id="n-BasicBlock_2f_Conv_23_3">
+<title>BasicBlock/Conv#3
+Conv(out=out, kernel=1, stride=stride)</title>
 <rect x="286.22" y="154.93" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="286.22" y="153.93" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="318.06" y="170.07" text-anchor="middle">Conv2d</text>

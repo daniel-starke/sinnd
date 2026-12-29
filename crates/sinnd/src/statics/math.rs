@@ -4,8 +4,8 @@
 //! only IEEE 754 basic operations (`+ - * /`, `sqrt`, `floor`), which are correctly rounded
 //! everywhere.
 //!
-//! `exp`, `expm1`, `log`, `sin`, `cos` and `tanh` are ports of the FreeBSD/musl versions of
-//! fdlibm (see `THIRD-PARTY-NOTICES.md`):
+//! `exp`, `expm1`, `log`, `sin`, `cos`, `tanh`, `atan` and `atan2` are ports of the FreeBSD/musl
+//! versions of fdlibm (see `THIRD-PARTY-NOTICES.md`):
 //!
 //! Copyright (C) 1993-2004 by Sun Microsystems, Inc. All rights reserved.
 //!
@@ -350,6 +350,130 @@ pub fn cos(x: f64) -> f64 {
 	}
 }
 
+// atan(0.5), atan(1), atan(1.5), atan(inf)
+const ATAN_HI: [f64; 4] = [
+	f64::from_bits(0x3fdd_ac67_0561_bb4f),
+	f64::from_bits(0x3fe9_21fb_5444_2d18),
+	f64::from_bits(0x3fef_730b_d281_f69b),
+	f64::from_bits(0x3ff9_21fb_5444_2d18),
+];
+const ATAN_LO: [f64; 4] = [
+	f64::from_bits(0x3c7a_2b7f_222f_65e2),
+	f64::from_bits(0x3c81_a626_3314_5c07),
+	f64::from_bits(0x3c70_0788_7af0_cbbd),
+	f64::from_bits(0x3c91_a626_3314_5c07),
+];
+const ATAN_T: [f64; 11] = [
+	f64::from_bits(0x3fd5_5555_5555_550d),
+	f64::from_bits(0xbfc9_9999_9998_ebc4),
+	f64::from_bits(0x3fc2_4924_9200_83ff),
+	f64::from_bits(0xbfbc_71c6_fe23_1671),
+	f64::from_bits(0x3fb7_45cd_c54c_206e),
+	f64::from_bits(0xbfb3_b0f2_af74_9a6d),
+	f64::from_bits(0x3fb1_0d66_a0d0_3d51),
+	f64::from_bits(0xbfad_de2d_52de_fd9a),
+	f64::from_bits(0x3fa9_7b4b_2476_0deb),
+	f64::from_bits(0xbfa2_b444_2c6a_6c2f),
+	f64::from_bits(0x3f90_ad3a_e322_da11),
+];
+
+/// Arc tangent.
+pub fn atan(x: f64) -> f64 {
+	let negative = x.to_bits() >> 63 != 0;
+	let high = high_word(x) & 0x7fff_ffff;
+	if high >= 0x4410_0000 {
+		// |x| >= 2^66 or nan
+		if x.is_nan() {
+			return x;
+		}
+		return if negative { -ATAN_HI[3] } else { ATAN_HI[3] };
+	}
+	let (reduced, id) = if high < 0x3fdc_0000 {
+		// |x| < 0.4375
+		if high < 0x3e40_0000 {
+			return x;
+		}
+		(x, None)
+	} else {
+		let a = x.abs();
+		if high < 0x3fe6_0000 {
+			// 7/16 <= |x| < 11/16
+			((2.0 * a - 1.0) / (2.0 + a), Some(0))
+		} else if high < 0x3ff3_0000 {
+			// 11/16 <= |x| < 19/16
+			((a - 1.0) / (a + 1.0), Some(1))
+		} else if high < 0x4003_8000 {
+			// 19/16 <= |x| < 39/16
+			((a - 1.5) / (1.0 + 1.5 * a), Some(2))
+		} else {
+			(-1.0 / a, Some(3))
+		}
+	};
+	let z = reduced * reduced;
+	let w = z * z;
+	let t = &ATAN_T;
+	let s1 = z * (t[0] + w * (t[2] + w * (t[4] + w * (t[6] + w * (t[8] + w * t[10])))));
+	let s2 = w * (t[1] + w * (t[3] + w * (t[5] + w * (t[7] + w * t[9]))));
+	match id {
+		None => reduced - reduced * (s1 + s2),
+		Some(id) => {
+			let result = ATAN_HI[id] - ((reduced * (s1 + s2) - ATAN_LO[id]) - reduced);
+			if negative { -result } else { result }
+		}
+	}
+}
+
+/// The angle of the point `(x, y)` in `[-π, π]`: `atan(y / x)` in the quadrant of the point.
+pub fn atan2(y: f64, x: f64) -> f64 {
+	const PI: f64 = std::f64::consts::PI;
+	const PI_LO: f64 = f64::from_bits(0x3ca1_a626_3314_5c07);
+	if x.is_nan() || y.is_nan() {
+		return x + y;
+	}
+	if x == 1.0 {
+		return atan(y);
+	}
+	// bit 0: y is negative, bit 1: x is negative
+	let quadrant = (y.to_bits() >> 63) | ((x.to_bits() >> 63) << 1);
+	let high_x = high_word(x) & 0x7fff_ffff;
+	let high_y = high_word(y) & 0x7fff_ffff;
+	if y == 0.0 {
+		return match quadrant {
+			0 | 1 => y,
+			2 => PI,
+			_ => -PI,
+		};
+	}
+	if x == 0.0 {
+		return if quadrant & 1 != 0 { -PI / 2.0 } else { PI / 2.0 };
+	}
+	if x.is_infinite() {
+		return match (y.is_infinite(), quadrant) {
+			(true, 0) => PI / 4.0,
+			(true, 1) => -PI / 4.0,
+			(true, 2) => 3.0 * PI / 4.0,
+			(true, _) => -3.0 * PI / 4.0,
+			(false, 0) => 0.0,
+			(false, 1) => -0.0,
+			(false, 2) => PI,
+			(false, _) => -PI,
+		};
+	}
+	// |y/x| > 2^64
+	if high_x + (64 << 20) < high_y || y.is_infinite() {
+		return if quadrant & 1 != 0 { -PI / 2.0 } else { PI / 2.0 };
+	}
+	// |y/x| < 2^-64 with x < 0: atan(|y/x|) without spurious underflow
+	let z =
+		if quadrant & 2 != 0 && high_y + (64 << 20) < high_x { 0.0 } else { atan((y / x).abs()) };
+	match quadrant {
+		0 => z,
+		1 => -z,
+		2 => PI - (z - PI_LO),
+		_ => (z - PI_LO) - PI,
+	}
+}
+
 /// Hyperbolic tangent.
 pub fn tanh(x: f64) -> f64 {
 	let negative = x.to_bits() >> 63 != 0;
@@ -460,6 +584,11 @@ mod tests {
 			assert!(ulps(tanh(x), x.tanh()) <= 3, "tanh({x}) = {} vs {}", tanh(x), x.tanh());
 			assert!(ulps(sin(x), x.sin()) <= 2, "sin({x}) = {} vs {}", sin(x), x.sin());
 			assert!(ulps(cos(x), x.cos()) <= 2, "cos({x}) = {} vs {}", cos(x), x.cos());
+			assert!(ulps(atan(x), x.atan()) <= 2, "atan({x}) = {} vs {}", atan(x), x.atan());
+			for y in [0.3, -2.5, 1e-30, -7e12] {
+				let (z, expected) = (atan2(y, x), y.atan2(x));
+				assert!(ulps(z, expected) <= 2, "atan2({y}, {x}) = {z} vs {expected}");
+			}
 			let s = sigmoid(x);
 			let expected = 1.0 / (1.0 + (-x).exp());
 			assert!(ulps(s, expected) <= 4 || (s - expected).abs() < 1e-300, "sigmoid({x})");
@@ -471,6 +600,12 @@ mod tests {
 
 	#[test]
 	fn special_values() {
+		assert_eq!(atan(f64::INFINITY), std::f64::consts::FRAC_PI_2);
+		assert_eq!(atan(-0.0).to_bits(), (-0.0f64).to_bits());
+		assert_eq!(atan2(0.0, -1.0), std::f64::consts::PI);
+		assert_eq!(atan2(-1.0, 0.0), -std::f64::consts::FRAC_PI_2);
+		assert_eq!(atan2(f64::INFINITY, f64::NEG_INFINITY), 3.0 * std::f64::consts::FRAC_PI_4);
+		assert!(atan2(f64::NAN, 1.0).is_nan());
 		assert_eq!(exp(0.0), 1.0);
 		assert_eq!(exp(1000.0), f64::INFINITY);
 		assert_eq!(exp(-1000.0), 0.0);

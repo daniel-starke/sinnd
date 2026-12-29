@@ -1,0 +1,47 @@
+model A3CContinuous
+  doc "\n    Agent for continuous control: the policy is a normal distribution with a mean per action and one\n    variance for all. Policy and value share no weights. `observations` are joint positions and\n    velocities; the defaults fit the half cheetah.\n    "
+  hparam I = 17
+  hparam actions = 6
+  hparam hidden = 200
+  hparam cells = 128
+  input A3CContinuous/observations: [N, T, 17]
+  layer A3CContinuous/Reader = Reader(x=A3CContinuous/observations; hidden=200, cells=128) -> A3CContinuous/Reader/LSTM:ys
+    param Reader/Linear.weight -> A3CContinuous/Reader/Linear/weight: [17, 200]
+    param Reader/Linear.bias -> A3CContinuous/Reader/Linear/bias: [200]
+    op A3CContinuous/Reader/Linear = Linear(x=A3CContinuous/observations; out=200, use_bias=true) params(weight=A3CContinuous/Reader/Linear/weight, bias=A3CContinuous/Reader/Linear/bias) -> A3CContinuous/Reader/Linear: [N, T, 200]
+    op A3CContinuous/Reader/ReLU = ReLU(x=A3CContinuous/Reader/Linear) -> A3CContinuous/Reader/ReLU: [N, T, 200]
+    param Reader/LSTM.weight_ih -> A3CContinuous/Reader/LSTM/weight_ih: [200, 512]
+    param Reader/LSTM.weight_hh -> A3CContinuous/Reader/LSTM/weight_hh: [128, 512]
+    param Reader/LSTM.bias_ih -> A3CContinuous/Reader/LSTM/bias_ih: [512]
+    param Reader/LSTM.bias_hh -> A3CContinuous/Reader/LSTM/bias_hh: [512]
+    op A3CContinuous/Reader/LSTM = LSTM(x=A3CContinuous/Reader/ReLU, h0=nothing, c0=nothing; hidden=128, use_bias=true, direction=:forward) params(weight_ih=A3CContinuous/Reader/LSTM/weight_ih, weight_hh=A3CContinuous/Reader/LSTM/weight_hh, bias_ih=A3CContinuous/Reader/LSTM/bias_ih, bias_hh=A3CContinuous/Reader/LSTM/bias_hh) -> A3CContinuous/Reader/LSTM:ys: [N, T, 128], A3CContinuous/Reader/LSTM:h: [N, 128], A3CContinuous/Reader/LSTM:c: [N, 128]
+  param mean.weight -> A3CContinuous/mean/weight: [128, 6]
+  param mean.bias -> A3CContinuous/mean/bias: [6]
+  op A3CContinuous/mean = Linear(x=A3CContinuous/Reader/LSTM:ys; out=6, use_bias=true) params(weight=A3CContinuous/mean/weight, bias=A3CContinuous/mean/bias) -> A3CContinuous/mean: [N, T, 6]
+  param Linear.weight -> A3CContinuous/Linear/weight: [128, 1]
+  param Linear.bias -> A3CContinuous/Linear/bias: [1]
+  op A3CContinuous/Linear = Linear(x=A3CContinuous/Reader/LSTM:ys; out=1, use_bias=true) params(weight=A3CContinuous/Linear/weight, bias=A3CContinuous/Linear/bias) -> A3CContinuous/Linear: [N, T, 1]
+  op A3CContinuous/spread = Softplus(x=A3CContinuous/Linear) -> A3CContinuous/spread: [N, T, 1]
+  op A3CContinuous/sqrt = sqrt(x=A3CContinuous/spread) -> A3CContinuous/sqrt: [N, T, 1]
+  op A3CContinuous/random_normal_like = random_normal_like(x=A3CContinuous/mean; mean=0.0, scale=1.0, seed=nothing) -> A3CContinuous/random_normal_like: [N, T, 6]
+  op A3CContinuous/Mul = Mul ".*"(a=A3CContinuous/sqrt, b=A3CContinuous/random_normal_like) -> A3CContinuous/Mul: [N, T, 6]
+  op A3CContinuous/action = Add "+"(a=A3CContinuous/mean, b=A3CContinuous/Mul) -> A3CContinuous/action: [N, T, 6]
+  op A3CContinuous/variance = Squeeze(x=A3CContinuous/spread; axis=-1) -> A3CContinuous/variance: [N, T]
+  layer A3CContinuous/Reader#2 = Reader(x=A3CContinuous/observations; hidden=200, cells=128) -> A3CContinuous/Reader#2/LSTM:ys
+    param Reader#2/Linear.weight -> A3CContinuous/Reader#2/Linear/weight: [17, 200]
+    param Reader#2/Linear.bias -> A3CContinuous/Reader#2/Linear/bias: [200]
+    op A3CContinuous/Reader#2/Linear = Linear(x=A3CContinuous/observations; out=200, use_bias=true) params(weight=A3CContinuous/Reader#2/Linear/weight, bias=A3CContinuous/Reader#2/Linear/bias) -> A3CContinuous/Reader#2/Linear: [N, T, 200]
+    op A3CContinuous/Reader#2/ReLU = ReLU(x=A3CContinuous/Reader#2/Linear) -> A3CContinuous/Reader#2/ReLU: [N, T, 200]
+    param Reader#2/LSTM.weight_ih -> A3CContinuous/Reader#2/LSTM/weight_ih: [200, 512]
+    param Reader#2/LSTM.weight_hh -> A3CContinuous/Reader#2/LSTM/weight_hh: [128, 512]
+    param Reader#2/LSTM.bias_ih -> A3CContinuous/Reader#2/LSTM/bias_ih: [512]
+    param Reader#2/LSTM.bias_hh -> A3CContinuous/Reader#2/LSTM/bias_hh: [512]
+    op A3CContinuous/Reader#2/LSTM = LSTM(x=A3CContinuous/Reader#2/ReLU, h0=nothing, c0=nothing; hidden=128, use_bias=true, direction=:forward) params(weight_ih=A3CContinuous/Reader#2/LSTM/weight_ih, weight_hh=A3CContinuous/Reader#2/LSTM/weight_hh, bias_ih=A3CContinuous/Reader#2/LSTM/bias_ih, bias_hh=A3CContinuous/Reader#2/LSTM/bias_hh) -> A3CContinuous/Reader#2/LSTM:ys: [N, T, 128], A3CContinuous/Reader#2/LSTM:h: [N, 128], A3CContinuous/Reader#2/LSTM:c: [N, 128]
+  param Linear#2.weight -> A3CContinuous/Linear#2/weight: [128, 1]
+  param Linear#2.bias -> A3CContinuous/Linear#2/bias: [1]
+  op A3CContinuous/Linear#2 = Linear(x=A3CContinuous/Reader#2/LSTM:ys; out=1, use_bias=true) params(weight=A3CContinuous/Linear#2/weight, bias=A3CContinuous/Linear#2/bias) -> A3CContinuous/Linear#2: [N, T, 1]
+  op A3CContinuous/value = Squeeze(x=A3CContinuous/Linear#2; axis=-1) -> A3CContinuous/value: [N, T]
+  output action = A3CContinuous/action: [N, T, 6]
+  output mean = A3CContinuous/mean: [N, T, 6]
+  output variance = A3CContinuous/variance: [N, T]
+  output value = A3CContinuous/value: [N, T]

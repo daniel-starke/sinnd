@@ -1,0 +1,645 @@
+model RepVGG
+  doc "RepVGG-A0 (Table 2 and 3: a = 0.75, b = 2.5; 1, 2, 4, 14, 1 layers per stage)."
+  hparam classes = 1000
+  input RepVGG/img: [N, 3, 224, 224]
+  for RepVGG/for × 5
+    iteration RepVGG/for[0]
+      group RepVGG/for[0]/Stage "Stage"
+        for RepVGG/for[0]/Stage/for × 1
+          iteration RepVGG/for[0]/Stage/for[0]
+            layer RepVGG/for[0]/Stage/for[0]/RepVGGBlock = RepVGGBlock(x=RepVGG/img; out=48, stride=2) -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y#2
+              param for[0]/Stage/for[0]/RepVGGBlock/Conv.weight -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv/weight: [48, 3, 3, 3]
+              op RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv = Conv(x=RepVGG/img; out=48, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv/weight) -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv: [N, 48, 112, 112]
+              param for[0]/Stage/for[0]/RepVGGBlock/dense.scale -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/scale: [48]
+              param for[0]/Stage/for[0]/RepVGGBlock/dense.bias -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/bias: [48]
+              state for[0]/Stage/for[0]/RepVGGBlock/dense.mean -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/mean: [48]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/RepVGGBlock/dense.var -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/var: [48]
+                doc "Running variance."
+              op RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/scale, bias=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/bias, mean=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/mean, var=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense/var) -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense: [N, 48, 112, 112]
+              param for[0]/Stage/for[0]/RepVGGBlock/Conv#2.weight -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv#2/weight: [48, 3, 1, 1]
+              op RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/img; out=48, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv#2: [N, 48, 112, 112]
+              param for[0]/Stage/for[0]/RepVGGBlock/pointwise.scale -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/scale: [48]
+              param for[0]/Stage/for[0]/RepVGGBlock/pointwise.bias -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/bias: [48]
+              state for[0]/Stage/for[0]/RepVGGBlock/pointwise.mean -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/mean: [48]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/RepVGGBlock/pointwise.var -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/var: [48]
+                doc "Running variance."
+              op RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/mean, var=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise/var) -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise: [N, 48, 112, 112]
+              op RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y = Add "+"(a=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/dense, b=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/pointwise) -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y: [N, 48, 112, 112]
+              op RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y#2 = ReLU(x=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y) -> RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y#2: [N, 48, 112, 112]
+    iteration RepVGG/for[1]
+      group RepVGG/for[1]/Stage "Stage"
+        for RepVGG/for[1]/Stage/for × 2
+          iteration RepVGG/for[1]/Stage/for[0]
+            layer RepVGG/for[1]/Stage/for[0]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y#2; out=48, stride=2) -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y#2
+              param for[1]/Stage/for[0]/RepVGGBlock/Conv.weight -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv/weight: [48, 48, 3, 3]
+              op RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv = Conv(x=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y#2; out=48, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv/weight) -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv: [N, 48, 56, 56]
+              param for[1]/Stage/for[0]/RepVGGBlock/dense.scale -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/scale: [48]
+              param for[1]/Stage/for[0]/RepVGGBlock/dense.bias -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/bias: [48]
+              state for[1]/Stage/for[0]/RepVGGBlock/dense.mean -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/mean: [48]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/RepVGGBlock/dense.var -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/var: [48]
+                doc "Running variance."
+              op RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/scale, bias=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/bias, mean=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/mean, var=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense/var) -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense: [N, 48, 56, 56]
+              param for[1]/Stage/for[0]/RepVGGBlock/Conv#2.weight -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv#2/weight: [48, 48, 1, 1]
+              op RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[0]/Stage/for[0]/RepVGGBlock/y#2; out=48, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv#2: [N, 48, 56, 56]
+              param for[1]/Stage/for[0]/RepVGGBlock/pointwise.scale -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/scale: [48]
+              param for[1]/Stage/for[0]/RepVGGBlock/pointwise.bias -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/bias: [48]
+              state for[1]/Stage/for[0]/RepVGGBlock/pointwise.mean -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/mean: [48]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/RepVGGBlock/pointwise.var -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/var: [48]
+                doc "Running variance."
+              op RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/mean, var=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise/var) -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise: [N, 48, 56, 56]
+              op RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y = Add "+"(a=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/dense, b=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/pointwise) -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y: [N, 48, 56, 56]
+              op RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y#2 = ReLU(x=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y) -> RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y#2: [N, 48, 56, 56]
+          iteration RepVGG/for[1]/Stage/for[1]
+            layer RepVGG/for[1]/Stage/for[1]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y#2; out=48, stride=1) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#3
+              param for[1]/Stage/for[1]/RepVGGBlock/Conv.weight -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv/weight: [48, 48, 3, 3]
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv = Conv(x=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y#2; out=48, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv/weight) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv: [N, 48, 56, 56]
+              param for[1]/Stage/for[1]/RepVGGBlock/dense.scale -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/scale: [48]
+              param for[1]/Stage/for[1]/RepVGGBlock/dense.bias -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/bias: [48]
+              state for[1]/Stage/for[1]/RepVGGBlock/dense.mean -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/mean: [48]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/RepVGGBlock/dense.var -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/var: [48]
+                doc "Running variance."
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/scale, bias=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/bias, mean=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/mean, var=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense/var) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense: [N, 48, 56, 56]
+              param for[1]/Stage/for[1]/RepVGGBlock/Conv#2.weight -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv#2/weight: [48, 48, 1, 1]
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y#2; out=48, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv#2: [N, 48, 56, 56]
+              param for[1]/Stage/for[1]/RepVGGBlock/pointwise.scale -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/scale: [48]
+              param for[1]/Stage/for[1]/RepVGGBlock/pointwise.bias -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/bias: [48]
+              state for[1]/Stage/for[1]/RepVGGBlock/pointwise.mean -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/mean: [48]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/RepVGGBlock/pointwise.var -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/var: [48]
+                doc "Running variance."
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/mean, var=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise/var) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise: [N, 48, 56, 56]
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y = Add "+"(a=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/dense, b=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/pointwise) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y: [N, 48, 56, 56]
+              param for[1]/Stage/for[1]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/scale: [48]
+              param for[1]/Stage/for[1]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/bias: [48]
+              state for[1]/Stage/for[1]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/mean: [48]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/RepVGGBlock/BatchNorm.var -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/var: [48]
+                doc "Running variance."
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[1]/Stage/for[0]/RepVGGBlock/y#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm: [N, 48, 56, 56]
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y, b=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/BatchNorm) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#2: [N, 48, 56, 56]
+              op RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#2) -> RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#3: [N, 48, 56, 56]
+    iteration RepVGG/for[2]
+      group RepVGG/for[2]/Stage "Stage"
+        for RepVGG/for[2]/Stage/for × 4
+          iteration RepVGG/for[2]/Stage/for[0]
+            layer RepVGG/for[2]/Stage/for[0]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#3; out=96, stride=2) -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y#2
+              param for[2]/Stage/for[0]/RepVGGBlock/Conv.weight -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv/weight: [96, 48, 3, 3]
+              op RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv = Conv(x=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#3; out=96, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv/weight) -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv: [N, 96, 28, 28]
+              param for[2]/Stage/for[0]/RepVGGBlock/dense.scale -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/scale: [96]
+              param for[2]/Stage/for[0]/RepVGGBlock/dense.bias -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/bias: [96]
+              state for[2]/Stage/for[0]/RepVGGBlock/dense.mean -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/RepVGGBlock/dense.var -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/scale, bias=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/bias, mean=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/mean, var=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense/var) -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense: [N, 96, 28, 28]
+              param for[2]/Stage/for[0]/RepVGGBlock/Conv#2.weight -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv#2/weight: [96, 48, 1, 1]
+              op RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[1]/Stage/for[1]/RepVGGBlock/y#3; out=96, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv#2: [N, 96, 28, 28]
+              param for[2]/Stage/for[0]/RepVGGBlock/pointwise.scale -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/scale: [96]
+              param for[2]/Stage/for[0]/RepVGGBlock/pointwise.bias -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/bias: [96]
+              state for[2]/Stage/for[0]/RepVGGBlock/pointwise.mean -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/RepVGGBlock/pointwise.var -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/mean, var=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise/var) -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y = Add "+"(a=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/dense, b=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/pointwise) -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y#2 = ReLU(x=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y) -> RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y#2: [N, 96, 28, 28]
+          iteration RepVGG/for[2]/Stage/for[1]
+            layer RepVGG/for[2]/Stage/for[1]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y#2; out=96, stride=1) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#3
+              param for[2]/Stage/for[1]/RepVGGBlock/Conv.weight -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv/weight: [96, 96, 3, 3]
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv = Conv(x=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y#2; out=96, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv/weight) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv: [N, 96, 28, 28]
+              param for[2]/Stage/for[1]/RepVGGBlock/dense.scale -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/scale: [96]
+              param for[2]/Stage/for[1]/RepVGGBlock/dense.bias -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/bias: [96]
+              state for[2]/Stage/for[1]/RepVGGBlock/dense.mean -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/RepVGGBlock/dense.var -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/scale, bias=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/bias, mean=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/mean, var=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense/var) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense: [N, 96, 28, 28]
+              param for[2]/Stage/for[1]/RepVGGBlock/Conv#2.weight -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv#2/weight: [96, 96, 1, 1]
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y#2; out=96, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv#2: [N, 96, 28, 28]
+              param for[2]/Stage/for[1]/RepVGGBlock/pointwise.scale -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/scale: [96]
+              param for[2]/Stage/for[1]/RepVGGBlock/pointwise.bias -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/bias: [96]
+              state for[2]/Stage/for[1]/RepVGGBlock/pointwise.mean -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/RepVGGBlock/pointwise.var -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/mean, var=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise/var) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y = Add "+"(a=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/dense, b=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/pointwise) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y: [N, 96, 28, 28]
+              param for[2]/Stage/for[1]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/scale: [96]
+              param for[2]/Stage/for[1]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/bias: [96]
+              state for[2]/Stage/for[1]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/RepVGGBlock/BatchNorm.var -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[2]/Stage/for[0]/RepVGGBlock/y#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y, b=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/BatchNorm) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#2: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#2) -> RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#3: [N, 96, 28, 28]
+          iteration RepVGG/for[2]/Stage/for[2]
+            layer RepVGG/for[2]/Stage/for[2]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#3; out=96, stride=1) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#3
+              param for[2]/Stage/for[2]/RepVGGBlock/Conv.weight -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv/weight: [96, 96, 3, 3]
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv = Conv(x=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#3; out=96, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv/weight) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv: [N, 96, 28, 28]
+              param for[2]/Stage/for[2]/RepVGGBlock/dense.scale -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/scale: [96]
+              param for[2]/Stage/for[2]/RepVGGBlock/dense.bias -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/bias: [96]
+              state for[2]/Stage/for[2]/RepVGGBlock/dense.mean -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[2]/RepVGGBlock/dense.var -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/scale, bias=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/bias, mean=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/mean, var=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense/var) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense: [N, 96, 28, 28]
+              param for[2]/Stage/for[2]/RepVGGBlock/Conv#2.weight -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv#2/weight: [96, 96, 1, 1]
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#3; out=96, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv#2: [N, 96, 28, 28]
+              param for[2]/Stage/for[2]/RepVGGBlock/pointwise.scale -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/scale: [96]
+              param for[2]/Stage/for[2]/RepVGGBlock/pointwise.bias -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/bias: [96]
+              state for[2]/Stage/for[2]/RepVGGBlock/pointwise.mean -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[2]/RepVGGBlock/pointwise.var -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/mean, var=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise/var) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y = Add "+"(a=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/dense, b=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/pointwise) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y: [N, 96, 28, 28]
+              param for[2]/Stage/for[2]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/scale: [96]
+              param for[2]/Stage/for[2]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/bias: [96]
+              state for[2]/Stage/for[2]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[2]/RepVGGBlock/BatchNorm.var -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[2]/Stage/for[1]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y, b=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/BatchNorm) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#2: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#2) -> RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#3: [N, 96, 28, 28]
+          iteration RepVGG/for[2]/Stage/for[3]
+            layer RepVGG/for[2]/Stage/for[3]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#3; out=96, stride=1) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#3
+              param for[2]/Stage/for[3]/RepVGGBlock/Conv.weight -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv/weight: [96, 96, 3, 3]
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv = Conv(x=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#3; out=96, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv/weight) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv: [N, 96, 28, 28]
+              param for[2]/Stage/for[3]/RepVGGBlock/dense.scale -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/scale: [96]
+              param for[2]/Stage/for[3]/RepVGGBlock/dense.bias -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/bias: [96]
+              state for[2]/Stage/for[3]/RepVGGBlock/dense.mean -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[3]/RepVGGBlock/dense.var -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/scale, bias=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/bias, mean=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/mean, var=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense/var) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense: [N, 96, 28, 28]
+              param for[2]/Stage/for[3]/RepVGGBlock/Conv#2.weight -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv#2/weight: [96, 96, 1, 1]
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#3; out=96, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv#2: [N, 96, 28, 28]
+              param for[2]/Stage/for[3]/RepVGGBlock/pointwise.scale -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/scale: [96]
+              param for[2]/Stage/for[3]/RepVGGBlock/pointwise.bias -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/bias: [96]
+              state for[2]/Stage/for[3]/RepVGGBlock/pointwise.mean -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[3]/RepVGGBlock/pointwise.var -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/mean, var=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise/var) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y = Add "+"(a=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/dense, b=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/pointwise) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y: [N, 96, 28, 28]
+              param for[2]/Stage/for[3]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/scale: [96]
+              param for[2]/Stage/for[3]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/bias: [96]
+              state for[2]/Stage/for[3]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/mean: [96]
+                doc "Running mean."
+              state for[2]/Stage/for[3]/RepVGGBlock/BatchNorm.var -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/var: [96]
+                doc "Running variance."
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[2]/Stage/for[2]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y, b=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/BatchNorm) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#2: [N, 96, 28, 28]
+              op RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#2) -> RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#3: [N, 96, 28, 28]
+    iteration RepVGG/for[3]
+      group RepVGG/for[3]/Stage "Stage"
+        for RepVGG/for[3]/Stage/for × 14
+          iteration RepVGG/for[3]/Stage/for[0]
+            layer RepVGG/for[3]/Stage/for[0]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#3; out=192, stride=2) -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y#2
+              param for[3]/Stage/for[0]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv/weight: [192, 96, 3, 3]
+              op RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv = Conv(x=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[0]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[0]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[0]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[0]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[0]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv#2/weight: [192, 96, 1, 1]
+              op RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[2]/Stage/for[3]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[0]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[0]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[0]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[0]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y#2 = ReLU(x=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y) -> RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y#2: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[1]
+            layer RepVGG/for[3]/Stage/for[1]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y#2; out=192, stride=1) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#3
+              param for[3]/Stage/for[1]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y#2; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[1]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[1]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[1]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[1]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[1]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y#2; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[1]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[1]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[1]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[1]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[1]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[1]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[1]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[1]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[0]/RepVGGBlock/y#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[2]
+            layer RepVGG/for[3]/Stage/for[2]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#3
+              param for[3]/Stage/for[2]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[2]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[2]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[2]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[2]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[2]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[2]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[2]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[2]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[2]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[2]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[2]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[2]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[2]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[1]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[3]
+            layer RepVGG/for[3]/Stage/for[3]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#3
+              param for[3]/Stage/for[3]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[3]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[3]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[3]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[3]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[3]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[3]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[3]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[3]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[3]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[3]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[3]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[3]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[3]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[2]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[4]
+            layer RepVGG/for[3]/Stage/for[4]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#3
+              param for[3]/Stage/for[4]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[4]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[4]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[4]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[4]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[4]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[4]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[4]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[4]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[4]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[4]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[4]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[4]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[4]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[3]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[5]
+            layer RepVGG/for[3]/Stage/for[5]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#3
+              param for[3]/Stage/for[5]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[5]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[5]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[5]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[5]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[5]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[5]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[5]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[5]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[5]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[5]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[5]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[5]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[5]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[4]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[6]
+            layer RepVGG/for[3]/Stage/for[6]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#3
+              param for[3]/Stage/for[6]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[6]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[6]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[6]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[6]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[6]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[6]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[6]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[6]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[6]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[6]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[6]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[6]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[6]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[5]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[7]
+            layer RepVGG/for[3]/Stage/for[7]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#3
+              param for[3]/Stage/for[7]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[7]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[7]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[7]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[7]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[7]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[7]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[7]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[7]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[7]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[7]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[7]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[7]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[7]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[6]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[8]
+            layer RepVGG/for[3]/Stage/for[8]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#3
+              param for[3]/Stage/for[8]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[8]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[8]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[8]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[8]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[8]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[8]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[8]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[8]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[8]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[8]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[8]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[8]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[8]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[7]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[9]
+            layer RepVGG/for[3]/Stage/for[9]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#3
+              param for[3]/Stage/for[9]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[9]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[9]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[9]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[9]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[9]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[9]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[9]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[9]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[9]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[9]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[9]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[9]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[9]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[8]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[10]
+            layer RepVGG/for[3]/Stage/for[10]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#3
+              param for[3]/Stage/for[10]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[10]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[10]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[10]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[10]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[10]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[10]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[10]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[10]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[10]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[10]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[10]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[10]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[10]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[9]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[11]
+            layer RepVGG/for[3]/Stage/for[11]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#3
+              param for[3]/Stage/for[11]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[11]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[11]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[11]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[11]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[11]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[11]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[11]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[11]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[11]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[11]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[11]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[11]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[11]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[10]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[12]
+            layer RepVGG/for[3]/Stage/for[12]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#3
+              param for[3]/Stage/for[12]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[12]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[12]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[12]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[12]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[12]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[12]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[12]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[12]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[12]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[12]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[12]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[12]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[12]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[11]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#3: [N, 192, 14, 14]
+          iteration RepVGG/for[3]/Stage/for[13]
+            layer RepVGG/for[3]/Stage/for[13]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#3; out=192, stride=1) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#3
+              param for[3]/Stage/for[13]/RepVGGBlock/Conv.weight -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv/weight: [192, 192, 3, 3]
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#3; out=192, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv/weight) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv: [N, 192, 14, 14]
+              param for[3]/Stage/for[13]/RepVGGBlock/dense.scale -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/scale: [192]
+              param for[3]/Stage/for[13]/RepVGGBlock/dense.bias -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/bias: [192]
+              state for[3]/Stage/for[13]/RepVGGBlock/dense.mean -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[13]/RepVGGBlock/dense.var -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/scale, bias=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/bias, mean=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/mean, var=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense/var) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense: [N, 192, 14, 14]
+              param for[3]/Stage/for[13]/RepVGGBlock/Conv#2.weight -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv#2/weight: [192, 192, 1, 1]
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#3; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv#2: [N, 192, 14, 14]
+              param for[3]/Stage/for[13]/RepVGGBlock/pointwise.scale -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/scale: [192]
+              param for[3]/Stage/for[13]/RepVGGBlock/pointwise.bias -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/bias: [192]
+              state for[3]/Stage/for[13]/RepVGGBlock/pointwise.mean -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[13]/RepVGGBlock/pointwise.var -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/mean, var=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise/var) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y = Add "+"(a=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/dense, b=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/pointwise) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y: [N, 192, 14, 14]
+              param for[3]/Stage/for[13]/RepVGGBlock/BatchNorm.scale -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/scale: [192]
+              param for[3]/Stage/for[13]/RepVGGBlock/BatchNorm.bias -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/bias: [192]
+              state for[3]/Stage/for[13]/RepVGGBlock/BatchNorm.mean -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/mean: [192]
+                doc "Running mean."
+              state for[3]/Stage/for[13]/RepVGGBlock/BatchNorm.var -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/var: [192]
+                doc "Running variance."
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm = BatchNorm(x=RepVGG/for[3]/Stage/for[12]/RepVGGBlock/y#3; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/scale, bias=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/bias, mean=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/mean, var=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm/var) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#2 = Add "+"(a=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y, b=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/BatchNorm) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#2: [N, 192, 14, 14]
+              op RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#3 = ReLU(x=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#2) -> RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#3: [N, 192, 14, 14]
+    iteration RepVGG/for[4]
+      group RepVGG/for[4]/Stage "Stage"
+        for RepVGG/for[4]/Stage/for × 1
+          iteration RepVGG/for[4]/Stage/for[0]
+            layer RepVGG/for[4]/Stage/for[0]/RepVGGBlock = RepVGGBlock(x=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#3; out=1280, stride=2) -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/y#2
+              param for[4]/Stage/for[0]/RepVGGBlock/Conv.weight -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv/weight: [1280, 192, 3, 3]
+              op RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv = Conv(x=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#3; out=1280, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv/weight) -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv: [N, 1280, 7, 7]
+              param for[4]/Stage/for[0]/RepVGGBlock/dense.scale -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/scale: [1280]
+              param for[4]/Stage/for[0]/RepVGGBlock/dense.bias -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/bias: [1280]
+              state for[4]/Stage/for[0]/RepVGGBlock/dense.mean -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/mean: [1280]
+                doc "Running mean."
+              state for[4]/Stage/for[0]/RepVGGBlock/dense.var -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/var: [1280]
+                doc "Running variance."
+              op RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense = BatchNorm(x=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/scale, bias=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/bias, mean=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/mean, var=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense/var) -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense: [N, 1280, 7, 7]
+              param for[4]/Stage/for[0]/RepVGGBlock/Conv#2.weight -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv#2/weight: [1280, 192, 1, 1]
+              op RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv#2 = Conv(x=RepVGG/for[3]/Stage/for[13]/RepVGGBlock/y#3; out=1280, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv#2/weight) -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv#2: [N, 1280, 7, 7]
+              param for[4]/Stage/for[0]/RepVGGBlock/pointwise.scale -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/scale: [1280]
+              param for[4]/Stage/for[0]/RepVGGBlock/pointwise.bias -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/bias: [1280]
+              state for[4]/Stage/for[0]/RepVGGBlock/pointwise.mean -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/mean: [1280]
+                doc "Running mean."
+              state for[4]/Stage/for[0]/RepVGGBlock/pointwise.var -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/var: [1280]
+                doc "Running variance."
+              op RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise = BatchNorm(x=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/Conv#2; eps=1e-5, momentum=0.9) params(scale=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/scale, bias=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/bias, mean=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/mean, var=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise/var) -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise: [N, 1280, 7, 7]
+              op RepVGG/for[4]/Stage/for[0]/RepVGGBlock/y = Add "+"(a=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/dense, b=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/pointwise) -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/y: [N, 1280, 7, 7]
+              op RepVGG/for[4]/Stage/for[0]/RepVGGBlock/y#2 = ReLU(x=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/y) -> RepVGG/for[4]/Stage/for[0]/RepVGGBlock/y#2: [N, 1280, 7, 7]
+  op RepVGG/GlobalAvgPool = GlobalAvgPool(x=RepVGG/for[4]/Stage/for[0]/RepVGGBlock/y#2) -> RepVGG/GlobalAvgPool: [N, 1280]
+  param logits.weight -> RepVGG/logits/weight: [1280, 1000]
+  param logits.bias -> RepVGG/logits/bias: [1000]
+  op RepVGG/logits = Linear(x=RepVGG/GlobalAvgPool; out=1000, use_bias=true) params(weight=RepVGG/logits/weight, bias=RepVGG/logits/bias) -> RepVGG/logits: [N, 1000]
+  output logits = RepVGG/logits: [N, 1000]

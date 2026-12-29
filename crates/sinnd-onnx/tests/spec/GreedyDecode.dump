@@ -1,6 +1,6 @@
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph GreedyDecode (
     memory: float[N, S, 512]

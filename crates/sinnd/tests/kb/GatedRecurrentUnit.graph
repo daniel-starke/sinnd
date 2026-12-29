@@ -1,0 +1,41 @@
+model GatedRecurrentUnit
+  doc "RNN encoder of Cho et al. (2014): GRU over word embeddings, summary `c = tanh(V h_T)`."
+  hparam vocab = 15000
+  hparam dim = 100
+  hparam hidden = 1000
+  input GatedRecurrentUnit/tokens: [N, T] @dtype(:int64)
+  param Embedding.weight -> GatedRecurrentUnit/Embedding/weight: [15000, 100]
+  op GatedRecurrentUnit/Embedding = Embedding(tokens=GatedRecurrentUnit/tokens; num=15000, dim=100) params(weight=GatedRecurrentUnit/Embedding/weight) -> GatedRecurrentUnit/Embedding: [N, T, 100]
+  layer GatedRecurrentUnit/GRULayer = GRULayer(x=GatedRecurrentUnit/Embedding; hidden=1000) -> GatedRecurrentUnit/GRULayer/scan:ys
+    param GRULayer.input_weight -> GatedRecurrentUnit/GRULayer/input_weight: [100, 3000]
+    param GRULayer.gate_weight -> GatedRecurrentUnit/GRULayer/gate_weight: [1000, 2000]
+    param GRULayer.candidate_weight -> GatedRecurrentUnit/GRULayer/candidate_weight: [1000, 1000]
+    param GRULayer.bias -> GatedRecurrentUnit/GRULayer/bias: [3000]
+    op GatedRecurrentUnit/GRULayer/h = zeros(; shape=[N, 1000]) -> GatedRecurrentUnit/GRULayer/h: [N, 1000]
+    scan GatedRecurrentUnit/GRULayer/scan axis=1 reverse=false (xt=GatedRecurrentUnit/Embedding, h=GatedRecurrentUnit/GRULayer/h) -> GatedRecurrentUnit/GRULayer/scan:h: [N, 1000], GatedRecurrentUnit/GRULayer/scan:ys: [N, T, 1000]
+      element GatedRecurrentUnit/GRULayer/scan/xt: [N, 100]
+      carry h = GatedRecurrentUnit/GRULayer/scan/h: [N, 1000] -> GatedRecurrentUnit/GRULayer/scan/h#2
+      yield GatedRecurrentUnit/GRULayer/scan/h#2
+      op GatedRecurrentUnit/GRULayer/scan/MatMul = MatMul "*"(a=GatedRecurrentUnit/GRULayer/scan/xt, b=GatedRecurrentUnit/GRULayer/input_weight) -> GatedRecurrentUnit/GRULayer/scan/MatMul: [N, 3000]
+      op GatedRecurrentUnit/GRULayer/scan/Add = Add ".+"(a=GatedRecurrentUnit/GRULayer/scan/MatMul, b=GatedRecurrentUnit/GRULayer/bias) -> GatedRecurrentUnit/GRULayer/scan/Add: [N, 3000]
+      op GatedRecurrentUnit/GRULayer/scan/Split = Split(x=GatedRecurrentUnit/GRULayer/scan/Add; sizes=(1000, 1000, 1000), axis=-1) -> GatedRecurrentUnit/GRULayer/scan/Split:ys[0]: [N, 1000], GatedRecurrentUnit/GRULayer/scan/Split:ys[1]: [N, 1000], GatedRecurrentUnit/GRULayer/scan/Split:ys[2]: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/MatMul#2 = MatMul "*"(a=GatedRecurrentUnit/GRULayer/scan/h, b=GatedRecurrentUnit/GRULayer/gate_weight) -> GatedRecurrentUnit/GRULayer/scan/MatMul#2: [N, 2000]
+      op GatedRecurrentUnit/GRULayer/scan/Split#2 = Split(x=GatedRecurrentUnit/GRULayer/scan/MatMul#2; sizes=(1000, 1000), axis=-1) -> GatedRecurrentUnit/GRULayer/scan/Split#2:ys[0]: [N, 1000], GatedRecurrentUnit/GRULayer/scan/Split#2:ys[1]: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/Add#2 = Add "+"(a=GatedRecurrentUnit/GRULayer/scan/Split:ys[0], b=GatedRecurrentUnit/GRULayer/scan/Split#2:ys[0]) -> GatedRecurrentUnit/GRULayer/scan/Add#2: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/r = sigmoid(x=GatedRecurrentUnit/GRULayer/scan/Add#2) -> GatedRecurrentUnit/GRULayer/scan/r: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/Add#3 = Add "+"(a=GatedRecurrentUnit/GRULayer/scan/Split:ys[1], b=GatedRecurrentUnit/GRULayer/scan/Split#2:ys[1]) -> GatedRecurrentUnit/GRULayer/scan/Add#3: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/z = sigmoid(x=GatedRecurrentUnit/GRULayer/scan/Add#3) -> GatedRecurrentUnit/GRULayer/scan/z: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/Mul = Mul ".*"(a=GatedRecurrentUnit/GRULayer/scan/r, b=GatedRecurrentUnit/GRULayer/scan/h) -> GatedRecurrentUnit/GRULayer/scan/Mul: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/MatMul#3 = MatMul "*"(a=GatedRecurrentUnit/GRULayer/scan/Mul, b=GatedRecurrentUnit/GRULayer/candidate_weight) -> GatedRecurrentUnit/GRULayer/scan/MatMul#3: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/Add#4 = Add "+"(a=GatedRecurrentUnit/GRULayer/scan/Split:ys[2], b=GatedRecurrentUnit/GRULayer/scan/MatMul#3) -> GatedRecurrentUnit/GRULayer/scan/Add#4: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/candidate = tanh(x=GatedRecurrentUnit/GRULayer/scan/Add#4) -> GatedRecurrentUnit/GRULayer/scan/candidate: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/Mul#2 = Mul ".*"(a=GatedRecurrentUnit/GRULayer/scan/z, b=GatedRecurrentUnit/GRULayer/scan/h) -> GatedRecurrentUnit/GRULayer/scan/Mul#2: [N, 1000]
+      const GatedRecurrentUnit/GRULayer/scan/Const = 1 -> GatedRecurrentUnit/GRULayer/scan/Const: []
+      op GatedRecurrentUnit/GRULayer/scan/Sub = Sub "-"(a=GatedRecurrentUnit/GRULayer/scan/Const, b=GatedRecurrentUnit/GRULayer/scan/z) -> GatedRecurrentUnit/GRULayer/scan/Sub: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/Mul#3 = Mul ".*"(a=GatedRecurrentUnit/GRULayer/scan/Sub, b=GatedRecurrentUnit/GRULayer/scan/candidate) -> GatedRecurrentUnit/GRULayer/scan/Mul#3: [N, 1000]
+      op GatedRecurrentUnit/GRULayer/scan/h#2 = Add "+"(a=GatedRecurrentUnit/GRULayer/scan/Mul#2, b=GatedRecurrentUnit/GRULayer/scan/Mul#3) -> GatedRecurrentUnit/GRULayer/scan/h#2: [N, 1000]
+  index GatedRecurrentUnit/Index = GatedRecurrentUnit/GRULayer/scan:ys[:, -1, :] -> GatedRecurrentUnit/Index: [N, 1000]
+  param Linear.weight -> GatedRecurrentUnit/Linear/weight: [1000, 1000]
+  op GatedRecurrentUnit/Linear = Linear(x=GatedRecurrentUnit/Index; out=1000, use_bias=false) params(weight=GatedRecurrentUnit/Linear/weight) -> GatedRecurrentUnit/Linear: [N, 1000]
+  op GatedRecurrentUnit/summary = tanh(x=GatedRecurrentUnit/Linear) -> GatedRecurrentUnit/summary: [N, 1000]
+  output summary = GatedRecurrentUnit/summary: [N, 1000]

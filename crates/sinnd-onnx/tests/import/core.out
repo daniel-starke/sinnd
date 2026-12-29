@@ -78,6 +78,510 @@ model Arithmetic(a: [N, 4], b: [N, 4]) -> (s: [N, 4], d: [N, 4], p: [N, 3], q: [
     v = add + sqrt_
     w = Identity(a)
 }
+##### Angles: import
+import std.nn
+
+model Angles(a: [N, 4], b: [N, 4]) -> (t: [N, 4], u: [N, 4], v: [N, 4]) {
+    t = atan(a)
+    q = a ./ b
+    q = atan(q)
+    turned = a .< 0.0
+    turned = Where(turned, -3.1415927, 3.1415927)
+    turned = q + turned
+    u = b .< 0.0
+    u_2 = b .== 0.0
+    u_3 = a .== 0.0
+    u_4 = u_2 .& u_3
+    u_5 = Where(u_4, 0.0, q)
+    u = Where(u, turned, u_5)
+    q = a / 2.0
+    q = atan(q)
+    turned = a .< 0.0
+    turned = Where(turned, -3.1415927, 3.1415927)
+    turned = q + turned
+    z = Less(2.0, 0.0)
+    z_2 = Equal(2.0, 0.0)
+    z_3 = a .== 0.0
+    z_4 = z_2 .& z_3
+    z_5 = Where(z_4, 0.0, q)
+    z = Where(z, turned, z_5)
+    v = z * 2.3561945
+}
+##### Angles: import --raise
+import std.nn
+
+model Angles(a: [N, 4], b: [N, 4]) -> (t: [N, 4], u: [N, 4], v: [N, 4]) {
+    t = atan(a)
+    @note("raised") u = atan2(a, b)
+    @note("raised") z = atan2(a, 2.0)
+    v = z * 2.3561945
+}
+##### Rounding: import
+import std.nn
+
+model Rounding(a: [N, 4], @dtype(:int64) k: [N, 4]) -> (f: [N, 4], c: [N, 4], r: [N, 4], s: [N, 4], t: [N, 4]) {
+    f = floor(a)
+    c = ceil(a)
+    c = c .+ 3.0
+    r = a / 0.5
+    r = round(r)
+    r = r * 2.0
+    s = sign(a)
+    s = s * -1.0
+    t = sign(k)
+}
+##### Rounding: import --raise
+import std.nn
+
+model Rounding(a: [N, 4], @dtype(:int64) k: [N, 4]) -> (f: [N, 4], c: [N, 4], r: [N, 4], s: [N, 4], t: [N, 4]) {
+    f = floor(a)
+    c = ceil(a)
+    c = c .+ 3.0
+    r = a / 0.5
+    r = round(r)
+    r = r * 2.0
+    s = sign(a)
+    s = s * -1.0
+    t = sign(k)
+}
+##### LinearAlgebra: import
+import std.nn
+
+model LinearAlgebra(m: [N, 3, 3], w: [4, 4]) -> (d: [N], i: [N, 3, 3], j: [4, 4]) {
+    d = Det(m)
+    rows = arange(stop=3)
+    identity = Reshape(rows, shape=[3, 1])
+    identity_2 = Reshape(rows, shape=[1, 3])
+    identity = identity .== identity_2
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[N, 3, 3])
+    a = Concat(m, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_2 = a[..., 0]
+    candidates_3 = abs(candidates_2)
+    candidates = Where(candidates, candidates_3, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_2 = unit .- chosen
+    a_3 = Unsqueeze(a_2, axis=-1)
+    a_4 = a[..., 0:1, :]
+    a_5 = pivot_row - a_4
+    a_6 = a_3 .* a_5
+    a = a + a_6
+    row = a[..., 0:1, :]
+    row_2 = a[..., 0:1, 0:1]
+    row = row ./ row_2
+    a_7 = a[..., 0]
+    a_8 = a_7 .- unit
+    a_9 = Unsqueeze(a_8, axis=-1)
+    a_10 = a_9 .* row
+    a = a - a_10
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_4 = a[..., 1]
+    candidates_5 = abs(candidates_4)
+    candidates = Where(candidates, candidates_5, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_11 = unit .- chosen
+    a_12 = Unsqueeze(a_11, axis=-1)
+    a_13 = a[..., 1:2, :]
+    a_14 = pivot_row - a_13
+    a_15 = a_12 .* a_14
+    a = a + a_15
+    row = a[..., 1:2, :]
+    row_3 = a[..., 1:2, 1:2]
+    row = row ./ row_3
+    a_16 = a[..., 1]
+    a_17 = a_16 .- unit
+    a_18 = Unsqueeze(a_17, axis=-1)
+    a_19 = a_18 .* row
+    a = a - a_19
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_6 = a[..., 2]
+    candidates_7 = abs(candidates_6)
+    candidates = Where(candidates, candidates_7, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_20 = unit .- chosen
+    a_21 = Unsqueeze(a_20, axis=-1)
+    a_22 = a[..., 2:3, :]
+    a_23 = pivot_row - a_22
+    a_24 = a_21 .* a_23
+    a = a + a_24
+    row = a[..., 2:3, :]
+    row_4 = a[..., 2:3, 2:3]
+    row = row ./ row_4
+    a_25 = a[..., 2]
+    a_26 = a_25 .- unit
+    a_27 = Unsqueeze(a_26, axis=-1)
+    a_28 = a_27 .* row
+    a = a - a_28
+    i = a[..., 3:6]
+    rows = arange(stop=4)
+    identity = Reshape(rows, shape=[4, 1])
+    identity_3 = Reshape(rows, shape=[1, 4])
+    identity = identity .== identity_3
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[4, 4])
+    a = Concat(w, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_8 = a[..., 0]
+    candidates_9 = abs(candidates_8)
+    candidates = Where(candidates, candidates_9, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_29 = unit - chosen
+    a_30 = Unsqueeze(a_29, axis=-1)
+    a_31 = a[..., 0:1, :]
+    a_32 = pivot_row - a_31
+    a_33 = a_30 .* a_32
+    a = a + a_33
+    row = a[..., 0:1, :]
+    row_5 = a[..., 0:1, 0:1]
+    row = row ./ row_5
+    a_34 = a[..., 0]
+    a_35 = a_34 - unit
+    a_36 = Unsqueeze(a_35, axis=-1)
+    a_37 = a_36 .* row
+    a = a - a_37
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_10 = a[..., 1]
+    candidates_11 = abs(candidates_10)
+    candidates = Where(candidates, candidates_11, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_38 = unit - chosen
+    a_39 = Unsqueeze(a_38, axis=-1)
+    a_40 = a[..., 1:2, :]
+    a_41 = pivot_row - a_40
+    a_42 = a_39 .* a_41
+    a = a + a_42
+    row = a[..., 1:2, :]
+    row_6 = a[..., 1:2, 1:2]
+    row = row ./ row_6
+    a_43 = a[..., 1]
+    a_44 = a_43 - unit
+    a_45 = Unsqueeze(a_44, axis=-1)
+    a_46 = a_45 .* row
+    a = a - a_46
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_12 = a[..., 2]
+    candidates_13 = abs(candidates_12)
+    candidates = Where(candidates, candidates_13, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_47 = unit - chosen
+    a_48 = Unsqueeze(a_47, axis=-1)
+    a_49 = a[..., 2:3, :]
+    a_50 = pivot_row - a_49
+    a_51 = a_48 .* a_50
+    a = a + a_51
+    row = a[..., 2:3, :]
+    row_7 = a[..., 2:3, 2:3]
+    row = row ./ row_7
+    a_52 = a[..., 2]
+    a_53 = a_52 - unit
+    a_54 = Unsqueeze(a_53, axis=-1)
+    a_55 = a_54 .* row
+    a = a - a_55
+    unit = rows .== 3
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 3
+    candidates_14 = a[..., 3]
+    candidates_15 = abs(candidates_14)
+    candidates = Where(candidates, candidates_15, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_56 = unit - chosen
+    a_57 = Unsqueeze(a_56, axis=-1)
+    a_58 = a[..., 3:4, :]
+    a_59 = pivot_row - a_58
+    a_60 = a_57 .* a_59
+    a = a + a_60
+    row = a[..., 3:4, :]
+    row_8 = a[..., 3:4, 3:4]
+    row = row ./ row_8
+    a_61 = a[..., 3]
+    a_62 = a_61 - unit
+    a_63 = Unsqueeze(a_62, axis=-1)
+    a_64 = a_63 .* row
+    a = a - a_64
+    j = a[..., 4:8]
+}
+##### LinearAlgebra: import --raise
+import std.nn
+
+model LinearAlgebra(m: [N, 3, 3], w: [4, 4]) -> (d: [N], i: [N, 3, 3], j: [4, 4]) {
+    d = Det(m)
+    rows = arange(stop=3)
+    identity = Reshape(rows, shape=[3, 1])
+    identity_2 = Reshape(rows, shape=[1, 3])
+    identity = identity .== identity_2
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[N, 3, 3])
+    a = Concat(m, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_2 = a[..., 0]
+    candidates_3 = abs(candidates_2)
+    candidates = Where(candidates, candidates_3, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_2 = unit .- chosen
+    a_3 = Unsqueeze(a_2, axis=-1)
+    a_4 = a[..., 0:1, :]
+    a_5 = pivot_row - a_4
+    a_6 = a_3 .* a_5
+    a = a + a_6
+    row = a[..., 0:1, :]
+    row_2 = a[..., 0:1, 0:1]
+    row = row ./ row_2
+    a_7 = a[..., 0]
+    a_8 = a_7 .- unit
+    a_9 = Unsqueeze(a_8, axis=-1)
+    a_10 = a_9 .* row
+    a = a - a_10
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_4 = a[..., 1]
+    candidates_5 = abs(candidates_4)
+    candidates = Where(candidates, candidates_5, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_11 = unit .- chosen
+    a_12 = Unsqueeze(a_11, axis=-1)
+    a_13 = a[..., 1:2, :]
+    a_14 = pivot_row - a_13
+    a_15 = a_12 .* a_14
+    a = a + a_15
+    row = a[..., 1:2, :]
+    row_3 = a[..., 1:2, 1:2]
+    row = row ./ row_3
+    a_16 = a[..., 1]
+    a_17 = a_16 .- unit
+    a_18 = Unsqueeze(a_17, axis=-1)
+    a_19 = a_18 .* row
+    a = a - a_19
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_6 = a[..., 2]
+    candidates_7 = abs(candidates_6)
+    candidates = Where(candidates, candidates_7, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_20 = unit .- chosen
+    a_21 = Unsqueeze(a_20, axis=-1)
+    a_22 = a[..., 2:3, :]
+    a_23 = pivot_row - a_22
+    a_24 = a_21 .* a_23
+    a = a + a_24
+    row = a[..., 2:3, :]
+    row_4 = a[..., 2:3, 2:3]
+    row = row ./ row_4
+    a_25 = a[..., 2]
+    a_26 = a_25 .- unit
+    a_27 = Unsqueeze(a_26, axis=-1)
+    a_28 = a_27 .* row
+    a = a - a_28
+    i = a[..., 3:6]
+    rows = arange(stop=4)
+    identity = Reshape(rows, shape=[4, 1])
+    identity_3 = Reshape(rows, shape=[1, 4])
+    identity = identity .== identity_3
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[4, 4])
+    a = Concat(w, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_8 = a[..., 0]
+    candidates_9 = abs(candidates_8)
+    candidates = Where(candidates, candidates_9, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_29 = unit - chosen
+    a_30 = Unsqueeze(a_29, axis=-1)
+    a_31 = a[..., 0:1, :]
+    a_32 = pivot_row - a_31
+    a_33 = a_30 .* a_32
+    a = a + a_33
+    row = a[..., 0:1, :]
+    row_5 = a[..., 0:1, 0:1]
+    row = row ./ row_5
+    a_34 = a[..., 0]
+    a_35 = a_34 - unit
+    a_36 = Unsqueeze(a_35, axis=-1)
+    a_37 = a_36 .* row
+    a = a - a_37
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_10 = a[..., 1]
+    candidates_11 = abs(candidates_10)
+    candidates = Where(candidates, candidates_11, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_38 = unit - chosen
+    a_39 = Unsqueeze(a_38, axis=-1)
+    a_40 = a[..., 1:2, :]
+    a_41 = pivot_row - a_40
+    a_42 = a_39 .* a_41
+    a = a + a_42
+    row = a[..., 1:2, :]
+    row_6 = a[..., 1:2, 1:2]
+    row = row ./ row_6
+    a_43 = a[..., 1]
+    a_44 = a_43 - unit
+    a_45 = Unsqueeze(a_44, axis=-1)
+    a_46 = a_45 .* row
+    a = a - a_46
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_12 = a[..., 2]
+    candidates_13 = abs(candidates_12)
+    candidates = Where(candidates, candidates_13, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_47 = unit - chosen
+    a_48 = Unsqueeze(a_47, axis=-1)
+    a_49 = a[..., 2:3, :]
+    a_50 = pivot_row - a_49
+    a_51 = a_48 .* a_50
+    a = a + a_51
+    row = a[..., 2:3, :]
+    row_7 = a[..., 2:3, 2:3]
+    row = row ./ row_7
+    a_52 = a[..., 2]
+    a_53 = a_52 - unit
+    a_54 = Unsqueeze(a_53, axis=-1)
+    a_55 = a_54 .* row
+    a = a - a_55
+    unit = rows .== 3
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 3
+    candidates_14 = a[..., 3]
+    candidates_15 = abs(candidates_14)
+    candidates = Where(candidates, candidates_15, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_56 = unit - chosen
+    a_57 = Unsqueeze(a_56, axis=-1)
+    a_58 = a[..., 3:4, :]
+    a_59 = pivot_row - a_58
+    a_60 = a_57 .* a_59
+    a = a + a_60
+    row = a[..., 3:4, :]
+    row_8 = a[..., 3:4, 3:4]
+    row = row ./ row_8
+    a_61 = a[..., 3]
+    a_62 = a_61 - unit
+    a_63 = Unsqueeze(a_62, axis=-1)
+    a_64 = a_63 .* row
+    a = a - a_64
+    j = a[..., 4:8]
+}
+##### SymbolicFloats: import
+import std.nn
+
+model SymbolicFloats(x: [N, W]) -> (y: [N, W], z: [N, W]) {
+    y = x * (2.0 / (W - 1))
+    y = y .+ sqrt(N)
+    y = y .- W ÷ 2.0
+    y = y .+ (W - 1.5 * (W ÷ 1.5))
+    z = x.^max(W, 2.5)
+    z = z .- -N^0.5
+}
+##### SymbolicFloats: import --raise
+import std.nn
+
+model SymbolicFloats(x: [N, W]) -> (y: [N, W], z: [N, W]) {
+    y = x * (2.0 / (W - 1))
+    y = y .+ sqrt(N)
+    y = y .- W ÷ 2.0
+    y = y .+ (W - 1.5 * (W ÷ 1.5))
+    z = x.^max(W, 2.5)
+    z = z .- -N^0.5
+}
+##### RoundedDims: import
+import std.nn
+
+model RoundedDims(x: [N, T, 4]) -> (y: [N, T ÷ 2, 4], z: [cdiv(N + T, 2) + cdiv(T, 3)], r: [T % 3 + 1, N]) {
+    y = x[:, 0:T ÷ 2]
+    y_2 = zeros(shape=[(T + 1) ÷ 3 + 1, 1, 4])
+    y_3 = y_2[0:1]
+    y = y .+ y_3
+    z = arange(stop=cdiv(N + T, 2) + cdiv(T, 3), step=1.0)
+    r = zeros(shape=[T % 3 + 1, N])
+}
+##### RoundedDims: import --raise
+import std.nn
+
+model RoundedDims(x: [N, T, 4]) -> (y: [N, T ÷ 2, 4], z: [cdiv(N + T, 2) + cdiv(T, 3)], r: [T % 3 + 1, N]) {
+    y = x[:, 0:T ÷ 2]
+    y_2 = zeros(shape=[(T + 1) ÷ 3 + 1, 1, 4])
+    y_3 = y_2[0:1]
+    y = y .+ y_3
+    z = arange(stop=cdiv(N + T, 2) + cdiv(T, 3), step=1.0)
+    r = zeros(shape=[T % 3 + 1, N])
+}
 ##### Logic: import
 import std.nn
 
@@ -203,6 +707,72 @@ model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s: [N], m: [N, 4], mx: [], mn:
     greater = flags .> 0.5
     @note("raised") every = All(greater)
 }
+##### KeptDims: import
+import std.nn
+
+model KeptDims(x: [N, 4, 6], flags: [N, 4]) -> (s: [N, 1, 1], m: [N, 4, 1], mx: [1, 1, 1], mn: [1, 4, 1], every: [1, 1], any: [N, 1]) {
+    s = Sum(x, axes=(1, 2), keepdims=true)
+    m = Mean(x, axes=(-1,), keepdims=true)
+    mx = Max(x, keepdims=true)
+    mn = Min(x, axes=(0, -1), keepdims=true)
+    greater = flags .> 0.5
+    every = Min(greater, keepdims=true)
+    greater = flags .> 0.5
+    any = Max(greater, axes=(1,), keepdims=true)
+}
+##### KeptDims: import --raise
+import std.nn
+
+model KeptDims(x: [N, 4, 6], flags: [N, 4]) -> (s: [N, 1, 1], m: [N, 4, 1], mx: [1, 1, 1], mn: [1, 4, 1], every: [1, 1], any: [N, 1]) {
+    s = Sum(x, axes=(1, 2), keepdims=true)
+    m = Mean(x, axes=(-1,), keepdims=true)
+    mx = Max(x, keepdims=true)
+    mn = Min(x, axes=(0, -1), keepdims=true)
+    greater = flags .> 0.5
+    @note("raised") every = All(greater, keepdims=true)
+    greater = flags .> 0.5
+    @note("raised") any = Any(greater, axes=(1,), keepdims=true)
+}
+##### Rearranging: import
+import std.nn
+
+model Rearranging(x: [N, 12, 6, 10]) -> (w: [N, 12, 6, 10], t: [N, 6, 10, 12], s: [N, 1, 60, 12], u: [2, N, 12, 6, 5], o: [N, 60, 12]) {
+    w = Reshape(x, shape=[N, 4, 3, 3, 2, 10])
+    w = Permute(w, perm=(0, 1, 3, 2, 4, 5))
+    w = Reshape(w, shape=[N, 12, 6, 10])
+    t = Permute(x, perm=(0, 2, 3, 1))
+    s = Reshape(t, shape=[N, 1, 60, 12])
+    u = Reshape(x, shape=[N, 12, 6, 5, 2])
+    u = Permute(u, perm=(4, 0, 1, 2, 3))
+    o = Reshape(s, shape=[N, 60, 12])
+}
+##### Rearranging: import --raise
+import std.nn
+
+model Rearranging(x: [N, 12, 6, 10]) -> (w: [N, 12, 6, 10], t: [N, 6, 10, 12], s: [N, 1, 60, 12], u: [2, N, 12, 6, 5], o: [N, 60, 12]) {
+    w = Reshape(x, shape=[N, 4, 3, 3, 2, 10])
+    w = Permute(w, perm=(0, 1, 3, 2, 4, 5))
+    w = Reshape(w, shape=[N, 12, 6, 10])
+    t = Permute(x, perm=(0, 2, 3, 1))
+    s = Reshape(t, shape=[N, 1, 60, 12])
+    u = Reshape(x, shape=[N, 12, 6, 5, 2])
+    u = Permute(u, perm=(4, 0, 1, 2, 3))
+    o = Reshape(s, shape=[N, 60, 12])
+}
+##### Selection: import
+import std.nn
+
+model Selection(x: [N, 4, 6]) -> (top: [N, 4, 2], picked: [N, 4, 2], low: [N, 3, 6], at: [N, 3, 6]) {
+    (top, picked) = TopK(x, k=2)
+    (low, at) = TopK(x, k=3, axis=1, largest=false)
+}
+##### Selection: import --raise
+import std.nn
+
+model Selection(x: [N, 4, 6]) -> (top: [N, 4, 2], picked: [N, 4, 2], low: [N, 3, 6], at: [N, 3, 6]) {
+    (top, picked) = TopK(x, k=2)
+    (low, at) = TopK(x, k=3, axis=1, largest=false)
+}
 ##### Constructors: import
 import std.nn
 
@@ -235,6 +805,162 @@ model Constructors(x: [N, 3]) -> (z: [N, 3], o: [2, 3], fl: [N, 3], fb: [N], ar:
     n = x * 2.0
     n = n .+ 1.0
 }
+##### Ranges: import
+import std.nn
+
+model Ranges(x: [N, T], w: [N, 3]) -> (a: [T], b: [N, 3], c: [cdiv(T, 2)], d: [T], e: [4], f: [N, T]) {
+    a = arange(stop=T, step=1.0)
+    a = a / T
+    b = arange(stop=6, start=1, step=2.0)
+    b = b / 4.0
+    b = w .* b
+    c = arange(stop=T, step=2)
+    d = arange(stop=-1, start=T - 1, step=-1)
+    e = arange(stop=0, start=2, step=-0.5)
+    f = x .> 0.0
+    f = Where(f, 1.0, 0.5)
+}
+##### Ranges: import --raise
+import std.nn
+
+model Ranges(x: [N, T], w: [N, 3]) -> (a: [T], b: [N, 3], c: [cdiv(T, 2)], d: [T], e: [4], f: [N, T]) {
+    a = arange(stop=T, step=1.0)
+    a = a / T
+    b = arange(stop=6, start=1, step=2.0)
+    b = b / 4.0
+    b = w .* b
+    c = arange(stop=T, step=2)
+    d = arange(stop=-1, start=T - 1, step=-1)
+    e = arange(stop=0, start=2, step=-0.5)
+    f = x .> 0.0
+    f = Where(f, 1.0, 0.5)
+}
+##### RoundedIndices: import
+import std.nn
+
+model RoundedIndices(x: [N, 8], t: [K]) -> (a: [N, K], b: [N, 1, K], c: [N, 1], d: [N, 8]) {
+    floor_ = floor(t)
+    a = Gather(x, floor_, axis=1)
+    reshape = ceil(t)
+    reshape = reshape .- 1.0
+    reshape = max(reshape, 0.0)
+    reshape = min(reshape, 7.0)
+    reshape = Reshape(reshape, shape=[1, K])
+    b = Gather(x, reshape, axis=1)
+    index = round(t)
+    index_2 = arange(stop=K, step=1.0)
+    index_3 = index_2 * 2.0
+    index = index + index_3
+    index = index[0:1]
+    c = Gather(x, index, axis=1)
+    y = round(t)
+    y_2 = zeros(shape=[K])
+    y = Unsqueeze(y, axis=1)
+    y_3 = Unsqueeze(y_2, axis=1)
+    y = Concat(y, y_3, axis=1)
+    d = ScatterND(x, y, t)
+}
+##### RoundedIndices: import --raise
+import std.nn
+
+model RoundedIndices(x: [N, 8], t: [K]) -> (a: [N, K], b: [N, 1, K], c: [N, 1], d: [N, 8]) {
+    floor_ = floor(t)
+    a = Gather(x, floor_, axis=1)
+    reshape = ceil(t)
+    reshape = reshape .- 1.0
+    reshape = max(reshape, 0.0)
+    reshape = min(reshape, 7.0)
+    reshape = Reshape(reshape, shape=[1, K])
+    b = Gather(x, reshape, axis=1)
+    index = round(t)
+    index_2 = arange(stop=K, step=1.0)
+    index_3 = index_2 * 2.0
+    index = index + index_3
+    index = index[0:1]
+    c = Gather(x, index, axis=1)
+    y = round(t)
+    y_2 = zeros(shape=[K])
+    y = Unsqueeze(y, axis=1)
+    y_3 = Unsqueeze(y_2, axis=1)
+    y = Concat(y, y_3, axis=1)
+    d = ScatterND(x, y, t)
+}
+##### IndexConstants: import
+import std.nn
+
+model IndexConstants(x: [4, 3], @dtype(:int64) key: [K]) -> (direct: [2, 3], through: [2, 3], looked_up: [K, 3], both: [K]) {
+    rows = const(value=(2, 0))
+    direct = Gather(x, rows)
+    through = Gather(x, rows)
+    table = const(value=(3, 0, 2, 1, 1, 0))
+    looked_up = Reshape(table, shape=[2, 3])
+    looked_up = looked_up'
+    looked_up = Gather(looked_up, key)
+    looked_up = looked_up[:, 1]
+    looked_up = Gather(x, looked_up)
+    numbers = const(value=(1.0, 2.0, 0.0))
+    both = Gather(numbers, key)
+    both_2 = x[0:1, 1]
+    both = both .* both_2
+}
+##### IndexConstants: import --raise
+import std.nn
+
+model IndexConstants(x: [4, 3], @dtype(:int64) key: [K]) -> (direct: [2, 3], through: [2, 3], looked_up: [K, 3], both: [K]) {
+    rows = const(value=(2, 0))
+    direct = Gather(x, rows)
+    through = Gather(x, rows)
+    table = const(value=(3, 0, 2, 1, 1, 0))
+    looked_up = Reshape(table, shape=[2, 3])
+    looked_up = looked_up'
+    looked_up = Gather(looked_up, key)
+    looked_up = looked_up[:, 1]
+    looked_up = Gather(x, looked_up)
+    numbers = const(value=(1.0, 2.0, 0.0))
+    both = Gather(numbers, key)
+    both_2 = x[0:1, 1]
+    both = both .* both_2
+}
+##### PickedElements: import
+import std.nn
+
+model PickedElements(x: [N, 4, 6], @dtype(:int64) rows: [K, 4, 6]) -> (first: [K, 4, 6], best: [N, 4, 2], order: [N, 4, 6]) {
+    first = GatherElements(x, rows)
+    (_, indices) = TopK(x, k=2)
+    best = x.^2.0
+    best = GatherElements(best, indices, axis=-1)
+    (_, indices) = TopK(x, k=4, axis=1, largest=false)
+    order = GatherElements(x, indices, axis=1)
+}
+##### PickedElements: import --raise
+import std.nn
+
+model PickedElements(x: [N, 4, 6], @dtype(:int64) rows: [K, 4, 6]) -> (first: [K, 4, 6], best: [N, 4, 2], order: [N, 4, 6]) {
+    first = GatherElements(x, rows)
+    (_, indices) = TopK(x, k=2)
+    best = x.^2.0
+    best = GatherElements(best, indices, axis=-1)
+    (_, indices) = TopK(x, k=4, axis=1, largest=false)
+    order = GatherElements(x, indices, axis=1)
+}
+##### Scatter: import
+import std.nn
+
+model Scatter(canvas: [6, 4], @dtype(:int64) cells: [P, 1], features: [P, 4]) -> (y: [6, 4], s: [6, 4]) {
+    y = ScatterND(canvas, cells, features)
+    s = const(value=((0, 1), (2, 3)))
+    s_2 = const(value=(1.0, 2.0))
+    s = ScatterND(canvas, s, s_2, reduction=:add)
+}
+##### Scatter: import --raise
+import std.nn
+
+model Scatter(canvas: [6, 4], @dtype(:int64) cells: [P, 1], features: [P, 4]) -> (y: [6, 4], s: [6, 4]) {
+    y = ScatterND(canvas, cells, features)
+    s = const(value=((0, 1), (2, 3)))
+    s_2 = const(value=(1.0, 2.0))
+    s = ScatterND(canvas, s, s_2, reduction=:add)
+}
 ##### Slicing: import
 import std.nn
 
@@ -246,6 +972,121 @@ import std.nn
 
 model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [N, _]) {
     y: [N, _] = Slice(x, starts, ends)
+}
+##### Noise: import
+import std.nn
+
+model Noise(x: [N, 3, 4]) -> (u: [2, 3], n: [2, 3], ul: [N, 3, 4], nl: [N, 3, 4]) {
+    u = random_uniform(shape=[2, 3], low=-1.0, seed=7.0)
+    n = random_normal(shape=[2, 3])
+    ul = random_uniform_like(x)
+    nl = random_normal_like(x, mean=1.0, scale=0.5, seed=3.0)
+}
+##### Noise: import --raise
+import std.nn
+
+model Noise(x: [N, 3, 4]) -> (u: [2, 3], n: [2, 3], ul: [N, 3, 4], nl: [N, 3, 4]) {
+    u = random_uniform(shape=[2, 3], low=-1.0, seed=7.0)
+    n = random_normal(shape=[2, 3])
+    ul = random_uniform_like(x)
+    nl = random_normal_like(x, mean=1.0, scale=0.5, seed=3.0)
+}
+##### RuntimeDims: import
+import std.nn
+
+model RuntimeDims(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [1, _], z: [_, 2]) {
+    """spec §7.4: dims `_` of op outputs are computed at run time (interop §3.3)."""
+    part = const(value=(1,))
+    part = Slice(x, starts, ends, part)
+    let part_dim1 = size(part, 1)
+    y = arange(stop=part_dim1)
+    y = Reshape(y, shape=[1, part_dim1])
+    z = zeros(shape=[part_dim1 + 1, 2])
+}
+##### RuntimeDims: import --raise
+import std.nn
+
+model RuntimeDims(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [1, _], z: [_, 2]) {
+    """spec §7.4: dims `_` of op outputs are computed at run time (interop §3.3)."""
+    part = const(value=(1,))
+    part = Slice(x, starts, ends, part)
+    let part_dim1 = size(part, 1)
+    y = arange(stop=part_dim1)
+    y = Reshape(y, shape=[1, part_dim1])
+    z = zeros(shape=[part_dim1 + 1, 2])
+}
+##### IntegerOps: import
+import std.nn
+
+model IntegerOps(@dtype(:int64) a: [N, 4], @dtype(:int64) b: [4]) -> (q: [N, 4], r: [N, 4], both: [N, 4], any: [N, 4], one: [N, 4], flipped: [N, 4], up: [N, 4], down: [N, 4]) {
+    q = Mod(a, b)
+    q = a - q
+    q = q ./ b
+    r = Mod(a, b)
+    both = BitwiseAnd(a, b)
+    any = BitwiseOr(a, 255)
+    one = BitwiseXor(a, b)
+    flipped = BitwiseNot(a)
+    factor = 2.^b
+    up = a .* factor
+    factor = Pow(2, 3)
+    down = Mod(a, factor)
+    down = a - down
+    down = down ./ factor
+}
+##### IntegerOps: import --raise
+import std.nn
+
+model IntegerOps(@dtype(:int64) a: [N, 4], @dtype(:int64) b: [4]) -> (q: [N, 4], r: [N, 4], both: [N, 4], any: [N, 4], one: [N, 4], flipped: [N, 4], up: [N, 4], down: [N, 4]) {
+    @note("raised") q = FloorDiv(a, b)
+    r = Mod(a, b)
+    both = BitwiseAnd(a, b)
+    any = BitwiseOr(a, 255)
+    one = BitwiseXor(a, b)
+    flipped = BitwiseNot(a)
+    @note("raised") up = BitShift(a, b, direction=:left)
+    factor = Pow(2, 3)
+    @note("raised") down = FloorDiv(a, factor)
+}
+##### Sorting: import
+import std.nn
+
+model Sorting(@dtype(:int64) codes: [P]) -> (order: [max(1, P)], down: [1, max(1, P)], values: [_], first: [_], inverse: [P], counts: [_], sums: [_]) {
+    (_, order) = TopK(codes, k=max(1, P), largest=false)
+    values = Reshape(codes, shape=[1, P])
+    (_, down) = TopK(values, k=max(1, P), axis=1)
+    (values, first, inverse, counts) = Unique(codes)
+    sums = zeros_like(values)
+    sums_2 = Unsqueeze(inverse, axis=1)
+    sums = ScatterND(sums, sums_2, codes, reduction=:add)
+}
+##### Sorting: import --raise
+import std.nn
+
+model Sorting(@dtype(:int64) codes: [P]) -> (order: [max(1, P)], down: [1, max(1, P)], values: [_], first: [_], inverse: [P], counts: [_], sums: [_]) {
+    (_, order) = TopK(codes, k=max(1, P), largest=false)
+    values = Reshape(codes, shape=[1, P])
+    (_, down) = TopK(values, k=max(1, P), axis=1)
+    (values, first, inverse, counts) = Unique(codes)
+    sums = zeros_like(values)
+    sums_2 = Unsqueeze(inverse, axis=1)
+    sums = ScatterND(sums, sums_2, codes, reduction=:add)
+}
+##### RunningSum: import
+import std.nn
+
+model RunningSum(x: [N, 5]) -> (y: [N, 5], e: [N, 5], r: [N, 5]) {
+    y = CumSum(x, axis=1)
+    e = CumSum(x, exclusive=true)
+    r = CumSum(x, axis=-1, reverse=true)
+}
+##### RunningSum: import --raise
+import std.nn
+
+model RunningSum(x: [N, 5]) -> (y: [N, 5], e: [N, 5], r: [N, 5]) {
+    y = CumSum(x, axis=1)
+    e = CumSum(x, exclusive=true)
+    r = CumSum(x, axis=-1, reverse=true)
 }
 ##### Arithmetic (options: --opset 18): import
 import std.nn
@@ -326,6 +1167,510 @@ model Arithmetic(a: [N, 4], b: [N, 4]) -> (s: [N, 4], d: [N, 4], p: [N, 3], q: [
     sqrt_ = sqrt(sqrt_)
     v = add + sqrt_
     w = Identity(a)
+}
+##### Angles (options: --opset 18): import
+import std.nn
+
+model Angles(a: [N, 4], b: [N, 4]) -> (t: [N, 4], u: [N, 4], v: [N, 4]) {
+    t = atan(a)
+    q = a ./ b
+    q = atan(q)
+    turned = a .< 0.0
+    turned = Where(turned, -3.1415927, 3.1415927)
+    turned = q + turned
+    u = b .< 0.0
+    u_2 = b .== 0.0
+    u_3 = a .== 0.0
+    u_4 = u_2 .& u_3
+    u_5 = Where(u_4, 0.0, q)
+    u = Where(u, turned, u_5)
+    q = a / 2.0
+    q = atan(q)
+    turned = a .< 0.0
+    turned = Where(turned, -3.1415927, 3.1415927)
+    turned = q + turned
+    z = Less(2.0, 0.0)
+    z_2 = Equal(2.0, 0.0)
+    z_3 = a .== 0.0
+    z_4 = z_2 .& z_3
+    z_5 = Where(z_4, 0.0, q)
+    z = Where(z, turned, z_5)
+    v = z * 2.3561945
+}
+##### Angles (options: --opset 18): import --raise
+import std.nn
+
+model Angles(a: [N, 4], b: [N, 4]) -> (t: [N, 4], u: [N, 4], v: [N, 4]) {
+    t = atan(a)
+    @note("raised") u = atan2(a, b)
+    @note("raised") z = atan2(a, 2.0)
+    v = z * 2.3561945
+}
+##### Rounding (options: --opset 18): import
+import std.nn
+
+model Rounding(a: [N, 4], @dtype(:int64) k: [N, 4]) -> (f: [N, 4], c: [N, 4], r: [N, 4], s: [N, 4], t: [N, 4]) {
+    f = floor(a)
+    c = ceil(a)
+    c = c .+ 3.0
+    r = a / 0.5
+    r = round(r)
+    r = r * 2.0
+    s = sign(a)
+    s = s * -1.0
+    t = sign(k)
+}
+##### Rounding (options: --opset 18): import --raise
+import std.nn
+
+model Rounding(a: [N, 4], @dtype(:int64) k: [N, 4]) -> (f: [N, 4], c: [N, 4], r: [N, 4], s: [N, 4], t: [N, 4]) {
+    f = floor(a)
+    c = ceil(a)
+    c = c .+ 3.0
+    r = a / 0.5
+    r = round(r)
+    r = r * 2.0
+    s = sign(a)
+    s = s * -1.0
+    t = sign(k)
+}
+##### LinearAlgebra (options: --opset 18): import
+import std.nn
+
+model LinearAlgebra(m: [N, 3, 3], w: [4, 4]) -> (d: [N], i: [N, 3, 3], j: [4, 4]) {
+    d = Det(m)
+    rows = arange(stop=3)
+    identity = Reshape(rows, shape=[3, 1])
+    identity_2 = Reshape(rows, shape=[1, 3])
+    identity = identity .== identity_2
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[N, 3, 3])
+    a = Concat(m, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_2 = a[..., 0]
+    candidates_3 = abs(candidates_2)
+    candidates = Where(candidates, candidates_3, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_2 = unit .- chosen
+    a_3 = Unsqueeze(a_2, axis=-1)
+    a_4 = a[..., 0:1, :]
+    a_5 = pivot_row - a_4
+    a_6 = a_3 .* a_5
+    a = a + a_6
+    row = a[..., 0:1, :]
+    row_2 = a[..., 0:1, 0:1]
+    row = row ./ row_2
+    a_7 = a[..., 0]
+    a_8 = a_7 .- unit
+    a_9 = Unsqueeze(a_8, axis=-1)
+    a_10 = a_9 .* row
+    a = a - a_10
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_4 = a[..., 1]
+    candidates_5 = abs(candidates_4)
+    candidates = Where(candidates, candidates_5, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_11 = unit .- chosen
+    a_12 = Unsqueeze(a_11, axis=-1)
+    a_13 = a[..., 1:2, :]
+    a_14 = pivot_row - a_13
+    a_15 = a_12 .* a_14
+    a = a + a_15
+    row = a[..., 1:2, :]
+    row_3 = a[..., 1:2, 1:2]
+    row = row ./ row_3
+    a_16 = a[..., 1]
+    a_17 = a_16 .- unit
+    a_18 = Unsqueeze(a_17, axis=-1)
+    a_19 = a_18 .* row
+    a = a - a_19
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_6 = a[..., 2]
+    candidates_7 = abs(candidates_6)
+    candidates = Where(candidates, candidates_7, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_20 = unit .- chosen
+    a_21 = Unsqueeze(a_20, axis=-1)
+    a_22 = a[..., 2:3, :]
+    a_23 = pivot_row - a_22
+    a_24 = a_21 .* a_23
+    a = a + a_24
+    row = a[..., 2:3, :]
+    row_4 = a[..., 2:3, 2:3]
+    row = row ./ row_4
+    a_25 = a[..., 2]
+    a_26 = a_25 .- unit
+    a_27 = Unsqueeze(a_26, axis=-1)
+    a_28 = a_27 .* row
+    a = a - a_28
+    i = a[..., 3:6]
+    rows = arange(stop=4)
+    identity = Reshape(rows, shape=[4, 1])
+    identity_3 = Reshape(rows, shape=[1, 4])
+    identity = identity .== identity_3
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[4, 4])
+    a = Concat(w, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_8 = a[..., 0]
+    candidates_9 = abs(candidates_8)
+    candidates = Where(candidates, candidates_9, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_29 = unit - chosen
+    a_30 = Unsqueeze(a_29, axis=-1)
+    a_31 = a[..., 0:1, :]
+    a_32 = pivot_row - a_31
+    a_33 = a_30 .* a_32
+    a = a + a_33
+    row = a[..., 0:1, :]
+    row_5 = a[..., 0:1, 0:1]
+    row = row ./ row_5
+    a_34 = a[..., 0]
+    a_35 = a_34 - unit
+    a_36 = Unsqueeze(a_35, axis=-1)
+    a_37 = a_36 .* row
+    a = a - a_37
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_10 = a[..., 1]
+    candidates_11 = abs(candidates_10)
+    candidates = Where(candidates, candidates_11, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_38 = unit - chosen
+    a_39 = Unsqueeze(a_38, axis=-1)
+    a_40 = a[..., 1:2, :]
+    a_41 = pivot_row - a_40
+    a_42 = a_39 .* a_41
+    a = a + a_42
+    row = a[..., 1:2, :]
+    row_6 = a[..., 1:2, 1:2]
+    row = row ./ row_6
+    a_43 = a[..., 1]
+    a_44 = a_43 - unit
+    a_45 = Unsqueeze(a_44, axis=-1)
+    a_46 = a_45 .* row
+    a = a - a_46
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_12 = a[..., 2]
+    candidates_13 = abs(candidates_12)
+    candidates = Where(candidates, candidates_13, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_47 = unit - chosen
+    a_48 = Unsqueeze(a_47, axis=-1)
+    a_49 = a[..., 2:3, :]
+    a_50 = pivot_row - a_49
+    a_51 = a_48 .* a_50
+    a = a + a_51
+    row = a[..., 2:3, :]
+    row_7 = a[..., 2:3, 2:3]
+    row = row ./ row_7
+    a_52 = a[..., 2]
+    a_53 = a_52 - unit
+    a_54 = Unsqueeze(a_53, axis=-1)
+    a_55 = a_54 .* row
+    a = a - a_55
+    unit = rows .== 3
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 3
+    candidates_14 = a[..., 3]
+    candidates_15 = abs(candidates_14)
+    candidates = Where(candidates, candidates_15, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_56 = unit - chosen
+    a_57 = Unsqueeze(a_56, axis=-1)
+    a_58 = a[..., 3:4, :]
+    a_59 = pivot_row - a_58
+    a_60 = a_57 .* a_59
+    a = a + a_60
+    row = a[..., 3:4, :]
+    row_8 = a[..., 3:4, 3:4]
+    row = row ./ row_8
+    a_61 = a[..., 3]
+    a_62 = a_61 - unit
+    a_63 = Unsqueeze(a_62, axis=-1)
+    a_64 = a_63 .* row
+    a = a - a_64
+    j = a[..., 4:8]
+}
+##### LinearAlgebra (options: --opset 18): import --raise
+import std.nn
+
+model LinearAlgebra(m: [N, 3, 3], w: [4, 4]) -> (d: [N], i: [N, 3, 3], j: [4, 4]) {
+    d = Det(m)
+    rows = arange(stop=3)
+    identity = Reshape(rows, shape=[3, 1])
+    identity_2 = Reshape(rows, shape=[1, 3])
+    identity = identity .== identity_2
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[N, 3, 3])
+    a = Concat(m, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_2 = a[..., 0]
+    candidates_3 = abs(candidates_2)
+    candidates = Where(candidates, candidates_3, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_2 = unit .- chosen
+    a_3 = Unsqueeze(a_2, axis=-1)
+    a_4 = a[..., 0:1, :]
+    a_5 = pivot_row - a_4
+    a_6 = a_3 .* a_5
+    a = a + a_6
+    row = a[..., 0:1, :]
+    row_2 = a[..., 0:1, 0:1]
+    row = row ./ row_2
+    a_7 = a[..., 0]
+    a_8 = a_7 .- unit
+    a_9 = Unsqueeze(a_8, axis=-1)
+    a_10 = a_9 .* row
+    a = a - a_10
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_4 = a[..., 1]
+    candidates_5 = abs(candidates_4)
+    candidates = Where(candidates, candidates_5, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_11 = unit .- chosen
+    a_12 = Unsqueeze(a_11, axis=-1)
+    a_13 = a[..., 1:2, :]
+    a_14 = pivot_row - a_13
+    a_15 = a_12 .* a_14
+    a = a + a_15
+    row = a[..., 1:2, :]
+    row_3 = a[..., 1:2, 1:2]
+    row = row ./ row_3
+    a_16 = a[..., 1]
+    a_17 = a_16 .- unit
+    a_18 = Unsqueeze(a_17, axis=-1)
+    a_19 = a_18 .* row
+    a = a - a_19
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_6 = a[..., 2]
+    candidates_7 = abs(candidates_6)
+    candidates = Where(candidates, candidates_7, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_20 = unit .- chosen
+    a_21 = Unsqueeze(a_20, axis=-1)
+    a_22 = a[..., 2:3, :]
+    a_23 = pivot_row - a_22
+    a_24 = a_21 .* a_23
+    a = a + a_24
+    row = a[..., 2:3, :]
+    row_4 = a[..., 2:3, 2:3]
+    row = row ./ row_4
+    a_25 = a[..., 2]
+    a_26 = a_25 .- unit
+    a_27 = Unsqueeze(a_26, axis=-1)
+    a_28 = a_27 .* row
+    a = a - a_28
+    i = a[..., 3:6]
+    rows = arange(stop=4)
+    identity = Reshape(rows, shape=[4, 1])
+    identity_3 = Reshape(rows, shape=[1, 4])
+    identity = identity .== identity_3
+    identity = Where(identity, 1.0, 0.0)
+    a = Expand(identity, shape=[4, 4])
+    a = Concat(w, a, axis=-1)
+    unit = rows .== 0
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 0
+    candidates_8 = a[..., 0]
+    candidates_9 = abs(candidates_8)
+    candidates = Where(candidates, candidates_9, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_29 = unit - chosen
+    a_30 = Unsqueeze(a_29, axis=-1)
+    a_31 = a[..., 0:1, :]
+    a_32 = pivot_row - a_31
+    a_33 = a_30 .* a_32
+    a = a + a_33
+    row = a[..., 0:1, :]
+    row_5 = a[..., 0:1, 0:1]
+    row = row ./ row_5
+    a_34 = a[..., 0]
+    a_35 = a_34 - unit
+    a_36 = Unsqueeze(a_35, axis=-1)
+    a_37 = a_36 .* row
+    a = a - a_37
+    unit = rows .== 1
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 1
+    candidates_10 = a[..., 1]
+    candidates_11 = abs(candidates_10)
+    candidates = Where(candidates, candidates_11, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_38 = unit - chosen
+    a_39 = Unsqueeze(a_38, axis=-1)
+    a_40 = a[..., 1:2, :]
+    a_41 = pivot_row - a_40
+    a_42 = a_39 .* a_41
+    a = a + a_42
+    row = a[..., 1:2, :]
+    row_6 = a[..., 1:2, 1:2]
+    row = row ./ row_6
+    a_43 = a[..., 1]
+    a_44 = a_43 - unit
+    a_45 = Unsqueeze(a_44, axis=-1)
+    a_46 = a_45 .* row
+    a = a - a_46
+    unit = rows .== 2
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 2
+    candidates_12 = a[..., 2]
+    candidates_13 = abs(candidates_12)
+    candidates = Where(candidates, candidates_13, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_47 = unit - chosen
+    a_48 = Unsqueeze(a_47, axis=-1)
+    a_49 = a[..., 2:3, :]
+    a_50 = pivot_row - a_49
+    a_51 = a_48 .* a_50
+    a = a + a_51
+    row = a[..., 2:3, :]
+    row_7 = a[..., 2:3, 2:3]
+    row = row ./ row_7
+    a_52 = a[..., 2]
+    a_53 = a_52 - unit
+    a_54 = Unsqueeze(a_53, axis=-1)
+    a_55 = a_54 .* row
+    a = a - a_55
+    unit = rows .== 3
+    unit = Where(unit, 1.0, 0.0)
+    candidates = rows .>= 3
+    candidates_14 = a[..., 3]
+    candidates_15 = abs(candidates_14)
+    candidates = Where(candidates, candidates_15, -1.0)
+    chosen = ArgMax(candidates, axis=-1, keepdims=true)
+    chosen = rows .== chosen
+    chosen = Where(chosen, 1.0, 0.0)
+    pivot_row = Unsqueeze(chosen, axis=-2)
+    pivot_row = pivot_row * a
+    a_56 = unit - chosen
+    a_57 = Unsqueeze(a_56, axis=-1)
+    a_58 = a[..., 3:4, :]
+    a_59 = pivot_row - a_58
+    a_60 = a_57 .* a_59
+    a = a + a_60
+    row = a[..., 3:4, :]
+    row_8 = a[..., 3:4, 3:4]
+    row = row ./ row_8
+    a_61 = a[..., 3]
+    a_62 = a_61 - unit
+    a_63 = Unsqueeze(a_62, axis=-1)
+    a_64 = a_63 .* row
+    a = a - a_64
+    j = a[..., 4:8]
+}
+##### SymbolicFloats (options: --opset 18): import
+import std.nn
+
+model SymbolicFloats(x: [N, W]) -> (y: [N, W], z: [N, W]) {
+    y = x * (2.0 / (W - 1))
+    y = y .+ sqrt(N)
+    y = y .- W ÷ 2.0
+    y = y .+ (W - 1.5 * (W ÷ 1.5))
+    z = x.^max(W, 2.5)
+    z = z .- -N^0.5
+}
+##### SymbolicFloats (options: --opset 18): import --raise
+import std.nn
+
+model SymbolicFloats(x: [N, W]) -> (y: [N, W], z: [N, W]) {
+    y = x * (2.0 / (W - 1))
+    y = y .+ sqrt(N)
+    y = y .- W ÷ 2.0
+    y = y .+ (W - 1.5 * (W ÷ 1.5))
+    z = x.^max(W, 2.5)
+    z = z .- -N^0.5
+}
+##### RoundedDims (options: --opset 18): import
+import std.nn
+
+model RoundedDims(x: [N, T, 4]) -> (y: [N, T ÷ 2, 4], z: [cdiv(N + T, 2) + cdiv(T, 3)], r: [T % 3 + 1, N]) {
+    y = x[:, 0:T ÷ 2]
+    y_2 = zeros(shape=[(T + 1) ÷ 3 + 1, 1, 4])
+    y_3 = y_2[0:1]
+    y = y .+ y_3
+    z = arange(stop=cdiv(N + T, 2) + cdiv(T, 3), step=1.0)
+    r = zeros(shape=[T % 3 + 1, N])
+}
+##### RoundedDims (options: --opset 18): import --raise
+import std.nn
+
+model RoundedDims(x: [N, T, 4]) -> (y: [N, T ÷ 2, 4], z: [cdiv(N + T, 2) + cdiv(T, 3)], r: [T % 3 + 1, N]) {
+    y = x[:, 0:T ÷ 2]
+    y_2 = zeros(shape=[(T + 1) ÷ 3 + 1, 1, 4])
+    y_3 = y_2[0:1]
+    y = y .+ y_3
+    z = arange(stop=cdiv(N + T, 2) + cdiv(T, 3), step=1.0)
+    r = zeros(shape=[T % 3 + 1, N])
 }
 ##### Logic (options: --opset 18): import
 import std.nn
@@ -452,6 +1797,72 @@ model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s: [N], m: [N, 4], mx: [], mn:
     greater = flags .> 0.5
     @note("raised") every = All(greater)
 }
+##### KeptDims (options: --opset 18): import
+import std.nn
+
+model KeptDims(x: [N, 4, 6], flags: [N, 4]) -> (s: [N, 1, 1], m: [N, 4, 1], mx: [1, 1, 1], mn: [1, 4, 1], every: [1, 1], any: [N, 1]) {
+    s = Sum(x, axes=(1, 2), keepdims=true)
+    m = Mean(x, axes=(-1,), keepdims=true)
+    mx = Max(x, keepdims=true)
+    mn = Min(x, axes=(0, -1), keepdims=true)
+    greater = flags .> 0.5
+    every = Min(greater, keepdims=true)
+    greater = flags .> 0.5
+    any = Max(greater, axes=(1,), keepdims=true)
+}
+##### KeptDims (options: --opset 18): import --raise
+import std.nn
+
+model KeptDims(x: [N, 4, 6], flags: [N, 4]) -> (s: [N, 1, 1], m: [N, 4, 1], mx: [1, 1, 1], mn: [1, 4, 1], every: [1, 1], any: [N, 1]) {
+    s = Sum(x, axes=(1, 2), keepdims=true)
+    m = Mean(x, axes=(-1,), keepdims=true)
+    mx = Max(x, keepdims=true)
+    mn = Min(x, axes=(0, -1), keepdims=true)
+    greater = flags .> 0.5
+    @note("raised") every = All(greater, keepdims=true)
+    greater = flags .> 0.5
+    @note("raised") any = Any(greater, axes=(1,), keepdims=true)
+}
+##### Rearranging (options: --opset 18): import
+import std.nn
+
+model Rearranging(x: [N, 12, 6, 10]) -> (w: [N, 12, 6, 10], t: [N, 6, 10, 12], s: [N, 1, 60, 12], u: [2, N, 12, 6, 5], o: [N, 60, 12]) {
+    w = Reshape(x, shape=[N, 4, 3, 3, 2, 10])
+    w = Permute(w, perm=(0, 1, 3, 2, 4, 5))
+    w = Reshape(w, shape=[N, 12, 6, 10])
+    t = Permute(x, perm=(0, 2, 3, 1))
+    s = Reshape(t, shape=[N, 1, 60, 12])
+    u = Reshape(x, shape=[N, 12, 6, 5, 2])
+    u = Permute(u, perm=(4, 0, 1, 2, 3))
+    o = Reshape(s, shape=[N, 60, 12])
+}
+##### Rearranging (options: --opset 18): import --raise
+import std.nn
+
+model Rearranging(x: [N, 12, 6, 10]) -> (w: [N, 12, 6, 10], t: [N, 6, 10, 12], s: [N, 1, 60, 12], u: [2, N, 12, 6, 5], o: [N, 60, 12]) {
+    w = Reshape(x, shape=[N, 4, 3, 3, 2, 10])
+    w = Permute(w, perm=(0, 1, 3, 2, 4, 5))
+    w = Reshape(w, shape=[N, 12, 6, 10])
+    t = Permute(x, perm=(0, 2, 3, 1))
+    s = Reshape(t, shape=[N, 1, 60, 12])
+    u = Reshape(x, shape=[N, 12, 6, 5, 2])
+    u = Permute(u, perm=(4, 0, 1, 2, 3))
+    o = Reshape(s, shape=[N, 60, 12])
+}
+##### Selection (options: --opset 18): import
+import std.nn
+
+model Selection(x: [N, 4, 6]) -> (top: [N, 4, 2], picked: [N, 4, 2], low: [N, 3, 6], at: [N, 3, 6]) {
+    (top, picked) = TopK(x, k=2)
+    (low, at) = TopK(x, k=3, axis=1, largest=false)
+}
+##### Selection (options: --opset 18): import --raise
+import std.nn
+
+model Selection(x: [N, 4, 6]) -> (top: [N, 4, 2], picked: [N, 4, 2], low: [N, 3, 6], at: [N, 3, 6]) {
+    (top, picked) = TopK(x, k=2)
+    (low, at) = TopK(x, k=3, axis=1, largest=false)
+}
 ##### Constructors (options: --opset 18): import
 import std.nn
 
@@ -484,6 +1895,162 @@ model Constructors(x: [N, 3]) -> (z: [N, 3], o: [2, 3], fl: [N, 3], fb: [N], ar:
     n = x * 2.0
     n = n .+ 1.0
 }
+##### Ranges (options: --opset 18): import
+import std.nn
+
+model Ranges(x: [N, T], w: [N, 3]) -> (a: [T], b: [N, 3], c: [cdiv(T, 2)], d: [T], e: [4], f: [N, T]) {
+    a = arange(stop=T, step=1.0)
+    a = a / T
+    b = arange(stop=6, start=1, step=2.0)
+    b = b / 4.0
+    b = w .* b
+    c = arange(stop=T, step=2)
+    d = arange(stop=-1, start=T - 1, step=-1)
+    e = arange(stop=0, start=2, step=-0.5)
+    f = x .> 0.0
+    f = Where(f, 1.0, 0.5)
+}
+##### Ranges (options: --opset 18): import --raise
+import std.nn
+
+model Ranges(x: [N, T], w: [N, 3]) -> (a: [T], b: [N, 3], c: [cdiv(T, 2)], d: [T], e: [4], f: [N, T]) {
+    a = arange(stop=T, step=1.0)
+    a = a / T
+    b = arange(stop=6, start=1, step=2.0)
+    b = b / 4.0
+    b = w .* b
+    c = arange(stop=T, step=2)
+    d = arange(stop=-1, start=T - 1, step=-1)
+    e = arange(stop=0, start=2, step=-0.5)
+    f = x .> 0.0
+    f = Where(f, 1.0, 0.5)
+}
+##### RoundedIndices (options: --opset 18): import
+import std.nn
+
+model RoundedIndices(x: [N, 8], t: [K]) -> (a: [N, K], b: [N, 1, K], c: [N, 1], d: [N, 8]) {
+    floor_ = floor(t)
+    a = Gather(x, floor_, axis=1)
+    reshape = ceil(t)
+    reshape = reshape .- 1.0
+    reshape = max(reshape, 0.0)
+    reshape = min(reshape, 7.0)
+    reshape = Reshape(reshape, shape=[1, K])
+    b = Gather(x, reshape, axis=1)
+    index = round(t)
+    index_2 = arange(stop=K, step=1.0)
+    index_3 = index_2 * 2.0
+    index = index + index_3
+    index = index[0:1]
+    c = Gather(x, index, axis=1)
+    y = round(t)
+    y_2 = zeros(shape=[K])
+    y = Unsqueeze(y, axis=1)
+    y_3 = Unsqueeze(y_2, axis=1)
+    y = Concat(y, y_3, axis=1)
+    d = ScatterND(x, y, t)
+}
+##### RoundedIndices (options: --opset 18): import --raise
+import std.nn
+
+model RoundedIndices(x: [N, 8], t: [K]) -> (a: [N, K], b: [N, 1, K], c: [N, 1], d: [N, 8]) {
+    floor_ = floor(t)
+    a = Gather(x, floor_, axis=1)
+    reshape = ceil(t)
+    reshape = reshape .- 1.0
+    reshape = max(reshape, 0.0)
+    reshape = min(reshape, 7.0)
+    reshape = Reshape(reshape, shape=[1, K])
+    b = Gather(x, reshape, axis=1)
+    index = round(t)
+    index_2 = arange(stop=K, step=1.0)
+    index_3 = index_2 * 2.0
+    index = index + index_3
+    index = index[0:1]
+    c = Gather(x, index, axis=1)
+    y = round(t)
+    y_2 = zeros(shape=[K])
+    y = Unsqueeze(y, axis=1)
+    y_3 = Unsqueeze(y_2, axis=1)
+    y = Concat(y, y_3, axis=1)
+    d = ScatterND(x, y, t)
+}
+##### IndexConstants (options: --opset 18): import
+import std.nn
+
+model IndexConstants(x: [4, 3], @dtype(:int64) key: [K]) -> (direct: [2, 3], through: [2, 3], looked_up: [K, 3], both: [K]) {
+    rows = const(value=(2, 0))
+    direct = Gather(x, rows)
+    through = Gather(x, rows)
+    table = const(value=(3, 0, 2, 1, 1, 0))
+    looked_up = Reshape(table, shape=[2, 3])
+    looked_up = looked_up'
+    looked_up = Gather(looked_up, key)
+    looked_up = looked_up[:, 1]
+    looked_up = Gather(x, looked_up)
+    numbers = const(value=(1.0, 2.0, 0.0))
+    both = Gather(numbers, key)
+    both_2 = x[0:1, 1]
+    both = both .* both_2
+}
+##### IndexConstants (options: --opset 18): import --raise
+import std.nn
+
+model IndexConstants(x: [4, 3], @dtype(:int64) key: [K]) -> (direct: [2, 3], through: [2, 3], looked_up: [K, 3], both: [K]) {
+    rows = const(value=(2, 0))
+    direct = Gather(x, rows)
+    through = Gather(x, rows)
+    table = const(value=(3, 0, 2, 1, 1, 0))
+    looked_up = Reshape(table, shape=[2, 3])
+    looked_up = looked_up'
+    looked_up = Gather(looked_up, key)
+    looked_up = looked_up[:, 1]
+    looked_up = Gather(x, looked_up)
+    numbers = const(value=(1.0, 2.0, 0.0))
+    both = Gather(numbers, key)
+    both_2 = x[0:1, 1]
+    both = both .* both_2
+}
+##### PickedElements (options: --opset 18): import
+import std.nn
+
+model PickedElements(x: [N, 4, 6], @dtype(:int64) rows: [K, 4, 6]) -> (first: [K, 4, 6], best: [N, 4, 2], order: [N, 4, 6]) {
+    first = GatherElements(x, rows)
+    (_, indices) = TopK(x, k=2)
+    best = x.^2.0
+    best = GatherElements(best, indices, axis=-1)
+    (_, indices) = TopK(x, k=4, axis=1, largest=false)
+    order = GatherElements(x, indices, axis=1)
+}
+##### PickedElements (options: --opset 18): import --raise
+import std.nn
+
+model PickedElements(x: [N, 4, 6], @dtype(:int64) rows: [K, 4, 6]) -> (first: [K, 4, 6], best: [N, 4, 2], order: [N, 4, 6]) {
+    first = GatherElements(x, rows)
+    (_, indices) = TopK(x, k=2)
+    best = x.^2.0
+    best = GatherElements(best, indices, axis=-1)
+    (_, indices) = TopK(x, k=4, axis=1, largest=false)
+    order = GatherElements(x, indices, axis=1)
+}
+##### Scatter (options: --opset 18): import
+import std.nn
+
+model Scatter(canvas: [6, 4], @dtype(:int64) cells: [P, 1], features: [P, 4]) -> (y: [6, 4], s: [6, 4]) {
+    y = ScatterND(canvas, cells, features)
+    s = const(value=((0, 1), (2, 3)))
+    s_2 = const(value=(1.0, 2.0))
+    s = ScatterND(canvas, s, s_2, reduction=:add)
+}
+##### Scatter (options: --opset 18): import --raise
+import std.nn
+
+model Scatter(canvas: [6, 4], @dtype(:int64) cells: [P, 1], features: [P, 4]) -> (y: [6, 4], s: [6, 4]) {
+    y = ScatterND(canvas, cells, features)
+    s = const(value=((0, 1), (2, 3)))
+    s_2 = const(value=(1.0, 2.0))
+    s = ScatterND(canvas, s, s_2, reduction=:add)
+}
 ##### Slicing (options: --opset 18): import
 import std.nn
 
@@ -495,4 +2062,119 @@ import std.nn
 
 model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [N, _]) {
     y: [N, _] = Slice(x, starts, ends)
+}
+##### Noise (options: --opset 18): import
+import std.nn
+
+model Noise(x: [N, 3, 4]) -> (u: [2, 3], n: [2, 3], ul: [N, 3, 4], nl: [N, 3, 4]) {
+    u = random_uniform(shape=[2, 3], low=-1.0, seed=7.0)
+    n = random_normal(shape=[2, 3])
+    ul = random_uniform_like(x)
+    nl = random_normal_like(x, mean=1.0, scale=0.5, seed=3.0)
+}
+##### Noise (options: --opset 18): import --raise
+import std.nn
+
+model Noise(x: [N, 3, 4]) -> (u: [2, 3], n: [2, 3], ul: [N, 3, 4], nl: [N, 3, 4]) {
+    u = random_uniform(shape=[2, 3], low=-1.0, seed=7.0)
+    n = random_normal(shape=[2, 3])
+    ul = random_uniform_like(x)
+    nl = random_normal_like(x, mean=1.0, scale=0.5, seed=3.0)
+}
+##### RuntimeDims (options: --opset 18): import
+import std.nn
+
+model RuntimeDims(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [1, _], z: [_, 2]) {
+    """spec §7.4: dims `_` of op outputs are computed at run time (interop §3.3)."""
+    part = const(value=(1,))
+    part = Slice(x, starts, ends, part)
+    let part_dim1 = size(part, 1)
+    y = arange(stop=part_dim1)
+    y = Reshape(y, shape=[1, part_dim1])
+    z = zeros(shape=[part_dim1 + 1, 2])
+}
+##### RuntimeDims (options: --opset 18): import --raise
+import std.nn
+
+model RuntimeDims(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y: [1, _], z: [_, 2]) {
+    """spec §7.4: dims `_` of op outputs are computed at run time (interop §3.3)."""
+    part = const(value=(1,))
+    part = Slice(x, starts, ends, part)
+    let part_dim1 = size(part, 1)
+    y = arange(stop=part_dim1)
+    y = Reshape(y, shape=[1, part_dim1])
+    z = zeros(shape=[part_dim1 + 1, 2])
+}
+##### IntegerOps (options: --opset 18): import
+import std.nn
+
+model IntegerOps(@dtype(:int64) a: [N, 4], @dtype(:int64) b: [4]) -> (q: [N, 4], r: [N, 4], both: [N, 4], any: [N, 4], one: [N, 4], flipped: [N, 4], up: [N, 4], down: [N, 4]) {
+    q = Mod(a, b)
+    q = a - q
+    q = q ./ b
+    r = Mod(a, b)
+    both = BitwiseAnd(a, b)
+    any = BitwiseOr(a, 255)
+    one = BitwiseXor(a, b)
+    flipped = BitwiseNot(a)
+    factor = 2.^b
+    up = a .* factor
+    factor = Pow(2, 3)
+    down = Mod(a, factor)
+    down = a - down
+    down = down ./ factor
+}
+##### IntegerOps (options: --opset 18): import --raise
+import std.nn
+
+model IntegerOps(@dtype(:int64) a: [N, 4], @dtype(:int64) b: [4]) -> (q: [N, 4], r: [N, 4], both: [N, 4], any: [N, 4], one: [N, 4], flipped: [N, 4], up: [N, 4], down: [N, 4]) {
+    @note("raised") q = FloorDiv(a, b)
+    r = Mod(a, b)
+    both = BitwiseAnd(a, b)
+    any = BitwiseOr(a, 255)
+    one = BitwiseXor(a, b)
+    flipped = BitwiseNot(a)
+    @note("raised") up = BitShift(a, b, direction=:left)
+    factor = Pow(2, 3)
+    @note("raised") down = FloorDiv(a, factor)
+}
+##### Sorting (options: --opset 18): import
+import std.nn
+
+model Sorting(@dtype(:int64) codes: [P]) -> (order: [max(1, P)], down: [1, max(1, P)], values: [_], first: [_], inverse: [P], counts: [_], sums: [_]) {
+    (_, order) = TopK(codes, k=max(1, P), largest=false)
+    values = Reshape(codes, shape=[1, P])
+    (_, down) = TopK(values, k=max(1, P), axis=1)
+    (values, first, inverse, counts) = Unique(codes)
+    sums = zeros_like(values)
+    sums_2 = Unsqueeze(inverse, axis=1)
+    sums = ScatterND(sums, sums_2, codes, reduction=:add)
+}
+##### Sorting (options: --opset 18): import --raise
+import std.nn
+
+model Sorting(@dtype(:int64) codes: [P]) -> (order: [max(1, P)], down: [1, max(1, P)], values: [_], first: [_], inverse: [P], counts: [_], sums: [_]) {
+    (_, order) = TopK(codes, k=max(1, P), largest=false)
+    values = Reshape(codes, shape=[1, P])
+    (_, down) = TopK(values, k=max(1, P), axis=1)
+    (values, first, inverse, counts) = Unique(codes)
+    sums = zeros_like(values)
+    sums_2 = Unsqueeze(inverse, axis=1)
+    sums = ScatterND(sums, sums_2, codes, reduction=:add)
+}
+##### RunningSum (options: --opset 18): import
+import std.nn
+
+model RunningSum(x: [N, 5]) -> (y: [N, 5], e: [N, 5], r: [N, 5]) {
+    y = CumSum(x, axis=1)
+    e = CumSum(x, exclusive=true)
+    r = CumSum(x, axis=-1, reverse=true)
+}
+##### RunningSum (options: --opset 18): import --raise
+import std.nn
+
+model RunningSum(x: [N, 5]) -> (y: [N, 5], e: [N, 5], r: [N, 5]) {
+    y = CumSum(x, axis=1)
+    e = CumSum(x, exclusive=true)
+    r = CumSum(x, axis=-1, reverse=true)
 }

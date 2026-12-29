@@ -289,6 +289,19 @@ codes! {
 	RewriteNotLayer = Error 117,
 	/// A rewrite rule with a construct that patterns cannot match (spec §15.3).
 	RewriteUnsupported = Error 118,
+	/// A later application of a shared instance needs other shapes for the parameters of its
+	/// body than the first one (spec §9.2).
+	SharedParamMismatch = Error 119,
+	/// A `Rearrange` pattern that is no shape literal of names, groups of names, `1` and one
+	/// `B...` (spec §7.5).
+	InvalidPattern = Error 120,
+	/// A name that a `Rearrange` pattern lists twice (spec §7.5).
+	RepeatedPatternName = Error 121,
+	/// `Rearrange` patterns whose axes or splats differ (spec §7.5).
+	PatternAxesDiffer = Error 122,
+	/// A `Rearrange` pattern that does not fit the shape of the tensor, or a group with more than
+	/// one unknown size (spec §7.5).
+	PatternMismatch = Error 123,
 	/// A definition or import that hides an imported name.
 	ShadowedImport = Warning 1,
 	/// A string literal in statement position that documents nothing.
@@ -313,6 +326,11 @@ codes! {
 	CheckpointConverted = Warning 11,
 	/// A file of rewrite rules without `@rewrite` layer (spec §15.3).
 	NoRewriteRule = Warning 12,
+	/// External data of an ONNX tensor that the import cannot read (interop §3.4, §5.1).
+	ExternalDataUnreadable = Warning 13,
+	/// A later application of a shared instance with a dim that may differ from the one of the first
+	/// application (spec §9.2).
+	UndecidableSharedDim = Warning 14,
 }
 
 impl fmt::Display for Code {

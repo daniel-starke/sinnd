@@ -1,0 +1,48 @@
+model Autoencoder
+  doc "784-1000-500-250-30 deep autoencoder of the MNIST digits (Hinton and Salakhutdinov 2006)."
+  hparam widths = (1000, 500, 250)
+  hparam code = 30
+  input Autoencoder/x: [N, 784]
+  layer Autoencoder/Encoder = Encoder(x=Autoencoder/x; widths=(1000, 500, 250), code=30) -> Autoencoder/Encoder/h
+    for Autoencoder/Encoder/for × 3
+      iteration Autoencoder/Encoder/for[0]
+        param Encoder/for[0]/Linear.weight -> Autoencoder/Encoder/for[0]/Linear/weight: [784, 1000]
+        param Encoder/for[0]/Linear.bias -> Autoencoder/Encoder/for[0]/Linear/bias: [1000]
+        op Autoencoder/Encoder/for[0]/Linear = Linear(x=Autoencoder/x; out=1000, use_bias=true) params(weight=Autoencoder/Encoder/for[0]/Linear/weight, bias=Autoencoder/Encoder/for[0]/Linear/bias) -> Autoencoder/Encoder/for[0]/Linear: [N, 1000]
+        op Autoencoder/Encoder/for[0]/x = Sigmoid(x=Autoencoder/Encoder/for[0]/Linear) -> Autoencoder/Encoder/for[0]/x: [N, 1000]
+      iteration Autoencoder/Encoder/for[1]
+        param Encoder/for[1]/Linear.weight -> Autoencoder/Encoder/for[1]/Linear/weight: [1000, 500]
+        param Encoder/for[1]/Linear.bias -> Autoencoder/Encoder/for[1]/Linear/bias: [500]
+        op Autoencoder/Encoder/for[1]/Linear = Linear(x=Autoencoder/Encoder/for[0]/x; out=500, use_bias=true) params(weight=Autoencoder/Encoder/for[1]/Linear/weight, bias=Autoencoder/Encoder/for[1]/Linear/bias) -> Autoencoder/Encoder/for[1]/Linear: [N, 500]
+        op Autoencoder/Encoder/for[1]/x = Sigmoid(x=Autoencoder/Encoder/for[1]/Linear) -> Autoencoder/Encoder/for[1]/x: [N, 500]
+      iteration Autoencoder/Encoder/for[2]
+        param Encoder/for[2]/Linear.weight -> Autoencoder/Encoder/for[2]/Linear/weight: [500, 250]
+        param Encoder/for[2]/Linear.bias -> Autoencoder/Encoder/for[2]/Linear/bias: [250]
+        op Autoencoder/Encoder/for[2]/Linear = Linear(x=Autoencoder/Encoder/for[1]/x; out=250, use_bias=true) params(weight=Autoencoder/Encoder/for[2]/Linear/weight, bias=Autoencoder/Encoder/for[2]/Linear/bias) -> Autoencoder/Encoder/for[2]/Linear: [N, 250]
+        op Autoencoder/Encoder/for[2]/x = Sigmoid(x=Autoencoder/Encoder/for[2]/Linear) -> Autoencoder/Encoder/for[2]/x: [N, 250]
+    param Encoder/h.weight -> Autoencoder/Encoder/h/weight: [250, 30]
+    param Encoder/h.bias -> Autoencoder/Encoder/h/bias: [30]
+    op Autoencoder/Encoder/h = Linear(x=Autoencoder/Encoder/for[2]/x; out=30, use_bias=true) params(weight=Autoencoder/Encoder/h/weight, bias=Autoencoder/Encoder/h/bias) -> Autoencoder/Encoder/h: [N, 30]
+  layer Autoencoder/Decoder = Decoder(h=Autoencoder/Encoder/h; widths=(250, 500, 1000), out=784) -> Autoencoder/Decoder/y
+    for Autoencoder/Decoder/for × 3
+      iteration Autoencoder/Decoder/for[0]
+        param Decoder/for[0]/Linear.weight -> Autoencoder/Decoder/for[0]/Linear/weight: [30, 250]
+        param Decoder/for[0]/Linear.bias -> Autoencoder/Decoder/for[0]/Linear/bias: [250]
+        op Autoencoder/Decoder/for[0]/Linear = Linear(x=Autoencoder/Encoder/h; out=250, use_bias=true) params(weight=Autoencoder/Decoder/for[0]/Linear/weight, bias=Autoencoder/Decoder/for[0]/Linear/bias) -> Autoencoder/Decoder/for[0]/Linear: [N, 250]
+        op Autoencoder/Decoder/for[0]/h = Sigmoid(x=Autoencoder/Decoder/for[0]/Linear) -> Autoencoder/Decoder/for[0]/h: [N, 250]
+      iteration Autoencoder/Decoder/for[1]
+        param Decoder/for[1]/Linear.weight -> Autoencoder/Decoder/for[1]/Linear/weight: [250, 500]
+        param Decoder/for[1]/Linear.bias -> Autoencoder/Decoder/for[1]/Linear/bias: [500]
+        op Autoencoder/Decoder/for[1]/Linear = Linear(x=Autoencoder/Decoder/for[0]/h; out=500, use_bias=true) params(weight=Autoencoder/Decoder/for[1]/Linear/weight, bias=Autoencoder/Decoder/for[1]/Linear/bias) -> Autoencoder/Decoder/for[1]/Linear: [N, 500]
+        op Autoencoder/Decoder/for[1]/h = Sigmoid(x=Autoencoder/Decoder/for[1]/Linear) -> Autoencoder/Decoder/for[1]/h: [N, 500]
+      iteration Autoencoder/Decoder/for[2]
+        param Decoder/for[2]/Linear.weight -> Autoencoder/Decoder/for[2]/Linear/weight: [500, 1000]
+        param Decoder/for[2]/Linear.bias -> Autoencoder/Decoder/for[2]/Linear/bias: [1000]
+        op Autoencoder/Decoder/for[2]/Linear = Linear(x=Autoencoder/Decoder/for[1]/h; out=1000, use_bias=true) params(weight=Autoencoder/Decoder/for[2]/Linear/weight, bias=Autoencoder/Decoder/for[2]/Linear/bias) -> Autoencoder/Decoder/for[2]/Linear: [N, 1000]
+        op Autoencoder/Decoder/for[2]/h = Sigmoid(x=Autoencoder/Decoder/for[2]/Linear) -> Autoencoder/Decoder/for[2]/h: [N, 1000]
+    param Decoder/Linear.weight -> Autoencoder/Decoder/Linear/weight: [1000, 784]
+    param Decoder/Linear.bias -> Autoencoder/Decoder/Linear/bias: [784]
+    op Autoencoder/Decoder/Linear = Linear(x=Autoencoder/Decoder/for[2]/h; out=784, use_bias=true) params(weight=Autoencoder/Decoder/Linear/weight, bias=Autoencoder/Decoder/Linear/bias) -> Autoencoder/Decoder/Linear: [N, 784]
+    op Autoencoder/Decoder/y = Sigmoid(x=Autoencoder/Decoder/Linear) -> Autoencoder/Decoder/y: [N, 784]
+  output h = Autoencoder/Encoder/h: [N, 30]
+  output reconstruction = Autoencoder/Decoder/y: [N, 784]

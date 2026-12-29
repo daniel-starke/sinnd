@@ -328,14 +328,14 @@ dependencies = [
 
 [[package]]
 name = "sinnd"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sinnd-testing",
 ]
 
 [[package]]
 name = "sinnd-check"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sinnd",
  "sinnd-cli",
@@ -343,7 +343,7 @@ dependencies = [
 
 [[package]]
 name = "sinnd-cli"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sinnd",
  "sinnd-testing",
@@ -351,7 +351,7 @@ dependencies = [
 
 [[package]]
 name = "sinnd-onnx"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sinnd",
  "sinnd-cli",
@@ -360,7 +360,7 @@ dependencies = [
 
 [[package]]
 name = "sinnd-render"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "sinnd",
  "sinnd-testing",
@@ -368,11 +368,11 @@ dependencies = [
 
 [[package]]
 name = "sinnd-testing"
-version = "1.0.0"
+version = "1.1.0"
 
 [[package]]
 name = "sinnd-viz"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "resvg",
  "sinnd",
@@ -558,7 +558,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "miniz_oxide 0.8.9",
  "sinnd",

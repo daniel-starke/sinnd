@@ -1,0 +1,145 @@
+model NeuralProphet
+  doc "\n    All parts of the model (equation 1), here for the hourly load of a hospital. `time` is 0 to 1 in training, `days` counts\n    from 1970, `events` are 0 or 1, `known` holds influences known in advance and `others` the last values of series whose future is unknown.\n    With `clean`, the past is freed from trend, season and events before it is used, as in version 1.0.\n    "
+  hparam P = 24
+  hparam H = 24
+  hparam E = 11
+  hparam F = 1
+  hparam L = 24
+  hparam bends = 10
+  hparam reach = 0.8
+  hparam periods = (7.0, 1.0)
+  hparam orders = (3, 6)
+  hparam widths = ()
+  hparam quantiles = 3
+  hparam lower = 1
+  hparam multiplicative = false
+  hparam clean = true
+  input NeuralProphet/past: [N, 24]
+  input NeuralProphet/time: [N, 48]
+  input NeuralProphet/days: [N, 48]
+  input NeuralProphet/events: [N, 48, 11]
+  input NeuralProphet/known: [N, 48, 1]
+  input NeuralProphet/others: [N, 24]
+  layer NeuralProphet/Trend = Trend(time=NeuralProphet/time; quantiles=3, bends=10, reach=0.8) -> NeuralProphet/Trend/y
+    param Trend.offset -> NeuralProphet/Trend/offset: [3]
+    param Trend.first -> NeuralProphet/Trend/first: [3, 1]
+    param Trend.slopes -> NeuralProphet/Trend/slopes: [3, 11]
+    op NeuralProphet/Trend/Unsqueeze = Unsqueeze(x=NeuralProphet/time; axis=2) -> NeuralProphet/Trend/Unsqueeze: [N, 48, 1]
+    op NeuralProphet/Trend/const = const(; value=(0.07272727272727274, 0.14545454545454548, 0.21818181818181823, 0.29090909090909095, 0.36363636363636365, 0.43636363636363645, 0.5090909090909091, 0.5818181818181819, 0.6545454545454545, 0.7272727272727273)) -> NeuralProphet/Trend/const: [10]
+    op NeuralProphet/Trend/Sub = Sub ".-"(a=NeuralProphet/Trend/Unsqueeze, b=NeuralProphet/Trend/const) -> NeuralProphet/Trend/Sub: [N, 48, 10]
+    const NeuralProphet/Trend/Const = 0.0 -> NeuralProphet/Trend/Const: []
+    op NeuralProphet/Trend/past = max(a=NeuralProphet/Trend/Sub, b=NeuralProphet/Trend/Const) -> NeuralProphet/Trend/past: [N, 48, 10]
+    index NeuralProphet/Trend/Index = NeuralProphet/Trend/slopes[:, 1:11] -> NeuralProphet/Trend/Index: [3, 10]
+    index NeuralProphet/Trend/Index#2 = NeuralProphet/Trend/slopes[:, 0:10] -> NeuralProphet/Trend/Index#2: [3, 10]
+    op NeuralProphet/Trend/changes = Sub "-"(a=NeuralProphet/Trend/Index, b=NeuralProphet/Trend/Index#2) -> NeuralProphet/Trend/changes: [3, 10]
+    op NeuralProphet/Trend/Unsqueeze#2 = Unsqueeze(x=NeuralProphet/time; axis=2) -> NeuralProphet/Trend/Unsqueeze#2: [N, 48, 1]
+    index NeuralProphet/Trend/Index#3 = NeuralProphet/Trend/slopes[:, 0:1] -> NeuralProphet/Trend/Index#3: [3, 1]
+    op NeuralProphet/Trend/Add = Add "+"(a=NeuralProphet/Trend/first, b=NeuralProphet/Trend/Index#3) -> NeuralProphet/Trend/Add: [3, 1]
+    index NeuralProphet/Trend/Index#4 = NeuralProphet/Trend/Add[:, 0] -> NeuralProphet/Trend/Index#4: [3]
+    op NeuralProphet/Trend/Mul = Mul ".*"(a=NeuralProphet/Trend/Unsqueeze#2, b=NeuralProphet/Trend/Index#4) -> NeuralProphet/Trend/Mul: [N, 48, 3]
+    op NeuralProphet/Trend/Add#2 = Add ".+"(a=NeuralProphet/Trend/offset, b=NeuralProphet/Trend/Mul) -> NeuralProphet/Trend/Add#2: [N, 48, 3]
+    op NeuralProphet/Trend/Transpose = Transpose "'"(x=NeuralProphet/Trend/changes) -> NeuralProphet/Trend/Transpose: [10, 3]
+    op NeuralProphet/Trend/MatMul = MatMul "*"(a=NeuralProphet/Trend/past, b=NeuralProphet/Trend/Transpose) -> NeuralProphet/Trend/MatMul: [N, 48, 3]
+    op NeuralProphet/Trend/y = Add "+"(a=NeuralProphet/Trend/Add#2, b=NeuralProphet/Trend/MatMul) -> NeuralProphet/Trend/y: [N, 48, 3]
+  op NeuralProphet/season = zeros(; shape=[N, 48, 3]) -> NeuralProphet/season: [N, 48, 3]
+  for NeuralProphet/for × 2
+    iteration NeuralProphet/for[0]
+      layer NeuralProphet/for[0]/Season = Season(days=NeuralProphet/days; quantiles=3, period=7.0, order=3) -> NeuralProphet/for[0]/Season/y
+        param for[0]/Season.weights -> NeuralProphet/for[0]/Season/weights: [3, 6]
+        const NeuralProphet/for[0]/Season/Const = 7.0 -> NeuralProphet/for[0]/Season/Const: []
+        op NeuralProphet/for[0]/Season/Div = Div "/"(a=NeuralProphet/days, b=NeuralProphet/for[0]/Season/Const) -> NeuralProphet/for[0]/Season/Div: [N, 48]
+        op NeuralProphet/for[0]/Season/floor = floor(x=NeuralProphet/for[0]/Season/Div) -> NeuralProphet/for[0]/Season/floor: [N, 48]
+        const NeuralProphet/for[0]/Season/Const#2 = 7.0 -> NeuralProphet/for[0]/Season/Const#2: []
+        op NeuralProphet/for[0]/Season/Mul = Mul "*"(a=NeuralProphet/for[0]/Season/floor, b=NeuralProphet/for[0]/Season/Const#2) -> NeuralProphet/for[0]/Season/Mul: [N, 48]
+        op NeuralProphet/for[0]/Season/Sub = Sub ".-"(a=NeuralProphet/days, b=NeuralProphet/for[0]/Season/Mul) -> NeuralProphet/for[0]/Season/Sub: [N, 48]
+        op NeuralProphet/for[0]/Season/Unsqueeze = Unsqueeze(x=NeuralProphet/for[0]/Season/Sub; axis=2) -> NeuralProphet/for[0]/Season/Unsqueeze: [N, 48, 1]
+        op NeuralProphet/for[0]/Season/arange = arange(; stop=3, start=0, step=1.0) -> NeuralProphet/for[0]/Season/arange: [3]
+        const NeuralProphet/for[0]/Season/Const#3 = 1.0 -> NeuralProphet/for[0]/Season/Const#3: []
+        op NeuralProphet/for[0]/Season/Add = Add ".+"(a=NeuralProphet/for[0]/Season/arange, b=NeuralProphet/for[0]/Season/Const#3) -> NeuralProphet/for[0]/Season/Add: [3]
+        op NeuralProphet/for[0]/Season/Mul#2 = Mul ".*"(a=NeuralProphet/for[0]/Season/Unsqueeze, b=NeuralProphet/for[0]/Season/Add) -> NeuralProphet/for[0]/Season/Mul#2: [N, 48, 3]
+        const NeuralProphet/for[0]/Season/Const#4 = 0.8975979010256552 -> NeuralProphet/for[0]/Season/Const#4: []
+        op NeuralProphet/for[0]/Season/angles = Mul "*"(a=NeuralProphet/for[0]/Season/Mul#2, b=NeuralProphet/for[0]/Season/Const#4) -> NeuralProphet/for[0]/Season/angles: [N, 48, 3]
+        op NeuralProphet/for[0]/Season/sin = sin(x=NeuralProphet/for[0]/Season/angles) -> NeuralProphet/for[0]/Season/sin: [N, 48, 3]
+        op NeuralProphet/for[0]/Season/cos = cos(x=NeuralProphet/for[0]/Season/angles) -> NeuralProphet/for[0]/Season/cos: [N, 48, 3]
+        op NeuralProphet/for[0]/Season/Stack = Stack(xs=NeuralProphet/for[0]/Season/sin, xs=NeuralProphet/for[0]/Season/cos; axis=3) -> NeuralProphet/for[0]/Season/Stack: [N, 48, 3, 2]
+        rearrange NeuralProphet/for[0]/Season/waves = NeuralProphet/for[0]/Season/Stack [N=N, T=48, K=3, two=2] -> [N=N, T=48, (K=3, two=2)] -> NeuralProphet/for[0]/Season/waves: [N, 48, 6]
+        op NeuralProphet/for[0]/Season/Transpose = Transpose "'"(x=NeuralProphet/for[0]/Season/weights) -> NeuralProphet/for[0]/Season/Transpose: [6, 3]
+        op NeuralProphet/for[0]/Season/y = MatMul "*"(a=NeuralProphet/for[0]/Season/waves, b=NeuralProphet/for[0]/Season/Transpose) -> NeuralProphet/for[0]/Season/y: [N, 48, 3]
+      op NeuralProphet/for[0]/season = Add "+"(a=NeuralProphet/season, b=NeuralProphet/for[0]/Season/y) -> NeuralProphet/for[0]/season: [N, 48, 3]
+    iteration NeuralProphet/for[1]
+      layer NeuralProphet/for[1]/Season = Season(days=NeuralProphet/days; quantiles=3, period=1.0, order=6) -> NeuralProphet/for[1]/Season/y
+        param for[1]/Season.weights -> NeuralProphet/for[1]/Season/weights: [3, 12]
+        const NeuralProphet/for[1]/Season/Const = 1.0 -> NeuralProphet/for[1]/Season/Const: []
+        op NeuralProphet/for[1]/Season/Div = Div "/"(a=NeuralProphet/days, b=NeuralProphet/for[1]/Season/Const) -> NeuralProphet/for[1]/Season/Div: [N, 48]
+        op NeuralProphet/for[1]/Season/floor = floor(x=NeuralProphet/for[1]/Season/Div) -> NeuralProphet/for[1]/Season/floor: [N, 48]
+        const NeuralProphet/for[1]/Season/Const#2 = 1.0 -> NeuralProphet/for[1]/Season/Const#2: []
+        op NeuralProphet/for[1]/Season/Mul = Mul "*"(a=NeuralProphet/for[1]/Season/floor, b=NeuralProphet/for[1]/Season/Const#2) -> NeuralProphet/for[1]/Season/Mul: [N, 48]
+        op NeuralProphet/for[1]/Season/Sub = Sub ".-"(a=NeuralProphet/days, b=NeuralProphet/for[1]/Season/Mul) -> NeuralProphet/for[1]/Season/Sub: [N, 48]
+        op NeuralProphet/for[1]/Season/Unsqueeze = Unsqueeze(x=NeuralProphet/for[1]/Season/Sub; axis=2) -> NeuralProphet/for[1]/Season/Unsqueeze: [N, 48, 1]
+        op NeuralProphet/for[1]/Season/arange = arange(; stop=6, start=0, step=1.0) -> NeuralProphet/for[1]/Season/arange: [6]
+        const NeuralProphet/for[1]/Season/Const#3 = 1.0 -> NeuralProphet/for[1]/Season/Const#3: []
+        op NeuralProphet/for[1]/Season/Add = Add ".+"(a=NeuralProphet/for[1]/Season/arange, b=NeuralProphet/for[1]/Season/Const#3) -> NeuralProphet/for[1]/Season/Add: [6]
+        op NeuralProphet/for[1]/Season/Mul#2 = Mul ".*"(a=NeuralProphet/for[1]/Season/Unsqueeze, b=NeuralProphet/for[1]/Season/Add) -> NeuralProphet/for[1]/Season/Mul#2: [N, 48, 6]
+        const NeuralProphet/for[1]/Season/Const#4 = 6.283185307179586 -> NeuralProphet/for[1]/Season/Const#4: []
+        op NeuralProphet/for[1]/Season/angles = Mul "*"(a=NeuralProphet/for[1]/Season/Mul#2, b=NeuralProphet/for[1]/Season/Const#4) -> NeuralProphet/for[1]/Season/angles: [N, 48, 6]
+        op NeuralProphet/for[1]/Season/sin = sin(x=NeuralProphet/for[1]/Season/angles) -> NeuralProphet/for[1]/Season/sin: [N, 48, 6]
+        op NeuralProphet/for[1]/Season/cos = cos(x=NeuralProphet/for[1]/Season/angles) -> NeuralProphet/for[1]/Season/cos: [N, 48, 6]
+        op NeuralProphet/for[1]/Season/Stack = Stack(xs=NeuralProphet/for[1]/Season/sin, xs=NeuralProphet/for[1]/Season/cos; axis=3) -> NeuralProphet/for[1]/Season/Stack: [N, 48, 6, 2]
+        rearrange NeuralProphet/for[1]/Season/waves = NeuralProphet/for[1]/Season/Stack [N=N, T=48, K=6, two=2] -> [N=N, T=48, (K=6, two=2)] -> NeuralProphet/for[1]/Season/waves: [N, 48, 12]
+        op NeuralProphet/for[1]/Season/Transpose = Transpose "'"(x=NeuralProphet/for[1]/Season/weights) -> NeuralProphet/for[1]/Season/Transpose: [12, 3]
+        op NeuralProphet/for[1]/Season/y = MatMul "*"(a=NeuralProphet/for[1]/Season/waves, b=NeuralProphet/for[1]/Season/Transpose) -> NeuralProphet/for[1]/Season/y: [N, 48, 3]
+      op NeuralProphet/for[1]/season = Add "+"(a=NeuralProphet/for[0]/season, b=NeuralProphet/for[1]/Season/y) -> NeuralProphet/for[1]/season: [N, 48, 3]
+  layer NeuralProphet/Effects = Effects(x=NeuralProphet/events; quantiles=3) -> NeuralProphet/Effects/y
+    param Effects.weights -> NeuralProphet/Effects/weights: [3, 11]
+    op NeuralProphet/Effects/Transpose = Transpose "'"(x=NeuralProphet/Effects/weights) -> NeuralProphet/Effects/Transpose: [11, 3]
+    op NeuralProphet/Effects/y = MatMul "*"(a=NeuralProphet/events, b=NeuralProphet/Effects/Transpose) -> NeuralProphet/Effects/y: [N, 48, 3]
+  layer NeuralProphet/Effects#2 = Effects(x=NeuralProphet/known; quantiles=3) -> NeuralProphet/Effects#2/y
+    param Effects#2.weights -> NeuralProphet/Effects#2/weights: [3, 1]
+    op NeuralProphet/Effects#2/Transpose = Transpose "'"(x=NeuralProphet/Effects#2/weights) -> NeuralProphet/Effects#2/Transpose: [1, 3]
+    op NeuralProphet/Effects#2/y = MatMul "*"(a=NeuralProphet/known, b=NeuralProphet/Effects#2/Transpose) -> NeuralProphet/Effects#2/y: [N, 48, 3]
+  op NeuralProphet/Add = Add "+"(a=NeuralProphet/Trend/y, b=NeuralProphet/for[1]/season) -> NeuralProphet/Add: [N, 48, 3]
+  op NeuralProphet/Add#2 = Add "+"(a=NeuralProphet/Add, b=NeuralProphet/Effects/y) -> NeuralProphet/Add#2: [N, 48, 3]
+  op NeuralProphet/regular = Add "+"(a=NeuralProphet/Add#2, b=NeuralProphet/Effects#2/y) -> NeuralProphet/regular: [N, 48, 3]
+  index NeuralProphet/Index = NeuralProphet/regular[:, 0:24, 0] -> NeuralProphet/Index: [N, 24]
+  op NeuralProphet/past#2 = Sub "-"(a=NeuralProphet/past, b=NeuralProphet/Index) -> NeuralProphet/past#2: [N, 24]
+  layer NeuralProphet/ARNet = ARNet(lags=NeuralProphet/past#2; horizon=24, quantiles=3, widths=()) -> NeuralProphet/ARNet/y
+    for NeuralProphet/ARNet/for × 0
+    param ARNet/Linear.weight -> NeuralProphet/ARNet/Linear/weight: [24, 72]
+    op NeuralProphet/ARNet/Linear = Linear(x=NeuralProphet/past#2; out=72, use_bias=false) params(weight=NeuralProphet/ARNet/Linear/weight) -> NeuralProphet/ARNet/Linear: [N, 72]
+    rearrange NeuralProphet/ARNet/y = NeuralProphet/ARNet/Linear [N=N, (horizon=24, quantiles=3)] -> [N=N, horizon=24, quantiles=3] -> NeuralProphet/ARNet/y: [N, 24, 3]
+  layer NeuralProphet/ARNet#2 = ARNet(lags=NeuralProphet/others; horizon=24, quantiles=3, widths=()) -> NeuralProphet/ARNet#2/y
+    for NeuralProphet/ARNet#2/for × 0
+    param ARNet#2/Linear.weight -> NeuralProphet/ARNet#2/Linear/weight: [24, 72]
+    op NeuralProphet/ARNet#2/Linear = Linear(x=NeuralProphet/others; out=72, use_bias=false) params(weight=NeuralProphet/ARNet#2/Linear/weight) -> NeuralProphet/ARNet#2/Linear: [N, 72]
+    rearrange NeuralProphet/ARNet#2/y = NeuralProphet/ARNet#2/Linear [N=N, (horizon=24, quantiles=3)] -> [N=N, horizon=24, quantiles=3] -> NeuralProphet/ARNet#2/y: [N, 24, 3]
+  index NeuralProphet/Index#2 = NeuralProphet/regular[:, 24:48] -> NeuralProphet/Index#2: [N, 24, 3]
+  op NeuralProphet/Add#3 = Add "+"(a=NeuralProphet/Index#2, b=NeuralProphet/ARNet/y) -> NeuralProphet/Add#3: [N, 24, 3]
+  op NeuralProphet/Add#4 = Add "+"(a=NeuralProphet/Add#3, b=NeuralProphet/ARNet#2/y) -> NeuralProphet/Add#4: [N, 24, 3]
+  layer NeuralProphet/Ordered = Ordered(y=NeuralProphet/Add#4; lower=1) -> NeuralProphet/Ordered/z
+    index NeuralProphet/Ordered/median = NeuralProphet/Add#4[..., 0:1] -> NeuralProphet/Ordered/median: [N, 24, 1]
+    op NeuralProphet/Ordered/below = zeros(; shape=[N, 24, 1]) -> NeuralProphet/Ordered/below: [N, 24, 1]
+    for NeuralProphet/Ordered/for × 1
+      iteration NeuralProphet/Ordered/for[0]
+        index NeuralProphet/Ordered/for[0]/Index = NeuralProphet/Add#4[..., 1:2] -> NeuralProphet/Ordered/for[0]/Index: [N, 24, 1]
+        op NeuralProphet/Ordered/for[0]/below = max(a=NeuralProphet/Ordered/below, b=NeuralProphet/Ordered/for[0]/Index) -> NeuralProphet/Ordered/for[0]/below: [N, 24, 1]
+        op NeuralProphet/Ordered/for[0]/Sub = Sub "-"(a=NeuralProphet/Ordered/median, b=NeuralProphet/Ordered/for[0]/below) -> NeuralProphet/Ordered/for[0]/Sub: [N, 24, 1]
+    op NeuralProphet/Ordered/above = zeros(; shape=[N, 24, 1]) -> NeuralProphet/Ordered/above: [N, 24, 1]
+    for NeuralProphet/Ordered/for#2 × 1
+      iteration NeuralProphet/Ordered/for#2[0]
+        index NeuralProphet/Ordered/for#2[0]/Index = NeuralProphet/Add#4[..., 2:3] -> NeuralProphet/Ordered/for#2[0]/Index: [N, 24, 1]
+        op NeuralProphet/Ordered/for#2[0]/above = max(a=NeuralProphet/Ordered/above, b=NeuralProphet/Ordered/for#2[0]/Index) -> NeuralProphet/Ordered/for#2[0]/above: [N, 24, 1]
+        op NeuralProphet/Ordered/for#2[0]/Add = Add "+"(a=NeuralProphet/Ordered/median, b=NeuralProphet/Ordered/for#2[0]/above) -> NeuralProphet/Ordered/for#2[0]/Add: [N, 24, 1]
+    for NeuralProphet/Ordered/for#3 × 1
+      iteration NeuralProphet/Ordered/for#3[0]
+    op NeuralProphet/Ordered/z = Concat(xs=NeuralProphet/Ordered/median, xs=NeuralProphet/Ordered/for[0]/Sub, xs=NeuralProphet/Ordered/for#2[0]/Add; axis=2) -> NeuralProphet/Ordered/z: [N, 24, 3]
+  index NeuralProphet/trend#2 = NeuralProphet/Trend/y[:, 24:48] -> NeuralProphet/trend#2: [N, 24, 3]
+  index NeuralProphet/season#2 = NeuralProphet/for[1]/season[:, 24:48] -> NeuralProphet/season#2: [N, 24, 3]
+  index NeuralProphet/event#2 = NeuralProphet/Effects/y[:, 24:48] -> NeuralProphet/event#2: [N, 24, 3]
+  index NeuralProphet/influence#2 = NeuralProphet/Effects#2/y[:, 24:48] -> NeuralProphet/influence#2: [N, 24, 3]
+  output forecast = NeuralProphet/Ordered/z: [N, 24, 3]
+  output trend = NeuralProphet/trend#2: [N, 24, 3]
+  output season = NeuralProphet/season#2: [N, 24, 3]
+  output event = NeuralProphet/event#2: [N, 24, 3]
+  output influence = NeuralProphet/influence#2: [N, 24, 3]
+  output memory = NeuralProphet/ARNet/y: [N, 24, 3]
+  output lagged = NeuralProphet/ARNet#2/y: [N, 24, 3]

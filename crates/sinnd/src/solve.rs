@@ -9,8 +9,8 @@
 use crate::ast::{BinaryOp, Definition, Dim, Else, Expr, ExprKind, Index, Stmt, StmtKind, UnaryOp};
 use crate::modules::{ModuleId, Program};
 use crate::semantics::types::TypeSpec;
-use crate::statics::{Int, ShapeValue, Value};
-use std::collections::BTreeMap;
+use crate::statics::{FloatExpr, FloatValue, Int, ShapeValue, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Deepest nesting of expressions and `let` definitions the solver follows.
 const MAX_DEPTH: usize = 32;
@@ -26,6 +26,10 @@ pub struct Solver<'a> {
 	bound: BTreeMap<String, Value>,
 	/// Elements of tuple hyper-parameters bound one by one (`pad[0]`).
 	partial: BTreeMap<String, BTreeMap<usize, Value>>,
+	/// The ints that `let` names were unified with: a name has one value in the whole body.
+	let_ints: BTreeMap<String, Value>,
+	/// Hyper-parameters that are not `nothing`, whatever their value.
+	given: BTreeSet<String>,
 	/// The values come from an elaborated graph: see [`Solver::for_graph_values`].
 	graph_values: bool,
 }
@@ -34,6 +38,8 @@ pub struct Solver<'a> {
 struct Snapshot {
 	bound: BTreeMap<String, Value>,
 	partial: BTreeMap<String, BTreeMap<usize, Value>>,
+	let_ints: BTreeMap<String, Value>,
+	given: BTreeSet<String>,
 }
 
 fn collect_lets<'a>(stmts: &'a [Stmt], lets: &mut BTreeMap<&'a str, Vec<&'a Expr>>) {
@@ -68,16 +74,40 @@ pub fn same_float(a: f64, b: f64) -> bool {
 	a == b || (a.is_nan() && b.is_nan())
 }
 
+/// Equality of floats of symbolic dims (spec §7.4): the same operations on the same dims, with
+/// constants that compare as `f32`.
+fn same_float_expr(a: &FloatExpr, b: &FloatExpr) -> bool {
+	match (a, b) {
+		(FloatExpr::Constant(x), FloatExpr::Constant(y)) => same_float(*x, *y),
+		(FloatExpr::Neg(x), FloatExpr::Neg(y)) => same_float_expr(x, y),
+		(FloatExpr::Binary(op, x1, x2), FloatExpr::Binary(other, y1, y2)) => {
+			op == other && same_float_expr(x1, y1) && same_float_expr(x2, y2)
+		}
+		(FloatExpr::Call(function, x), FloatExpr::Call(other, y)) => {
+			function == other
+				&& x.len() == y.len()
+				&& x.iter().zip(y).all(|(x, y)| same_float_expr(x, y))
+		}
+		(x, y) => x == y,
+	}
+}
+
 /// Equality of static values up to the conversions ONNX loses: ints and integral floats, floats
 /// as `f32`, strings and symbols, one-element tuples and scalars, bools and `0`/`1`, shapes and
 /// tuples of ints.
 pub fn loose_eq(a: &Value, b: &Value) -> bool {
 	match (a, b) {
 		(Value::Int(x), Value::Int(y)) => x == y || x.equals(y) == Some(true),
-		(Value::Int(x), Value::Float(Some(y))) | (Value::Float(Some(y)), Value::Int(x)) => {
+		(Value::Int(x), Value::Float(FloatValue::Concrete(y)))
+		| (Value::Float(FloatValue::Concrete(y)), Value::Int(x)) => {
 			x.concrete().is_some_and(|x| x as f64 == *y)
 		}
-		(Value::Float(Some(x)), Value::Float(Some(y))) => same_float(*x, *y),
+		(Value::Float(FloatValue::Concrete(x)), Value::Float(FloatValue::Concrete(y))) => {
+			same_float(*x, *y)
+		}
+		(Value::Float(FloatValue::Symbolic(x)), Value::Float(FloatValue::Symbolic(y))) => {
+			same_float_expr(x, y)
+		}
 		(Value::Bool(Some(x)), Value::Int(y)) | (Value::Int(y), Value::Bool(Some(x))) => {
 			y.concrete() == Some(i64::from(*x))
 		}
@@ -107,7 +137,7 @@ pub fn loose_eq(a: &Value, b: &Value) -> bool {
 fn number(value: &Value) -> Option<f64> {
 	match value {
 		Value::Int(int) => int.concrete().map(|v| v as f64),
-		Value::Float(Some(float)) => Some(*float),
+		Value::Float(FloatValue::Concrete(float)) => Some(*float),
 		_ => None,
 	}
 }
@@ -120,12 +150,14 @@ fn integral(value: f64) -> Option<i64> {
 /// strings for symbols, lists for shapes and tuples, a one-element list for a scalar).
 pub fn coerce(value: Value, spec: &TypeSpec) -> Value {
 	match (spec, value) {
-		(TypeSpec::Int, Value::Float(Some(f))) => match integral(f) {
+		(TypeSpec::Int, Value::Float(FloatValue::Concrete(f))) => match integral(f) {
 			Some(int) => Value::Int(Int::Concrete(int)),
-			None => Value::Float(Some(f)),
+			None => Value::Float(FloatValue::Concrete(f)),
 		},
 		(TypeSpec::Int, Value::Bool(Some(flag))) => Value::Int(Int::Concrete(i64::from(flag))),
-		(TypeSpec::Float, Value::Int(Int::Concrete(int))) => Value::Float(Some(int as f64)),
+		(TypeSpec::Float, Value::Int(Int::Concrete(int))) => {
+			Value::Float(FloatValue::Concrete(int as f64))
+		}
 		(TypeSpec::Bool, Value::Int(Int::Concrete(int @ (0 | 1)))) => Value::Bool(Some(int == 1)),
 		(TypeSpec::Enum(_), Value::Str(text)) => Value::Symbol(text),
 		(TypeSpec::String, Value::Symbol(text)) => Value::Str(text),
@@ -211,6 +243,8 @@ impl<'a> Solver<'a> {
 			lets,
 			bound: BTreeMap::new(),
 			partial: BTreeMap::new(),
+			let_ints: BTreeMap::new(),
+			given: BTreeSet::new(),
 			graph_values: false,
 		}
 	}
@@ -224,12 +258,19 @@ impl<'a> Solver<'a> {
 	}
 
 	fn snapshot(&self) -> Snapshot {
-		Snapshot { bound: self.bound.clone(), partial: self.partial.clone() }
+		Snapshot {
+			bound: self.bound.clone(),
+			partial: self.partial.clone(),
+			let_ints: self.let_ints.clone(),
+			given: self.given.clone(),
+		}
 	}
 
 	fn restore(&mut self, snapshot: Snapshot) {
 		self.bound = snapshot.bound;
 		self.partial = snapshot.partial;
+		self.let_ints = snapshot.let_ints;
+		self.given = snapshot.given;
 	}
 
 	fn is_hparam(&self, name: &str) -> bool {
@@ -238,13 +279,15 @@ impl<'a> Solver<'a> {
 
 	/// The value of `expr` with the names bound so far; `None` if it mentions unbound names.
 	fn evaluate(&self, expr: &Expr) -> Option<Value> {
+		let known = self.bound.iter().chain(&self.let_ints);
 		let names: Vec<(String, Value)> =
-			self.bound.iter().map(|(name, value)| (name.clone(), value.clone())).collect();
+			known.map(|(name, value)| (name.clone(), value.clone())).collect();
 		let mut used = Vec::new();
 		crate::ast::collect_names(expr, &mut used);
 		if used.iter().any(|name| {
 			(self.is_hparam(name) || self.lets.contains_key(name.as_str()))
 				&& !self.bound.contains_key(name)
+				&& !self.let_ints.contains_key(name)
 		}) {
 			return None;
 		}
@@ -254,6 +297,9 @@ impl<'a> Solver<'a> {
 	fn bind(&mut self, name: &str, value: &Value) -> bool {
 		if let Some(known) = self.bound.get(name) {
 			return loose_eq(known, value);
+		}
+		if *value == Value::Nothing && self.given.contains(name) {
+			return false;
 		}
 		let spec = self.types.get(name).cloned().unwrap_or(TypeSpec::Any);
 		// spec §5.2 backwards: a scalar hyper-parameter given where a tuple is declared
@@ -271,6 +317,12 @@ impl<'a> Solver<'a> {
 
 	/// Unifies `expr` with `value`; `false` if they cannot agree. Expressions it cannot invert
 	/// agree without binding anything.
+	/// Returns `true` if `name` is a hyper-parameter or a `let` name of the body, which
+	/// [`Solver::unify`] solves.
+	pub fn solves(&self, name: &str) -> bool {
+		self.is_hparam(name) || self.lets.contains_key(name)
+	}
+
 	pub fn unify(&mut self, expr: &Expr, value: &Value) -> bool {
 		self.unify_at(expr, value, 0)
 	}
@@ -284,10 +336,16 @@ impl<'a> Solver<'a> {
 			ExprKind::Paren(inner) => self.unify_at(inner, value, depth),
 			ExprKind::Name(name) if self.is_hparam(name) => self.bind(name, value),
 			ExprKind::Name(name) if self.lets.contains_key(name.as_str()) => {
+				if let Some(known) = self.let_ints.get(name) {
+					return loose_eq(known, value);
+				}
 				let definitions = self.lets.get(name.as_str()).cloned().unwrap_or_default();
 				for definition in definitions {
 					let snapshot = self.snapshot();
 					if self.unify_at(definition, value, depth) {
+						if matches!(value, Value::Int(int) if !int.is_unknown()) {
+							self.let_ints.insert(name.clone(), value.clone());
+						}
 						return true;
 					}
 					self.restore(snapshot);
@@ -345,6 +403,45 @@ impl<'a> Solver<'a> {
 						_ => true,
 					})
 				}
+				// `[N, C, R...]`: the dims around the one splat dim by dim, the splat as a tuple
+				Value::Shape(ShapeValue::Ranked(dims))
+					if shape.dims.iter().filter(|dim| matches!(dim, Dim::Variadic(_))).count()
+						== 1
+						&& shape
+							.dims
+							.iter()
+							.all(|dim| matches!(dim, Dim::Expr(_) | Dim::Variadic(_)))
+						&& dims.len() + 1 >= shape.dims.len() =>
+				{
+					let at = shape
+						.dims
+						.iter()
+						.position(|dim| matches!(dim, Dim::Variadic(_)))
+						.unwrap_or(0);
+					let after = shape.dims.len() - at - 1;
+					let middle = dims[at..dims.len() - after].to_vec();
+					let edges = shape.dims[..at]
+						.iter()
+						.zip(&dims[..at])
+						.chain(shape.dims[at + 1..].iter().zip(&dims[dims.len() - after..]));
+					for (dim, actual) in edges {
+						if let Dim::Expr(item) = dim
+							&& !actual.is_unknown()
+							&& !self.unify_at(item, &Value::Int(actual.clone()), depth)
+						{
+							return false;
+						}
+					}
+					match &shape.dims[at] {
+						Dim::Variadic(name) if middle.iter().all(|dim| !dim.is_unknown()) => {
+							let tuple = Value::Tuple(middle.into_iter().map(Value::Int).collect());
+							let splat =
+								Expr { kind: ExprKind::Name(name.name.clone()), span: expr.span };
+							self.unify_at(&splat, &tuple, depth)
+						}
+						_ => true,
+					}
+				}
 				_ => self.compare(expr, value),
 			},
 			ExprKind::Call { callee, args } => {
@@ -372,8 +469,17 @@ impl<'a> Solver<'a> {
 						}
 						false
 					}
+					// spec §6.4: the full tuple is a valid argument of `spread`
+					("spread", [operand, _]) => self.unify_at(operand, value, depth),
 					("isnothing", [operand]) => match value {
 						Value::Bool(Some(true)) => self.unify_at(operand, &Value::Nothing, depth),
+						Value::Bool(Some(false)) => match &operand.kind {
+							ExprKind::Name(name) if self.is_hparam(name) => {
+								self.given.insert(name.clone());
+								self.bound.get(name) != Some(&Value::Nothing)
+							}
+							_ => true,
+						},
 						_ => true,
 					},
 					_ => self.compare(expr, value),
@@ -381,6 +487,18 @@ impl<'a> Solver<'a> {
 			}
 			ExprKind::Unary { op: UnaryOp::Not, operand } => match value {
 				Value::Bool(Some(flag)) => self.unify_at(operand, &Value::Bool(Some(!flag)), depth),
+				_ => self.compare(expr, value),
+			},
+			ExprKind::Unary { op: UnaryOp::Neg, operand } => match value {
+				Value::Int(Int::Concrete(int)) => match int.checked_neg() {
+					Some(negated) => {
+						self.unify_at(operand, &Value::Int(Int::Concrete(negated)), depth)
+					}
+					None => false,
+				},
+				Value::Float(FloatValue::Concrete(float)) => {
+					self.unify_at(operand, &Value::Float(FloatValue::Concrete(-float)), depth)
+				}
 				_ => self.compare(expr, value),
 			},
 			ExprKind::Binary { op: op @ (BinaryOp::Eq | BinaryOp::NotEq(_)), lhs, rhs } => {
@@ -413,8 +531,8 @@ impl<'a> Solver<'a> {
 				op: op @ (BinaryOp::Mul | BinaryOp::Add | BinaryOp::Sub | BinaryOp::Div),
 				lhs,
 				rhs,
-			} => self.invert(*op, lhs, rhs, value, depth),
-			ExprKind::Juxtapose { coefficient, operand } => {
+			} if number(value).is_some() => self.invert(*op, lhs, rhs, value, depth),
+			ExprKind::Juxtapose { coefficient, operand } if number(value).is_some() => {
 				self.invert(BinaryOp::Mul, coefficient, operand, value, depth)
 			}
 			_ => self.compare(expr, value),
@@ -438,7 +556,7 @@ impl<'a> Solver<'a> {
 		let integer = matches!(value, Value::Int(_));
 		let make = |result: f64| match (integer, integral(result)) {
 			(true, Some(int)) => Value::Int(Int::Concrete(int)),
-			_ => Value::Float(Some(result)),
+			_ => Value::Float(FloatValue::Concrete(result)),
 		};
 		match (left.as_ref().and_then(number), right.as_ref().and_then(number)) {
 			(Some(_), Some(_)) => self.compare_binary(left, right, op, value),
@@ -653,14 +771,70 @@ mod tests {
 				(
 					"scales",
 					Value::Tuple(vec![
-						Value::Float(Some(1.0)),
-						Value::Float(Some(2.0)),
-						Value::Float(Some(3.0)),
+						Value::Float(FloatValue::Concrete(1.0)),
+						Value::Float(FloatValue::Concrete(2.0)),
+						Value::Float(FloatValue::Concrete(3.0)),
 					]),
 				),
 				("act", Value::Tuple(vec![Value::Str("Relu".into())])),
 			],
 		);
 		assert_eq!(solved.as_deref(), Some("act=:relu scale=(2, 3)"));
+	}
+
+	/// a `let` name has one value: `size`, told by one attribute, decides the branch of `bins`, and
+	/// a `length` that is given is not `nothing`
+	#[test]
+	fn solves_with_known_lets() {
+		let text = "@onnx_attr(cut=ifelse(!isnothing(length), 1, 0), size=size, bins=bins)
+op F(x: [N, C]; length: int = nothing, half: bool = false) -> (y) {
+    let size = ifelse(isnothing(length), C, length)
+    let bins = ifelse(!half, size, size ÷ 2 + 1)
+}
+";
+		let ints = |cut: i64, size: Int, bins: Int| {
+			solve(
+				text,
+				&[
+					("cut", Value::Int(cut.into())),
+					("size", Value::Int(size)),
+					("bins", Value::Int(bins)),
+				],
+			)
+		};
+		assert_eq!(ints(1, 10.into(), 6.into()).as_deref(), Some("half=true length=10"));
+		assert_eq!(ints(1, 10.into(), 10.into()).as_deref(), Some("half=false length=10"));
+		assert_eq!(ints(0, 10.into(), 10.into()).as_deref(), Some("half=false length=nothing"));
+		assert_eq!(ints(1, 10.into(), 7.into()), None);
+		let symbol = Int::symbol("T");
+		let half = symbol.floor_div(&2.into()).and_then(|half| half.add(&1.into())).expect("bins");
+		assert_eq!(ints(1, symbol.clone(), half).as_deref(), Some("half=true length=T"));
+		assert_eq!(ints(1, symbol, Int::symbol("K")), None);
+	}
+
+	/// spec §7.4: floats of symbolic dims compare their constants as `f32`, too
+	#[test]
+	fn symbolic_floats_compare_loosely() {
+		let turn = |full: f64, dim: &str| {
+			let dim = FloatExpr::Dim(Int::symbol(dim).to_poly().expect("a symbol"));
+			let full = Box::new(FloatExpr::Constant(full));
+			Value::Float(FloatValue::Symbolic(FloatExpr::Binary(BinaryOp::Div, full, dim.into())))
+		};
+		assert!(loose_eq(&turn(std::f64::consts::TAU, "T"), &turn(6.2831855, "T")));
+		assert!(!loose_eq(&turn(std::f64::consts::TAU, "T"), &turn(6.25, "T")));
+		assert!(!loose_eq(&turn(1.0, "T"), &turn(1.0, "N")));
+	}
+
+	#[test]
+	fn solves_through_negation() {
+		let text = "@onnx_attr(low=-window, high=-(-cap))
+op F(x: [N, C]; window: int, cap: float) -> (y) {
+}
+";
+		let solved = solve(
+			text,
+			&[("low", Value::Int(3.into())), ("high", Value::Float(FloatValue::Concrete(2.5)))],
+		);
+		assert_eq!(solved.as_deref(), Some("cap=2.5 window=-3"));
 	}
 }

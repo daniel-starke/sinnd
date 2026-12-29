@@ -97,6 +97,9 @@ pub(crate) struct ViewRecord {
 	pub shapes: BTreeMap<Span, ShapeValue>,
 	/// The definition of every call and operator, by the span of the expression.
 	pub callees: BTreeMap<Span, DefinitionId>,
+	/// The static names of the callee of every call after its static statements, by the span of
+	/// the call.
+	pub statics: BTreeMap<Span, Vec<(String, Value)>>,
 }
 
 /// A layer value (spec §9.2, §9.3).

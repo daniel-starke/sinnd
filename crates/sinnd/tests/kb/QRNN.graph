@@ -1,0 +1,61 @@
+model QRNN
+  doc "\n    The Penn Treebank language model of section 3.2: `prob[:, t]` is the distribution of the word\n    after `words[:, t]`.\n    "
+  hparam vocab = 10000
+  hparam hidden = 640
+  hparam layers = 2
+  hparam kernel = 2
+  input QRNN/words: [N, T] @dtype(:int64)
+  param h.weight -> QRNN/h/weight: [10000, 640]
+  op QRNN/h = Embedding(tokens=QRNN/words; num=10000, dim=640) params(weight=QRNN/h/weight) -> QRNN/h: [N, T, 640]
+  for QRNN/for × 2
+    iteration QRNN/for[0]
+      layer QRNN/for[0]/QuasiRecurrentLayer = QuasiRecurrentLayer(x=QRNN/h; hidden=640, kernel=2) -> QRNN/for[0]/QuasiRecurrentLayer/h
+        op QRNN/for[0]/QuasiRecurrentLayer/Transpose = Transpose "'"(x=QRNN/h) -> QRNN/for[0]/QuasiRecurrentLayer/Transpose: [N, 640, T]
+        param for[0]/QuasiRecurrentLayer/Conv.weight -> QRNN/for[0]/QuasiRecurrentLayer/Conv/weight: [1920, 640, 2]
+        param for[0]/QuasiRecurrentLayer/Conv.bias -> QRNN/for[0]/QuasiRecurrentLayer/Conv/bias: [1920]
+        op QRNN/for[0]/QuasiRecurrentLayer/Conv = Conv(x=QRNN/for[0]/QuasiRecurrentLayer/Transpose; out=1920, kernel=(2,), stride=(1,), pad=(1, 0), dilation=(1,), groups=1, use_bias=true) params(weight=QRNN/for[0]/QuasiRecurrentLayer/Conv/weight, bias=QRNN/for[0]/QuasiRecurrentLayer/Conv/bias) -> QRNN/for[0]/QuasiRecurrentLayer/Conv: [N, 1920, T]
+        op QRNN/for[0]/QuasiRecurrentLayer/filters = Transpose "'"(x=QRNN/for[0]/QuasiRecurrentLayer/Conv) -> QRNN/for[0]/QuasiRecurrentLayer/filters: [N, T, 1920]
+        op QRNN/for[0]/QuasiRecurrentLayer/Split = Split(x=QRNN/for[0]/QuasiRecurrentLayer/filters; sizes=(640, 640, 640), axis=2) -> QRNN/for[0]/QuasiRecurrentLayer/Split:ys[0]: [N, T, 640], QRNN/for[0]/QuasiRecurrentLayer/Split:ys[1]: [N, T, 640], QRNN/for[0]/QuasiRecurrentLayer/Split:ys[2]: [N, T, 640]
+        op QRNN/for[0]/QuasiRecurrentLayer/c = zeros(; shape=[N, 640]) -> QRNN/for[0]/QuasiRecurrentLayer/c: [N, 640]
+        op QRNN/for[0]/QuasiRecurrentLayer/tanh = tanh(x=QRNN/for[0]/QuasiRecurrentLayer/Split:ys[0]) -> QRNN/for[0]/QuasiRecurrentLayer/tanh: [N, T, 640]
+        op QRNN/for[0]/QuasiRecurrentLayer/sigmoid = sigmoid(x=QRNN/for[0]/QuasiRecurrentLayer/Split:ys[1]) -> QRNN/for[0]/QuasiRecurrentLayer/sigmoid: [N, T, 640]
+        scan QRNN/for[0]/QuasiRecurrentLayer/scan axis=1 reverse=false (z_t=QRNN/for[0]/QuasiRecurrentLayer/tanh, f_t=QRNN/for[0]/QuasiRecurrentLayer/sigmoid, c=QRNN/for[0]/QuasiRecurrentLayer/c) -> QRNN/for[0]/QuasiRecurrentLayer/scan:c: [N, 640], QRNN/for[0]/QuasiRecurrentLayer/scan:states: [N, T, 640]
+          element QRNN/for[0]/QuasiRecurrentLayer/scan/z_t: [N, 640]
+          element QRNN/for[0]/QuasiRecurrentLayer/scan/f_t: [N, 640]
+          carry c = QRNN/for[0]/QuasiRecurrentLayer/scan/c: [N, 640] -> QRNN/for[0]/QuasiRecurrentLayer/scan/c#2
+          yield QRNN/for[0]/QuasiRecurrentLayer/scan/c#2
+          op QRNN/for[0]/QuasiRecurrentLayer/scan/Mul = Mul ".*"(a=QRNN/for[0]/QuasiRecurrentLayer/scan/f_t, b=QRNN/for[0]/QuasiRecurrentLayer/scan/c) -> QRNN/for[0]/QuasiRecurrentLayer/scan/Mul: [N, 640]
+          const QRNN/for[0]/QuasiRecurrentLayer/scan/Const = 1.0 -> QRNN/for[0]/QuasiRecurrentLayer/scan/Const: []
+          op QRNN/for[0]/QuasiRecurrentLayer/scan/Sub = Sub "-"(a=QRNN/for[0]/QuasiRecurrentLayer/scan/Const, b=QRNN/for[0]/QuasiRecurrentLayer/scan/f_t) -> QRNN/for[0]/QuasiRecurrentLayer/scan/Sub: [N, 640]
+          op QRNN/for[0]/QuasiRecurrentLayer/scan/Mul#2 = Mul ".*"(a=QRNN/for[0]/QuasiRecurrentLayer/scan/Sub, b=QRNN/for[0]/QuasiRecurrentLayer/scan/z_t) -> QRNN/for[0]/QuasiRecurrentLayer/scan/Mul#2: [N, 640]
+          op QRNN/for[0]/QuasiRecurrentLayer/scan/c#2 = Add "+"(a=QRNN/for[0]/QuasiRecurrentLayer/scan/Mul, b=QRNN/for[0]/QuasiRecurrentLayer/scan/Mul#2) -> QRNN/for[0]/QuasiRecurrentLayer/scan/c#2: [N, 640]
+        op QRNN/for[0]/QuasiRecurrentLayer/sigmoid#2 = sigmoid(x=QRNN/for[0]/QuasiRecurrentLayer/Split:ys[2]) -> QRNN/for[0]/QuasiRecurrentLayer/sigmoid#2: [N, T, 640]
+        op QRNN/for[0]/QuasiRecurrentLayer/h = Mul ".*"(a=QRNN/for[0]/QuasiRecurrentLayer/sigmoid#2, b=QRNN/for[0]/QuasiRecurrentLayer/scan:states) -> QRNN/for[0]/QuasiRecurrentLayer/h: [N, T, 640]
+    iteration QRNN/for[1]
+      layer QRNN/for[1]/QuasiRecurrentLayer = QuasiRecurrentLayer(x=QRNN/for[0]/QuasiRecurrentLayer/h; hidden=640, kernel=2) -> QRNN/for[1]/QuasiRecurrentLayer/h
+        op QRNN/for[1]/QuasiRecurrentLayer/Transpose = Transpose "'"(x=QRNN/for[0]/QuasiRecurrentLayer/h) -> QRNN/for[1]/QuasiRecurrentLayer/Transpose: [N, 640, T]
+        param for[1]/QuasiRecurrentLayer/Conv.weight -> QRNN/for[1]/QuasiRecurrentLayer/Conv/weight: [1920, 640, 2]
+        param for[1]/QuasiRecurrentLayer/Conv.bias -> QRNN/for[1]/QuasiRecurrentLayer/Conv/bias: [1920]
+        op QRNN/for[1]/QuasiRecurrentLayer/Conv = Conv(x=QRNN/for[1]/QuasiRecurrentLayer/Transpose; out=1920, kernel=(2,), stride=(1,), pad=(1, 0), dilation=(1,), groups=1, use_bias=true) params(weight=QRNN/for[1]/QuasiRecurrentLayer/Conv/weight, bias=QRNN/for[1]/QuasiRecurrentLayer/Conv/bias) -> QRNN/for[1]/QuasiRecurrentLayer/Conv: [N, 1920, T]
+        op QRNN/for[1]/QuasiRecurrentLayer/filters = Transpose "'"(x=QRNN/for[1]/QuasiRecurrentLayer/Conv) -> QRNN/for[1]/QuasiRecurrentLayer/filters: [N, T, 1920]
+        op QRNN/for[1]/QuasiRecurrentLayer/Split = Split(x=QRNN/for[1]/QuasiRecurrentLayer/filters; sizes=(640, 640, 640), axis=2) -> QRNN/for[1]/QuasiRecurrentLayer/Split:ys[0]: [N, T, 640], QRNN/for[1]/QuasiRecurrentLayer/Split:ys[1]: [N, T, 640], QRNN/for[1]/QuasiRecurrentLayer/Split:ys[2]: [N, T, 640]
+        op QRNN/for[1]/QuasiRecurrentLayer/c = zeros(; shape=[N, 640]) -> QRNN/for[1]/QuasiRecurrentLayer/c: [N, 640]
+        op QRNN/for[1]/QuasiRecurrentLayer/tanh = tanh(x=QRNN/for[1]/QuasiRecurrentLayer/Split:ys[0]) -> QRNN/for[1]/QuasiRecurrentLayer/tanh: [N, T, 640]
+        op QRNN/for[1]/QuasiRecurrentLayer/sigmoid = sigmoid(x=QRNN/for[1]/QuasiRecurrentLayer/Split:ys[1]) -> QRNN/for[1]/QuasiRecurrentLayer/sigmoid: [N, T, 640]
+        scan QRNN/for[1]/QuasiRecurrentLayer/scan axis=1 reverse=false (z_t=QRNN/for[1]/QuasiRecurrentLayer/tanh, f_t=QRNN/for[1]/QuasiRecurrentLayer/sigmoid, c=QRNN/for[1]/QuasiRecurrentLayer/c) -> QRNN/for[1]/QuasiRecurrentLayer/scan:c: [N, 640], QRNN/for[1]/QuasiRecurrentLayer/scan:states: [N, T, 640]
+          element QRNN/for[1]/QuasiRecurrentLayer/scan/z_t: [N, 640]
+          element QRNN/for[1]/QuasiRecurrentLayer/scan/f_t: [N, 640]
+          carry c = QRNN/for[1]/QuasiRecurrentLayer/scan/c: [N, 640] -> QRNN/for[1]/QuasiRecurrentLayer/scan/c#2
+          yield QRNN/for[1]/QuasiRecurrentLayer/scan/c#2
+          op QRNN/for[1]/QuasiRecurrentLayer/scan/Mul = Mul ".*"(a=QRNN/for[1]/QuasiRecurrentLayer/scan/f_t, b=QRNN/for[1]/QuasiRecurrentLayer/scan/c) -> QRNN/for[1]/QuasiRecurrentLayer/scan/Mul: [N, 640]
+          const QRNN/for[1]/QuasiRecurrentLayer/scan/Const = 1.0 -> QRNN/for[1]/QuasiRecurrentLayer/scan/Const: []
+          op QRNN/for[1]/QuasiRecurrentLayer/scan/Sub = Sub "-"(a=QRNN/for[1]/QuasiRecurrentLayer/scan/Const, b=QRNN/for[1]/QuasiRecurrentLayer/scan/f_t) -> QRNN/for[1]/QuasiRecurrentLayer/scan/Sub: [N, 640]
+          op QRNN/for[1]/QuasiRecurrentLayer/scan/Mul#2 = Mul ".*"(a=QRNN/for[1]/QuasiRecurrentLayer/scan/Sub, b=QRNN/for[1]/QuasiRecurrentLayer/scan/z_t) -> QRNN/for[1]/QuasiRecurrentLayer/scan/Mul#2: [N, 640]
+          op QRNN/for[1]/QuasiRecurrentLayer/scan/c#2 = Add "+"(a=QRNN/for[1]/QuasiRecurrentLayer/scan/Mul, b=QRNN/for[1]/QuasiRecurrentLayer/scan/Mul#2) -> QRNN/for[1]/QuasiRecurrentLayer/scan/c#2: [N, 640]
+        op QRNN/for[1]/QuasiRecurrentLayer/sigmoid#2 = sigmoid(x=QRNN/for[1]/QuasiRecurrentLayer/Split:ys[2]) -> QRNN/for[1]/QuasiRecurrentLayer/sigmoid#2: [N, T, 640]
+        op QRNN/for[1]/QuasiRecurrentLayer/h = Mul ".*"(a=QRNN/for[1]/QuasiRecurrentLayer/sigmoid#2, b=QRNN/for[1]/QuasiRecurrentLayer/scan:states) -> QRNN/for[1]/QuasiRecurrentLayer/h: [N, T, 640]
+  param Linear.weight -> QRNN/Linear/weight: [640, 10000]
+  param Linear.bias -> QRNN/Linear/bias: [10000]
+  op QRNN/Linear = Linear(x=QRNN/for[1]/QuasiRecurrentLayer/h; out=10000, use_bias=true) params(weight=QRNN/Linear/weight, bias=QRNN/Linear/bias) -> QRNN/Linear: [N, T, 10000]
+  op QRNN/prob = Softmax(x=QRNN/Linear; axis=-1) -> QRNN/prob: [N, T, 10000]
+  output prob = QRNN/prob: [N, T, 10000]

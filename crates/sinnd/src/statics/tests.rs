@@ -70,8 +70,8 @@ fn env() -> TestEnv {
 	let mut env = TestEnv::default()
 		.with("N", Value::Int(sym("N")))
 		.with("T", Value::Int(sym("T")))
-		.with("H", Value::Int(sym("H")))
-		.with("W", Value::Int(sym("W")))
+		.with("H", Value::Int(Int::parameter("H")))
+		.with("W", Value::Int(Int::parameter("W")))
 		.with("D", int(768))
 		.with("heads", int(12))
 		.tensor("x", x)
@@ -137,6 +137,28 @@ fn integer_arithmetic_6_4() {
 	shows("-7 ÷ 2", "-4");
 	shows("div(-7, 2)", "-4");
 	shows("cdiv(7, 2)", "4");
+	shows("cdiv(-7.5, 2)", "-3.0");
+	// spec §6.4: `floor` rounds a float down to an `int`
+	shows("floor(2.7)", "2");
+	shows("floor(-2.5)", "-3");
+	shows("floor(7)", "7");
+	shows("floor(14 * 37.1 / 37)", "14");
+	shows("floor(2H)", "2H");
+	fails("floor(1.0e30)", "`floor(1000000000000000000000000000000)` overflows a 64-bit integer");
+	fails("round(inf)", "`round(inf)` overflows a 64-bit integer");
+	// spec §6.4: `ceil` and `round` (half to even) give an `int`, `sign` keeps the type
+	shows("ceil(2.1)", "3");
+	shows("ceil(-2.5)", "-2");
+	shows("round(2.5)", "2");
+	shows("round(3.5)", "4");
+	shows("round(-2.6)", "-3");
+	shows("round(T * 0.5)", "_");
+	shows("sign(-3)", "-1");
+	shows("sign(0)", "0");
+	shows("sign(2.5)", "1.0");
+	shows("sign(-0.5)", "-1.0");
+	shows("sign(0.0)", "0.0");
+	shows("sign(T - 1.5)", "sign(T - 1.5)");
 	shows("-7 % 3", "2");
 	shows("7 % -3", "-2");
 	shows("12 / 4", "3");
@@ -170,12 +192,33 @@ fn float_arithmetic_is_ieee_6_4() {
 	shows("log(1)", "0.0");
 	shows("tanh(0.0)", "0.0");
 	shows("sigmoid(0)", "0.5");
+	shows("atan(1) * 4", "3.141592653589793");
+	shows("atan2(-1, 0)", "-1.5707963267948966");
+	shows("atan2(0, -1)", "3.141592653589793");
 	shows("abs(-3)", "3");
 	shows("abs(-3.5)", "3.5");
 	shows("min(2, 3)", "2");
 	shows("max(2, 3.5)", "3.5");
-	// a float of a symbolic dim is not known before run time
-	shows("1 / √T", "<float of symbolic dims>");
+}
+
+#[test]
+fn floats_of_symbolic_dims_stay_symbolic_7_4() {
+	// spec §7.4: known at run time, shown as an expression with the parentheses it needs
+	shows("1 / √T", "1.0 / sqrt(T)");
+	shows("2.0 / (T - 1)", "2.0 / (T - 1)");
+	shows("-(T * 0.5)", "-(T * 0.5)");
+	shows("-(-(T * 0.5))", "T * 0.5");
+	shows("2.0 ^ T ^ 0.5", "2.0 ^ T ^ 0.5");
+	shows("(T ^ 2.0) ^ 0.5", "(T ^ 2.0) ^ 0.5");
+	shows("T - (1.5 - T)", "T - (1.5 - T)");
+	shows("T ÷ 2.0 + T % 1.5", "T ÷ 2.0 + T % 1.5");
+	shows("max(T, 2.5) * -1.0", "max(T, 2.5) * -1.0");
+	shows("atan2(T, 1)", "atan2(T, 1.0)");
+	// ints stay ints, concrete floats stay concrete
+	shows("T * 2", "2T");
+	shows("2.0 * 3", "6.0");
+	// comparisons of symbolic floats cannot be decided
+	shows("1.0 / T < 1", "<undecidable bool>");
 }
 
 #[test]
@@ -235,7 +278,8 @@ fn tuples_shapes_and_slicing_11() {
 	shows("len([N, T])", "2");
 	shows("len(0:3:10)", "4");
 	shows("len(10:-3:0)", "4");
-	shows("len(0:T)", "max(0, T)");
+	shows("len(0:T)", "T");
+	shows("len(0:H)", "max(0, H)");
 	shows("len(xs)", "2");
 }
 
@@ -269,6 +313,14 @@ fn builtin_functions_6_4() {
 	shows("dims(((1, 0), (0, 1), (2, 2)))", "[3, 2]");
 	shows("dims(2.5)", "[]");
 	fails("dims(((1, 0), (1,)))", "`dims` expects a rectangular nested tuple of numbers or bools");
+	// spec §6.4: `spread` repeats one value, or half the values for `pads`
+	shows("spread(3, 2)", "(3, 3)");
+	shows("spread((3,), 3)", "(3, 3, 3)");
+	shows("spread((1, 2), 2)", "(1, 2)");
+	shows("spread((1, 2), 4)", "(1, 2, 1, 2)");
+	shows("spread((1, 2, 3, 4), 4)", "(1, 2, 3, 4)");
+	fails("spread((1, 2, 3), 4)", "`spread` expects 1, 2 or 4 values, found `(1, 2, 3)`");
+	fails("spread((1, 2), 3)", "`spread` expects 1 or 3 values, found `(1, 2)`");
 	shows("remove([N, T, D], 1)", "[N, 768]");
 	shows("remove([N, T, D], (0, -1))", "[T]");
 	fails("remove([N, T], (0, -2))", "axis -2 is given twice");
@@ -333,7 +385,7 @@ fn let_for_builds_static_tuples_12_5() {
 
 #[test]
 fn op_body_examples_5_3() {
-	// Conv2d with a symbolic H and a concrete W
+	// Conv with a symbolic H and a concrete W
 	let mut conv_env = env().with("W", int(224));
 	let conv = "let pad = (1, 1)\nlet stride = (2, 2)\nlet dilation = (1, 1)\nlet kernel = (3, 3)\nlet Ho = (H + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1\nlet Wo = (W + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1) ÷ stride[1] + 1\nlet r = [Ho, Wo]";
 	assert_eq!(run_in(&mut conv_env, conv).unwrap().0.to_string(), "[(H - 1) ÷ 2 + 1, 112]");
@@ -423,6 +475,7 @@ fn step_budget_bounds_nested_loops() {
 
 // --- random expressions ---
 
+/// The shape symbols `N` and `T` (never negative), and the hyper-parameters `H` and `W`.
 const SYMBOLS: &[&str] = &["N", "T", "H", "W"];
 
 fn random_expr(lcg: &mut Lcg, depth: u32) -> String {
@@ -459,7 +512,11 @@ fn random_symbolic_results_agree_with_concrete_ones() {
 		let a = random_expr(&mut lcg, 4);
 		let b = random_expr(&mut lcg, 3);
 		let text = format!("let a = {a}\nlet b = {b}\nlet r = (a, b, a == b, a < b)");
-		let values: Vec<i64> = SYMBOLS.iter().map(|_| lcg.below(9) as i64 - 2).collect();
+		let values: Vec<i64> = SYMBOLS
+			.iter()
+			.enumerate()
+			.map(|(index, _)| lcg.below(7) as i64 - if index < 2 { 0 } else { 2 })
+			.collect();
 		let mut concrete_env = TestEnv::default();
 		for (name, value) in SYMBOLS.iter().zip(&values) {
 			concrete_env = concrete_env.with(name, int(*value));
@@ -566,6 +623,7 @@ fn eval_lenient(expr: &str) -> Result<Value, EvalErrorKind> {
 	let mut env = env().with("q", Value::Unknown);
 	let mut evaluator = Evaluator::new(&mut env);
 	evaluator.set_lenient(true);
+	evaluator.set_opaque_dims(Some(0));
 	evaluator.block(&stmts).map_err(|error| error.kind)?;
 	Ok(evaluator.lookup("r").cloned().unwrap_or(Value::Nothing))
 }
@@ -579,7 +637,9 @@ fn lenient_mode_gives_unknown_values_2() {
 	fails("(1, 2, 3)[N]", "a tuple index must be concrete, found `N`");
 	shows_lenient("(1, 2, 3)[N]", "<unknown>");
 	shows_lenient("[N, T, 768][0:N]", "<unknown>");
-	shows_lenient("[q, 2]", "[_, 2]");
+	// spec §7.4: a written dim of unknown value is an opaque symbol, only `_` is unknown
+	shows_lenient("[q, 2]", "[q, 2]");
+	shows_lenient("[_, 2]", "[_, 2]");
 	shows_lenient("[N, q...]", "[N, ...]");
 	shows_lenient("q + 1", "<unknown>");
 	shows_lenient("q == 1 || true", "true");

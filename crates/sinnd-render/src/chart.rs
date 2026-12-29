@@ -417,6 +417,32 @@ pub(crate) fn repeat_count(value: &sinnd::statics::Value) -> Option<String> {
 	}
 }
 
+/// The label of a call of definition `id`: its name, with the `<n>d` of its `@dims(n)` (spec §13)
+/// evaluated with the static names of the call, or `?d` where `n` is not known.
+///
+/// @param[in] program - the program of the definition
+/// @param[in] id - the callee
+/// @param[in] names - the static names of the callee for the call: hyper-parameters, shape
+/// symbols and `let` values
+pub(crate) fn call_label(
+	program: &sinnd::modules::Program,
+	id: sinnd::modules::DefinitionId,
+	names: &[(String, sinnd::statics::Value)],
+) -> String {
+	use sinnd::statics::{Int, Value};
+	let Some(definition) = program.definition(id) else { return "?".to_owned() };
+	let name = definition.name.name.clone();
+	let Some(annotation) = sinnd::interop::annotation(definition, "dims") else { return name };
+	let value = match sinnd::interop::arguments(annotation)[..] {
+		[(None, expr)] => sinnd::interop::evaluate(program, id.module, names, expr).ok(),
+		_ => None,
+	};
+	match value {
+		Some(Value::Int(Int::Concrete(dims))) if dims >= 0 => format!("{name}{dims}d"),
+		_ => format!("{name}?d"),
+	}
+}
+
 /// The display name of a binding id: `x` for `x#2` (spec §6.2).
 pub(crate) fn display_name(id: &str) -> &str {
 	id.split_once('#').map_or(id, |(name, _)| name)

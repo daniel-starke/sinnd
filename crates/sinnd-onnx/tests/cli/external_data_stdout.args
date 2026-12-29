@@ -1,0 +1,7 @@
+model.sinnd
+-m
+Tagger
+--external-data
+out.data
+-o
+-

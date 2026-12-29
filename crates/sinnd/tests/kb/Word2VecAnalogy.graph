@@ -1,0 +1,39 @@
+model Word2VecAnalogy
+  doc "Use of the trained input matrix: the released `word-analogy` tool, e.g. man, king, woman."
+  hparam vocab = 3000000
+  hparam dim = 300
+  hparam top = 40
+  input Word2VecAnalogy/words: [N, 3] @dtype(:int64)
+  layer Word2VecAnalogy/Analogy = Analogy(words=Word2VecAnalogy/words; vocab=3000000, dim=300, top=40) -> Word2VecAnalogy/Analogy/TopK:values, Word2VecAnalogy/Analogy/TopK:indices
+    param Analogy.vectors -> Word2VecAnalogy/Analogy/vectors: [3000000, 300]
+    layer Word2VecAnalogy/Analogy/L2Normalize = L2Normalize(x=Word2VecAnalogy/Analogy/vectors; axis=-1, eps=1e-12, guard=:max) -> Word2VecAnalogy/Analogy/L2Normalize/y
+      op Word2VecAnalogy/Analogy/L2Normalize/Mul = Mul ".*"(a=Word2VecAnalogy/Analogy/vectors, b=Word2VecAnalogy/Analogy/vectors) -> Word2VecAnalogy/Analogy/L2Normalize/Mul: [3000000, 300]
+      op Word2VecAnalogy/Analogy/L2Normalize/squares = Sum(x=Word2VecAnalogy/Analogy/L2Normalize/Mul; axes=(-1,), keepdims=true) -> Word2VecAnalogy/Analogy/L2Normalize/squares: [3000000, 1]
+      op Word2VecAnalogy/Analogy/L2Normalize/sqrt = sqrt(x=Word2VecAnalogy/Analogy/L2Normalize/squares) -> Word2VecAnalogy/Analogy/L2Normalize/sqrt: [3000000, 1]
+      const Word2VecAnalogy/Analogy/L2Normalize/Const = 1e-12 -> Word2VecAnalogy/Analogy/L2Normalize/Const: []
+      op Word2VecAnalogy/Analogy/L2Normalize/norm = max(a=Word2VecAnalogy/Analogy/L2Normalize/sqrt, b=Word2VecAnalogy/Analogy/L2Normalize/Const) -> Word2VecAnalogy/Analogy/L2Normalize/norm: [3000000, 1]
+      op Word2VecAnalogy/Analogy/L2Normalize/y = Div "./"(a=Word2VecAnalogy/Analogy/vectors, b=Word2VecAnalogy/Analogy/L2Normalize/norm) -> Word2VecAnalogy/Analogy/L2Normalize/y: [3000000, 300]
+    op Word2VecAnalogy/Analogy/question = Gather(x=Word2VecAnalogy/Analogy/L2Normalize/y, indices=Word2VecAnalogy/words; axis=0) -> Word2VecAnalogy/Analogy/question: [N, 3, 300]
+    index Word2VecAnalogy/Analogy/Index = Word2VecAnalogy/Analogy/question[:, 1] -> Word2VecAnalogy/Analogy/Index: [N, 300]
+    index Word2VecAnalogy/Analogy/Index#2 = Word2VecAnalogy/Analogy/question[:, 0] -> Word2VecAnalogy/Analogy/Index#2: [N, 300]
+    op Word2VecAnalogy/Analogy/Sub = Sub "-"(a=Word2VecAnalogy/Analogy/Index, b=Word2VecAnalogy/Analogy/Index#2) -> Word2VecAnalogy/Analogy/Sub: [N, 300]
+    index Word2VecAnalogy/Analogy/Index#3 = Word2VecAnalogy/Analogy/question[:, 2] -> Word2VecAnalogy/Analogy/Index#3: [N, 300]
+    op Word2VecAnalogy/Analogy/Add = Add "+"(a=Word2VecAnalogy/Analogy/Sub, b=Word2VecAnalogy/Analogy/Index#3) -> Word2VecAnalogy/Analogy/Add: [N, 300]
+    layer Word2VecAnalogy/Analogy/L2Normalize#2 = L2Normalize(x=Word2VecAnalogy/Analogy/Add; axis=-1, eps=1e-12, guard=:max) -> Word2VecAnalogy/Analogy/L2Normalize#2/y
+      op Word2VecAnalogy/Analogy/L2Normalize#2/Mul = Mul ".*"(a=Word2VecAnalogy/Analogy/Add, b=Word2VecAnalogy/Analogy/Add) -> Word2VecAnalogy/Analogy/L2Normalize#2/Mul: [N, 300]
+      op Word2VecAnalogy/Analogy/L2Normalize#2/squares = Sum(x=Word2VecAnalogy/Analogy/L2Normalize#2/Mul; axes=(-1,), keepdims=true) -> Word2VecAnalogy/Analogy/L2Normalize#2/squares: [N, 1]
+      op Word2VecAnalogy/Analogy/L2Normalize#2/sqrt = sqrt(x=Word2VecAnalogy/Analogy/L2Normalize#2/squares) -> Word2VecAnalogy/Analogy/L2Normalize#2/sqrt: [N, 1]
+      const Word2VecAnalogy/Analogy/L2Normalize#2/Const = 1e-12 -> Word2VecAnalogy/Analogy/L2Normalize#2/Const: []
+      op Word2VecAnalogy/Analogy/L2Normalize#2/norm = max(a=Word2VecAnalogy/Analogy/L2Normalize#2/sqrt, b=Word2VecAnalogy/Analogy/L2Normalize#2/Const) -> Word2VecAnalogy/Analogy/L2Normalize#2/norm: [N, 1]
+      op Word2VecAnalogy/Analogy/L2Normalize#2/y = Div "./"(a=Word2VecAnalogy/Analogy/Add, b=Word2VecAnalogy/Analogy/L2Normalize#2/norm) -> Word2VecAnalogy/Analogy/L2Normalize#2/y: [N, 300]
+    op Word2VecAnalogy/Analogy/Unsqueeze = Unsqueeze(x=Word2VecAnalogy/words; axis=2) -> Word2VecAnalogy/Analogy/Unsqueeze: [N, 3, 1]
+    op Word2VecAnalogy/Analogy/arange = arange(; stop=3000000, start=0, step=1) -> Word2VecAnalogy/Analogy/arange: [3000000]
+    op Word2VecAnalogy/Analogy/Equal = Equal ".=="(a=Word2VecAnalogy/Analogy/Unsqueeze, b=Word2VecAnalogy/Analogy/arange) -> Word2VecAnalogy/Analogy/Equal: [N, 3, 3000000]
+    op Word2VecAnalogy/Analogy/given = Any(x=Word2VecAnalogy/Analogy/Equal; axes=(1,), keepdims=false) -> Word2VecAnalogy/Analogy/given: [N, 3000000]
+    op Word2VecAnalogy/Analogy/Transpose = Transpose "'"(x=Word2VecAnalogy/Analogy/L2Normalize/y) -> Word2VecAnalogy/Analogy/Transpose: [300, 3000000]
+    op Word2VecAnalogy/Analogy/MatMul = MatMul "*"(a=Word2VecAnalogy/Analogy/L2Normalize#2/y, b=Word2VecAnalogy/Analogy/Transpose) -> Word2VecAnalogy/Analogy/MatMul: [N, 3000000]
+    const Word2VecAnalogy/Analogy/Const = -inf -> Word2VecAnalogy/Analogy/Const: []
+    op Word2VecAnalogy/Analogy/Where = Where(condition=Word2VecAnalogy/Analogy/given, a=Word2VecAnalogy/Analogy/Const, b=Word2VecAnalogy/Analogy/MatMul) -> Word2VecAnalogy/Analogy/Where: [N, 3000000]
+    op Word2VecAnalogy/Analogy/TopK = TopK(x=Word2VecAnalogy/Analogy/Where; k=40, axis=-1, largest=true) -> Word2VecAnalogy/Analogy/TopK:values: [N, 40], Word2VecAnalogy/Analogy/TopK:indices: [N, 40]
+  output similarity = Word2VecAnalogy/Analogy/TopK:values: [N, 40]
+  output indices = Word2VecAnalogy/Analogy/TopK:indices: [N, 40]

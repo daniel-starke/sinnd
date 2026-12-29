@@ -7,14 +7,24 @@
 //! computed as an integer polynomial divided by the common denominator, which divides exactly by
 //! contract. `÷` is floored division, `cdiv` its ceiling and `%` the floored remainder, so they are
 //! computed with ONNX `Mod` (sign of the divisor) instead of the truncating `Div` alone.
+//!
+//! Static floats of symbolic dims (spec §7.4) become scalars computed at run time too: the dims
+//! as `int64`, `Cast` to a float type, then the float operations of the expression.
 
 use super::emit::Emitted;
+use super::weights::is_float;
 use super::{DimNames, DimSource, Exporter, Lower};
 use crate::onnx::{AttributeProto, DataType, Dimension, TensorShapeProto};
+use sinnd::ast::BinaryOp;
 use sinnd::diag::Code;
 use sinnd::source::Span;
 use sinnd::statics::symbolic::{Atom, Poly};
-use sinnd::statics::{Int, ShapeValue};
+use sinnd::statics::{FloatExpr, FloatValue, Int, MathFunction, ShapeValue, Value};
+
+/// The key of a run-time dim among the dim sources; never a symbol name.
+fn runtime_key(id: u32) -> String {
+	format!("_#{id}")
+}
 
 /// The value of `INT64_MAX` that ONNX `Slice` takes for "to the end" (interop §4.1).
 pub(super) const TO_END: i64 = i64::MAX;
@@ -32,7 +42,9 @@ impl Exporter<'_> {
 			.map(|dim| match dim {
 				Int::Concrete(value) => Dimension::value(*value),
 				Int::Symbolic(poly) => match poly.as_atom() {
-					Some(Atom::Symbol(name)) => Dimension::param(name),
+					Some(Atom::Symbol { name, .. }) => Dimension::param(name),
+					// interop §3.3: run-time dims are unknown dims, also in expressions
+					_ if poly.has_runtime() => Dimension::unknown(),
 					_ => match self.options.dim_names {
 						DimNames::Unnamed => Dimension::unknown(),
 						DimNames::Generated => Dimension::param(&generated_name(&dim.to_string())),
@@ -44,7 +56,8 @@ impl Exporter<'_> {
 		Some(TensorShapeProto::new(dims))
 	}
 
-	/// Records the axes of a tensor whose dims are single shape symbols as their run-time sources.
+	/// Records the axes of a tensor whose dims are single shape symbols or run-time dims (spec
+	/// §7.4) as their run-time sources.
 	pub fn add_dim_sources(&mut self, tensor: &Emitted) {
 		let axes: Vec<(i64, &Int)> = match &tensor.shape {
 			ShapeValue::Ranked(dims) => {
@@ -57,14 +70,19 @@ impl Exporter<'_> {
 				head.chain(tail).collect()
 			}
 		};
+		let depth = self.bodies.len();
 		for (axis, dim) in axes {
-			if let Int::Symbolic(poly) = dim
-				&& let Some(Atom::Symbol(name)) = poly.as_atom()
-				&& !self.dim_sources.contains_key(name)
-			{
-				let source = DimSource { tensor: tensor.clone(), axis };
-				self.dim_sources.insert(name.clone(), source);
-			}
+			let Int::Symbolic(poly) = dim else { continue };
+			let key = match poly.as_atom() {
+				Some(Atom::Symbol { name, .. }) => name.clone(),
+				Some(Atom::Runtime(id)) => runtime_key(*id),
+				_ => continue,
+			};
+			self.dim_sources.entry(key).or_insert_with(|| DimSource {
+				tensor: tensor.clone(),
+				axis,
+				depth,
+			});
 		}
 	}
 
@@ -133,6 +151,26 @@ impl Exporter<'_> {
 		Ok(value)
 	}
 
+	/// The shape input of a `Reshape` of a tensor with the shape `input`. In a function it is a
+	/// constant if every symbolic dim stays at its axis, with 0 for these dims (interop §3.3): the
+	/// shape inference of ONNX knows the other dims then, and it reads no `value_info` there.
+	pub fn reshape_dims(
+		&mut self,
+		input: &ShapeValue,
+		dims: &[Int],
+		unknown: Option<i64>,
+		span: Span,
+	) -> Lower<Emitted> {
+		let copied = match self.in_function {
+			true => input.dims().and_then(|input| copied_dims(input, dims, unknown)),
+			false => None,
+		};
+		match copied {
+			Some(target) => Ok(self.int64_vector(&target)),
+			None => self.dims_tensor(dims, unknown, span),
+		}
+	}
+
 	fn dims_uncached(&mut self, dims: &[Int], unknown: Option<i64>, span: Span) -> Lower<Emitted> {
 		let mut parts: Vec<Emitted> = Vec::new();
 		let mut run: Vec<i64> = Vec::new();
@@ -175,6 +213,102 @@ impl Exporter<'_> {
 	fn unary(&mut self, op_type: &str, a: &Emitted) -> Emitted {
 		let base = format!("~dim_{}", op_type.to_ascii_lowercase());
 		self.helper(op_type, &base, vec![a.name.clone()], Vec::new(), DataType::INT64, one())
+	}
+
+	/// A static float of symbolic dims as a scalar of `dtype` computed at run time (interop §3.3):
+	/// in `dtype` if it is a float type, else in the real type and cast at the end.
+	pub fn float_scalar(
+		&mut self,
+		expr: &FloatExpr,
+		dtype: DataType,
+		span: Span,
+	) -> Lower<Emitted> {
+		let compute = if is_float(dtype) { dtype } else { self.options.real_type };
+		let value = self.float_expr(expr, compute, span)?;
+		Ok(self.convert(&value, dtype))
+	}
+
+	fn float_expr(&mut self, expr: &FloatExpr, dtype: DataType, span: Span) -> Lower<Emitted> {
+		let key = format!("float:{}:{expr}", dtype.0);
+		if let Some(found) = self.cached_dim(&key) {
+			return Ok(found);
+		}
+		let value = match expr {
+			FloatExpr::Dim(poly) => {
+				let dim = self.dim_scalar(&Int::Symbolic(poly.clone()), span)?;
+				self.convert(&dim, dtype)
+			}
+			FloatExpr::Constant(value) => {
+				let constant = Value::Float(FloatValue::Concrete(*value));
+				self.static_scalar(&constant, dtype, span)?
+			}
+			FloatExpr::Neg(inner) => {
+				let inner = self.float_expr(inner, dtype, span)?;
+				self.float_node("Neg", &[&inner], dtype)
+			}
+			FloatExpr::Binary(op, a, b) => {
+				let a = self.float_expr(a, dtype, span)?;
+				let b = self.float_expr(b, dtype, span)?;
+				match op {
+					BinaryOp::Add => self.float_node("Add", &[&a, &b], dtype),
+					BinaryOp::Sub => self.float_node("Sub", &[&a, &b], dtype),
+					BinaryOp::Mul => self.float_node("Mul", &[&a, &b], dtype),
+					BinaryOp::Div => self.float_node("Div", &[&a, &b], dtype),
+					BinaryOp::FloorDiv => {
+						let quotient = self.float_node("Div", &[&a, &b], dtype);
+						self.float_node("Floor", &[&quotient], dtype)
+					}
+					BinaryOp::Rem => {
+						// spec §6.4: floored remainder `a - b ⌊a / b⌋` (ONNX `Mod` of floats is fmod)
+						let quotient = self.float_node("Div", &[&a, &b], dtype);
+						let floor = self.float_node("Floor", &[&quotient], dtype);
+						let product = self.float_node("Mul", &[&b, &floor], dtype);
+						self.float_node("Sub", &[&a, &product], dtype)
+					}
+					_ => self.float_node("Pow", &[&a, &b], dtype),
+				}
+			}
+			FloatExpr::Call(function, args) => {
+				let mut emitted = Vec::with_capacity(args.len());
+				for arg in args {
+					emitted.push(self.float_expr(arg, dtype, span)?);
+				}
+				let op_type = match function {
+					MathFunction::Abs => "Abs",
+					MathFunction::Sqrt => "Sqrt",
+					MathFunction::Exp => "Exp",
+					MathFunction::Log => "Log",
+					MathFunction::Sin => "Sin",
+					MathFunction::Cos => "Cos",
+					MathFunction::Tanh => "Tanh",
+					MathFunction::Sigmoid => "Sigmoid",
+					MathFunction::Atan => "Atan",
+					MathFunction::Floor => "Floor",
+					MathFunction::Ceil => "Ceil",
+					MathFunction::Round => "Round",
+					MathFunction::Sign => "Sign",
+					MathFunction::Min => "Min",
+					MathFunction::Max => "Max",
+					MathFunction::Atan2 => {
+						return Err(self.error(
+							Code::ExportUnsupported,
+							span,
+							format!("`{expr}` of symbolic dims has no ONNX operator"),
+						));
+					}
+				};
+				let inputs: Vec<&Emitted> = emitted.iter().collect();
+				self.float_node(op_type, &inputs, dtype)
+			}
+		};
+		self.cache_dim(key, &value);
+		Ok(value)
+	}
+
+	fn float_node(&mut self, op_type: &str, inputs: &[&Emitted], dtype: DataType) -> Emitted {
+		let base = format!("~float_{}", op_type.to_ascii_lowercase());
+		let names = inputs.iter().map(|input| input.name.clone()).collect();
+		self.helper(op_type, &base, names, Vec::new(), dtype, ShapeValue::Ranked(Vec::new()))
 	}
 
 	/// A symbolic normal form as an `int64` tensor of shape `[1]`.
@@ -240,7 +374,16 @@ impl Exporter<'_> {
 
 	fn atom(&mut self, atom: &Atom, span: Span) -> Lower<Emitted> {
 		Ok(match atom {
-			Atom::Symbol(name) => self.symbol(name, span)?,
+			Atom::Symbol { name, .. } => self.symbol(name, span)?,
+			Atom::Runtime(id) => self.runtime_dim(*id, span)?,
+			// only the definition view has them, exports elaborate
+			Atom::Opaque { text, .. } => {
+				return Err(self.report(sinnd::diag::Diagnostic::new(
+					Code::NoDimSource,
+					span,
+					format!("the dim `{text}` is needed at run time, but its value is unknown"),
+				)));
+			}
 			Atom::ExactDiv(a, b) => {
 				let (a, b) = (self.poly(a, span)?, self.poly(b, span)?);
 				self.binary("Div", &a, &b)
@@ -286,6 +429,28 @@ impl Exporter<'_> {
 	}
 
 	/// The run-time value of a shape symbol: `Gather(Shape(x), [axis])`.
+	/// A run-time dim (spec §7.4): `Shape` of the tensor that has it as a dim, `Gather` of the axis.
+	fn runtime_dim(&mut self, id: u32, span: Span) -> Lower<Emitted> {
+		let key = runtime_key(id);
+		if let Some(found) = self.cached_dim(&key) {
+			return Ok(found);
+		}
+		let Some(source) = self.dim_sources.get(&key).cloned() else {
+			return Err(self.error(
+				Code::NoDimSource,
+				span,
+				"an unknown dim `_` is needed at run time, but cannot be computed",
+			));
+		};
+		let shape = self.shape_of(&source.tensor);
+		let axis = self.int64_vector(&[source.axis]);
+		let base = format!("{}~dim{}", source.tensor.name, source.axis);
+		let inputs = vec![shape.name, axis.name];
+		let value = self.helper("Gather", &base, inputs, Vec::new(), DataType::INT64, one());
+		self.cache_dim(key, &value);
+		Ok(value)
+	}
+
 	fn symbol(&mut self, name: &str, span: Span) -> Lower<Emitted> {
 		let key = format!("symbol:{name}");
 		if let Some(found) = self.cached_dim(&key) {
@@ -323,6 +488,18 @@ impl Exporter<'_> {
 			body.cache.insert(key, value.clone());
 		}
 	}
+}
+
+/// The target of a `Reshape` from `input` to `dims` with 0 for the symbolic dims, which are copied
+/// from the same axis of the input; `None` if a dim is not the one of the input or a literal 0.
+fn copied_dims(input: &[Int], dims: &[Int], unknown: Option<i64>) -> Option<Vec<i64>> {
+	let target = |(axis, dim): (usize, &Int)| match dim {
+		Int::Concrete(0) => None,
+		Int::Concrete(value) => Some(*value),
+		Int::Symbolic(_) => (input.get(axis) == Some(dim)).then_some(0),
+		Int::Unknown => unknown,
+	};
+	dims.iter().enumerate().map(target).collect()
 }
 
 fn gcd(a: i128, b: i128) -> i128 {

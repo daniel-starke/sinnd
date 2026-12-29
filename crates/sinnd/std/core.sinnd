@@ -72,6 +72,21 @@ op Transpose(x: [S..., M, K]) -> (y: [S..., K, M]) {
     }
 }
 
+@onnx("Det")
+op Det(x: [S..., M, M]) -> (y: [S...]) {
+    """
+    Determinant of the square matrices in the last two dims, such as the log-determinant term
+    of an invertible 1x1 convolution (Glow).
+    """
+}
+
+op Inverse(x: [S..., M, M]) -> (y: [S..., M, M]) {
+    """
+    Inverse of the square matrices in the last two dims, such as the reverse pass of an
+    invertible 1x1 convolution (Glow); singular matrices give infinities or NaNs.
+    """
+}
+
 @onnx("Equal")
 op Equal(a: [A...], b: [B...]) -> (y: [R...]) {
     """Elementwise `a .== b` with broadcasting."""
@@ -124,6 +139,60 @@ op Or(a: [A...], b: [B...]) -> (y: [R...]) {
     let R = broadcast(A, B)
 }
 
+# --- integer arithmetic and bit operations (integer tensors) ---
+
+op FloorDiv(a: [A...], b: [B...]) -> (y: [R...]) {
+    """
+    Elementwise floored quotient of integer tensors with broadcasting, like `÷` of static
+    values (spec §8.1): rounded towards minus infinity.
+    """
+    let R = broadcast(A, B)
+}
+
+@onnx("Mod")
+op Mod(a: [A...], b: [B...]) -> (y: [R...]) {
+    """
+    Elementwise floored remainder of integer tensors with broadcasting, like `%` of static
+    values (spec §8.1): it has the sign of `b`, and `a = FloorDiv(a, b) .* b .+ Mod(a, b)`.
+    """
+    let R = broadcast(A, B)
+}
+
+@onnx("BitwiseAnd")
+op BitwiseAnd(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise bitwise and of integer tensors (two's complement) with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("BitwiseOr")
+op BitwiseOr(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise bitwise or of integer tensors (two's complement) with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("BitwiseXor")
+op BitwiseXor(a: [A...], b: [B...]) -> (y: [R...]) {
+    """Elementwise bitwise exclusive or of integer tensors (two's complement) with broadcasting."""
+    let R = broadcast(A, B)
+}
+
+@onnx("BitwiseNot")
+op BitwiseNot(x: [S...]) -> (y: [S...]) {
+    """Elementwise bitwise complement of an integer tensor (two's complement): `-x - 1`."""
+}
+
+op BitShift(a: [A...], b: [B...]; direction: enum(:left, :right)) -> (y: [R...]) {
+    """
+    Elementwise shift of the bits of integer tensors by `b` (`0 <= b < 63`) with broadcasting:
+    `a .* 2 .^ b` to the left, `FloorDiv(a, 2 .^ b)` to the right (arithmetic shift, so negative
+    values stay negative). ONNX `BitShift` shifts only unsigned integers.
+
+    Args:
+        direction: `:left` (`a << b`) or `:right` (`a >> b`).
+    """
+    let R = broadcast(A, B)
+}
+
 # --- elementwise math (spec §6.4: on static scalars these compute static values) ---
 
 @onnx("Exp")
@@ -164,6 +233,39 @@ op tanh(x: [S...]) -> (y: [S...]) {
 @onnx("Sigmoid")
 op sigmoid(x: [S...]) -> (y: [S...]) {
     """Elementwise logistic function `1 / (1 + exp(-x))`."""
+}
+
+@onnx("Atan")
+op atan(x: [S...]) -> (y: [S...]) {
+    """Elementwise arc tangent."""
+}
+
+op atan2(y: [A...], x: [B...]) -> (z: [R...]) {
+    """
+    Elementwise angle of the point `(x, y)` in `[-π, π]` with broadcasting: `atan(y / x)` in the
+    quadrant of the point, such as the yaw `atan2(sin, cos)` of a box.
+    """
+    let R = broadcast(A, B)
+}
+
+@onnx("Floor")
+op floor(x: [S...]) -> (y: [S...]) {
+    """Elementwise largest whole number `<= x`."""
+}
+
+@onnx("Ceil")
+op ceil(x: [S...]) -> (y: [S...]) {
+    """Elementwise smallest whole number `>= x`."""
+}
+
+@onnx("Round")
+op round(x: [S...]) -> (y: [S...]) {
+    """Elementwise nearest whole number, halves to the even one (`round(2.5)` is 2)."""
+}
+
+@onnx("Sign")
+op sign(x: [S...]) -> (y: [S...]) {
+    """Elementwise sign: `-1`, `0` or `1`."""
 }
 
 @onnx("Min")
@@ -208,15 +310,23 @@ op full(; shape: shape, value: int | float | bool) -> (y: [shape...]) {
 
 @onnx("Range")
 @onnx_inputs(start, stop, step)
-op arange(; stop: int, start: int = 0, step: int = 1) -> (y: [n]) {
+op arange(; stop: int | float, start: int | float = 0, step: int | float = 1) -> (y: [n]) {
     """
-    The integers `start, start + step, ...` below `stop` (above it for a negative `step`).
+    The numbers `start, start + step, ...` below `stop` (above it for a negative `step`):
+    integers, or floats if any argument is a float, such as the positions `arange(T, step=1.0)`.
+    Integers divide as integers in ONNX, so scale float positions (`arange(T, step=1.0) / T`).
 
     Args:
         stop: end of the range, exclusive; the only positional argument, as in `arange(T)`.
+        step: a whole number is best: rounding decides how many fractional steps fit
+            (`arange(10, step=1.0) * 0.1` instead of `arange(1.0, step=0.1)`).
     """
     assert step != 0, "the step of `arange` must not be 0"
-    let n = max(cdiv(stop - start, step), 0)
+    if step == 1 {
+        let n = max(ceil(stop - start), 0)
+    } else {
+        let n = max(ceil(cdiv(stop - start, step)), 0)
+    }
 }
 
 op zeros_like(x: [S...]) -> (y: [S...]) {
@@ -225,6 +335,37 @@ op zeros_like(x: [S...]) -> (y: [S...]) {
 
 op ones_like(x: [S...]) -> (y: [S...]) {
     """Tensor of the shape of `x` filled with ones."""
+}
+
+@onnx("RandomUniform")
+@onnx_attr(shape=shape, low=low, high=high, seed=seed)
+op random_uniform(; shape: shape, low: float = 0.0, high: float = 1.0, seed: float = nothing)
+    -> (y: [shape...]) {
+    """
+    Uniform random values in `[low, high)`, drawn anew on every run (spec §6.5). The shape must
+    be concrete for ONNX export; `random_uniform_like` takes it from a tensor.
+    """
+}
+
+@onnx("RandomNormal")
+@onnx_attr(shape=shape, mean=mean, scale=scale, seed=seed)
+op random_normal(; shape: shape, mean: float = 0.0, scale: float = 1.0, seed: float = nothing)
+    -> (y: [shape...]) {
+    """Normally distributed random values with `mean` and standard deviation `scale` (spec §6.5)."""
+}
+
+@onnx("RandomUniformLike")
+@onnx_attr(low=low, high=high, seed=seed)
+op random_uniform_like(x: [S...]; low: float = 0.0, high: float = 1.0, seed: float = nothing)
+    -> (y: [S...]) {
+    """Uniform random values in `[low, high)` of the shape of `x` (spec §6.5)."""
+}
+
+@onnx("RandomNormalLike")
+@onnx_attr(mean=mean, scale=scale, seed=seed)
+op random_normal_like(x: [S...]; mean: float = 0.0, scale: float = 1.0, seed: float = nothing)
+    -> (y: [S...]) {
+    """Normally distributed random values of the shape of `x` (spec §6.5)."""
 }
 
 @onnx("Constant")
@@ -342,6 +483,33 @@ op Gather(x: [S...], indices: [I...]; axis: int = 0) -> (y: [R...]) {
     let R = [head..., I..., tail...]
 }
 
+@onnx("GatherElements")
+op GatherElements(x: [S...], indices: [I...]; axis: int = 0) -> (y: [I...]) {
+    """
+    Picks single entries of `x` along `axis`: `y[n, k] = x[n, indices[n, k]]` for `axis=1`, such
+    as the scores of the best classes of every row. `indices` has the dims of `x` except `axis`.
+    """
+    assert len(I) == len(S), "`indices` must have the rank of `x`"
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    assert remove(I, a) == remove(S, a), "`indices` must have the dims of `x` except `axis`"
+}
+
+@onnx("ScatterND")
+@onnx_attr(reduction=reduction)
+op ScatterND(x: [S...], indices: [I..., K], updates: [U...];
+             reduction: enum(:none, :add, :mul, :max, :min) = :none)
+    -> (y: [S...]) {
+    """
+    A copy of `x` with the entries or slices at `indices` replaced by `updates` (or combined with
+    them by `reduction`). Every row of the last dim of `indices` addresses the first `K` dims of
+    `x`, so `updates` has the shape `[I..., S[K:end]...]`: scatters pillar features onto a canvas.
+    Without `reduction`, duplicate indices leave an unspecified one of their updates.
+    """
+    assert K <= len(S), "the rows of `indices` address at most all dims of `x`"
+    let T = S[K:end]
+    assert U == [I..., T...], "`updates` must have the shape `[I..., S[K:end]...]`"
+}
+
 @onnx("Shape")
 op Shape(x: [S...]) -> (y: [len(S)]) {
     """The shape of `x` as a rank-1 tensor."""
@@ -369,10 +537,22 @@ op Trilu(x: [S..., M, K]; upper: bool = true, k: int = 0) -> (y: [S..., M, K]) {
 
 @onnx("ReduceSum")
 @onnx_inputs(x, axes)
-@onnx_attr(keepdims=0)
-op Sum(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
-    """Sum over `axes`, or over all dims if `axes` is `nothing`."""
-    if isnothing(axes) {
+@onnx_attr(keepdims=ifelse(keepdims, 1, 0))
+op Sum(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
+    """
+    Sum over `axes`, or over all dims if `axes` is `nothing`.
+
+    Args:
+        keepdims: keeps the reduced dims with size 1.
+    """
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)
@@ -381,10 +561,22 @@ op Sum(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
 
 @onnx("ReduceMean")
 @onnx_inputs(x, axes)
-@onnx_attr(keepdims=0)
-op Mean(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
-    """Mean over `axes`, or over all dims if `axes` is `nothing`."""
-    if isnothing(axes) {
+@onnx_attr(keepdims=ifelse(keepdims, 1, 0))
+op Mean(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
+    """
+    Mean over `axes`, or over all dims if `axes` is `nothing`.
+
+    Args:
+        keepdims: keeps the reduced dims with size 1.
+    """
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)
@@ -393,10 +585,22 @@ op Mean(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
 
 @onnx("ReduceMax")
 @onnx_inputs(x, axes)
-@onnx_attr(keepdims=0)
-op Max(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
-    """Maximum over `axes`, or over all dims if `axes` is `nothing`."""
-    if isnothing(axes) {
+@onnx_attr(keepdims=ifelse(keepdims, 1, 0))
+op Max(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
+    """
+    Maximum over `axes`, or over all dims if `axes` is `nothing`.
+
+    Args:
+        keepdims: keeps the reduced dims with size 1.
+    """
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)
@@ -405,10 +609,22 @@ op Max(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
 
 @onnx("ReduceMin")
 @onnx_inputs(x, axes)
-@onnx_attr(keepdims=0)
-op Min(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
-    """Minimum over `axes`, or over all dims if `axes` is `nothing`."""
-    if isnothing(axes) {
+@onnx_attr(keepdims=ifelse(keepdims, 1, 0))
+op Min(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
+    """
+    Minimum over `axes`, or over all dims if `axes` is `nothing`.
+
+    Args:
+        keepdims: keeps the reduced dims with size 1.
+    """
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)
@@ -443,18 +659,89 @@ op ArgMin(x: [S...]; axis: int = 0, keepdims: bool = false) -> (y: [R...]) {
     }
 }
 
-op All(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
-    """Logical and over `axes`, or over all dims if `axes` is `nothing`."""
-    if isnothing(axes) {
+@onnx("TopK")
+@onnx_inputs(x, (k,))
+@onnx_attr(axis=axis, largest=ifelse(largest, 1, 0), sorted=1)
+op TopK(x: [S...]; k: int, axis: int = -1, largest: bool = true)
+    -> (values: [R...], indices: [R...]) {
+    """
+    The `k` largest (or smallest) entries along `axis`, sorted, and their indices:
+    `(top, picked) = TopK(scores, k=2)`.
+    """
+    assert k >= 1, "`k` must be positive"
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., k, tail...]
+}
+
+@onnx("CumSum")
+@onnx_inputs(x, (axis,))
+@onnx_attr(exclusive=ifelse(exclusive, 1, 0), reverse=ifelse(reverse, 1, 0))
+op CumSum(x: [S...]; axis: int = 0, exclusive: bool = false, reverse: bool = false)
+    -> (y: [S...]) {
+    """
+    Running sum along `axis`: `y[i] = x[0] + ... + x[i]`.
+
+    Args:
+        exclusive: leaves out `x[i]` itself (`y[0] = 0`).
+        reverse: sums from the end instead.
+    """
+}
+
+op ArgSort(x: [S...]; axis: int = -1, descending: bool = false) -> (indices: [S...]) {
+    """
+    The indices that sort `x` along `axis`, ascending (or descending); equal entries keep their
+    order (stable): `order = ArgSort(codes)`.
+    """
+}
+
+@onnx("Unique")
+@onnx_attr(sorted=1)
+op Unique(x: [P]) -> (values: [_], first: [_], inverse: [P], counts: [_]) {
+    """
+    The distinct values of `x`, sorted ascending, with the index of the first occurrence of each,
+    the index of the distinct value of every entry (`x = Gather(values, inverse)`) and how often
+    each value occurs. Their number depends on the values.
+    """
+}
+
+op All(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
+    """
+    Logical and over `axes`, or over all dims if `axes` is `nothing`.
+
+    Args:
+        keepdims: keeps the reduced dims with size 1.
+    """
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)
     }
 }
 
-op Any(x: [S...]; axes: (int...) = nothing) -> (y: [R...]) {
-    """Logical or over `axes`, or over all dims if `axes` is `nothing`."""
-    if isnothing(axes) {
+op Any(x: [S...]; axes: (int...) = nothing, keepdims: bool = false) -> (y: [R...]) {
+    """
+    Logical or over `axes`, or over all dims if `axes` is `nothing`.
+
+    Args:
+        keepdims: keeps the reduced dims with size 1.
+    """
+    if keepdims {
+        let R = for i in 0:len(S) {
+            let hits = for axis in ifelse(isnothing(axes), (i,), axes) {
+                yield ifelse(axis == i || axis + len(S) == i, 1, 0)
+            }
+            yield ifelse(sum(hits) > 0, 1, S[i])
+        }
+    } else if isnothing(axes) {
         let R = []
     } else {
         let R = remove(S, axes)

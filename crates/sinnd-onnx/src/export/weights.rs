@@ -246,7 +246,7 @@ impl Init {
 fn number(value: &Value) -> Option<f64> {
 	match value {
 		Value::Int(int) => int.concrete().map(|int| int as f64),
-		Value::Float(float) => *float,
+		Value::Float(float) => float.concrete(),
 		_ => None,
 	}
 }
@@ -254,6 +254,7 @@ fn number(value: &Value) -> Option<f64> {
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use sinnd::statics::FloatValue;
 
 	#[test]
 	fn converts_to_half_precision() {
@@ -295,7 +296,7 @@ mod tests {
 		assert!(mean.abs() < 0.005 && (std - 0.02).abs() < 0.003, "{mean} {std}");
 		let hint = [
 			(None, Value::Symbol("uniform".to_owned())),
-			(Some("high".to_owned()), Value::Float(Some(2.0))),
+			(Some("high".to_owned()), Value::Float(FloatValue::Concrete(2.0))),
 		];
 		let uniform = Init::from_hint(Some(&hint), false);
 		assert_eq!(uniform, Init::Uniform { low: -0.05, high: 2.0 });

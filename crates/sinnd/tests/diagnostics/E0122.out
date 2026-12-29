@@ -1,0 +1,5 @@
+E0122.sinnd:2:32: error[E0122]: `C` of `from` is missing in `to`
+  |
+2 |     y = Rearrange(x, [N, H, W, C], [N, (H, W)])
+  |                                ^
+  = help: `Rearrange` reorders, splits and merges the axes of `from`; only dims of size 1 (`1`, `()`) may be added or dropped

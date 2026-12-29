@@ -1,7 +1,7 @@
 === Weights
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 metadata: sinnd.state:count = ""
 metadata: "sinnd.label:Weights/@cluster" = "project"
 metadata: "sinnd.note:Weights/@cluster" = "init hints"
@@ -42,7 +42,7 @@ graph Weights (
 === Dims
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Dims (
     x: float[N, T, D]
@@ -65,12 +65,30 @@ graph Dims (
     [Dims/y] "y~slice" = Slice(Dims/Reshape, "~const", "~const~3", "~const~4")
     ["Dims/y~squeeze"] y = Squeeze("y~slice", "~const~4")
 }
+=== SharedNorm
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph SharedNorm (
+    a: float[N, 8]
+    b: float[N, 8]
+    norm.scale: float[8]
+    norm.bias: float[8]
+) => (
+    y: float[N, 8]
+) {
+    doc_string: "Both calls of a shared instance (spec §9.2) read its params; it imports back as one."
+    [SharedNorm/norm] SharedNorm/norm = LayerNormalization<axis: -1, epsilon: 1e-6>(a, norm.scale, norm.bias)
+    [SharedNorm/norm#2] SharedNorm/norm#2 = LayerNormalization<axis: -1, epsilon: 1e-6>(b, norm.scale, norm.bias)
+    [SharedNorm/y] y = Add(SharedNorm/norm, SharedNorm/norm#2)
+}
 
 ##### options: --weights random --dim-names generated --drop-dropout
 === Weights
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 metadata: sinnd.state:count = ""
 metadata: "sinnd.label:Weights/@cluster" = "project"
 metadata: "sinnd.note:Weights/@cluster" = "init hints"
@@ -110,7 +128,7 @@ graph Weights (
 === Dims
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Dims (
     x: float[N, T, D]
@@ -132,4 +150,22 @@ graph Dims (
     ["~const~4"] "~const~4" = Constant<value: int64[1] {3}>()
     [Dims/y] "y~slice" = Slice(Dims/Reshape, "~const", "~const~3", "~const~4")
     ["Dims/y~squeeze"] y = Squeeze("y~slice", "~const~4")
+}
+=== SharedNorm
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph SharedNorm (
+    a: float[N, 8]
+    b: float[N, 8]
+) => (
+    y: float[N, 8]
+) {
+    doc_string: "Both calls of a shared instance (spec §9.2) read its params; it imports back as one."
+    initializer norm.scale: float[8] {-0.012981603, -0.006424722, -0.0140993325, 0.022223532, -0.010578742, -0.004260061, -0.00091736706, 0.0025287406}
+    initializer norm.bias: float[8] {-0.01986882, 0.03955267, 0.024602802, 0.00022006611, 0.0018836247, 0.003698563, -0.0041505764, -0.00032085073}
+    [SharedNorm/norm] SharedNorm/norm = LayerNormalization<axis: -1, epsilon: 1e-6>(a, norm.scale, norm.bias)
+    [SharedNorm/norm#2] SharedNorm/norm#2 = LayerNormalization<axis: -1, epsilon: 1e-6>(b, norm.scale, norm.bias)
+    [SharedNorm/y] y = Add(SharedNorm/norm, SharedNorm/norm#2)
 }

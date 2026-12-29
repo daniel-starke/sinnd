@@ -59,8 +59,14 @@ type ArithResult<T> = Result<T, ArithError>;
 /// An opaque factor of a monomial.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Atom {
-	/// A shape symbol or symbolic hyper-parameter.
-	Symbol(String),
+	/// A shape symbol (`dim`, never negative, spec §7.4) or a symbolic hyper-parameter.
+	Symbol { name: String, dim: bool },
+	/// A dim of the definition view whose static value is unknown (spec §7.4): equal only to
+	/// itself, shown as the expression `text` it was written as.
+	Opaque { id: u32, text: String },
+	/// A dim `_` of an elaborated tensor (spec §7.4): not known before run time, equal only to
+	/// itself, shown as `_`. Implementations compute it from the shape of that tensor.
+	Runtime(u32),
 	/// `a / b` that does not divide as polynomials.
 	ExactDiv(Poly, Poly),
 	/// `a ÷ b`
@@ -80,9 +86,44 @@ pub enum Atom {
 }
 
 impl Atom {
+	/// Sound lower and upper bounds of the atom, see [`Poly::bounds`].
+	fn bounds(&self) -> (Option<Rational>, Option<Rational>) {
+		let greater = |a: Option<Rational>, b: Option<Rational>, pick_greater: bool| {
+			a.zip(b).and_then(|(a, b)| {
+				let a_greater = a.checked_cmp(b)? == Ordering::Greater;
+				Some(if a_greater == pick_greater { a } else { b })
+			})
+		};
+		match self {
+			Atom::Symbol { dim: true, .. } | Atom::Runtime(_) | Atom::Abs(_) => {
+				(Some(Rational::ZERO), None)
+			}
+			// quotients and remainders of a dim (never negative) by a positive value
+			Atom::ExactDiv(a, b) | Atom::FloorDiv(a, b) | Atom::CeilDiv(a, b) | Atom::Rem(a, b)
+				if (a.is_at_least(Rational::ZERO) || matches!(self, Atom::Rem(..)))
+					&& b.is_at_least(Rational::ONE) =>
+			{
+				(Some(Rational::ZERO), None)
+			}
+			Atom::Max(a, b) => {
+				let ((a_low, a_high), (b_low, b_high)) = (a.bounds(), b.bounds());
+				// the maximum is at least each argument
+				let low = greater(a_low, b_low, true).or(a_low).or(b_low);
+				(low, greater(a_high, b_high, true))
+			}
+			Atom::Min(a, b) => {
+				let ((a_low, a_high), (b_low, b_high)) = (a.bounds(), b.bounds());
+				// the minimum is at most each argument
+				let high = greater(a_high, b_high, false).or(a_high).or(b_high);
+				(greater(a_low, b_low, false), high)
+			}
+			_ => (None, None),
+		}
+	}
+
 	fn size(&self) -> usize {
 		match self {
-			Atom::Symbol(_) => 1,
+			Atom::Symbol { .. } | Atom::Opaque { .. } | Atom::Runtime(_) => 1,
 			Atom::Abs(a) => 1 + a.size(),
 			Atom::ExactDiv(a, b)
 			| Atom::FloorDiv(a, b)
@@ -99,7 +140,13 @@ impl Atom {
 	fn is_primary(&self) -> bool {
 		matches!(
 			self,
-			Atom::Symbol(_) | Atom::CeilDiv(..) | Atom::Min(..) | Atom::Max(..) | Atom::Abs(_)
+			Atom::Symbol { .. }
+				| Atom::Opaque { .. }
+				| Atom::Runtime(_)
+				| Atom::CeilDiv(..)
+				| Atom::Min(..)
+				| Atom::Max(..)
+				| Atom::Abs(_)
 		)
 	}
 }
@@ -188,7 +235,7 @@ impl Poly {
 	///
 	/// @param[in] name - symbol name
 	pub fn symbol(name: &str) -> Poly {
-		Poly::atom(Atom::Symbol(name.to_owned()))
+		Poly::atom(Atom::Symbol { name: name.to_owned(), dim: true })
 	}
 
 	/// Returns the terms in the order of their monomials (the constant term first).
@@ -226,6 +273,71 @@ impl Poly {
 			.sum()
 	}
 
+	/// Returns sound lower and upper bounds of the value, `None` where unknown: from the constant
+	/// term, shape symbols and run-time dims (never negative), their products, quotients and
+	/// remainders, `abs`, and `min`/`max` of terms with known bounds.
+	pub fn bounds(&self) -> (Option<Rational>, Option<Rational>) {
+		let (mut low, mut high) = (Some(Rational::ZERO), Some(Rational::ZERO));
+		for (monomial, coefficient) in &self.terms {
+			let (atom_low, atom_high) = match monomial.0.as_slice() {
+				[] => (Some(Rational::ONE), Some(Rational::ONE)),
+				[(atom, 1)] => atom.bounds(),
+				factors => {
+					let never_negative = factors
+						.iter()
+						.all(|(atom, _)| atom.bounds().0.is_some_and(|low| !low.is_negative()));
+					(never_negative.then_some(Rational::ZERO), None)
+				}
+			};
+			let scale = |bound: Option<Rational>| bound.and_then(|b| b.checked_mul(*coefficient));
+			let (term_low, term_high) = if coefficient.is_negative() {
+				(scale(atom_high), scale(atom_low))
+			} else {
+				(scale(atom_low), scale(atom_high))
+			};
+			low = low.zip(term_low).and_then(|(a, b)| a.checked_add(b));
+			high = high.zip(term_high).and_then(|(a, b)| a.checked_add(b));
+		}
+		(low, high)
+	}
+
+	/// Returns `true` if the value is known to be at least `limit`.
+	fn is_at_least(&self, limit: Rational) -> bool {
+		self.bounds()
+			.0
+			.and_then(|low| low.checked_cmp(limit))
+			.is_some_and(|order| order != Ordering::Less)
+	}
+
+	/// Returns `true` if a run-time dim (spec §7.4) occurs in the polynomial.
+	pub fn has_runtime(&self) -> bool {
+		self.has_atom(&|atom| matches!(atom, Atom::Runtime(_)))
+	}
+
+	/// Returns `true` if an opaque dim occurs in the polynomial.
+	pub fn has_opaque(&self) -> bool {
+		self.has_atom(&|atom| matches!(atom, Atom::Opaque { .. }))
+	}
+
+	fn has_atom(&self, wanted: &dyn Fn(&Atom) -> bool) -> bool {
+		self.terms.keys().any(|monomial| {
+			monomial.0.iter().any(|(atom, _)| {
+				wanted(atom)
+					|| match atom {
+						Atom::Symbol { .. } | Atom::Opaque { .. } | Atom::Runtime(_) => false,
+						Atom::Abs(a) => a.has_atom(wanted),
+						Atom::ExactDiv(a, b)
+						| Atom::FloorDiv(a, b)
+						| Atom::CeilDiv(a, b)
+						| Atom::Rem(a, b)
+						| Atom::Min(a, b)
+						| Atom::Max(a, b)
+						| Atom::Pow(a, b) => a.has_atom(wanted) || b.has_atom(wanted),
+					}
+			})
+		})
+	}
+
 	/// Collects the names of all symbols, also inside opaque terms.
 	///
 	/// @param[in,out] names - receives the names
@@ -233,9 +345,10 @@ impl Poly {
 		for monomial in self.terms.keys() {
 			for (atom, _) in &monomial.0 {
 				match atom {
-					Atom::Symbol(name) => {
+					Atom::Symbol { name, .. } => {
 						names.insert(name.clone());
 					}
+					Atom::Opaque { .. } | Atom::Runtime(_) => {}
 					Atom::Abs(a) => a.collect_symbols(names),
 					Atom::ExactDiv(a, b)
 					| Atom::FloorDiv(a, b)
@@ -388,11 +501,34 @@ impl From<i64> for Int {
 }
 
 impl Int {
-	/// Returns the symbolic value of a shape symbol.
+	/// Returns the symbolic value of a shape symbol, which is never negative (spec §7.4).
 	///
 	/// @param[in] name - symbol name
 	pub fn symbol(name: &str) -> Int {
 		Int::Symbolic(Poly::symbol(name))
+	}
+
+	/// Returns the symbolic value of a hyper-parameter of the definition view, which may be
+	/// negative.
+	///
+	/// @param[in] name - name of the hyper-parameter
+	pub fn parameter(name: &str) -> Int {
+		Int::Symbolic(Poly::atom(Atom::Symbol { name: name.to_owned(), dim: false }))
+	}
+
+	/// Returns an opaque dim (spec §7.4) that only equals itself.
+	///
+	/// @param[in] id - number that tells it apart from the other opaque dims of the definition
+	/// @param[in] text - the expression it was written as
+	pub fn opaque(id: u32, text: &str) -> Int {
+		Int::Symbolic(Poly::atom(Atom::Opaque { id, text: text.to_owned() }))
+	}
+
+	/// Returns the run-time dim `id` (spec §7.4), shown as `_`.
+	///
+	/// @param[in] id - number that tells it apart from the other run-time dims of the graph
+	pub fn runtime(id: u32) -> Int {
+		Int::Symbolic(Poly::atom(Atom::Runtime(id)))
 	}
 
 	/// Converts a normal form; a constant becomes concrete.
@@ -606,6 +742,20 @@ impl Int {
 			}),
 			None => match (self.to_poly(), other.to_poly()) {
 				(Some(a), Some(b)) => {
+					// dims are never negative: `max(T, 0)` is `T`
+					if let Ok(difference) = a.sub(&b) {
+						let (low, high) = difference.bounds();
+						let sign = |bound: Option<Rational>| bound?.checked_cmp(Rational::ZERO);
+						let (self_first, other_first) = (
+							sign(low).is_some_and(|order| order != Ordering::Less),
+							sign(high).is_some_and(|order| order != Ordering::Greater),
+						);
+						let keep_greater = keep == Ordering::Greater;
+						if self_first || other_first {
+							let keep_self = self_first == keep_greater;
+							return Ok(if keep_self { self.clone() } else { other.clone() });
+						}
+					}
 					let (a, b) = if a <= b { (a, b) } else { (b, a) };
 					opaque(if keep == Ordering::Less { Atom::Min(a, b) } else { Atom::Max(a, b) })
 				}
@@ -655,6 +805,17 @@ impl Int {
 		}
 	}
 
+	/// The name of the symbol the value is; `None` for numbers and expressions of symbols.
+	pub fn symbol_name(&self) -> Option<&str> {
+		match self {
+			Int::Symbolic(poly) => match poly.as_atom() {
+				Some(Atom::Symbol { name, .. }) => Some(name),
+				_ => None,
+			},
+			_ => None,
+		}
+	}
+
 	/// Collects the names of the symbols of the value.
 	///
 	/// @param[in,out] names - receives the names
@@ -685,7 +846,10 @@ fn substitute_poly(poly: &Poly, value: &impl Fn(&str) -> Option<Int>) -> ArithRe
 fn substitute_atom(atom: &Atom, value: &impl Fn(&str) -> Option<Int>) -> ArithResult<Int> {
 	let sub = |poly: &Poly| substitute_poly(poly, value);
 	match atom {
-		Atom::Symbol(name) => Ok(value(name).unwrap_or_else(|| Int::symbol(name))),
+		Atom::Symbol { name, .. } => {
+			Ok(value(name).unwrap_or_else(|| Int::Symbolic(Poly::atom(atom.clone()))))
+		}
+		Atom::Opaque { .. } | Atom::Runtime(_) => Ok(Int::Symbolic(Poly::atom(atom.clone()))),
 		Atom::ExactDiv(a, b) => sub(a)?.exact_div(&sub(b)?),
 		Atom::FloorDiv(a, b) => sub(a)?.floor_div(&sub(b)?),
 		Atom::CeilDiv(a, b) => sub(a)?.ceil_div(&sub(b)?),
@@ -755,10 +919,14 @@ impl fmt::Display for Int {
 }
 
 impl fmt::Display for Poly {
-	/// Prints SiNND syntax: higher degrees first, the constant last (`2C`, `H ÷ 2 + 1`).
+	/// Prints SiNND syntax: higher degrees first, the constant last (`2C`, `H ÷ 2 + 1`). A value
+	/// of run-time dims (spec §7.4) is `_`, like the dims themselves.
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		if self.terms.is_empty() {
 			return f.write_str("0");
+		}
+		if self.has_runtime() {
+			return f.write_str("_");
 		}
 		let mut terms: Vec<_> = self.terms.iter().collect();
 		sort_by(&mut terms, |(a, _), (b, _)| b.degree().cmp(&a.degree()).then_with(|| a.cmp(b)));
@@ -792,7 +960,7 @@ fn write_term(
 		None => write!(f, "{numerator}")?,
 		Some(_) if numerator == 1 => {}
 		// numeric juxtaposition `2C` (spec §3.5), unless it would lex as a float or a separator
-		Some((Atom::Symbol(name), _))
+		Some((Atom::Symbol { name, .. }, _))
 			if !name.starts_with(['e', 'E', '_']) && name.starts_with(char::is_alphabetic) =>
 		{
 			write!(f, "{numerator}")?
@@ -826,7 +994,9 @@ fn operand(poly: &Poly) -> String {
 impl fmt::Display for Atom {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		match self {
-			Atom::Symbol(name) => f.write_str(name),
+			Atom::Symbol { name, .. } => f.write_str(name),
+			Atom::Opaque { text, .. } => f.write_str(text),
+			Atom::Runtime(_) => f.write_str("_"),
 			Atom::ExactDiv(a, b) => write!(f, "{} / {}", operand(a), operand(b)),
 			Atom::FloorDiv(a, b) => write!(f, "{} ÷ {}", operand(a), operand(b)),
 			Atom::CeilDiv(a, b) => write!(f, "cdiv({a}, {b})"),

@@ -219,7 +219,7 @@ impl Dumper {
 			self.text(" ");
 			match arg {
 				Arg::Positional(expr) => self.expr(expr),
-				Arg::Named { name, value } => {
+				Arg::Named { name, value, .. } => {
 					let _ = write!(self.out, "(= {} ", name.name);
 					self.expr(value);
 					self.text(")");

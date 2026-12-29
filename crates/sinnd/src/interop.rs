@@ -24,7 +24,7 @@ pub fn arguments(annotation: &Annotation) -> Vec<(Option<&str>, &Expr)> {
 		.iter()
 		.map(|arg| match arg {
 			Arg::Positional(expr) => (None, expr),
-			Arg::Named { name, value } => (Some(name.name.as_str()), value),
+			Arg::Named { name, value, .. } => (Some(name.name.as_str()), value),
 		})
 		.collect()
 }

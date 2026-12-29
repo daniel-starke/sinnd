@@ -4,5 +4,87 @@ M.N.P
 | +---- minor: increased if new features were added
 +------ major: increased if elementary changes (from user's point of view) were made
 
+1.1.0 (2026-12-29)
+ - added: std op `TopK`, exported as the ONNX `TopK` operator and imported back
+ - added: std layer `MixtureOfExperts` with top-k gating and dense expert dispatch
+ - added: std op `LocalResponseNorm`, exported as the ONNX `LRN` operator and imported back
+ - added: std ops `HardSigmoid` and `HardSwish`, exported as the ONNX operators of the same name and imported back
+ - added: std op `Mish`, exported as the ONNX `Mish` operator and imported back, and std layer `QuickGELU`, the GELU approximation of CLIP
+ - added: std layer `L2Normalize` with the usual guards against a zero norm
+ - added: std op `Convolve`, a convolution with the weight as an input, exported as the ONNX `Conv` operator and imported back
+ - added: std layer `PatchEmbed` of vision transformers
+ - added: std ops `random_uniform`, `random_normal`, `random_uniform_like` and `random_normal_like`, exported as the ONNX random operators and imported back
+ - added: std layer `SelectiveScan`, the selective state space scan of Mamba
+ - added: std ops `floor`, `ceil`, `round` (half to even) and `sign`, exported as the ONNX operators of the same name and imported back, also as static functions
+ - added: std op `Softplus`, exported as the ONNX `Softplus` operator and imported back
+ - added: std op `ELU`, exported as the ONNX `Elu` operator and imported back
+ - added: std op `ConvolveTranspose`, a transposed convolution with the weight as an input, exported as the ONNX `ConvTranspose` operator and imported back
+ - added: std op `Det`, the determinant of square matrices, exported as the ONNX `Det` operator and imported back
+ - added: std op `Inverse`, the inverse of square matrices, exported as its Gauss-Jordan decomposition
+ - added: std ops `RoiPool`, `RoiAlign` and `NonMaxSuppression` for object detection, exported as the ONNX `MaxRoiPool`, `RoiAlign` and `NonMaxSuppression` operators and imported back
+ - added: std op `DeformConv`, the deformable convolution of DCN and DCNv2, exported as the ONNX `DeformConv` operator and imported back
+ - added: std op `GridSample`, exported as the ONNX `GridSample` operator and imported back (also the `bilinear` and `bicubic` modes of opsets before 20)
+ - added: std layer `MultiScaleDeformableAttention` of Deformable DETR
+ - added: std op `GatherElements`, exported as the ONNX `GatherElements` operator and imported back
+ - added: std op `ScatterND`, exported as the ONNX `ScatterND` operator and imported back
+ - added: std ops `MaxPoolIndexed` and `MaxUnpool`, max pooling with indices and its inverse, exported as the ONNX `MaxPool` operator with indices and imported back, and as `ScatterND` into zeros (raised back with `--raise`)
+ - added: hyper-parameter `coordinates` of std `Resize` (`:half_pixel`, `:align_corners`, `:asymmetric`, `:pytorch_half_pixel`), exported as the ONNX `coordinate_transformation_mode`
+ - added: std ops `atan` (exported as the ONNX `Atan` operator) and `atan2` (exported as `Atan` with quadrant fixes, raised back with `--raise`), also as static functions
+ - added: std layer `GatedMLP`, the gated feed-forward (SwiGLU, GeGLU) of LLaMA, PaLM and T5 v1.1
+ - added: std op `PixelShuffle`, exported as the ONNX `DepthToSpace` operator (CRD) and imported back, and std layer `PixelUnshuffle`
+ - added: std layers `TimestepEmbedding` (sinusoidal), `Modulation` and `Modulate` (adaLN) of diffusion models
+ - added: std layer `SinusoidalPositions`, the sine and cosine position features of the Transformer (interleaved or in halves) for any positions; `TimestepEmbedding` uses it
+ - added: std layers `RelativePositionBuckets` and `RelativePositionBias`, the logarithmic buckets of relative positions and the learned attention bias of T5, and `RelativeShift` of Transformer-XL
+ - added: hyper-parameter `direction` of std `RNN`, `GRU` and `LSTM` (`:forward`, `:reverse`, `:bidirectional`), exported as the ONNX `direction` and imported back; the states of both directions are concatenated
+ - added: std op `AlibiBias`, the attention bias of ALiBi, exported as its decomposition (raised back with `--raise`)
+ - added: std op `RotaryEmbedding` (RoPE, interleaved and partial), exported as the ONNX `RotaryEmbedding` operator and imported back, and std layer `RotaryCache` for its angles
+ - added: hyper-parameters `kv_heads` (grouped-query attention), `scale`, `softcap` and `window` (sliding window) of std `ScaledDotProductAttention`, and `kv_heads` and `use_bias` of std `MultiHeadAttention`
+ - added: interop annotation `@onnx_decompose_if`, which exports an op as its decomposition for hyper-parameters the ONNX operator cannot express
+ - added: hyper-parameters of std `MixtureOfExperts` for sigmoid gates, routed scaling, the selection bias of DeepSeek-V3, group-limited routing, shared experts (with the gate of Qwen-MoE) and a router bias (gpt-oss)
+ - added: std layers `DeltaRule` (DeltaNet, Gated DeltaNet, Kimi Delta Attention) and `GatedLinearAttention` (linear attention, GLA, RetNet), linear recurrences written with `scan`
+ - added: std op `InstanceNorm` (optionally without `scale` and `bias`), exported as the ONNX `InstanceNormalization` operator or, without them, as its decomposition, and imported back
+ - added: std op `PReLU` with a learned slope per channel, exported as the ONNX `PRelu` operator and imported back
+ - added: knowledge base of model sheets in `kb/`
+ - added: static floats computed from symbolic dims, such as `2.0 / (W - 1)`, stay symbolic and are computed at run time where a tensor op uses them; `sinnd-onnx` exports them as run-time computations and imports them back
+ - added: static function `floor` (float to `int`), and `Resize` takes float `scale` factors (ONNX `scales`, output `floor(in * scale)`)
+ - added: dims `_` of elaborated tensors, such as the count of `NonMaxSuppression`, are run-time dims that can be used as values (`arange(size(kept, 0))`, `zeros([M, C])`); `sinnd-onnx` computes them from the tensor's shape and imports them back as `let` names
+ - added: std `arange` takes floats and gives floats if any argument is a float, such as the positions `arange(T, step=1.0)`; the static function `cdiv` takes floats, too
+ - added: std ops `Mod` and `FloorDiv` (floored integer division and remainder), `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot` and `BitShift` for integer tensors, exported as the ONNX `Mod` and bitwise operators and as decompositions (raised back with `--raise`)
+ - added: std ops `ArgSort` (stable, exported as `TopK` of all entries) and `Unique` (exported as the ONNX `Unique` operator and imported back)
+ - added: std ops `DFT` and `STFT`, exported as the ONNX operators of the same name and imported back (`DFT` also with the `axis` attribute of opsets before 20, for which it is exported as its decomposition and raised back with `--raise`), and std layers `RFFT`, `IRFFT` and `ISTFT` for real signals
+ - added: std layers `SegmentReduce` (sum, mean, maximum, minimum or product) and `SegmentSoftmax`, which aggregate the edges of a graph per node
+ - added: std layers `SeriesDecomposition` (moving average and rest) and `SeriesNorm` (reversible instance normalization) of forecasting models
+ - added: std op `CumSum`, exported as the ONNX `CumSum` operator and imported back
+ - added: std layers `VoxelNeighbors` and `SubmanifoldConv3d`, the submanifold sparse 3D convolution of spconv, written with sorting and gathers so they export to plain ONNX
+ - added: `sinnd-onnx --external-data <file>` writes initializers of at least 1 KiB to an ONNX external data file next to the model, so models with more than 2 GiB of weights export; checkpoints and imports read external data
+ - added: hyper-parameter `antialias` of std `Resize` (antialiased downsampling as in PyTorch), exported as the ONNX `antialias`, `exclude_outside` and `cubic_coeff_a` attributes and imported back
+ - added: static function `spread(t, n)`, which repeats a tuple to `n` values (one value for all, or half of them twice)
+ - added: chart annotation `@dims(n)`: charts label calls of std convolution, pooling, `Resize` and `GridSample` with their number of spatial dims, such as `Conv2d` or `MaxPool3d` (`Conv?d` where the definition view does not know it)
+ - added: builtin op `Rearrange(x, from, to)` that reorders, splits and merges axes with shape patterns such as `[N, (H, W), C]`, exported as reshape, transpose and reshape
+ - added: a bare name after `;` in a call passes the value of that name: `Conv(x; out, kernel=3)` is `Conv(x; out=out, kernel=3)`
+ - added: `pad=:same` for `Conv`, `Convolve`, `DeformConv`, `MaxPool`, `MaxPoolIndexed` and `AvgPool`: `dilation * (kernel - 1)` zeros per spatial dim
+ - added: hyper-parameter `keepdims` of std `Sum`, `Mean`, `Max`, `Min`, `All` and `Any`, exported as the ONNX `keepdims` and imported back
+ - added: hyper-parameter `axis` of std `LayerNorm`; a dim other than the last one (channels of `[N, C, H, W]`) is exported through its decomposition
+ - added: hyper-parameters `affine` and `use_bias` of std `LayerNorm`; without `affine` (no scale and bias, as before an adaLN modulation) it is exported through its decomposition
+ - changed: comparisons of symbolic values are decided from bounds of `min`, `max`, `abs`, shape symbols and run-time dims where possible, such as `max(N, 1) >= 1`; dims are never negative, so `arange(T)` has the shape `[T]` instead of `[max(0, T)]`
+ - changed: a shared (`let`) instance keeps from its first application only the shape symbols its parameters depend on, so one head serves feature maps of different sizes; a later application that changes a parameter shape is the new error E0119
+ - changed: (breaking) std convolution, pooling, `Resize` and `GridSample` take any number of spatial dims: `Conv` replaces `Conv1d`, `Conv2d` and `Conv3d`, and `ConvTranspose`, `Convolve`, `DeformConv`, `MaxPool`, `MaxPoolIndexed`, `MaxUnpool`, `AvgPool` and `GlobalAvgPool` replace their `2d` forms; `kernel`, `stride`, `dilation` and `size` take one value for all spatial dims or one per dim, `pad` also the begins followed by the ends
+ - changed: `sinnd-onnx` no longer warns (W0004) about casts of `floor`, `ceil` and `round` results to indices and of integer `positions` of `RotaryCache` and `SinusoidalPositions` and `t` of `TimestepEmbedding`
+ - changed: `Resize` exports with the ONNX `axes` of the spatial dims; the importer also maps `Resize` nodes without `axes` whose scales or sizes keep the batch and channel dims
+ - changed: in the definition view a dim computed from values of unknown size, such as `S[0]` of a variadic shape, is an opaque dim
+ - fixed: `sinnd-onnx` imported calls of a shared instance, such as one `LayerNorm` applied to two tensors, as generated ops; they import as a `let` shared instance again
+ - fixed: `sinnd-onnx --raise` did not raise decompositions that contain `const` values or casts the exporter inserts
+ - fixed: the definition view rejected `Reshape` to several dims computed from unknown hyper-parameters, such as the elements of a variable-length tuple
+ - fixed: `sinnd-onnx` exported integer constants as floats when they reached `Gather` indices through a layer input (interop §2.3)
+ - fixed: `sinnd-onnx` exported integer lookup tables as floats when the values looked up were used as indices (interop §2.3)
+ - fixed: `sinnd-onnx` rounded a static float next to a static integer, such as the `0.5` of `Where(m, 1, 0.5)`, to an integer
+ - fixed: `size(x, axis)` in a `let` was rejected in the definition view when `x` was unknown, such as an element of a variadic input
+ - fixed: `sinnd-onnx` imported the exported form of `÷` and `cdiv` of symbolic dims as other expressions, such as `T / 2 - (T % 2) / 2` for `T ÷ 2`
+ - fixed: the elaborated graph may have up to 524288 nodes (E0101), so a decoder with 48 layers and 512 densely dispatched experts elaborates
+ - fixed: `sinnd-onnx` exports the shape of the values of `Attention` (opset 23), without which ONNX and onnxruntime inferred a wrong output shape when the values came out of a `Reshape` with run-time dims
+ - fixed: `sinnd-onnx` could not import models with functions that use symbolic dims, such as those exported with `--functions`, and gave a function called with other shapes the output shapes of its first call
+ - fixed: a shared (`let`) instance whose static `if` uses a loop variable kept all dims of its first call, so later calls with another length got wrong shapes
+ - fixed: a shared (`let`) instance called again with a symbolic dim that may differ from the one of its first call kept the first dim without a warning (W0014)
+
 1.0.0 (2026-11-30)
  - first release

@@ -1,0 +1,599 @@
+model ResNet
+  doc "ResNet-50 image classifier, original variant (stride in the first 1x1 convolution)."
+  hparam depths = (3, 4, 6, 3)
+  hparam classes = 1000
+  input ResNet/img: [N, 3, 224, 224]
+  group ResNet/Stem "Stem" @collapsed
+    param Stem/Conv.weight -> ResNet/Stem/Conv/weight: [64, 3, 7, 7]
+    op ResNet/Stem/Conv = Conv(x=ResNet/img; out=64, kernel=(7,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/Stem/Conv/weight) -> ResNet/Stem/Conv: [N, 64, 112, 112]
+    param Stem/BatchNorm.scale -> ResNet/Stem/BatchNorm/scale: [64]
+    param Stem/BatchNorm.bias -> ResNet/Stem/BatchNorm/bias: [64]
+    state Stem/BatchNorm.mean -> ResNet/Stem/BatchNorm/mean: [64]
+      doc "Running mean."
+    state Stem/BatchNorm.var -> ResNet/Stem/BatchNorm/var: [64]
+      doc "Running variance."
+    op ResNet/Stem/BatchNorm = BatchNorm(x=ResNet/Stem/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/Stem/BatchNorm/scale, bias=ResNet/Stem/BatchNorm/bias, mean=ResNet/Stem/BatchNorm/mean, var=ResNet/Stem/BatchNorm/var) -> ResNet/Stem/BatchNorm: [N, 64, 112, 112]
+    op ResNet/Stem/x = ReLU(x=ResNet/Stem/BatchNorm) -> ResNet/Stem/x: [N, 64, 112, 112]
+    op ResNet/Stem/x#2 = MaxPool(x=ResNet/Stem/x; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=false) -> ResNet/Stem/x#2: [N, 64, 56, 56]
+  for ResNet/for × 4
+    iteration ResNet/for[0]
+      for ResNet/for[0]/for × 3
+        iteration ResNet/for[0]/for[0]
+          layer ResNet/for[0]/for[0]/Bottleneck = Bottleneck(x=ResNet/Stem/x#2; width=64, stride=1, expansion=4) -> ResNet/for[0]/for[0]/Bottleneck/y
+            param for[0]/for[0]/Bottleneck/Conv.weight -> ResNet/for[0]/for[0]/Bottleneck/Conv/weight: [64, 64, 1, 1]
+            op ResNet/for[0]/for[0]/Bottleneck/Conv = Conv(x=ResNet/Stem/x#2; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[0]/Bottleneck/Conv/weight) -> ResNet/for[0]/for[0]/Bottleneck/Conv: [N, 64, 56, 56]
+            param for[0]/for[0]/Bottleneck/BatchNorm.scale -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm/scale: [64]
+            param for[0]/for[0]/Bottleneck/BatchNorm.bias -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm/bias: [64]
+            state for[0]/for[0]/Bottleneck/BatchNorm.mean -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm/mean: [64]
+              doc "Running mean."
+            state for[0]/for[0]/Bottleneck/BatchNorm.var -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm/var: [64]
+              doc "Running variance."
+            op ResNet/for[0]/for[0]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[0]/for[0]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[0]/Bottleneck/BatchNorm/scale, bias=ResNet/for[0]/for[0]/Bottleneck/BatchNorm/bias, mean=ResNet/for[0]/for[0]/Bottleneck/BatchNorm/mean, var=ResNet/for[0]/for[0]/Bottleneck/BatchNorm/var) -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm: [N, 64, 56, 56]
+            op ResNet/for[0]/for[0]/Bottleneck/h = ReLU(x=ResNet/for[0]/for[0]/Bottleneck/BatchNorm) -> ResNet/for[0]/for[0]/Bottleneck/h: [N, 64, 56, 56]
+            param for[0]/for[0]/Bottleneck/Conv#2.weight -> ResNet/for[0]/for[0]/Bottleneck/Conv#2/weight: [64, 64, 3, 3]
+            op ResNet/for[0]/for[0]/Bottleneck/Conv#2 = Conv(x=ResNet/for[0]/for[0]/Bottleneck/h; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[0]/Bottleneck/Conv#2/weight) -> ResNet/for[0]/for[0]/Bottleneck/Conv#2: [N, 64, 56, 56]
+            param for[0]/for[0]/Bottleneck/BatchNorm#2.scale -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/scale: [64]
+            param for[0]/for[0]/Bottleneck/BatchNorm#2.bias -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/bias: [64]
+            state for[0]/for[0]/Bottleneck/BatchNorm#2.mean -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/mean: [64]
+              doc "Running mean."
+            state for[0]/for[0]/Bottleneck/BatchNorm#2.var -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/var: [64]
+              doc "Running variance."
+            op ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[0]/for[0]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2/var) -> ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2: [N, 64, 56, 56]
+            op ResNet/for[0]/for[0]/Bottleneck/h#2 = ReLU(x=ResNet/for[0]/for[0]/Bottleneck/BatchNorm#2) -> ResNet/for[0]/for[0]/Bottleneck/h#2: [N, 64, 56, 56]
+            param for[0]/for[0]/Bottleneck/Conv#3.weight -> ResNet/for[0]/for[0]/Bottleneck/Conv#3/weight: [256, 64, 1, 1]
+            op ResNet/for[0]/for[0]/Bottleneck/Conv#3 = Conv(x=ResNet/for[0]/for[0]/Bottleneck/h#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[0]/Bottleneck/Conv#3/weight) -> ResNet/for[0]/for[0]/Bottleneck/Conv#3: [N, 256, 56, 56]
+            param for[0]/for[0]/Bottleneck/h#3.scale -> ResNet/for[0]/for[0]/Bottleneck/h#3/scale: [256]
+            param for[0]/for[0]/Bottleneck/h#3.bias -> ResNet/for[0]/for[0]/Bottleneck/h#3/bias: [256]
+            state for[0]/for[0]/Bottleneck/h#3.mean -> ResNet/for[0]/for[0]/Bottleneck/h#3/mean: [256]
+              doc "Running mean."
+            state for[0]/for[0]/Bottleneck/h#3.var -> ResNet/for[0]/for[0]/Bottleneck/h#3/var: [256]
+              doc "Running variance."
+            op ResNet/for[0]/for[0]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[0]/for[0]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[0]/Bottleneck/h#3/scale, bias=ResNet/for[0]/for[0]/Bottleneck/h#3/bias, mean=ResNet/for[0]/for[0]/Bottleneck/h#3/mean, var=ResNet/for[0]/for[0]/Bottleneck/h#3/var) -> ResNet/for[0]/for[0]/Bottleneck/h#3: [N, 256, 56, 56]
+            cluster ResNet/for[0]/for[0]/Bottleneck/@cluster @label("projection")
+              param for[0]/for[0]/Bottleneck/Conv#4.weight -> ResNet/for[0]/for[0]/Bottleneck/Conv#4/weight: [256, 64, 1, 1]
+              op ResNet/for[0]/for[0]/Bottleneck/Conv#4 = Conv(x=ResNet/Stem/x#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[0]/Bottleneck/Conv#4/weight) -> ResNet/for[0]/for[0]/Bottleneck/Conv#4: [N, 256, 56, 56]
+              param for[0]/for[0]/Bottleneck/skip#2.scale -> ResNet/for[0]/for[0]/Bottleneck/skip#2/scale: [256]
+              param for[0]/for[0]/Bottleneck/skip#2.bias -> ResNet/for[0]/for[0]/Bottleneck/skip#2/bias: [256]
+              state for[0]/for[0]/Bottleneck/skip#2.mean -> ResNet/for[0]/for[0]/Bottleneck/skip#2/mean: [256]
+                doc "Running mean."
+              state for[0]/for[0]/Bottleneck/skip#2.var -> ResNet/for[0]/for[0]/Bottleneck/skip#2/var: [256]
+                doc "Running variance."
+              op ResNet/for[0]/for[0]/Bottleneck/skip#2 = BatchNorm(x=ResNet/for[0]/for[0]/Bottleneck/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[0]/Bottleneck/skip#2/scale, bias=ResNet/for[0]/for[0]/Bottleneck/skip#2/bias, mean=ResNet/for[0]/for[0]/Bottleneck/skip#2/mean, var=ResNet/for[0]/for[0]/Bottleneck/skip#2/var) -> ResNet/for[0]/for[0]/Bottleneck/skip#2: [N, 256, 56, 56]
+            op ResNet/for[0]/for[0]/Bottleneck/Add = Add "+"(a=ResNet/for[0]/for[0]/Bottleneck/h#3, b=ResNet/for[0]/for[0]/Bottleneck/skip#2) -> ResNet/for[0]/for[0]/Bottleneck/Add: [N, 256, 56, 56]
+            op ResNet/for[0]/for[0]/Bottleneck/y = ReLU(x=ResNet/for[0]/for[0]/Bottleneck/Add) -> ResNet/for[0]/for[0]/Bottleneck/y: [N, 256, 56, 56]
+        iteration ResNet/for[0]/for[1]
+          layer ResNet/for[0]/for[1]/Bottleneck = Bottleneck(x=ResNet/for[0]/for[0]/Bottleneck/y; width=64, stride=1, expansion=4) -> ResNet/for[0]/for[1]/Bottleneck/y
+            param for[0]/for[1]/Bottleneck/Conv.weight -> ResNet/for[0]/for[1]/Bottleneck/Conv/weight: [64, 256, 1, 1]
+            op ResNet/for[0]/for[1]/Bottleneck/Conv = Conv(x=ResNet/for[0]/for[0]/Bottleneck/y; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[1]/Bottleneck/Conv/weight) -> ResNet/for[0]/for[1]/Bottleneck/Conv: [N, 64, 56, 56]
+            param for[0]/for[1]/Bottleneck/BatchNorm.scale -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm/scale: [64]
+            param for[0]/for[1]/Bottleneck/BatchNorm.bias -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm/bias: [64]
+            state for[0]/for[1]/Bottleneck/BatchNorm.mean -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm/mean: [64]
+              doc "Running mean."
+            state for[0]/for[1]/Bottleneck/BatchNorm.var -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm/var: [64]
+              doc "Running variance."
+            op ResNet/for[0]/for[1]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[0]/for[1]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[1]/Bottleneck/BatchNorm/scale, bias=ResNet/for[0]/for[1]/Bottleneck/BatchNorm/bias, mean=ResNet/for[0]/for[1]/Bottleneck/BatchNorm/mean, var=ResNet/for[0]/for[1]/Bottleneck/BatchNorm/var) -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm: [N, 64, 56, 56]
+            op ResNet/for[0]/for[1]/Bottleneck/h = ReLU(x=ResNet/for[0]/for[1]/Bottleneck/BatchNorm) -> ResNet/for[0]/for[1]/Bottleneck/h: [N, 64, 56, 56]
+            param for[0]/for[1]/Bottleneck/Conv#2.weight -> ResNet/for[0]/for[1]/Bottleneck/Conv#2/weight: [64, 64, 3, 3]
+            op ResNet/for[0]/for[1]/Bottleneck/Conv#2 = Conv(x=ResNet/for[0]/for[1]/Bottleneck/h; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[1]/Bottleneck/Conv#2/weight) -> ResNet/for[0]/for[1]/Bottleneck/Conv#2: [N, 64, 56, 56]
+            param for[0]/for[1]/Bottleneck/BatchNorm#2.scale -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/scale: [64]
+            param for[0]/for[1]/Bottleneck/BatchNorm#2.bias -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/bias: [64]
+            state for[0]/for[1]/Bottleneck/BatchNorm#2.mean -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/mean: [64]
+              doc "Running mean."
+            state for[0]/for[1]/Bottleneck/BatchNorm#2.var -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/var: [64]
+              doc "Running variance."
+            op ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[0]/for[1]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2/var) -> ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2: [N, 64, 56, 56]
+            op ResNet/for[0]/for[1]/Bottleneck/h#2 = ReLU(x=ResNet/for[0]/for[1]/Bottleneck/BatchNorm#2) -> ResNet/for[0]/for[1]/Bottleneck/h#2: [N, 64, 56, 56]
+            param for[0]/for[1]/Bottleneck/Conv#3.weight -> ResNet/for[0]/for[1]/Bottleneck/Conv#3/weight: [256, 64, 1, 1]
+            op ResNet/for[0]/for[1]/Bottleneck/Conv#3 = Conv(x=ResNet/for[0]/for[1]/Bottleneck/h#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[1]/Bottleneck/Conv#3/weight) -> ResNet/for[0]/for[1]/Bottleneck/Conv#3: [N, 256, 56, 56]
+            param for[0]/for[1]/Bottleneck/h#3.scale -> ResNet/for[0]/for[1]/Bottleneck/h#3/scale: [256]
+            param for[0]/for[1]/Bottleneck/h#3.bias -> ResNet/for[0]/for[1]/Bottleneck/h#3/bias: [256]
+            state for[0]/for[1]/Bottleneck/h#3.mean -> ResNet/for[0]/for[1]/Bottleneck/h#3/mean: [256]
+              doc "Running mean."
+            state for[0]/for[1]/Bottleneck/h#3.var -> ResNet/for[0]/for[1]/Bottleneck/h#3/var: [256]
+              doc "Running variance."
+            op ResNet/for[0]/for[1]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[0]/for[1]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[1]/Bottleneck/h#3/scale, bias=ResNet/for[0]/for[1]/Bottleneck/h#3/bias, mean=ResNet/for[0]/for[1]/Bottleneck/h#3/mean, var=ResNet/for[0]/for[1]/Bottleneck/h#3/var) -> ResNet/for[0]/for[1]/Bottleneck/h#3: [N, 256, 56, 56]
+            op ResNet/for[0]/for[1]/Bottleneck/Add = Add "+"(a=ResNet/for[0]/for[1]/Bottleneck/h#3, b=ResNet/for[0]/for[0]/Bottleneck/y) -> ResNet/for[0]/for[1]/Bottleneck/Add: [N, 256, 56, 56]
+            op ResNet/for[0]/for[1]/Bottleneck/y = ReLU(x=ResNet/for[0]/for[1]/Bottleneck/Add) -> ResNet/for[0]/for[1]/Bottleneck/y: [N, 256, 56, 56]
+        iteration ResNet/for[0]/for[2]
+          layer ResNet/for[0]/for[2]/Bottleneck = Bottleneck(x=ResNet/for[0]/for[1]/Bottleneck/y; width=64, stride=1, expansion=4) -> ResNet/for[0]/for[2]/Bottleneck/y
+            param for[0]/for[2]/Bottleneck/Conv.weight -> ResNet/for[0]/for[2]/Bottleneck/Conv/weight: [64, 256, 1, 1]
+            op ResNet/for[0]/for[2]/Bottleneck/Conv = Conv(x=ResNet/for[0]/for[1]/Bottleneck/y; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[2]/Bottleneck/Conv/weight) -> ResNet/for[0]/for[2]/Bottleneck/Conv: [N, 64, 56, 56]
+            param for[0]/for[2]/Bottleneck/BatchNorm.scale -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm/scale: [64]
+            param for[0]/for[2]/Bottleneck/BatchNorm.bias -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm/bias: [64]
+            state for[0]/for[2]/Bottleneck/BatchNorm.mean -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm/mean: [64]
+              doc "Running mean."
+            state for[0]/for[2]/Bottleneck/BatchNorm.var -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm/var: [64]
+              doc "Running variance."
+            op ResNet/for[0]/for[2]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[0]/for[2]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[2]/Bottleneck/BatchNorm/scale, bias=ResNet/for[0]/for[2]/Bottleneck/BatchNorm/bias, mean=ResNet/for[0]/for[2]/Bottleneck/BatchNorm/mean, var=ResNet/for[0]/for[2]/Bottleneck/BatchNorm/var) -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm: [N, 64, 56, 56]
+            op ResNet/for[0]/for[2]/Bottleneck/h = ReLU(x=ResNet/for[0]/for[2]/Bottleneck/BatchNorm) -> ResNet/for[0]/for[2]/Bottleneck/h: [N, 64, 56, 56]
+            param for[0]/for[2]/Bottleneck/Conv#2.weight -> ResNet/for[0]/for[2]/Bottleneck/Conv#2/weight: [64, 64, 3, 3]
+            op ResNet/for[0]/for[2]/Bottleneck/Conv#2 = Conv(x=ResNet/for[0]/for[2]/Bottleneck/h; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[2]/Bottleneck/Conv#2/weight) -> ResNet/for[0]/for[2]/Bottleneck/Conv#2: [N, 64, 56, 56]
+            param for[0]/for[2]/Bottleneck/BatchNorm#2.scale -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/scale: [64]
+            param for[0]/for[2]/Bottleneck/BatchNorm#2.bias -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/bias: [64]
+            state for[0]/for[2]/Bottleneck/BatchNorm#2.mean -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/mean: [64]
+              doc "Running mean."
+            state for[0]/for[2]/Bottleneck/BatchNorm#2.var -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/var: [64]
+              doc "Running variance."
+            op ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[0]/for[2]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2/var) -> ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2: [N, 64, 56, 56]
+            op ResNet/for[0]/for[2]/Bottleneck/h#2 = ReLU(x=ResNet/for[0]/for[2]/Bottleneck/BatchNorm#2) -> ResNet/for[0]/for[2]/Bottleneck/h#2: [N, 64, 56, 56]
+            param for[0]/for[2]/Bottleneck/Conv#3.weight -> ResNet/for[0]/for[2]/Bottleneck/Conv#3/weight: [256, 64, 1, 1]
+            op ResNet/for[0]/for[2]/Bottleneck/Conv#3 = Conv(x=ResNet/for[0]/for[2]/Bottleneck/h#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[0]/for[2]/Bottleneck/Conv#3/weight) -> ResNet/for[0]/for[2]/Bottleneck/Conv#3: [N, 256, 56, 56]
+            param for[0]/for[2]/Bottleneck/h#3.scale -> ResNet/for[0]/for[2]/Bottleneck/h#3/scale: [256]
+            param for[0]/for[2]/Bottleneck/h#3.bias -> ResNet/for[0]/for[2]/Bottleneck/h#3/bias: [256]
+            state for[0]/for[2]/Bottleneck/h#3.mean -> ResNet/for[0]/for[2]/Bottleneck/h#3/mean: [256]
+              doc "Running mean."
+            state for[0]/for[2]/Bottleneck/h#3.var -> ResNet/for[0]/for[2]/Bottleneck/h#3/var: [256]
+              doc "Running variance."
+            op ResNet/for[0]/for[2]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[0]/for[2]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[0]/for[2]/Bottleneck/h#3/scale, bias=ResNet/for[0]/for[2]/Bottleneck/h#3/bias, mean=ResNet/for[0]/for[2]/Bottleneck/h#3/mean, var=ResNet/for[0]/for[2]/Bottleneck/h#3/var) -> ResNet/for[0]/for[2]/Bottleneck/h#3: [N, 256, 56, 56]
+            op ResNet/for[0]/for[2]/Bottleneck/Add = Add "+"(a=ResNet/for[0]/for[2]/Bottleneck/h#3, b=ResNet/for[0]/for[1]/Bottleneck/y) -> ResNet/for[0]/for[2]/Bottleneck/Add: [N, 256, 56, 56]
+            op ResNet/for[0]/for[2]/Bottleneck/y = ReLU(x=ResNet/for[0]/for[2]/Bottleneck/Add) -> ResNet/for[0]/for[2]/Bottleneck/y: [N, 256, 56, 56]
+    iteration ResNet/for[1]
+      for ResNet/for[1]/for × 4
+        iteration ResNet/for[1]/for[0]
+          layer ResNet/for[1]/for[0]/Bottleneck = Bottleneck(x=ResNet/for[0]/for[2]/Bottleneck/y; width=128, stride=2, expansion=4) -> ResNet/for[1]/for[0]/Bottleneck/y
+            param for[1]/for[0]/Bottleneck/Conv.weight -> ResNet/for[1]/for[0]/Bottleneck/Conv/weight: [128, 256, 1, 1]
+            op ResNet/for[1]/for[0]/Bottleneck/Conv = Conv(x=ResNet/for[0]/for[2]/Bottleneck/y; out=128, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[0]/Bottleneck/Conv/weight) -> ResNet/for[1]/for[0]/Bottleneck/Conv: [N, 128, 28, 28]
+            param for[1]/for[0]/Bottleneck/BatchNorm.scale -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm/scale: [128]
+            param for[1]/for[0]/Bottleneck/BatchNorm.bias -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm/bias: [128]
+            state for[1]/for[0]/Bottleneck/BatchNorm.mean -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm/mean: [128]
+              doc "Running mean."
+            state for[1]/for[0]/Bottleneck/BatchNorm.var -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[0]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[1]/for[0]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[0]/Bottleneck/BatchNorm/scale, bias=ResNet/for[1]/for[0]/Bottleneck/BatchNorm/bias, mean=ResNet/for[1]/for[0]/Bottleneck/BatchNorm/mean, var=ResNet/for[1]/for[0]/Bottleneck/BatchNorm/var) -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm: [N, 128, 28, 28]
+            op ResNet/for[1]/for[0]/Bottleneck/h = ReLU(x=ResNet/for[1]/for[0]/Bottleneck/BatchNorm) -> ResNet/for[1]/for[0]/Bottleneck/h: [N, 128, 28, 28]
+            param for[1]/for[0]/Bottleneck/Conv#2.weight -> ResNet/for[1]/for[0]/Bottleneck/Conv#2/weight: [128, 128, 3, 3]
+            op ResNet/for[1]/for[0]/Bottleneck/Conv#2 = Conv(x=ResNet/for[1]/for[0]/Bottleneck/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[0]/Bottleneck/Conv#2/weight) -> ResNet/for[1]/for[0]/Bottleneck/Conv#2: [N, 128, 28, 28]
+            param for[1]/for[0]/Bottleneck/BatchNorm#2.scale -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/scale: [128]
+            param for[1]/for[0]/Bottleneck/BatchNorm#2.bias -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/bias: [128]
+            state for[1]/for[0]/Bottleneck/BatchNorm#2.mean -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/mean: [128]
+              doc "Running mean."
+            state for[1]/for[0]/Bottleneck/BatchNorm#2.var -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[1]/for[0]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2/var) -> ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2: [N, 128, 28, 28]
+            op ResNet/for[1]/for[0]/Bottleneck/h#2 = ReLU(x=ResNet/for[1]/for[0]/Bottleneck/BatchNorm#2) -> ResNet/for[1]/for[0]/Bottleneck/h#2: [N, 128, 28, 28]
+            param for[1]/for[0]/Bottleneck/Conv#3.weight -> ResNet/for[1]/for[0]/Bottleneck/Conv#3/weight: [512, 128, 1, 1]
+            op ResNet/for[1]/for[0]/Bottleneck/Conv#3 = Conv(x=ResNet/for[1]/for[0]/Bottleneck/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[0]/Bottleneck/Conv#3/weight) -> ResNet/for[1]/for[0]/Bottleneck/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[0]/Bottleneck/h#3.scale -> ResNet/for[1]/for[0]/Bottleneck/h#3/scale: [512]
+            param for[1]/for[0]/Bottleneck/h#3.bias -> ResNet/for[1]/for[0]/Bottleneck/h#3/bias: [512]
+            state for[1]/for[0]/Bottleneck/h#3.mean -> ResNet/for[1]/for[0]/Bottleneck/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[0]/Bottleneck/h#3.var -> ResNet/for[1]/for[0]/Bottleneck/h#3/var: [512]
+              doc "Running variance."
+            op ResNet/for[1]/for[0]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[1]/for[0]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[0]/Bottleneck/h#3/scale, bias=ResNet/for[1]/for[0]/Bottleneck/h#3/bias, mean=ResNet/for[1]/for[0]/Bottleneck/h#3/mean, var=ResNet/for[1]/for[0]/Bottleneck/h#3/var) -> ResNet/for[1]/for[0]/Bottleneck/h#3: [N, 512, 28, 28]
+            cluster ResNet/for[1]/for[0]/Bottleneck/@cluster @label("projection")
+              param for[1]/for[0]/Bottleneck/Conv#4.weight -> ResNet/for[1]/for[0]/Bottleneck/Conv#4/weight: [512, 256, 1, 1]
+              op ResNet/for[1]/for[0]/Bottleneck/Conv#4 = Conv(x=ResNet/for[0]/for[2]/Bottleneck/y; out=512, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[0]/Bottleneck/Conv#4/weight) -> ResNet/for[1]/for[0]/Bottleneck/Conv#4: [N, 512, 28, 28]
+              param for[1]/for[0]/Bottleneck/skip#2.scale -> ResNet/for[1]/for[0]/Bottleneck/skip#2/scale: [512]
+              param for[1]/for[0]/Bottleneck/skip#2.bias -> ResNet/for[1]/for[0]/Bottleneck/skip#2/bias: [512]
+              state for[1]/for[0]/Bottleneck/skip#2.mean -> ResNet/for[1]/for[0]/Bottleneck/skip#2/mean: [512]
+                doc "Running mean."
+              state for[1]/for[0]/Bottleneck/skip#2.var -> ResNet/for[1]/for[0]/Bottleneck/skip#2/var: [512]
+                doc "Running variance."
+              op ResNet/for[1]/for[0]/Bottleneck/skip#2 = BatchNorm(x=ResNet/for[1]/for[0]/Bottleneck/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[0]/Bottleneck/skip#2/scale, bias=ResNet/for[1]/for[0]/Bottleneck/skip#2/bias, mean=ResNet/for[1]/for[0]/Bottleneck/skip#2/mean, var=ResNet/for[1]/for[0]/Bottleneck/skip#2/var) -> ResNet/for[1]/for[0]/Bottleneck/skip#2: [N, 512, 28, 28]
+            op ResNet/for[1]/for[0]/Bottleneck/Add = Add "+"(a=ResNet/for[1]/for[0]/Bottleneck/h#3, b=ResNet/for[1]/for[0]/Bottleneck/skip#2) -> ResNet/for[1]/for[0]/Bottleneck/Add: [N, 512, 28, 28]
+            op ResNet/for[1]/for[0]/Bottleneck/y = ReLU(x=ResNet/for[1]/for[0]/Bottleneck/Add) -> ResNet/for[1]/for[0]/Bottleneck/y: [N, 512, 28, 28]
+        iteration ResNet/for[1]/for[1]
+          layer ResNet/for[1]/for[1]/Bottleneck = Bottleneck(x=ResNet/for[1]/for[0]/Bottleneck/y; width=128, stride=1, expansion=4) -> ResNet/for[1]/for[1]/Bottleneck/y
+            param for[1]/for[1]/Bottleneck/Conv.weight -> ResNet/for[1]/for[1]/Bottleneck/Conv/weight: [128, 512, 1, 1]
+            op ResNet/for[1]/for[1]/Bottleneck/Conv = Conv(x=ResNet/for[1]/for[0]/Bottleneck/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[1]/Bottleneck/Conv/weight) -> ResNet/for[1]/for[1]/Bottleneck/Conv: [N, 128, 28, 28]
+            param for[1]/for[1]/Bottleneck/BatchNorm.scale -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm/scale: [128]
+            param for[1]/for[1]/Bottleneck/BatchNorm.bias -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm/bias: [128]
+            state for[1]/for[1]/Bottleneck/BatchNorm.mean -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm/mean: [128]
+              doc "Running mean."
+            state for[1]/for[1]/Bottleneck/BatchNorm.var -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[1]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[1]/for[1]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[1]/Bottleneck/BatchNorm/scale, bias=ResNet/for[1]/for[1]/Bottleneck/BatchNorm/bias, mean=ResNet/for[1]/for[1]/Bottleneck/BatchNorm/mean, var=ResNet/for[1]/for[1]/Bottleneck/BatchNorm/var) -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm: [N, 128, 28, 28]
+            op ResNet/for[1]/for[1]/Bottleneck/h = ReLU(x=ResNet/for[1]/for[1]/Bottleneck/BatchNorm) -> ResNet/for[1]/for[1]/Bottleneck/h: [N, 128, 28, 28]
+            param for[1]/for[1]/Bottleneck/Conv#2.weight -> ResNet/for[1]/for[1]/Bottleneck/Conv#2/weight: [128, 128, 3, 3]
+            op ResNet/for[1]/for[1]/Bottleneck/Conv#2 = Conv(x=ResNet/for[1]/for[1]/Bottleneck/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[1]/Bottleneck/Conv#2/weight) -> ResNet/for[1]/for[1]/Bottleneck/Conv#2: [N, 128, 28, 28]
+            param for[1]/for[1]/Bottleneck/BatchNorm#2.scale -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/scale: [128]
+            param for[1]/for[1]/Bottleneck/BatchNorm#2.bias -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/bias: [128]
+            state for[1]/for[1]/Bottleneck/BatchNorm#2.mean -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/mean: [128]
+              doc "Running mean."
+            state for[1]/for[1]/Bottleneck/BatchNorm#2.var -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[1]/for[1]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2/var) -> ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2: [N, 128, 28, 28]
+            op ResNet/for[1]/for[1]/Bottleneck/h#2 = ReLU(x=ResNet/for[1]/for[1]/Bottleneck/BatchNorm#2) -> ResNet/for[1]/for[1]/Bottleneck/h#2: [N, 128, 28, 28]
+            param for[1]/for[1]/Bottleneck/Conv#3.weight -> ResNet/for[1]/for[1]/Bottleneck/Conv#3/weight: [512, 128, 1, 1]
+            op ResNet/for[1]/for[1]/Bottleneck/Conv#3 = Conv(x=ResNet/for[1]/for[1]/Bottleneck/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[1]/Bottleneck/Conv#3/weight) -> ResNet/for[1]/for[1]/Bottleneck/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[1]/Bottleneck/h#3.scale -> ResNet/for[1]/for[1]/Bottleneck/h#3/scale: [512]
+            param for[1]/for[1]/Bottleneck/h#3.bias -> ResNet/for[1]/for[1]/Bottleneck/h#3/bias: [512]
+            state for[1]/for[1]/Bottleneck/h#3.mean -> ResNet/for[1]/for[1]/Bottleneck/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[1]/Bottleneck/h#3.var -> ResNet/for[1]/for[1]/Bottleneck/h#3/var: [512]
+              doc "Running variance."
+            op ResNet/for[1]/for[1]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[1]/for[1]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[1]/Bottleneck/h#3/scale, bias=ResNet/for[1]/for[1]/Bottleneck/h#3/bias, mean=ResNet/for[1]/for[1]/Bottleneck/h#3/mean, var=ResNet/for[1]/for[1]/Bottleneck/h#3/var) -> ResNet/for[1]/for[1]/Bottleneck/h#3: [N, 512, 28, 28]
+            op ResNet/for[1]/for[1]/Bottleneck/Add = Add "+"(a=ResNet/for[1]/for[1]/Bottleneck/h#3, b=ResNet/for[1]/for[0]/Bottleneck/y) -> ResNet/for[1]/for[1]/Bottleneck/Add: [N, 512, 28, 28]
+            op ResNet/for[1]/for[1]/Bottleneck/y = ReLU(x=ResNet/for[1]/for[1]/Bottleneck/Add) -> ResNet/for[1]/for[1]/Bottleneck/y: [N, 512, 28, 28]
+        iteration ResNet/for[1]/for[2]
+          layer ResNet/for[1]/for[2]/Bottleneck = Bottleneck(x=ResNet/for[1]/for[1]/Bottleneck/y; width=128, stride=1, expansion=4) -> ResNet/for[1]/for[2]/Bottleneck/y
+            param for[1]/for[2]/Bottleneck/Conv.weight -> ResNet/for[1]/for[2]/Bottleneck/Conv/weight: [128, 512, 1, 1]
+            op ResNet/for[1]/for[2]/Bottleneck/Conv = Conv(x=ResNet/for[1]/for[1]/Bottleneck/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[2]/Bottleneck/Conv/weight) -> ResNet/for[1]/for[2]/Bottleneck/Conv: [N, 128, 28, 28]
+            param for[1]/for[2]/Bottleneck/BatchNorm.scale -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm/scale: [128]
+            param for[1]/for[2]/Bottleneck/BatchNorm.bias -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm/bias: [128]
+            state for[1]/for[2]/Bottleneck/BatchNorm.mean -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm/mean: [128]
+              doc "Running mean."
+            state for[1]/for[2]/Bottleneck/BatchNorm.var -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[2]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[1]/for[2]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[2]/Bottleneck/BatchNorm/scale, bias=ResNet/for[1]/for[2]/Bottleneck/BatchNorm/bias, mean=ResNet/for[1]/for[2]/Bottleneck/BatchNorm/mean, var=ResNet/for[1]/for[2]/Bottleneck/BatchNorm/var) -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm: [N, 128, 28, 28]
+            op ResNet/for[1]/for[2]/Bottleneck/h = ReLU(x=ResNet/for[1]/for[2]/Bottleneck/BatchNorm) -> ResNet/for[1]/for[2]/Bottleneck/h: [N, 128, 28, 28]
+            param for[1]/for[2]/Bottleneck/Conv#2.weight -> ResNet/for[1]/for[2]/Bottleneck/Conv#2/weight: [128, 128, 3, 3]
+            op ResNet/for[1]/for[2]/Bottleneck/Conv#2 = Conv(x=ResNet/for[1]/for[2]/Bottleneck/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[2]/Bottleneck/Conv#2/weight) -> ResNet/for[1]/for[2]/Bottleneck/Conv#2: [N, 128, 28, 28]
+            param for[1]/for[2]/Bottleneck/BatchNorm#2.scale -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/scale: [128]
+            param for[1]/for[2]/Bottleneck/BatchNorm#2.bias -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/bias: [128]
+            state for[1]/for[2]/Bottleneck/BatchNorm#2.mean -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/mean: [128]
+              doc "Running mean."
+            state for[1]/for[2]/Bottleneck/BatchNorm#2.var -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[1]/for[2]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2/var) -> ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2: [N, 128, 28, 28]
+            op ResNet/for[1]/for[2]/Bottleneck/h#2 = ReLU(x=ResNet/for[1]/for[2]/Bottleneck/BatchNorm#2) -> ResNet/for[1]/for[2]/Bottleneck/h#2: [N, 128, 28, 28]
+            param for[1]/for[2]/Bottleneck/Conv#3.weight -> ResNet/for[1]/for[2]/Bottleneck/Conv#3/weight: [512, 128, 1, 1]
+            op ResNet/for[1]/for[2]/Bottleneck/Conv#3 = Conv(x=ResNet/for[1]/for[2]/Bottleneck/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[2]/Bottleneck/Conv#3/weight) -> ResNet/for[1]/for[2]/Bottleneck/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[2]/Bottleneck/h#3.scale -> ResNet/for[1]/for[2]/Bottleneck/h#3/scale: [512]
+            param for[1]/for[2]/Bottleneck/h#3.bias -> ResNet/for[1]/for[2]/Bottleneck/h#3/bias: [512]
+            state for[1]/for[2]/Bottleneck/h#3.mean -> ResNet/for[1]/for[2]/Bottleneck/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[2]/Bottleneck/h#3.var -> ResNet/for[1]/for[2]/Bottleneck/h#3/var: [512]
+              doc "Running variance."
+            op ResNet/for[1]/for[2]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[1]/for[2]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[2]/Bottleneck/h#3/scale, bias=ResNet/for[1]/for[2]/Bottleneck/h#3/bias, mean=ResNet/for[1]/for[2]/Bottleneck/h#3/mean, var=ResNet/for[1]/for[2]/Bottleneck/h#3/var) -> ResNet/for[1]/for[2]/Bottleneck/h#3: [N, 512, 28, 28]
+            op ResNet/for[1]/for[2]/Bottleneck/Add = Add "+"(a=ResNet/for[1]/for[2]/Bottleneck/h#3, b=ResNet/for[1]/for[1]/Bottleneck/y) -> ResNet/for[1]/for[2]/Bottleneck/Add: [N, 512, 28, 28]
+            op ResNet/for[1]/for[2]/Bottleneck/y = ReLU(x=ResNet/for[1]/for[2]/Bottleneck/Add) -> ResNet/for[1]/for[2]/Bottleneck/y: [N, 512, 28, 28]
+        iteration ResNet/for[1]/for[3]
+          layer ResNet/for[1]/for[3]/Bottleneck = Bottleneck(x=ResNet/for[1]/for[2]/Bottleneck/y; width=128, stride=1, expansion=4) -> ResNet/for[1]/for[3]/Bottleneck/y
+            param for[1]/for[3]/Bottleneck/Conv.weight -> ResNet/for[1]/for[3]/Bottleneck/Conv/weight: [128, 512, 1, 1]
+            op ResNet/for[1]/for[3]/Bottleneck/Conv = Conv(x=ResNet/for[1]/for[2]/Bottleneck/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[3]/Bottleneck/Conv/weight) -> ResNet/for[1]/for[3]/Bottleneck/Conv: [N, 128, 28, 28]
+            param for[1]/for[3]/Bottleneck/BatchNorm.scale -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm/scale: [128]
+            param for[1]/for[3]/Bottleneck/BatchNorm.bias -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm/bias: [128]
+            state for[1]/for[3]/Bottleneck/BatchNorm.mean -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm/mean: [128]
+              doc "Running mean."
+            state for[1]/for[3]/Bottleneck/BatchNorm.var -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[3]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[1]/for[3]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[3]/Bottleneck/BatchNorm/scale, bias=ResNet/for[1]/for[3]/Bottleneck/BatchNorm/bias, mean=ResNet/for[1]/for[3]/Bottleneck/BatchNorm/mean, var=ResNet/for[1]/for[3]/Bottleneck/BatchNorm/var) -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm: [N, 128, 28, 28]
+            op ResNet/for[1]/for[3]/Bottleneck/h = ReLU(x=ResNet/for[1]/for[3]/Bottleneck/BatchNorm) -> ResNet/for[1]/for[3]/Bottleneck/h: [N, 128, 28, 28]
+            param for[1]/for[3]/Bottleneck/Conv#2.weight -> ResNet/for[1]/for[3]/Bottleneck/Conv#2/weight: [128, 128, 3, 3]
+            op ResNet/for[1]/for[3]/Bottleneck/Conv#2 = Conv(x=ResNet/for[1]/for[3]/Bottleneck/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[3]/Bottleneck/Conv#2/weight) -> ResNet/for[1]/for[3]/Bottleneck/Conv#2: [N, 128, 28, 28]
+            param for[1]/for[3]/Bottleneck/BatchNorm#2.scale -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/scale: [128]
+            param for[1]/for[3]/Bottleneck/BatchNorm#2.bias -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/bias: [128]
+            state for[1]/for[3]/Bottleneck/BatchNorm#2.mean -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/mean: [128]
+              doc "Running mean."
+            state for[1]/for[3]/Bottleneck/BatchNorm#2.var -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/var: [128]
+              doc "Running variance."
+            op ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[1]/for[3]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2/var) -> ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2: [N, 128, 28, 28]
+            op ResNet/for[1]/for[3]/Bottleneck/h#2 = ReLU(x=ResNet/for[1]/for[3]/Bottleneck/BatchNorm#2) -> ResNet/for[1]/for[3]/Bottleneck/h#2: [N, 128, 28, 28]
+            param for[1]/for[3]/Bottleneck/Conv#3.weight -> ResNet/for[1]/for[3]/Bottleneck/Conv#3/weight: [512, 128, 1, 1]
+            op ResNet/for[1]/for[3]/Bottleneck/Conv#3 = Conv(x=ResNet/for[1]/for[3]/Bottleneck/h#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[1]/for[3]/Bottleneck/Conv#3/weight) -> ResNet/for[1]/for[3]/Bottleneck/Conv#3: [N, 512, 28, 28]
+            param for[1]/for[3]/Bottleneck/h#3.scale -> ResNet/for[1]/for[3]/Bottleneck/h#3/scale: [512]
+            param for[1]/for[3]/Bottleneck/h#3.bias -> ResNet/for[1]/for[3]/Bottleneck/h#3/bias: [512]
+            state for[1]/for[3]/Bottleneck/h#3.mean -> ResNet/for[1]/for[3]/Bottleneck/h#3/mean: [512]
+              doc "Running mean."
+            state for[1]/for[3]/Bottleneck/h#3.var -> ResNet/for[1]/for[3]/Bottleneck/h#3/var: [512]
+              doc "Running variance."
+            op ResNet/for[1]/for[3]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[1]/for[3]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[1]/for[3]/Bottleneck/h#3/scale, bias=ResNet/for[1]/for[3]/Bottleneck/h#3/bias, mean=ResNet/for[1]/for[3]/Bottleneck/h#3/mean, var=ResNet/for[1]/for[3]/Bottleneck/h#3/var) -> ResNet/for[1]/for[3]/Bottleneck/h#3: [N, 512, 28, 28]
+            op ResNet/for[1]/for[3]/Bottleneck/Add = Add "+"(a=ResNet/for[1]/for[3]/Bottleneck/h#3, b=ResNet/for[1]/for[2]/Bottleneck/y) -> ResNet/for[1]/for[3]/Bottleneck/Add: [N, 512, 28, 28]
+            op ResNet/for[1]/for[3]/Bottleneck/y = ReLU(x=ResNet/for[1]/for[3]/Bottleneck/Add) -> ResNet/for[1]/for[3]/Bottleneck/y: [N, 512, 28, 28]
+    iteration ResNet/for[2]
+      for ResNet/for[2]/for × 6
+        iteration ResNet/for[2]/for[0]
+          layer ResNet/for[2]/for[0]/Bottleneck = Bottleneck(x=ResNet/for[1]/for[3]/Bottleneck/y; width=256, stride=2, expansion=4) -> ResNet/for[2]/for[0]/Bottleneck/y
+            param for[2]/for[0]/Bottleneck/Conv.weight -> ResNet/for[2]/for[0]/Bottleneck/Conv/weight: [256, 512, 1, 1]
+            op ResNet/for[2]/for[0]/Bottleneck/Conv = Conv(x=ResNet/for[1]/for[3]/Bottleneck/y; out=256, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[0]/Bottleneck/Conv/weight) -> ResNet/for[2]/for[0]/Bottleneck/Conv: [N, 256, 14, 14]
+            param for[2]/for[0]/Bottleneck/BatchNorm.scale -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm/scale: [256]
+            param for[2]/for[0]/Bottleneck/BatchNorm.bias -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm/bias: [256]
+            state for[2]/for[0]/Bottleneck/BatchNorm.mean -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[2]/for[0]/Bottleneck/BatchNorm.var -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[0]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[2]/for[0]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[0]/Bottleneck/BatchNorm/scale, bias=ResNet/for[2]/for[0]/Bottleneck/BatchNorm/bias, mean=ResNet/for[2]/for[0]/Bottleneck/BatchNorm/mean, var=ResNet/for[2]/for[0]/Bottleneck/BatchNorm/var) -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm: [N, 256, 14, 14]
+            op ResNet/for[2]/for[0]/Bottleneck/h = ReLU(x=ResNet/for[2]/for[0]/Bottleneck/BatchNorm) -> ResNet/for[2]/for[0]/Bottleneck/h: [N, 256, 14, 14]
+            param for[2]/for[0]/Bottleneck/Conv#2.weight -> ResNet/for[2]/for[0]/Bottleneck/Conv#2/weight: [256, 256, 3, 3]
+            op ResNet/for[2]/for[0]/Bottleneck/Conv#2 = Conv(x=ResNet/for[2]/for[0]/Bottleneck/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[0]/Bottleneck/Conv#2/weight) -> ResNet/for[2]/for[0]/Bottleneck/Conv#2: [N, 256, 14, 14]
+            param for[2]/for[0]/Bottleneck/BatchNorm#2.scale -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/scale: [256]
+            param for[2]/for[0]/Bottleneck/BatchNorm#2.bias -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/bias: [256]
+            state for[2]/for[0]/Bottleneck/BatchNorm#2.mean -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[2]/for[0]/Bottleneck/BatchNorm#2.var -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[2]/for[0]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2/var) -> ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2: [N, 256, 14, 14]
+            op ResNet/for[2]/for[0]/Bottleneck/h#2 = ReLU(x=ResNet/for[2]/for[0]/Bottleneck/BatchNorm#2) -> ResNet/for[2]/for[0]/Bottleneck/h#2: [N, 256, 14, 14]
+            param for[2]/for[0]/Bottleneck/Conv#3.weight -> ResNet/for[2]/for[0]/Bottleneck/Conv#3/weight: [1024, 256, 1, 1]
+            op ResNet/for[2]/for[0]/Bottleneck/Conv#3 = Conv(x=ResNet/for[2]/for[0]/Bottleneck/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[0]/Bottleneck/Conv#3/weight) -> ResNet/for[2]/for[0]/Bottleneck/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[0]/Bottleneck/h#3.scale -> ResNet/for[2]/for[0]/Bottleneck/h#3/scale: [1024]
+            param for[2]/for[0]/Bottleneck/h#3.bias -> ResNet/for[2]/for[0]/Bottleneck/h#3/bias: [1024]
+            state for[2]/for[0]/Bottleneck/h#3.mean -> ResNet/for[2]/for[0]/Bottleneck/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[0]/Bottleneck/h#3.var -> ResNet/for[2]/for[0]/Bottleneck/h#3/var: [1024]
+              doc "Running variance."
+            op ResNet/for[2]/for[0]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[2]/for[0]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[0]/Bottleneck/h#3/scale, bias=ResNet/for[2]/for[0]/Bottleneck/h#3/bias, mean=ResNet/for[2]/for[0]/Bottleneck/h#3/mean, var=ResNet/for[2]/for[0]/Bottleneck/h#3/var) -> ResNet/for[2]/for[0]/Bottleneck/h#3: [N, 1024, 14, 14]
+            cluster ResNet/for[2]/for[0]/Bottleneck/@cluster @label("projection")
+              param for[2]/for[0]/Bottleneck/Conv#4.weight -> ResNet/for[2]/for[0]/Bottleneck/Conv#4/weight: [1024, 512, 1, 1]
+              op ResNet/for[2]/for[0]/Bottleneck/Conv#4 = Conv(x=ResNet/for[1]/for[3]/Bottleneck/y; out=1024, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[0]/Bottleneck/Conv#4/weight) -> ResNet/for[2]/for[0]/Bottleneck/Conv#4: [N, 1024, 14, 14]
+              param for[2]/for[0]/Bottleneck/skip#2.scale -> ResNet/for[2]/for[0]/Bottleneck/skip#2/scale: [1024]
+              param for[2]/for[0]/Bottleneck/skip#2.bias -> ResNet/for[2]/for[0]/Bottleneck/skip#2/bias: [1024]
+              state for[2]/for[0]/Bottleneck/skip#2.mean -> ResNet/for[2]/for[0]/Bottleneck/skip#2/mean: [1024]
+                doc "Running mean."
+              state for[2]/for[0]/Bottleneck/skip#2.var -> ResNet/for[2]/for[0]/Bottleneck/skip#2/var: [1024]
+                doc "Running variance."
+              op ResNet/for[2]/for[0]/Bottleneck/skip#2 = BatchNorm(x=ResNet/for[2]/for[0]/Bottleneck/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[0]/Bottleneck/skip#2/scale, bias=ResNet/for[2]/for[0]/Bottleneck/skip#2/bias, mean=ResNet/for[2]/for[0]/Bottleneck/skip#2/mean, var=ResNet/for[2]/for[0]/Bottleneck/skip#2/var) -> ResNet/for[2]/for[0]/Bottleneck/skip#2: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[0]/Bottleneck/Add = Add "+"(a=ResNet/for[2]/for[0]/Bottleneck/h#3, b=ResNet/for[2]/for[0]/Bottleneck/skip#2) -> ResNet/for[2]/for[0]/Bottleneck/Add: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[0]/Bottleneck/y = ReLU(x=ResNet/for[2]/for[0]/Bottleneck/Add) -> ResNet/for[2]/for[0]/Bottleneck/y: [N, 1024, 14, 14]
+        iteration ResNet/for[2]/for[1]
+          layer ResNet/for[2]/for[1]/Bottleneck = Bottleneck(x=ResNet/for[2]/for[0]/Bottleneck/y; width=256, stride=1, expansion=4) -> ResNet/for[2]/for[1]/Bottleneck/y
+            param for[2]/for[1]/Bottleneck/Conv.weight -> ResNet/for[2]/for[1]/Bottleneck/Conv/weight: [256, 1024, 1, 1]
+            op ResNet/for[2]/for[1]/Bottleneck/Conv = Conv(x=ResNet/for[2]/for[0]/Bottleneck/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[1]/Bottleneck/Conv/weight) -> ResNet/for[2]/for[1]/Bottleneck/Conv: [N, 256, 14, 14]
+            param for[2]/for[1]/Bottleneck/BatchNorm.scale -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm/scale: [256]
+            param for[2]/for[1]/Bottleneck/BatchNorm.bias -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm/bias: [256]
+            state for[2]/for[1]/Bottleneck/BatchNorm.mean -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[2]/for[1]/Bottleneck/BatchNorm.var -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[1]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[2]/for[1]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[1]/Bottleneck/BatchNorm/scale, bias=ResNet/for[2]/for[1]/Bottleneck/BatchNorm/bias, mean=ResNet/for[2]/for[1]/Bottleneck/BatchNorm/mean, var=ResNet/for[2]/for[1]/Bottleneck/BatchNorm/var) -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm: [N, 256, 14, 14]
+            op ResNet/for[2]/for[1]/Bottleneck/h = ReLU(x=ResNet/for[2]/for[1]/Bottleneck/BatchNorm) -> ResNet/for[2]/for[1]/Bottleneck/h: [N, 256, 14, 14]
+            param for[2]/for[1]/Bottleneck/Conv#2.weight -> ResNet/for[2]/for[1]/Bottleneck/Conv#2/weight: [256, 256, 3, 3]
+            op ResNet/for[2]/for[1]/Bottleneck/Conv#2 = Conv(x=ResNet/for[2]/for[1]/Bottleneck/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[1]/Bottleneck/Conv#2/weight) -> ResNet/for[2]/for[1]/Bottleneck/Conv#2: [N, 256, 14, 14]
+            param for[2]/for[1]/Bottleneck/BatchNorm#2.scale -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/scale: [256]
+            param for[2]/for[1]/Bottleneck/BatchNorm#2.bias -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/bias: [256]
+            state for[2]/for[1]/Bottleneck/BatchNorm#2.mean -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[2]/for[1]/Bottleneck/BatchNorm#2.var -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[2]/for[1]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2/var) -> ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2: [N, 256, 14, 14]
+            op ResNet/for[2]/for[1]/Bottleneck/h#2 = ReLU(x=ResNet/for[2]/for[1]/Bottleneck/BatchNorm#2) -> ResNet/for[2]/for[1]/Bottleneck/h#2: [N, 256, 14, 14]
+            param for[2]/for[1]/Bottleneck/Conv#3.weight -> ResNet/for[2]/for[1]/Bottleneck/Conv#3/weight: [1024, 256, 1, 1]
+            op ResNet/for[2]/for[1]/Bottleneck/Conv#3 = Conv(x=ResNet/for[2]/for[1]/Bottleneck/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[1]/Bottleneck/Conv#3/weight) -> ResNet/for[2]/for[1]/Bottleneck/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[1]/Bottleneck/h#3.scale -> ResNet/for[2]/for[1]/Bottleneck/h#3/scale: [1024]
+            param for[2]/for[1]/Bottleneck/h#3.bias -> ResNet/for[2]/for[1]/Bottleneck/h#3/bias: [1024]
+            state for[2]/for[1]/Bottleneck/h#3.mean -> ResNet/for[2]/for[1]/Bottleneck/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[1]/Bottleneck/h#3.var -> ResNet/for[2]/for[1]/Bottleneck/h#3/var: [1024]
+              doc "Running variance."
+            op ResNet/for[2]/for[1]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[2]/for[1]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[1]/Bottleneck/h#3/scale, bias=ResNet/for[2]/for[1]/Bottleneck/h#3/bias, mean=ResNet/for[2]/for[1]/Bottleneck/h#3/mean, var=ResNet/for[2]/for[1]/Bottleneck/h#3/var) -> ResNet/for[2]/for[1]/Bottleneck/h#3: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[1]/Bottleneck/Add = Add "+"(a=ResNet/for[2]/for[1]/Bottleneck/h#3, b=ResNet/for[2]/for[0]/Bottleneck/y) -> ResNet/for[2]/for[1]/Bottleneck/Add: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[1]/Bottleneck/y = ReLU(x=ResNet/for[2]/for[1]/Bottleneck/Add) -> ResNet/for[2]/for[1]/Bottleneck/y: [N, 1024, 14, 14]
+        iteration ResNet/for[2]/for[2]
+          layer ResNet/for[2]/for[2]/Bottleneck = Bottleneck(x=ResNet/for[2]/for[1]/Bottleneck/y; width=256, stride=1, expansion=4) -> ResNet/for[2]/for[2]/Bottleneck/y
+            param for[2]/for[2]/Bottleneck/Conv.weight -> ResNet/for[2]/for[2]/Bottleneck/Conv/weight: [256, 1024, 1, 1]
+            op ResNet/for[2]/for[2]/Bottleneck/Conv = Conv(x=ResNet/for[2]/for[1]/Bottleneck/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[2]/Bottleneck/Conv/weight) -> ResNet/for[2]/for[2]/Bottleneck/Conv: [N, 256, 14, 14]
+            param for[2]/for[2]/Bottleneck/BatchNorm.scale -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm/scale: [256]
+            param for[2]/for[2]/Bottleneck/BatchNorm.bias -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm/bias: [256]
+            state for[2]/for[2]/Bottleneck/BatchNorm.mean -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[2]/for[2]/Bottleneck/BatchNorm.var -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[2]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[2]/for[2]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[2]/Bottleneck/BatchNorm/scale, bias=ResNet/for[2]/for[2]/Bottleneck/BatchNorm/bias, mean=ResNet/for[2]/for[2]/Bottleneck/BatchNorm/mean, var=ResNet/for[2]/for[2]/Bottleneck/BatchNorm/var) -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm: [N, 256, 14, 14]
+            op ResNet/for[2]/for[2]/Bottleneck/h = ReLU(x=ResNet/for[2]/for[2]/Bottleneck/BatchNorm) -> ResNet/for[2]/for[2]/Bottleneck/h: [N, 256, 14, 14]
+            param for[2]/for[2]/Bottleneck/Conv#2.weight -> ResNet/for[2]/for[2]/Bottleneck/Conv#2/weight: [256, 256, 3, 3]
+            op ResNet/for[2]/for[2]/Bottleneck/Conv#2 = Conv(x=ResNet/for[2]/for[2]/Bottleneck/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[2]/Bottleneck/Conv#2/weight) -> ResNet/for[2]/for[2]/Bottleneck/Conv#2: [N, 256, 14, 14]
+            param for[2]/for[2]/Bottleneck/BatchNorm#2.scale -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/scale: [256]
+            param for[2]/for[2]/Bottleneck/BatchNorm#2.bias -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/bias: [256]
+            state for[2]/for[2]/Bottleneck/BatchNorm#2.mean -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[2]/for[2]/Bottleneck/BatchNorm#2.var -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[2]/for[2]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2/var) -> ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2: [N, 256, 14, 14]
+            op ResNet/for[2]/for[2]/Bottleneck/h#2 = ReLU(x=ResNet/for[2]/for[2]/Bottleneck/BatchNorm#2) -> ResNet/for[2]/for[2]/Bottleneck/h#2: [N, 256, 14, 14]
+            param for[2]/for[2]/Bottleneck/Conv#3.weight -> ResNet/for[2]/for[2]/Bottleneck/Conv#3/weight: [1024, 256, 1, 1]
+            op ResNet/for[2]/for[2]/Bottleneck/Conv#3 = Conv(x=ResNet/for[2]/for[2]/Bottleneck/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[2]/Bottleneck/Conv#3/weight) -> ResNet/for[2]/for[2]/Bottleneck/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[2]/Bottleneck/h#3.scale -> ResNet/for[2]/for[2]/Bottleneck/h#3/scale: [1024]
+            param for[2]/for[2]/Bottleneck/h#3.bias -> ResNet/for[2]/for[2]/Bottleneck/h#3/bias: [1024]
+            state for[2]/for[2]/Bottleneck/h#3.mean -> ResNet/for[2]/for[2]/Bottleneck/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[2]/Bottleneck/h#3.var -> ResNet/for[2]/for[2]/Bottleneck/h#3/var: [1024]
+              doc "Running variance."
+            op ResNet/for[2]/for[2]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[2]/for[2]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[2]/Bottleneck/h#3/scale, bias=ResNet/for[2]/for[2]/Bottleneck/h#3/bias, mean=ResNet/for[2]/for[2]/Bottleneck/h#3/mean, var=ResNet/for[2]/for[2]/Bottleneck/h#3/var) -> ResNet/for[2]/for[2]/Bottleneck/h#3: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[2]/Bottleneck/Add = Add "+"(a=ResNet/for[2]/for[2]/Bottleneck/h#3, b=ResNet/for[2]/for[1]/Bottleneck/y) -> ResNet/for[2]/for[2]/Bottleneck/Add: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[2]/Bottleneck/y = ReLU(x=ResNet/for[2]/for[2]/Bottleneck/Add) -> ResNet/for[2]/for[2]/Bottleneck/y: [N, 1024, 14, 14]
+        iteration ResNet/for[2]/for[3]
+          layer ResNet/for[2]/for[3]/Bottleneck = Bottleneck(x=ResNet/for[2]/for[2]/Bottleneck/y; width=256, stride=1, expansion=4) -> ResNet/for[2]/for[3]/Bottleneck/y
+            param for[2]/for[3]/Bottleneck/Conv.weight -> ResNet/for[2]/for[3]/Bottleneck/Conv/weight: [256, 1024, 1, 1]
+            op ResNet/for[2]/for[3]/Bottleneck/Conv = Conv(x=ResNet/for[2]/for[2]/Bottleneck/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[3]/Bottleneck/Conv/weight) -> ResNet/for[2]/for[3]/Bottleneck/Conv: [N, 256, 14, 14]
+            param for[2]/for[3]/Bottleneck/BatchNorm.scale -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm/scale: [256]
+            param for[2]/for[3]/Bottleneck/BatchNorm.bias -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm/bias: [256]
+            state for[2]/for[3]/Bottleneck/BatchNorm.mean -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[2]/for[3]/Bottleneck/BatchNorm.var -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[3]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[2]/for[3]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[3]/Bottleneck/BatchNorm/scale, bias=ResNet/for[2]/for[3]/Bottleneck/BatchNorm/bias, mean=ResNet/for[2]/for[3]/Bottleneck/BatchNorm/mean, var=ResNet/for[2]/for[3]/Bottleneck/BatchNorm/var) -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm: [N, 256, 14, 14]
+            op ResNet/for[2]/for[3]/Bottleneck/h = ReLU(x=ResNet/for[2]/for[3]/Bottleneck/BatchNorm) -> ResNet/for[2]/for[3]/Bottleneck/h: [N, 256, 14, 14]
+            param for[2]/for[3]/Bottleneck/Conv#2.weight -> ResNet/for[2]/for[3]/Bottleneck/Conv#2/weight: [256, 256, 3, 3]
+            op ResNet/for[2]/for[3]/Bottleneck/Conv#2 = Conv(x=ResNet/for[2]/for[3]/Bottleneck/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[3]/Bottleneck/Conv#2/weight) -> ResNet/for[2]/for[3]/Bottleneck/Conv#2: [N, 256, 14, 14]
+            param for[2]/for[3]/Bottleneck/BatchNorm#2.scale -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/scale: [256]
+            param for[2]/for[3]/Bottleneck/BatchNorm#2.bias -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/bias: [256]
+            state for[2]/for[3]/Bottleneck/BatchNorm#2.mean -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[2]/for[3]/Bottleneck/BatchNorm#2.var -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[2]/for[3]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2/var) -> ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2: [N, 256, 14, 14]
+            op ResNet/for[2]/for[3]/Bottleneck/h#2 = ReLU(x=ResNet/for[2]/for[3]/Bottleneck/BatchNorm#2) -> ResNet/for[2]/for[3]/Bottleneck/h#2: [N, 256, 14, 14]
+            param for[2]/for[3]/Bottleneck/Conv#3.weight -> ResNet/for[2]/for[3]/Bottleneck/Conv#3/weight: [1024, 256, 1, 1]
+            op ResNet/for[2]/for[3]/Bottleneck/Conv#3 = Conv(x=ResNet/for[2]/for[3]/Bottleneck/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[3]/Bottleneck/Conv#3/weight) -> ResNet/for[2]/for[3]/Bottleneck/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[3]/Bottleneck/h#3.scale -> ResNet/for[2]/for[3]/Bottleneck/h#3/scale: [1024]
+            param for[2]/for[3]/Bottleneck/h#3.bias -> ResNet/for[2]/for[3]/Bottleneck/h#3/bias: [1024]
+            state for[2]/for[3]/Bottleneck/h#3.mean -> ResNet/for[2]/for[3]/Bottleneck/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[3]/Bottleneck/h#3.var -> ResNet/for[2]/for[3]/Bottleneck/h#3/var: [1024]
+              doc "Running variance."
+            op ResNet/for[2]/for[3]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[2]/for[3]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[3]/Bottleneck/h#3/scale, bias=ResNet/for[2]/for[3]/Bottleneck/h#3/bias, mean=ResNet/for[2]/for[3]/Bottleneck/h#3/mean, var=ResNet/for[2]/for[3]/Bottleneck/h#3/var) -> ResNet/for[2]/for[3]/Bottleneck/h#3: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[3]/Bottleneck/Add = Add "+"(a=ResNet/for[2]/for[3]/Bottleneck/h#3, b=ResNet/for[2]/for[2]/Bottleneck/y) -> ResNet/for[2]/for[3]/Bottleneck/Add: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[3]/Bottleneck/y = ReLU(x=ResNet/for[2]/for[3]/Bottleneck/Add) -> ResNet/for[2]/for[3]/Bottleneck/y: [N, 1024, 14, 14]
+        iteration ResNet/for[2]/for[4]
+          layer ResNet/for[2]/for[4]/Bottleneck = Bottleneck(x=ResNet/for[2]/for[3]/Bottleneck/y; width=256, stride=1, expansion=4) -> ResNet/for[2]/for[4]/Bottleneck/y
+            param for[2]/for[4]/Bottleneck/Conv.weight -> ResNet/for[2]/for[4]/Bottleneck/Conv/weight: [256, 1024, 1, 1]
+            op ResNet/for[2]/for[4]/Bottleneck/Conv = Conv(x=ResNet/for[2]/for[3]/Bottleneck/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[4]/Bottleneck/Conv/weight) -> ResNet/for[2]/for[4]/Bottleneck/Conv: [N, 256, 14, 14]
+            param for[2]/for[4]/Bottleneck/BatchNorm.scale -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm/scale: [256]
+            param for[2]/for[4]/Bottleneck/BatchNorm.bias -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm/bias: [256]
+            state for[2]/for[4]/Bottleneck/BatchNorm.mean -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[2]/for[4]/Bottleneck/BatchNorm.var -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[4]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[2]/for[4]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[4]/Bottleneck/BatchNorm/scale, bias=ResNet/for[2]/for[4]/Bottleneck/BatchNorm/bias, mean=ResNet/for[2]/for[4]/Bottleneck/BatchNorm/mean, var=ResNet/for[2]/for[4]/Bottleneck/BatchNorm/var) -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm: [N, 256, 14, 14]
+            op ResNet/for[2]/for[4]/Bottleneck/h = ReLU(x=ResNet/for[2]/for[4]/Bottleneck/BatchNorm) -> ResNet/for[2]/for[4]/Bottleneck/h: [N, 256, 14, 14]
+            param for[2]/for[4]/Bottleneck/Conv#2.weight -> ResNet/for[2]/for[4]/Bottleneck/Conv#2/weight: [256, 256, 3, 3]
+            op ResNet/for[2]/for[4]/Bottleneck/Conv#2 = Conv(x=ResNet/for[2]/for[4]/Bottleneck/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[4]/Bottleneck/Conv#2/weight) -> ResNet/for[2]/for[4]/Bottleneck/Conv#2: [N, 256, 14, 14]
+            param for[2]/for[4]/Bottleneck/BatchNorm#2.scale -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/scale: [256]
+            param for[2]/for[4]/Bottleneck/BatchNorm#2.bias -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/bias: [256]
+            state for[2]/for[4]/Bottleneck/BatchNorm#2.mean -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[2]/for[4]/Bottleneck/BatchNorm#2.var -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[2]/for[4]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2/var) -> ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2: [N, 256, 14, 14]
+            op ResNet/for[2]/for[4]/Bottleneck/h#2 = ReLU(x=ResNet/for[2]/for[4]/Bottleneck/BatchNorm#2) -> ResNet/for[2]/for[4]/Bottleneck/h#2: [N, 256, 14, 14]
+            param for[2]/for[4]/Bottleneck/Conv#3.weight -> ResNet/for[2]/for[4]/Bottleneck/Conv#3/weight: [1024, 256, 1, 1]
+            op ResNet/for[2]/for[4]/Bottleneck/Conv#3 = Conv(x=ResNet/for[2]/for[4]/Bottleneck/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[4]/Bottleneck/Conv#3/weight) -> ResNet/for[2]/for[4]/Bottleneck/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[4]/Bottleneck/h#3.scale -> ResNet/for[2]/for[4]/Bottleneck/h#3/scale: [1024]
+            param for[2]/for[4]/Bottleneck/h#3.bias -> ResNet/for[2]/for[4]/Bottleneck/h#3/bias: [1024]
+            state for[2]/for[4]/Bottleneck/h#3.mean -> ResNet/for[2]/for[4]/Bottleneck/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[4]/Bottleneck/h#3.var -> ResNet/for[2]/for[4]/Bottleneck/h#3/var: [1024]
+              doc "Running variance."
+            op ResNet/for[2]/for[4]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[2]/for[4]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[4]/Bottleneck/h#3/scale, bias=ResNet/for[2]/for[4]/Bottleneck/h#3/bias, mean=ResNet/for[2]/for[4]/Bottleneck/h#3/mean, var=ResNet/for[2]/for[4]/Bottleneck/h#3/var) -> ResNet/for[2]/for[4]/Bottleneck/h#3: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[4]/Bottleneck/Add = Add "+"(a=ResNet/for[2]/for[4]/Bottleneck/h#3, b=ResNet/for[2]/for[3]/Bottleneck/y) -> ResNet/for[2]/for[4]/Bottleneck/Add: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[4]/Bottleneck/y = ReLU(x=ResNet/for[2]/for[4]/Bottleneck/Add) -> ResNet/for[2]/for[4]/Bottleneck/y: [N, 1024, 14, 14]
+        iteration ResNet/for[2]/for[5]
+          layer ResNet/for[2]/for[5]/Bottleneck = Bottleneck(x=ResNet/for[2]/for[4]/Bottleneck/y; width=256, stride=1, expansion=4) -> ResNet/for[2]/for[5]/Bottleneck/y
+            param for[2]/for[5]/Bottleneck/Conv.weight -> ResNet/for[2]/for[5]/Bottleneck/Conv/weight: [256, 1024, 1, 1]
+            op ResNet/for[2]/for[5]/Bottleneck/Conv = Conv(x=ResNet/for[2]/for[4]/Bottleneck/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[5]/Bottleneck/Conv/weight) -> ResNet/for[2]/for[5]/Bottleneck/Conv: [N, 256, 14, 14]
+            param for[2]/for[5]/Bottleneck/BatchNorm.scale -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm/scale: [256]
+            param for[2]/for[5]/Bottleneck/BatchNorm.bias -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm/bias: [256]
+            state for[2]/for[5]/Bottleneck/BatchNorm.mean -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm/mean: [256]
+              doc "Running mean."
+            state for[2]/for[5]/Bottleneck/BatchNorm.var -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[5]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[2]/for[5]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[5]/Bottleneck/BatchNorm/scale, bias=ResNet/for[2]/for[5]/Bottleneck/BatchNorm/bias, mean=ResNet/for[2]/for[5]/Bottleneck/BatchNorm/mean, var=ResNet/for[2]/for[5]/Bottleneck/BatchNorm/var) -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm: [N, 256, 14, 14]
+            op ResNet/for[2]/for[5]/Bottleneck/h = ReLU(x=ResNet/for[2]/for[5]/Bottleneck/BatchNorm) -> ResNet/for[2]/for[5]/Bottleneck/h: [N, 256, 14, 14]
+            param for[2]/for[5]/Bottleneck/Conv#2.weight -> ResNet/for[2]/for[5]/Bottleneck/Conv#2/weight: [256, 256, 3, 3]
+            op ResNet/for[2]/for[5]/Bottleneck/Conv#2 = Conv(x=ResNet/for[2]/for[5]/Bottleneck/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[5]/Bottleneck/Conv#2/weight) -> ResNet/for[2]/for[5]/Bottleneck/Conv#2: [N, 256, 14, 14]
+            param for[2]/for[5]/Bottleneck/BatchNorm#2.scale -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/scale: [256]
+            param for[2]/for[5]/Bottleneck/BatchNorm#2.bias -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/bias: [256]
+            state for[2]/for[5]/Bottleneck/BatchNorm#2.mean -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/mean: [256]
+              doc "Running mean."
+            state for[2]/for[5]/Bottleneck/BatchNorm#2.var -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/var: [256]
+              doc "Running variance."
+            op ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[2]/for[5]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2/var) -> ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2: [N, 256, 14, 14]
+            op ResNet/for[2]/for[5]/Bottleneck/h#2 = ReLU(x=ResNet/for[2]/for[5]/Bottleneck/BatchNorm#2) -> ResNet/for[2]/for[5]/Bottleneck/h#2: [N, 256, 14, 14]
+            param for[2]/for[5]/Bottleneck/Conv#3.weight -> ResNet/for[2]/for[5]/Bottleneck/Conv#3/weight: [1024, 256, 1, 1]
+            op ResNet/for[2]/for[5]/Bottleneck/Conv#3 = Conv(x=ResNet/for[2]/for[5]/Bottleneck/h#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[2]/for[5]/Bottleneck/Conv#3/weight) -> ResNet/for[2]/for[5]/Bottleneck/Conv#3: [N, 1024, 14, 14]
+            param for[2]/for[5]/Bottleneck/h#3.scale -> ResNet/for[2]/for[5]/Bottleneck/h#3/scale: [1024]
+            param for[2]/for[5]/Bottleneck/h#3.bias -> ResNet/for[2]/for[5]/Bottleneck/h#3/bias: [1024]
+            state for[2]/for[5]/Bottleneck/h#3.mean -> ResNet/for[2]/for[5]/Bottleneck/h#3/mean: [1024]
+              doc "Running mean."
+            state for[2]/for[5]/Bottleneck/h#3.var -> ResNet/for[2]/for[5]/Bottleneck/h#3/var: [1024]
+              doc "Running variance."
+            op ResNet/for[2]/for[5]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[2]/for[5]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[2]/for[5]/Bottleneck/h#3/scale, bias=ResNet/for[2]/for[5]/Bottleneck/h#3/bias, mean=ResNet/for[2]/for[5]/Bottleneck/h#3/mean, var=ResNet/for[2]/for[5]/Bottleneck/h#3/var) -> ResNet/for[2]/for[5]/Bottleneck/h#3: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[5]/Bottleneck/Add = Add "+"(a=ResNet/for[2]/for[5]/Bottleneck/h#3, b=ResNet/for[2]/for[4]/Bottleneck/y) -> ResNet/for[2]/for[5]/Bottleneck/Add: [N, 1024, 14, 14]
+            op ResNet/for[2]/for[5]/Bottleneck/y = ReLU(x=ResNet/for[2]/for[5]/Bottleneck/Add) -> ResNet/for[2]/for[5]/Bottleneck/y: [N, 1024, 14, 14]
+    iteration ResNet/for[3]
+      for ResNet/for[3]/for × 3
+        iteration ResNet/for[3]/for[0]
+          layer ResNet/for[3]/for[0]/Bottleneck = Bottleneck(x=ResNet/for[2]/for[5]/Bottleneck/y; width=512, stride=2, expansion=4) -> ResNet/for[3]/for[0]/Bottleneck/y
+            param for[3]/for[0]/Bottleneck/Conv.weight -> ResNet/for[3]/for[0]/Bottleneck/Conv/weight: [512, 1024, 1, 1]
+            op ResNet/for[3]/for[0]/Bottleneck/Conv = Conv(x=ResNet/for[2]/for[5]/Bottleneck/y; out=512, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[0]/Bottleneck/Conv/weight) -> ResNet/for[3]/for[0]/Bottleneck/Conv: [N, 512, 7, 7]
+            param for[3]/for[0]/Bottleneck/BatchNorm.scale -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm/scale: [512]
+            param for[3]/for[0]/Bottleneck/BatchNorm.bias -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm/bias: [512]
+            state for[3]/for[0]/Bottleneck/BatchNorm.mean -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[3]/for[0]/Bottleneck/BatchNorm.var -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNet/for[3]/for[0]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[3]/for[0]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[0]/Bottleneck/BatchNorm/scale, bias=ResNet/for[3]/for[0]/Bottleneck/BatchNorm/bias, mean=ResNet/for[3]/for[0]/Bottleneck/BatchNorm/mean, var=ResNet/for[3]/for[0]/Bottleneck/BatchNorm/var) -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm: [N, 512, 7, 7]
+            op ResNet/for[3]/for[0]/Bottleneck/h = ReLU(x=ResNet/for[3]/for[0]/Bottleneck/BatchNorm) -> ResNet/for[3]/for[0]/Bottleneck/h: [N, 512, 7, 7]
+            param for[3]/for[0]/Bottleneck/Conv#2.weight -> ResNet/for[3]/for[0]/Bottleneck/Conv#2/weight: [512, 512, 3, 3]
+            op ResNet/for[3]/for[0]/Bottleneck/Conv#2 = Conv(x=ResNet/for[3]/for[0]/Bottleneck/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[0]/Bottleneck/Conv#2/weight) -> ResNet/for[3]/for[0]/Bottleneck/Conv#2: [N, 512, 7, 7]
+            param for[3]/for[0]/Bottleneck/BatchNorm#2.scale -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/scale: [512]
+            param for[3]/for[0]/Bottleneck/BatchNorm#2.bias -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/bias: [512]
+            state for[3]/for[0]/Bottleneck/BatchNorm#2.mean -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[3]/for[0]/Bottleneck/BatchNorm#2.var -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[3]/for[0]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2/var) -> ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2: [N, 512, 7, 7]
+            op ResNet/for[3]/for[0]/Bottleneck/h#2 = ReLU(x=ResNet/for[3]/for[0]/Bottleneck/BatchNorm#2) -> ResNet/for[3]/for[0]/Bottleneck/h#2: [N, 512, 7, 7]
+            param for[3]/for[0]/Bottleneck/Conv#3.weight -> ResNet/for[3]/for[0]/Bottleneck/Conv#3/weight: [2048, 512, 1, 1]
+            op ResNet/for[3]/for[0]/Bottleneck/Conv#3 = Conv(x=ResNet/for[3]/for[0]/Bottleneck/h#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[0]/Bottleneck/Conv#3/weight) -> ResNet/for[3]/for[0]/Bottleneck/Conv#3: [N, 2048, 7, 7]
+            param for[3]/for[0]/Bottleneck/h#3.scale -> ResNet/for[3]/for[0]/Bottleneck/h#3/scale: [2048]
+            param for[3]/for[0]/Bottleneck/h#3.bias -> ResNet/for[3]/for[0]/Bottleneck/h#3/bias: [2048]
+            state for[3]/for[0]/Bottleneck/h#3.mean -> ResNet/for[3]/for[0]/Bottleneck/h#3/mean: [2048]
+              doc "Running mean."
+            state for[3]/for[0]/Bottleneck/h#3.var -> ResNet/for[3]/for[0]/Bottleneck/h#3/var: [2048]
+              doc "Running variance."
+            op ResNet/for[3]/for[0]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[3]/for[0]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[0]/Bottleneck/h#3/scale, bias=ResNet/for[3]/for[0]/Bottleneck/h#3/bias, mean=ResNet/for[3]/for[0]/Bottleneck/h#3/mean, var=ResNet/for[3]/for[0]/Bottleneck/h#3/var) -> ResNet/for[3]/for[0]/Bottleneck/h#3: [N, 2048, 7, 7]
+            cluster ResNet/for[3]/for[0]/Bottleneck/@cluster @label("projection")
+              param for[3]/for[0]/Bottleneck/Conv#4.weight -> ResNet/for[3]/for[0]/Bottleneck/Conv#4/weight: [2048, 1024, 1, 1]
+              op ResNet/for[3]/for[0]/Bottleneck/Conv#4 = Conv(x=ResNet/for[2]/for[5]/Bottleneck/y; out=2048, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[0]/Bottleneck/Conv#4/weight) -> ResNet/for[3]/for[0]/Bottleneck/Conv#4: [N, 2048, 7, 7]
+              param for[3]/for[0]/Bottleneck/skip#2.scale -> ResNet/for[3]/for[0]/Bottleneck/skip#2/scale: [2048]
+              param for[3]/for[0]/Bottleneck/skip#2.bias -> ResNet/for[3]/for[0]/Bottleneck/skip#2/bias: [2048]
+              state for[3]/for[0]/Bottleneck/skip#2.mean -> ResNet/for[3]/for[0]/Bottleneck/skip#2/mean: [2048]
+                doc "Running mean."
+              state for[3]/for[0]/Bottleneck/skip#2.var -> ResNet/for[3]/for[0]/Bottleneck/skip#2/var: [2048]
+                doc "Running variance."
+              op ResNet/for[3]/for[0]/Bottleneck/skip#2 = BatchNorm(x=ResNet/for[3]/for[0]/Bottleneck/Conv#4; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[0]/Bottleneck/skip#2/scale, bias=ResNet/for[3]/for[0]/Bottleneck/skip#2/bias, mean=ResNet/for[3]/for[0]/Bottleneck/skip#2/mean, var=ResNet/for[3]/for[0]/Bottleneck/skip#2/var) -> ResNet/for[3]/for[0]/Bottleneck/skip#2: [N, 2048, 7, 7]
+            op ResNet/for[3]/for[0]/Bottleneck/Add = Add "+"(a=ResNet/for[3]/for[0]/Bottleneck/h#3, b=ResNet/for[3]/for[0]/Bottleneck/skip#2) -> ResNet/for[3]/for[0]/Bottleneck/Add: [N, 2048, 7, 7]
+            op ResNet/for[3]/for[0]/Bottleneck/y = ReLU(x=ResNet/for[3]/for[0]/Bottleneck/Add) -> ResNet/for[3]/for[0]/Bottleneck/y: [N, 2048, 7, 7]
+        iteration ResNet/for[3]/for[1]
+          layer ResNet/for[3]/for[1]/Bottleneck = Bottleneck(x=ResNet/for[3]/for[0]/Bottleneck/y; width=512, stride=1, expansion=4) -> ResNet/for[3]/for[1]/Bottleneck/y
+            param for[3]/for[1]/Bottleneck/Conv.weight -> ResNet/for[3]/for[1]/Bottleneck/Conv/weight: [512, 2048, 1, 1]
+            op ResNet/for[3]/for[1]/Bottleneck/Conv = Conv(x=ResNet/for[3]/for[0]/Bottleneck/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[1]/Bottleneck/Conv/weight) -> ResNet/for[3]/for[1]/Bottleneck/Conv: [N, 512, 7, 7]
+            param for[3]/for[1]/Bottleneck/BatchNorm.scale -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm/scale: [512]
+            param for[3]/for[1]/Bottleneck/BatchNorm.bias -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm/bias: [512]
+            state for[3]/for[1]/Bottleneck/BatchNorm.mean -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[3]/for[1]/Bottleneck/BatchNorm.var -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNet/for[3]/for[1]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[3]/for[1]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[1]/Bottleneck/BatchNorm/scale, bias=ResNet/for[3]/for[1]/Bottleneck/BatchNorm/bias, mean=ResNet/for[3]/for[1]/Bottleneck/BatchNorm/mean, var=ResNet/for[3]/for[1]/Bottleneck/BatchNorm/var) -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm: [N, 512, 7, 7]
+            op ResNet/for[3]/for[1]/Bottleneck/h = ReLU(x=ResNet/for[3]/for[1]/Bottleneck/BatchNorm) -> ResNet/for[3]/for[1]/Bottleneck/h: [N, 512, 7, 7]
+            param for[3]/for[1]/Bottleneck/Conv#2.weight -> ResNet/for[3]/for[1]/Bottleneck/Conv#2/weight: [512, 512, 3, 3]
+            op ResNet/for[3]/for[1]/Bottleneck/Conv#2 = Conv(x=ResNet/for[3]/for[1]/Bottleneck/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[1]/Bottleneck/Conv#2/weight) -> ResNet/for[3]/for[1]/Bottleneck/Conv#2: [N, 512, 7, 7]
+            param for[3]/for[1]/Bottleneck/BatchNorm#2.scale -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/scale: [512]
+            param for[3]/for[1]/Bottleneck/BatchNorm#2.bias -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/bias: [512]
+            state for[3]/for[1]/Bottleneck/BatchNorm#2.mean -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[3]/for[1]/Bottleneck/BatchNorm#2.var -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[3]/for[1]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2/var) -> ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2: [N, 512, 7, 7]
+            op ResNet/for[3]/for[1]/Bottleneck/h#2 = ReLU(x=ResNet/for[3]/for[1]/Bottleneck/BatchNorm#2) -> ResNet/for[3]/for[1]/Bottleneck/h#2: [N, 512, 7, 7]
+            param for[3]/for[1]/Bottleneck/Conv#3.weight -> ResNet/for[3]/for[1]/Bottleneck/Conv#3/weight: [2048, 512, 1, 1]
+            op ResNet/for[3]/for[1]/Bottleneck/Conv#3 = Conv(x=ResNet/for[3]/for[1]/Bottleneck/h#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[1]/Bottleneck/Conv#3/weight) -> ResNet/for[3]/for[1]/Bottleneck/Conv#3: [N, 2048, 7, 7]
+            param for[3]/for[1]/Bottleneck/h#3.scale -> ResNet/for[3]/for[1]/Bottleneck/h#3/scale: [2048]
+            param for[3]/for[1]/Bottleneck/h#3.bias -> ResNet/for[3]/for[1]/Bottleneck/h#3/bias: [2048]
+            state for[3]/for[1]/Bottleneck/h#3.mean -> ResNet/for[3]/for[1]/Bottleneck/h#3/mean: [2048]
+              doc "Running mean."
+            state for[3]/for[1]/Bottleneck/h#3.var -> ResNet/for[3]/for[1]/Bottleneck/h#3/var: [2048]
+              doc "Running variance."
+            op ResNet/for[3]/for[1]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[3]/for[1]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[1]/Bottleneck/h#3/scale, bias=ResNet/for[3]/for[1]/Bottleneck/h#3/bias, mean=ResNet/for[3]/for[1]/Bottleneck/h#3/mean, var=ResNet/for[3]/for[1]/Bottleneck/h#3/var) -> ResNet/for[3]/for[1]/Bottleneck/h#3: [N, 2048, 7, 7]
+            op ResNet/for[3]/for[1]/Bottleneck/Add = Add "+"(a=ResNet/for[3]/for[1]/Bottleneck/h#3, b=ResNet/for[3]/for[0]/Bottleneck/y) -> ResNet/for[3]/for[1]/Bottleneck/Add: [N, 2048, 7, 7]
+            op ResNet/for[3]/for[1]/Bottleneck/y = ReLU(x=ResNet/for[3]/for[1]/Bottleneck/Add) -> ResNet/for[3]/for[1]/Bottleneck/y: [N, 2048, 7, 7]
+        iteration ResNet/for[3]/for[2]
+          layer ResNet/for[3]/for[2]/Bottleneck = Bottleneck(x=ResNet/for[3]/for[1]/Bottleneck/y; width=512, stride=1, expansion=4) -> ResNet/for[3]/for[2]/Bottleneck/y
+            param for[3]/for[2]/Bottleneck/Conv.weight -> ResNet/for[3]/for[2]/Bottleneck/Conv/weight: [512, 2048, 1, 1]
+            op ResNet/for[3]/for[2]/Bottleneck/Conv = Conv(x=ResNet/for[3]/for[1]/Bottleneck/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[2]/Bottleneck/Conv/weight) -> ResNet/for[3]/for[2]/Bottleneck/Conv: [N, 512, 7, 7]
+            param for[3]/for[2]/Bottleneck/BatchNorm.scale -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm/scale: [512]
+            param for[3]/for[2]/Bottleneck/BatchNorm.bias -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm/bias: [512]
+            state for[3]/for[2]/Bottleneck/BatchNorm.mean -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm/mean: [512]
+              doc "Running mean."
+            state for[3]/for[2]/Bottleneck/BatchNorm.var -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm/var: [512]
+              doc "Running variance."
+            op ResNet/for[3]/for[2]/Bottleneck/BatchNorm = BatchNorm(x=ResNet/for[3]/for[2]/Bottleneck/Conv; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[2]/Bottleneck/BatchNorm/scale, bias=ResNet/for[3]/for[2]/Bottleneck/BatchNorm/bias, mean=ResNet/for[3]/for[2]/Bottleneck/BatchNorm/mean, var=ResNet/for[3]/for[2]/Bottleneck/BatchNorm/var) -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm: [N, 512, 7, 7]
+            op ResNet/for[3]/for[2]/Bottleneck/h = ReLU(x=ResNet/for[3]/for[2]/Bottleneck/BatchNorm) -> ResNet/for[3]/for[2]/Bottleneck/h: [N, 512, 7, 7]
+            param for[3]/for[2]/Bottleneck/Conv#2.weight -> ResNet/for[3]/for[2]/Bottleneck/Conv#2/weight: [512, 512, 3, 3]
+            op ResNet/for[3]/for[2]/Bottleneck/Conv#2 = Conv(x=ResNet/for[3]/for[2]/Bottleneck/h; out=512, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[2]/Bottleneck/Conv#2/weight) -> ResNet/for[3]/for[2]/Bottleneck/Conv#2: [N, 512, 7, 7]
+            param for[3]/for[2]/Bottleneck/BatchNorm#2.scale -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/scale: [512]
+            param for[3]/for[2]/Bottleneck/BatchNorm#2.bias -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/bias: [512]
+            state for[3]/for[2]/Bottleneck/BatchNorm#2.mean -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/mean: [512]
+              doc "Running mean."
+            state for[3]/for[2]/Bottleneck/BatchNorm#2.var -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/var: [512]
+              doc "Running variance."
+            op ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2 = BatchNorm(x=ResNet/for[3]/for[2]/Bottleneck/Conv#2; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/scale, bias=ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/bias, mean=ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/mean, var=ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2/var) -> ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2: [N, 512, 7, 7]
+            op ResNet/for[3]/for[2]/Bottleneck/h#2 = ReLU(x=ResNet/for[3]/for[2]/Bottleneck/BatchNorm#2) -> ResNet/for[3]/for[2]/Bottleneck/h#2: [N, 512, 7, 7]
+            param for[3]/for[2]/Bottleneck/Conv#3.weight -> ResNet/for[3]/for[2]/Bottleneck/Conv#3/weight: [2048, 512, 1, 1]
+            op ResNet/for[3]/for[2]/Bottleneck/Conv#3 = Conv(x=ResNet/for[3]/for[2]/Bottleneck/h#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=ResNet/for[3]/for[2]/Bottleneck/Conv#3/weight) -> ResNet/for[3]/for[2]/Bottleneck/Conv#3: [N, 2048, 7, 7]
+            param for[3]/for[2]/Bottleneck/h#3.scale -> ResNet/for[3]/for[2]/Bottleneck/h#3/scale: [2048]
+            param for[3]/for[2]/Bottleneck/h#3.bias -> ResNet/for[3]/for[2]/Bottleneck/h#3/bias: [2048]
+            state for[3]/for[2]/Bottleneck/h#3.mean -> ResNet/for[3]/for[2]/Bottleneck/h#3/mean: [2048]
+              doc "Running mean."
+            state for[3]/for[2]/Bottleneck/h#3.var -> ResNet/for[3]/for[2]/Bottleneck/h#3/var: [2048]
+              doc "Running variance."
+            op ResNet/for[3]/for[2]/Bottleneck/h#3 = BatchNorm(x=ResNet/for[3]/for[2]/Bottleneck/Conv#3; eps=1e-5, momentum=0.9) params(scale=ResNet/for[3]/for[2]/Bottleneck/h#3/scale, bias=ResNet/for[3]/for[2]/Bottleneck/h#3/bias, mean=ResNet/for[3]/for[2]/Bottleneck/h#3/mean, var=ResNet/for[3]/for[2]/Bottleneck/h#3/var) -> ResNet/for[3]/for[2]/Bottleneck/h#3: [N, 2048, 7, 7]
+            op ResNet/for[3]/for[2]/Bottleneck/Add = Add "+"(a=ResNet/for[3]/for[2]/Bottleneck/h#3, b=ResNet/for[3]/for[1]/Bottleneck/y) -> ResNet/for[3]/for[2]/Bottleneck/Add: [N, 2048, 7, 7]
+            op ResNet/for[3]/for[2]/Bottleneck/y = ReLU(x=ResNet/for[3]/for[2]/Bottleneck/Add) -> ResNet/for[3]/for[2]/Bottleneck/y: [N, 2048, 7, 7]
+  op ResNet/x#3 = GlobalAvgPool(x=ResNet/for[3]/for[2]/Bottleneck/y) -> ResNet/x#3: [N, 2048]
+  param logits.weight -> ResNet/logits/weight: [2048, 1000]
+  param logits.bias -> ResNet/logits/bias: [1000]
+  op ResNet/logits = Linear(x=ResNet/x#3; out=1000, use_bias=true) params(weight=ResNet/logits/weight, bias=ResNet/logits/bias) -> ResNet/logits: [N, 1000]
+  output logits = ResNet/logits: [N, 1000]

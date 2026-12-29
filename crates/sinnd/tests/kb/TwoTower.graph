@@ -1,0 +1,94 @@
+model TwoTower
+  doc "\n    Retrieval with content features in both towers (Yi et al., Figure 2). `seed` is the video a user watches now and\n    `item` a possible next one, each as video and channel; the numbers are for example views and likes.\n    "
+  hparam numbers = 2
+  hparam videos = 1000000
+  hparam channels = 100000
+  hparam dim = 64
+  hparam widths = (1024, 512, 128)
+  hparam temperature = 0.05
+  input TwoTower/watched: [N, W] @dtype(:int64)
+  input TwoTower/seed: [N, 2] @dtype(:int64)
+  input TwoTower/seed_numbers: [N, 2]
+  input TwoTower/item: [M, 2] @dtype(:int64)
+  input TwoTower/item_numbers: [M, 2]
+  param channel.weight -> TwoTower/channel/weight: [100000, 64]
+  param video.weight -> TwoTower/video/weight: [1000000, 64]
+  op TwoTower/video = Embedding(tokens=TwoTower/watched; num=1000000, dim=64) shared video params(weight=TwoTower/video/weight) -> TwoTower/video: [N, W, 64]
+  layer TwoTower/Average = Average(vectors=TwoTower/video, ids=TwoTower/watched) -> TwoTower/Average/y
+    const TwoTower/Average/Const = 0 -> TwoTower/Average/Const: []
+    op TwoTower/Average/Greater = Greater ".>"(a=TwoTower/watched, b=TwoTower/Average/Const) -> TwoTower/Average/Greater: [N, W]
+    const TwoTower/Average/Const#2 = 1.0 -> TwoTower/Average/Const#2: []
+    const TwoTower/Average/Const#3 = 0.0 -> TwoTower/Average/Const#3: []
+    op TwoTower/Average/known = Where(condition=TwoTower/Average/Greater, a=TwoTower/Average/Const#2, b=TwoTower/Average/Const#3) -> TwoTower/Average/known: [N, W]
+    op TwoTower/Average/Unsqueeze = Unsqueeze(x=TwoTower/Average/known; axis=2) -> TwoTower/Average/Unsqueeze: [N, W, 1]
+    op TwoTower/Average/Mul = Mul ".*"(a=TwoTower/video, b=TwoTower/Average/Unsqueeze) -> TwoTower/Average/Mul: [N, W, 64]
+    op TwoTower/Average/total = Sum(x=TwoTower/Average/Mul; axes=(1,), keepdims=false) -> TwoTower/Average/total: [N, 64]
+    op TwoTower/Average/Sum = Sum(x=TwoTower/Average/known; axes=(1,), keepdims=true) -> TwoTower/Average/Sum: [N, 1]
+    const TwoTower/Average/Const#4 = 1.0 -> TwoTower/Average/Const#4: []
+    op TwoTower/Average/max = max(a=TwoTower/Average/Sum, b=TwoTower/Average/Const#4) -> TwoTower/Average/max: [N, 1]
+    op TwoTower/Average/y = Div "./"(a=TwoTower/Average/total, b=TwoTower/Average/max) -> TwoTower/Average/y: [N, 64]
+  index TwoTower/Index = TwoTower/seed[:, 0] -> TwoTower/Index: [N]
+  op TwoTower/video#2 = Embedding(tokens=TwoTower/Index; num=1000000, dim=64) shared video params(weight=TwoTower/video/weight) -> TwoTower/video#2: [N, 64]
+  index TwoTower/Index#2 = TwoTower/seed[:, 1] -> TwoTower/Index#2: [N]
+  op TwoTower/channel = Embedding(tokens=TwoTower/Index#2; num=100000, dim=64) shared channel params(weight=TwoTower/channel/weight) -> TwoTower/channel: [N, 64]
+  op TwoTower/asked = Concat(xs=TwoTower/Average/y, xs=TwoTower/video#2, xs=TwoTower/channel, xs=TwoTower/seed_numbers; axis=1) -> TwoTower/asked: [N, 194]
+  index TwoTower/Index#3 = TwoTower/item[:, 0] -> TwoTower/Index#3: [M]
+  op TwoTower/video#3 = Embedding(tokens=TwoTower/Index#3; num=1000000, dim=64) shared video params(weight=TwoTower/video/weight) -> TwoTower/video#3: [M, 64]
+  index TwoTower/Index#4 = TwoTower/item[:, 1] -> TwoTower/Index#4: [M]
+  op TwoTower/channel#2 = Embedding(tokens=TwoTower/Index#4; num=100000, dim=64) shared channel params(weight=TwoTower/channel/weight) -> TwoTower/channel#2: [M, 64]
+  op TwoTower/offered = Concat(xs=TwoTower/video#3, xs=TwoTower/channel#2, xs=TwoTower/item_numbers; axis=1) -> TwoTower/offered: [M, 130]
+  layer TwoTower/Tower = Tower(x=TwoTower/asked; widths=(1024, 512, 128)) -> TwoTower/Tower/for[2]/y
+    for TwoTower/Tower/for × 3
+      iteration TwoTower/Tower/for[0]
+        param Tower/for[0]/Linear.weight -> TwoTower/Tower/for[0]/Linear/weight: [194, 1024]
+        param Tower/for[0]/Linear.bias -> TwoTower/Tower/for[0]/Linear/bias: [1024]
+        op TwoTower/Tower/for[0]/Linear = Linear(x=TwoTower/asked; out=1024, use_bias=true) params(weight=TwoTower/Tower/for[0]/Linear/weight, bias=TwoTower/Tower/for[0]/Linear/bias) -> TwoTower/Tower/for[0]/Linear: [N, 1024]
+        op TwoTower/Tower/for[0]/y = ReLU(x=TwoTower/Tower/for[0]/Linear) -> TwoTower/Tower/for[0]/y: [N, 1024]
+      iteration TwoTower/Tower/for[1]
+        param Tower/for[1]/Linear.weight -> TwoTower/Tower/for[1]/Linear/weight: [1024, 512]
+        param Tower/for[1]/Linear.bias -> TwoTower/Tower/for[1]/Linear/bias: [512]
+        op TwoTower/Tower/for[1]/Linear = Linear(x=TwoTower/Tower/for[0]/y; out=512, use_bias=true) params(weight=TwoTower/Tower/for[1]/Linear/weight, bias=TwoTower/Tower/for[1]/Linear/bias) -> TwoTower/Tower/for[1]/Linear: [N, 512]
+        op TwoTower/Tower/for[1]/y = ReLU(x=TwoTower/Tower/for[1]/Linear) -> TwoTower/Tower/for[1]/y: [N, 512]
+      iteration TwoTower/Tower/for[2]
+        param Tower/for[2]/Linear.weight -> TwoTower/Tower/for[2]/Linear/weight: [512, 128]
+        param Tower/for[2]/Linear.bias -> TwoTower/Tower/for[2]/Linear/bias: [128]
+        op TwoTower/Tower/for[2]/Linear = Linear(x=TwoTower/Tower/for[1]/y; out=128, use_bias=true) params(weight=TwoTower/Tower/for[2]/Linear/weight, bias=TwoTower/Tower/for[2]/Linear/bias) -> TwoTower/Tower/for[2]/Linear: [N, 128]
+        op TwoTower/Tower/for[2]/y = ReLU(x=TwoTower/Tower/for[2]/Linear) -> TwoTower/Tower/for[2]/y: [N, 128]
+  layer TwoTower/L2Normalize = L2Normalize(x=TwoTower/Tower/for[2]/y; axis=1, eps=1e-12, guard=:max) -> TwoTower/L2Normalize/y
+    op TwoTower/L2Normalize/Mul = Mul ".*"(a=TwoTower/Tower/for[2]/y, b=TwoTower/Tower/for[2]/y) -> TwoTower/L2Normalize/Mul: [N, 128]
+    op TwoTower/L2Normalize/squares = Sum(x=TwoTower/L2Normalize/Mul; axes=(1,), keepdims=true) -> TwoTower/L2Normalize/squares: [N, 1]
+    op TwoTower/L2Normalize/sqrt = sqrt(x=TwoTower/L2Normalize/squares) -> TwoTower/L2Normalize/sqrt: [N, 1]
+    const TwoTower/L2Normalize/Const = 1e-12 -> TwoTower/L2Normalize/Const: []
+    op TwoTower/L2Normalize/norm = max(a=TwoTower/L2Normalize/sqrt, b=TwoTower/L2Normalize/Const) -> TwoTower/L2Normalize/norm: [N, 1]
+    op TwoTower/L2Normalize/y = Div "./"(a=TwoTower/Tower/for[2]/y, b=TwoTower/L2Normalize/norm) -> TwoTower/L2Normalize/y: [N, 128]
+  layer TwoTower/Tower#2 = Tower(x=TwoTower/offered; widths=(1024, 512, 128)) -> TwoTower/Tower#2/for[2]/y
+    for TwoTower/Tower#2/for × 3
+      iteration TwoTower/Tower#2/for[0]
+        param Tower#2/for[0]/Linear.weight -> TwoTower/Tower#2/for[0]/Linear/weight: [130, 1024]
+        param Tower#2/for[0]/Linear.bias -> TwoTower/Tower#2/for[0]/Linear/bias: [1024]
+        op TwoTower/Tower#2/for[0]/Linear = Linear(x=TwoTower/offered; out=1024, use_bias=true) params(weight=TwoTower/Tower#2/for[0]/Linear/weight, bias=TwoTower/Tower#2/for[0]/Linear/bias) -> TwoTower/Tower#2/for[0]/Linear: [M, 1024]
+        op TwoTower/Tower#2/for[0]/y = ReLU(x=TwoTower/Tower#2/for[0]/Linear) -> TwoTower/Tower#2/for[0]/y: [M, 1024]
+      iteration TwoTower/Tower#2/for[1]
+        param Tower#2/for[1]/Linear.weight -> TwoTower/Tower#2/for[1]/Linear/weight: [1024, 512]
+        param Tower#2/for[1]/Linear.bias -> TwoTower/Tower#2/for[1]/Linear/bias: [512]
+        op TwoTower/Tower#2/for[1]/Linear = Linear(x=TwoTower/Tower#2/for[0]/y; out=512, use_bias=true) params(weight=TwoTower/Tower#2/for[1]/Linear/weight, bias=TwoTower/Tower#2/for[1]/Linear/bias) -> TwoTower/Tower#2/for[1]/Linear: [M, 512]
+        op TwoTower/Tower#2/for[1]/y = ReLU(x=TwoTower/Tower#2/for[1]/Linear) -> TwoTower/Tower#2/for[1]/y: [M, 512]
+      iteration TwoTower/Tower#2/for[2]
+        param Tower#2/for[2]/Linear.weight -> TwoTower/Tower#2/for[2]/Linear/weight: [512, 128]
+        param Tower#2/for[2]/Linear.bias -> TwoTower/Tower#2/for[2]/Linear/bias: [128]
+        op TwoTower/Tower#2/for[2]/Linear = Linear(x=TwoTower/Tower#2/for[1]/y; out=128, use_bias=true) params(weight=TwoTower/Tower#2/for[2]/Linear/weight, bias=TwoTower/Tower#2/for[2]/Linear/bias) -> TwoTower/Tower#2/for[2]/Linear: [M, 128]
+        op TwoTower/Tower#2/for[2]/y = ReLU(x=TwoTower/Tower#2/for[2]/Linear) -> TwoTower/Tower#2/for[2]/y: [M, 128]
+  layer TwoTower/L2Normalize#2 = L2Normalize(x=TwoTower/Tower#2/for[2]/y; axis=1, eps=1e-12, guard=:max) -> TwoTower/L2Normalize#2/y
+    op TwoTower/L2Normalize#2/Mul = Mul ".*"(a=TwoTower/Tower#2/for[2]/y, b=TwoTower/Tower#2/for[2]/y) -> TwoTower/L2Normalize#2/Mul: [M, 128]
+    op TwoTower/L2Normalize#2/squares = Sum(x=TwoTower/L2Normalize#2/Mul; axes=(1,), keepdims=true) -> TwoTower/L2Normalize#2/squares: [M, 1]
+    op TwoTower/L2Normalize#2/sqrt = sqrt(x=TwoTower/L2Normalize#2/squares) -> TwoTower/L2Normalize#2/sqrt: [M, 1]
+    const TwoTower/L2Normalize#2/Const = 1e-12 -> TwoTower/L2Normalize#2/Const: []
+    op TwoTower/L2Normalize#2/norm = max(a=TwoTower/L2Normalize#2/sqrt, b=TwoTower/L2Normalize#2/Const) -> TwoTower/L2Normalize#2/norm: [M, 1]
+    op TwoTower/L2Normalize#2/y = Div "./"(a=TwoTower/Tower#2/for[2]/y, b=TwoTower/L2Normalize#2/norm) -> TwoTower/L2Normalize#2/y: [M, 128]
+  op TwoTower/Transpose = Transpose "'"(x=TwoTower/L2Normalize#2/y) -> TwoTower/Transpose: [128, M]
+  op TwoTower/MatMul = MatMul "*"(a=TwoTower/L2Normalize/y, b=TwoTower/Transpose) -> TwoTower/MatMul: [N, M]
+  const TwoTower/Const = 0.05 -> TwoTower/Const: []
+  op TwoTower/score = Div "/"(a=TwoTower/MatMul, b=TwoTower/Const) -> TwoTower/score: [N, M]
+  output score = TwoTower/score: [N, M]
+  output query = TwoTower/L2Normalize/y: [N, 128]
+  output candidate = TwoTower/L2Normalize#2/y: [M, 128]

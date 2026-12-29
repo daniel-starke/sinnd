@@ -1,0 +1,595 @@
+model Xception
+  doc "Xception: entry flow, eight middle-flow blocks, exit flow."
+  hparam middle = 8
+  hparam classes = 1000
+  input Xception/img: [N, 3, 299, 299]
+  group Xception/Entry flow "Entry flow"
+    param Entry flow/Conv.weight -> Xception/Entry flow/Conv/weight: [32, 3, 3, 3]
+    op Xception/Entry flow/Conv = Conv(x=Xception/img; out=32, kernel=(3,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/Conv/weight) -> Xception/Entry flow/Conv: [N, 32, 149, 149]
+    param Entry flow/BatchNorm.scale -> Xception/Entry flow/BatchNorm/scale: [32]
+    param Entry flow/BatchNorm.bias -> Xception/Entry flow/BatchNorm/bias: [32]
+    state Entry flow/BatchNorm.mean -> Xception/Entry flow/BatchNorm/mean: [32]
+      doc "Running mean."
+    state Entry flow/BatchNorm.var -> Xception/Entry flow/BatchNorm/var: [32]
+      doc "Running variance."
+    op Xception/Entry flow/BatchNorm = BatchNorm(x=Xception/Entry flow/Conv; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/BatchNorm/scale, bias=Xception/Entry flow/BatchNorm/bias, mean=Xception/Entry flow/BatchNorm/mean, var=Xception/Entry flow/BatchNorm/var) -> Xception/Entry flow/BatchNorm: [N, 32, 149, 149]
+    op Xception/Entry flow/x = ReLU(x=Xception/Entry flow/BatchNorm) -> Xception/Entry flow/x: [N, 32, 149, 149]
+    param Entry flow/Conv#2.weight -> Xception/Entry flow/Conv#2/weight: [64, 32, 3, 3]
+    op Xception/Entry flow/Conv#2 = Conv(x=Xception/Entry flow/x; out=64, kernel=(3,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/Conv#2/weight) -> Xception/Entry flow/Conv#2: [N, 64, 147, 147]
+    param Entry flow/BatchNorm#2.scale -> Xception/Entry flow/BatchNorm#2/scale: [64]
+    param Entry flow/BatchNorm#2.bias -> Xception/Entry flow/BatchNorm#2/bias: [64]
+    state Entry flow/BatchNorm#2.mean -> Xception/Entry flow/BatchNorm#2/mean: [64]
+      doc "Running mean."
+    state Entry flow/BatchNorm#2.var -> Xception/Entry flow/BatchNorm#2/var: [64]
+      doc "Running variance."
+    op Xception/Entry flow/BatchNorm#2 = BatchNorm(x=Xception/Entry flow/Conv#2; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/BatchNorm#2/scale, bias=Xception/Entry flow/BatchNorm#2/bias, mean=Xception/Entry flow/BatchNorm#2/mean, var=Xception/Entry flow/BatchNorm#2/var) -> Xception/Entry flow/BatchNorm#2: [N, 64, 147, 147]
+    op Xception/Entry flow/x#2 = ReLU(x=Xception/Entry flow/BatchNorm#2) -> Xception/Entry flow/x#2: [N, 64, 147, 147]
+    layer Xception/Entry flow/XceptionBlock = XceptionBlock(x=Xception/Entry flow/x#2; widths=(128, 128), stride=2, relu_first=false) -> Xception/Entry flow/XceptionBlock/y
+      for Xception/Entry flow/XceptionBlock/for × 2
+        iteration Xception/Entry flow/XceptionBlock/for[0]
+          layer Xception/Entry flow/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Entry flow/x#2; out=128) -> Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/y
+            param Entry flow/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/Conv/weight: [64, 1, 3, 3]
+            op Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Entry flow/x#2; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=64, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/Conv: [N, 64, 147, 147]
+            param Entry flow/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/y/weight: [128, 64, 1, 1]
+            op Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/Conv; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/y: [N, 128, 147, 147]
+          param Entry flow/XceptionBlock/for[0]/h.scale -> Xception/Entry flow/XceptionBlock/for[0]/h/scale: [128]
+          param Entry flow/XceptionBlock/for[0]/h.bias -> Xception/Entry flow/XceptionBlock/for[0]/h/bias: [128]
+          state Entry flow/XceptionBlock/for[0]/h.mean -> Xception/Entry flow/XceptionBlock/for[0]/h/mean: [128]
+            doc "Running mean."
+          state Entry flow/XceptionBlock/for[0]/h.var -> Xception/Entry flow/XceptionBlock/for[0]/h/var: [128]
+            doc "Running variance."
+          op Xception/Entry flow/XceptionBlock/for[0]/h = BatchNorm(x=Xception/Entry flow/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock/for[0]/h/scale, bias=Xception/Entry flow/XceptionBlock/for[0]/h/bias, mean=Xception/Entry flow/XceptionBlock/for[0]/h/mean, var=Xception/Entry flow/XceptionBlock/for[0]/h/var) -> Xception/Entry flow/XceptionBlock/for[0]/h: [N, 128, 147, 147]
+        iteration Xception/Entry flow/XceptionBlock/for[1]
+          op Xception/Entry flow/XceptionBlock/for[1]/h = ReLU(x=Xception/Entry flow/XceptionBlock/for[0]/h) -> Xception/Entry flow/XceptionBlock/for[1]/h: [N, 128, 147, 147]
+          layer Xception/Entry flow/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Entry flow/XceptionBlock/for[1]/h; out=128) -> Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/y
+            param Entry flow/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/Conv/weight: [128, 1, 3, 3]
+            op Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Entry flow/XceptionBlock/for[1]/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=128, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/Conv: [N, 128, 147, 147]
+            param Entry flow/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/y/weight: [128, 128, 1, 1]
+            op Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/Conv; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/y: [N, 128, 147, 147]
+          param Entry flow/XceptionBlock/for[1]/h#2.scale -> Xception/Entry flow/XceptionBlock/for[1]/h#2/scale: [128]
+          param Entry flow/XceptionBlock/for[1]/h#2.bias -> Xception/Entry flow/XceptionBlock/for[1]/h#2/bias: [128]
+          state Entry flow/XceptionBlock/for[1]/h#2.mean -> Xception/Entry flow/XceptionBlock/for[1]/h#2/mean: [128]
+            doc "Running mean."
+          state Entry flow/XceptionBlock/for[1]/h#2.var -> Xception/Entry flow/XceptionBlock/for[1]/h#2/var: [128]
+            doc "Running variance."
+          op Xception/Entry flow/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock/for[1]/h#2/scale, bias=Xception/Entry flow/XceptionBlock/for[1]/h#2/bias, mean=Xception/Entry flow/XceptionBlock/for[1]/h#2/mean, var=Xception/Entry flow/XceptionBlock/for[1]/h#2/var) -> Xception/Entry flow/XceptionBlock/for[1]/h#2: [N, 128, 147, 147]
+      op Xception/Entry flow/XceptionBlock/h#2 = MaxPool(x=Xception/Entry flow/XceptionBlock/for[1]/h#2; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=false) -> Xception/Entry flow/XceptionBlock/h#2: [N, 128, 74, 74]
+      cluster Xception/Entry flow/XceptionBlock/@cluster @label("projection")
+        param Entry flow/XceptionBlock/Conv.weight -> Xception/Entry flow/XceptionBlock/Conv/weight: [128, 64, 1, 1]
+        op Xception/Entry flow/XceptionBlock/Conv = Conv(x=Xception/Entry flow/x#2; out=128, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock/Conv/weight) -> Xception/Entry flow/XceptionBlock/Conv: [N, 128, 74, 74]
+        param Entry flow/XceptionBlock/skip#2.scale -> Xception/Entry flow/XceptionBlock/skip#2/scale: [128]
+        param Entry flow/XceptionBlock/skip#2.bias -> Xception/Entry flow/XceptionBlock/skip#2/bias: [128]
+        state Entry flow/XceptionBlock/skip#2.mean -> Xception/Entry flow/XceptionBlock/skip#2/mean: [128]
+          doc "Running mean."
+        state Entry flow/XceptionBlock/skip#2.var -> Xception/Entry flow/XceptionBlock/skip#2/var: [128]
+          doc "Running variance."
+        op Xception/Entry flow/XceptionBlock/skip#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock/Conv; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock/skip#2/scale, bias=Xception/Entry flow/XceptionBlock/skip#2/bias, mean=Xception/Entry flow/XceptionBlock/skip#2/mean, var=Xception/Entry flow/XceptionBlock/skip#2/var) -> Xception/Entry flow/XceptionBlock/skip#2: [N, 128, 74, 74]
+      op Xception/Entry flow/XceptionBlock/y = Add "+"(a=Xception/Entry flow/XceptionBlock/h#2, b=Xception/Entry flow/XceptionBlock/skip#2) -> Xception/Entry flow/XceptionBlock/y: [N, 128, 74, 74]
+    layer Xception/Entry flow/XceptionBlock#2 = XceptionBlock(x=Xception/Entry flow/XceptionBlock/y; widths=(256, 256), stride=2, relu_first=true) -> Xception/Entry flow/XceptionBlock#2/y
+      for Xception/Entry flow/XceptionBlock#2/for × 2
+        iteration Xception/Entry flow/XceptionBlock#2/for[0]
+          op Xception/Entry flow/XceptionBlock#2/for[0]/h = ReLU(x=Xception/Entry flow/XceptionBlock/y) -> Xception/Entry flow/XceptionBlock#2/for[0]/h: [N, 128, 74, 74]
+          layer Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv = SeparableConv(x=Xception/Entry flow/XceptionBlock#2/for[0]/h; out=256) -> Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/y
+            param Entry flow/XceptionBlock#2/for[0]/SeparableConv/Conv.weight -> Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/Conv/weight: [128, 1, 3, 3]
+            op Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/Conv = Conv(x=Xception/Entry flow/XceptionBlock#2/for[0]/h; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=128, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/Conv/weight) -> Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/Conv: [N, 128, 74, 74]
+            param Entry flow/XceptionBlock#2/for[0]/SeparableConv/y.weight -> Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/y/weight: [256, 128, 1, 1]
+            op Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/y = Conv(x=Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/Conv; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/y/weight) -> Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/y: [N, 256, 74, 74]
+          param Entry flow/XceptionBlock#2/for[0]/h#2.scale -> Xception/Entry flow/XceptionBlock#2/for[0]/h#2/scale: [256]
+          param Entry flow/XceptionBlock#2/for[0]/h#2.bias -> Xception/Entry flow/XceptionBlock#2/for[0]/h#2/bias: [256]
+          state Entry flow/XceptionBlock#2/for[0]/h#2.mean -> Xception/Entry flow/XceptionBlock#2/for[0]/h#2/mean: [256]
+            doc "Running mean."
+          state Entry flow/XceptionBlock#2/for[0]/h#2.var -> Xception/Entry flow/XceptionBlock#2/for[0]/h#2/var: [256]
+            doc "Running variance."
+          op Xception/Entry flow/XceptionBlock#2/for[0]/h#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock#2/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock#2/for[0]/h#2/scale, bias=Xception/Entry flow/XceptionBlock#2/for[0]/h#2/bias, mean=Xception/Entry flow/XceptionBlock#2/for[0]/h#2/mean, var=Xception/Entry flow/XceptionBlock#2/for[0]/h#2/var) -> Xception/Entry flow/XceptionBlock#2/for[0]/h#2: [N, 256, 74, 74]
+        iteration Xception/Entry flow/XceptionBlock#2/for[1]
+          op Xception/Entry flow/XceptionBlock#2/for[1]/h = ReLU(x=Xception/Entry flow/XceptionBlock#2/for[0]/h#2) -> Xception/Entry flow/XceptionBlock#2/for[1]/h: [N, 256, 74, 74]
+          layer Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv = SeparableConv(x=Xception/Entry flow/XceptionBlock#2/for[1]/h; out=256) -> Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/y
+            param Entry flow/XceptionBlock#2/for[1]/SeparableConv/Conv.weight -> Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/Conv/weight: [256, 1, 3, 3]
+            op Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/Conv = Conv(x=Xception/Entry flow/XceptionBlock#2/for[1]/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=256, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/Conv/weight) -> Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/Conv: [N, 256, 74, 74]
+            param Entry flow/XceptionBlock#2/for[1]/SeparableConv/y.weight -> Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/y/weight: [256, 256, 1, 1]
+            op Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/y = Conv(x=Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/Conv; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/y/weight) -> Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/y: [N, 256, 74, 74]
+          param Entry flow/XceptionBlock#2/for[1]/h#2.scale -> Xception/Entry flow/XceptionBlock#2/for[1]/h#2/scale: [256]
+          param Entry flow/XceptionBlock#2/for[1]/h#2.bias -> Xception/Entry flow/XceptionBlock#2/for[1]/h#2/bias: [256]
+          state Entry flow/XceptionBlock#2/for[1]/h#2.mean -> Xception/Entry flow/XceptionBlock#2/for[1]/h#2/mean: [256]
+            doc "Running mean."
+          state Entry flow/XceptionBlock#2/for[1]/h#2.var -> Xception/Entry flow/XceptionBlock#2/for[1]/h#2/var: [256]
+            doc "Running variance."
+          op Xception/Entry flow/XceptionBlock#2/for[1]/h#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock#2/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock#2/for[1]/h#2/scale, bias=Xception/Entry flow/XceptionBlock#2/for[1]/h#2/bias, mean=Xception/Entry flow/XceptionBlock#2/for[1]/h#2/mean, var=Xception/Entry flow/XceptionBlock#2/for[1]/h#2/var) -> Xception/Entry flow/XceptionBlock#2/for[1]/h#2: [N, 256, 74, 74]
+      op Xception/Entry flow/XceptionBlock#2/h#2 = MaxPool(x=Xception/Entry flow/XceptionBlock#2/for[1]/h#2; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=false) -> Xception/Entry flow/XceptionBlock#2/h#2: [N, 256, 37, 37]
+      cluster Xception/Entry flow/XceptionBlock#2/@cluster @label("projection")
+        param Entry flow/XceptionBlock#2/Conv.weight -> Xception/Entry flow/XceptionBlock#2/Conv/weight: [256, 128, 1, 1]
+        op Xception/Entry flow/XceptionBlock#2/Conv = Conv(x=Xception/Entry flow/XceptionBlock/y; out=256, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#2/Conv/weight) -> Xception/Entry flow/XceptionBlock#2/Conv: [N, 256, 37, 37]
+        param Entry flow/XceptionBlock#2/skip#2.scale -> Xception/Entry flow/XceptionBlock#2/skip#2/scale: [256]
+        param Entry flow/XceptionBlock#2/skip#2.bias -> Xception/Entry flow/XceptionBlock#2/skip#2/bias: [256]
+        state Entry flow/XceptionBlock#2/skip#2.mean -> Xception/Entry flow/XceptionBlock#2/skip#2/mean: [256]
+          doc "Running mean."
+        state Entry flow/XceptionBlock#2/skip#2.var -> Xception/Entry flow/XceptionBlock#2/skip#2/var: [256]
+          doc "Running variance."
+        op Xception/Entry flow/XceptionBlock#2/skip#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock#2/Conv; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock#2/skip#2/scale, bias=Xception/Entry flow/XceptionBlock#2/skip#2/bias, mean=Xception/Entry flow/XceptionBlock#2/skip#2/mean, var=Xception/Entry flow/XceptionBlock#2/skip#2/var) -> Xception/Entry flow/XceptionBlock#2/skip#2: [N, 256, 37, 37]
+      op Xception/Entry flow/XceptionBlock#2/y = Add "+"(a=Xception/Entry flow/XceptionBlock#2/h#2, b=Xception/Entry flow/XceptionBlock#2/skip#2) -> Xception/Entry flow/XceptionBlock#2/y: [N, 256, 37, 37]
+    layer Xception/Entry flow/XceptionBlock#3 = XceptionBlock(x=Xception/Entry flow/XceptionBlock#2/y; widths=(728, 728), stride=2, relu_first=true) -> Xception/Entry flow/XceptionBlock#3/y
+      for Xception/Entry flow/XceptionBlock#3/for × 2
+        iteration Xception/Entry flow/XceptionBlock#3/for[0]
+          op Xception/Entry flow/XceptionBlock#3/for[0]/h = ReLU(x=Xception/Entry flow/XceptionBlock#2/y) -> Xception/Entry flow/XceptionBlock#3/for[0]/h: [N, 256, 37, 37]
+          layer Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv = SeparableConv(x=Xception/Entry flow/XceptionBlock#3/for[0]/h; out=728) -> Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/y
+            param Entry flow/XceptionBlock#3/for[0]/SeparableConv/Conv.weight -> Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/Conv/weight: [256, 1, 3, 3]
+            op Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/Conv = Conv(x=Xception/Entry flow/XceptionBlock#3/for[0]/h; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=256, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/Conv/weight) -> Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/Conv: [N, 256, 37, 37]
+            param Entry flow/XceptionBlock#3/for[0]/SeparableConv/y.weight -> Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/y/weight: [728, 256, 1, 1]
+            op Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/y = Conv(x=Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/y/weight) -> Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/y: [N, 728, 37, 37]
+          param Entry flow/XceptionBlock#3/for[0]/h#2.scale -> Xception/Entry flow/XceptionBlock#3/for[0]/h#2/scale: [728]
+          param Entry flow/XceptionBlock#3/for[0]/h#2.bias -> Xception/Entry flow/XceptionBlock#3/for[0]/h#2/bias: [728]
+          state Entry flow/XceptionBlock#3/for[0]/h#2.mean -> Xception/Entry flow/XceptionBlock#3/for[0]/h#2/mean: [728]
+            doc "Running mean."
+          state Entry flow/XceptionBlock#3/for[0]/h#2.var -> Xception/Entry flow/XceptionBlock#3/for[0]/h#2/var: [728]
+            doc "Running variance."
+          op Xception/Entry flow/XceptionBlock#3/for[0]/h#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock#3/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock#3/for[0]/h#2/scale, bias=Xception/Entry flow/XceptionBlock#3/for[0]/h#2/bias, mean=Xception/Entry flow/XceptionBlock#3/for[0]/h#2/mean, var=Xception/Entry flow/XceptionBlock#3/for[0]/h#2/var) -> Xception/Entry flow/XceptionBlock#3/for[0]/h#2: [N, 728, 37, 37]
+        iteration Xception/Entry flow/XceptionBlock#3/for[1]
+          op Xception/Entry flow/XceptionBlock#3/for[1]/h = ReLU(x=Xception/Entry flow/XceptionBlock#3/for[0]/h#2) -> Xception/Entry flow/XceptionBlock#3/for[1]/h: [N, 728, 37, 37]
+          layer Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv = SeparableConv(x=Xception/Entry flow/XceptionBlock#3/for[1]/h; out=728) -> Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/y
+            param Entry flow/XceptionBlock#3/for[1]/SeparableConv/Conv.weight -> Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+            op Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/Conv = Conv(x=Xception/Entry flow/XceptionBlock#3/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/Conv/weight) -> Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/Conv: [N, 728, 37, 37]
+            param Entry flow/XceptionBlock#3/for[1]/SeparableConv/y.weight -> Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+            op Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/y = Conv(x=Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/y/weight) -> Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/y: [N, 728, 37, 37]
+          param Entry flow/XceptionBlock#3/for[1]/h#2.scale -> Xception/Entry flow/XceptionBlock#3/for[1]/h#2/scale: [728]
+          param Entry flow/XceptionBlock#3/for[1]/h#2.bias -> Xception/Entry flow/XceptionBlock#3/for[1]/h#2/bias: [728]
+          state Entry flow/XceptionBlock#3/for[1]/h#2.mean -> Xception/Entry flow/XceptionBlock#3/for[1]/h#2/mean: [728]
+            doc "Running mean."
+          state Entry flow/XceptionBlock#3/for[1]/h#2.var -> Xception/Entry flow/XceptionBlock#3/for[1]/h#2/var: [728]
+            doc "Running variance."
+          op Xception/Entry flow/XceptionBlock#3/for[1]/h#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock#3/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock#3/for[1]/h#2/scale, bias=Xception/Entry flow/XceptionBlock#3/for[1]/h#2/bias, mean=Xception/Entry flow/XceptionBlock#3/for[1]/h#2/mean, var=Xception/Entry flow/XceptionBlock#3/for[1]/h#2/var) -> Xception/Entry flow/XceptionBlock#3/for[1]/h#2: [N, 728, 37, 37]
+      op Xception/Entry flow/XceptionBlock#3/h#2 = MaxPool(x=Xception/Entry flow/XceptionBlock#3/for[1]/h#2; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=false) -> Xception/Entry flow/XceptionBlock#3/h#2: [N, 728, 19, 19]
+      cluster Xception/Entry flow/XceptionBlock#3/@cluster @label("projection")
+        param Entry flow/XceptionBlock#3/Conv.weight -> Xception/Entry flow/XceptionBlock#3/Conv/weight: [728, 256, 1, 1]
+        op Xception/Entry flow/XceptionBlock#3/Conv = Conv(x=Xception/Entry flow/XceptionBlock#2/y; out=728, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Entry flow/XceptionBlock#3/Conv/weight) -> Xception/Entry flow/XceptionBlock#3/Conv: [N, 728, 19, 19]
+        param Entry flow/XceptionBlock#3/skip#2.scale -> Xception/Entry flow/XceptionBlock#3/skip#2/scale: [728]
+        param Entry flow/XceptionBlock#3/skip#2.bias -> Xception/Entry flow/XceptionBlock#3/skip#2/bias: [728]
+        state Entry flow/XceptionBlock#3/skip#2.mean -> Xception/Entry flow/XceptionBlock#3/skip#2/mean: [728]
+          doc "Running mean."
+        state Entry flow/XceptionBlock#3/skip#2.var -> Xception/Entry flow/XceptionBlock#3/skip#2/var: [728]
+          doc "Running variance."
+        op Xception/Entry flow/XceptionBlock#3/skip#2 = BatchNorm(x=Xception/Entry flow/XceptionBlock#3/Conv; eps=1e-5, momentum=0.9) params(scale=Xception/Entry flow/XceptionBlock#3/skip#2/scale, bias=Xception/Entry flow/XceptionBlock#3/skip#2/bias, mean=Xception/Entry flow/XceptionBlock#3/skip#2/mean, var=Xception/Entry flow/XceptionBlock#3/skip#2/var) -> Xception/Entry flow/XceptionBlock#3/skip#2: [N, 728, 19, 19]
+      op Xception/Entry flow/XceptionBlock#3/y = Add "+"(a=Xception/Entry flow/XceptionBlock#3/h#2, b=Xception/Entry flow/XceptionBlock#3/skip#2) -> Xception/Entry flow/XceptionBlock#3/y: [N, 728, 19, 19]
+  group Xception/Middle flow "Middle flow"
+    for Xception/Middle flow/for × 8
+      iteration Xception/Middle flow/for[0]
+        layer Xception/Middle flow/for[0]/XceptionBlock = XceptionBlock(x=Xception/Entry flow/XceptionBlock#3/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[0]/XceptionBlock/y
+          for Xception/Middle flow/for[0]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[0]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[0]/XceptionBlock/for[0]/h = ReLU(x=Xception/Entry flow/XceptionBlock#3/y) -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[0]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[0]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[0]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[0]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[0]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[0]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[0]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[0]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[0]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[0]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[0]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[0]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[0]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[0]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[0]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[0]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[0]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[0]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[0]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[0]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[0]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[0]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[0]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[0]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[0]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[0]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[0]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[0]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[0]/XceptionBlock/for[2]/h#2, b=Xception/Entry flow/XceptionBlock#3/y) -> Xception/Middle flow/for[0]/XceptionBlock/y: [N, 728, 19, 19]
+      iteration Xception/Middle flow/for[1]
+        layer Xception/Middle flow/for[1]/XceptionBlock = XceptionBlock(x=Xception/Middle flow/for[0]/XceptionBlock/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[1]/XceptionBlock/y
+          for Xception/Middle flow/for[1]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[1]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[1]/XceptionBlock/for[0]/h = ReLU(x=Xception/Middle flow/for[0]/XceptionBlock/y) -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[1]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[1]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[1]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[1]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[1]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[1]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[1]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[1]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[1]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[1]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[1]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[1]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[1]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[1]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[1]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[1]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[1]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[1]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[1]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[1]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[1]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[1]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[1]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[1]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[1]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[1]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[1]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[1]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[1]/XceptionBlock/for[2]/h#2, b=Xception/Middle flow/for[0]/XceptionBlock/y) -> Xception/Middle flow/for[1]/XceptionBlock/y: [N, 728, 19, 19]
+      iteration Xception/Middle flow/for[2]
+        layer Xception/Middle flow/for[2]/XceptionBlock = XceptionBlock(x=Xception/Middle flow/for[1]/XceptionBlock/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[2]/XceptionBlock/y
+          for Xception/Middle flow/for[2]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[2]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[2]/XceptionBlock/for[0]/h = ReLU(x=Xception/Middle flow/for[1]/XceptionBlock/y) -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[2]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[2]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[2]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[2]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[2]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[2]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[2]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[2]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[2]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[2]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[2]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[2]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[2]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[2]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[2]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[2]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[2]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[2]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[2]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[2]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[2]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[2]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[2]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[2]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[2]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[2]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[2]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[2]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[2]/XceptionBlock/for[2]/h#2, b=Xception/Middle flow/for[1]/XceptionBlock/y) -> Xception/Middle flow/for[2]/XceptionBlock/y: [N, 728, 19, 19]
+      iteration Xception/Middle flow/for[3]
+        layer Xception/Middle flow/for[3]/XceptionBlock = XceptionBlock(x=Xception/Middle flow/for[2]/XceptionBlock/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[3]/XceptionBlock/y
+          for Xception/Middle flow/for[3]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[3]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[3]/XceptionBlock/for[0]/h = ReLU(x=Xception/Middle flow/for[2]/XceptionBlock/y) -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[3]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[3]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[3]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[3]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[3]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[3]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[3]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[3]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[3]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[3]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[3]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[3]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[3]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[3]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[3]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[3]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[3]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[3]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[3]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[3]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[3]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[3]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[3]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[3]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[3]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[3]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[3]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[3]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[3]/XceptionBlock/for[2]/h#2, b=Xception/Middle flow/for[2]/XceptionBlock/y) -> Xception/Middle flow/for[3]/XceptionBlock/y: [N, 728, 19, 19]
+      iteration Xception/Middle flow/for[4]
+        layer Xception/Middle flow/for[4]/XceptionBlock = XceptionBlock(x=Xception/Middle flow/for[3]/XceptionBlock/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[4]/XceptionBlock/y
+          for Xception/Middle flow/for[4]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[4]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[4]/XceptionBlock/for[0]/h = ReLU(x=Xception/Middle flow/for[3]/XceptionBlock/y) -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[4]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[4]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[4]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[4]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[4]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[4]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[4]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[4]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[4]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[4]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[4]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[4]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[4]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[4]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[4]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[4]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[4]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[4]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[4]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[4]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[4]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[4]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[4]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[4]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[4]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[4]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[4]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[4]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[4]/XceptionBlock/for[2]/h#2, b=Xception/Middle flow/for[3]/XceptionBlock/y) -> Xception/Middle flow/for[4]/XceptionBlock/y: [N, 728, 19, 19]
+      iteration Xception/Middle flow/for[5]
+        layer Xception/Middle flow/for[5]/XceptionBlock = XceptionBlock(x=Xception/Middle flow/for[4]/XceptionBlock/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[5]/XceptionBlock/y
+          for Xception/Middle flow/for[5]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[5]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[5]/XceptionBlock/for[0]/h = ReLU(x=Xception/Middle flow/for[4]/XceptionBlock/y) -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[5]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[5]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[5]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[5]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[5]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[5]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[5]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[5]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[5]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[5]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[5]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[5]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[5]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[5]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[5]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[5]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[5]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[5]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[5]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[5]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[5]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[5]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[5]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[5]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[5]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[5]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[5]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[5]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[5]/XceptionBlock/for[2]/h#2, b=Xception/Middle flow/for[4]/XceptionBlock/y) -> Xception/Middle flow/for[5]/XceptionBlock/y: [N, 728, 19, 19]
+      iteration Xception/Middle flow/for[6]
+        layer Xception/Middle flow/for[6]/XceptionBlock = XceptionBlock(x=Xception/Middle flow/for[5]/XceptionBlock/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[6]/XceptionBlock/y
+          for Xception/Middle flow/for[6]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[6]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[6]/XceptionBlock/for[0]/h = ReLU(x=Xception/Middle flow/for[5]/XceptionBlock/y) -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[6]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[6]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[6]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[6]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[6]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[6]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[6]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[6]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[6]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[6]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[6]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[6]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[6]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[6]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[6]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[6]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[6]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[6]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[6]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[6]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[6]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[6]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[6]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[6]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[6]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[6]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[6]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[6]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[6]/XceptionBlock/for[2]/h#2, b=Xception/Middle flow/for[5]/XceptionBlock/y) -> Xception/Middle flow/for[6]/XceptionBlock/y: [N, 728, 19, 19]
+      iteration Xception/Middle flow/for[7]
+        layer Xception/Middle flow/for[7]/XceptionBlock = XceptionBlock(x=Xception/Middle flow/for[6]/XceptionBlock/y; widths=(728, 728, 728), stride=1, relu_first=true) -> Xception/Middle flow/for[7]/XceptionBlock/y
+          for Xception/Middle flow/for[7]/XceptionBlock/for × 3
+            iteration Xception/Middle flow/for[7]/XceptionBlock/for[0]
+              op Xception/Middle flow/for[7]/XceptionBlock/for[0]/h = ReLU(x=Xception/Middle flow/for[6]/XceptionBlock/y) -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[7]/XceptionBlock/for[0]/h; out=728) -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/y
+                param Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/Conv.weight -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[7]/XceptionBlock/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/y.weight -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/y = Conv(x=Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/y/weight) -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[7]/XceptionBlock/for[0]/h#2.scale -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/scale: [728]
+              param Middle flow/for[7]/XceptionBlock/for[0]/h#2.bias -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/bias: [728]
+              state Middle flow/for[7]/XceptionBlock/for[0]/h#2.mean -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[7]/XceptionBlock/for[0]/h#2.var -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2 = BatchNorm(x=Xception/Middle flow/for[7]/XceptionBlock/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/scale, bias=Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/bias, mean=Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/mean, var=Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2/var) -> Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[7]/XceptionBlock/for[1]
+              op Xception/Middle flow/for[7]/XceptionBlock/for[1]/h = ReLU(x=Xception/Middle flow/for[7]/XceptionBlock/for[0]/h#2) -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[7]/XceptionBlock/for[1]/h; out=728) -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/y
+                param Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/Conv.weight -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[7]/XceptionBlock/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/y.weight -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/y = Conv(x=Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/y/weight) -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[7]/XceptionBlock/for[1]/h#2.scale -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/scale: [728]
+              param Middle flow/for[7]/XceptionBlock/for[1]/h#2.bias -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/bias: [728]
+              state Middle flow/for[7]/XceptionBlock/for[1]/h#2.mean -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[7]/XceptionBlock/for[1]/h#2.var -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2 = BatchNorm(x=Xception/Middle flow/for[7]/XceptionBlock/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/scale, bias=Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/bias, mean=Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/mean, var=Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2/var) -> Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2: [N, 728, 19, 19]
+            iteration Xception/Middle flow/for[7]/XceptionBlock/for[2]
+              op Xception/Middle flow/for[7]/XceptionBlock/for[2]/h = ReLU(x=Xception/Middle flow/for[7]/XceptionBlock/for[1]/h#2) -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/h: [N, 728, 19, 19]
+              layer Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv = SeparableConv(x=Xception/Middle flow/for[7]/XceptionBlock/for[2]/h; out=728) -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/y
+                param Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/Conv.weight -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+                op Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/Conv = Conv(x=Xception/Middle flow/for[7]/XceptionBlock/for[2]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/Conv/weight) -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/Conv: [N, 728, 19, 19]
+                param Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/y.weight -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/y/weight: [728, 728, 1, 1]
+                op Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/y = Conv(x=Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/y/weight) -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/y: [N, 728, 19, 19]
+              param Middle flow/for[7]/XceptionBlock/for[2]/h#2.scale -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/scale: [728]
+              param Middle flow/for[7]/XceptionBlock/for[2]/h#2.bias -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/bias: [728]
+              state Middle flow/for[7]/XceptionBlock/for[2]/h#2.mean -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/mean: [728]
+                doc "Running mean."
+              state Middle flow/for[7]/XceptionBlock/for[2]/h#2.var -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/var: [728]
+                doc "Running variance."
+              op Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2 = BatchNorm(x=Xception/Middle flow/for[7]/XceptionBlock/for[2]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/scale, bias=Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/bias, mean=Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/mean, var=Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2/var) -> Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2: [N, 728, 19, 19]
+          op Xception/Middle flow/for[7]/XceptionBlock/y = Add "+"(a=Xception/Middle flow/for[7]/XceptionBlock/for[2]/h#2, b=Xception/Middle flow/for[6]/XceptionBlock/y) -> Xception/Middle flow/for[7]/XceptionBlock/y: [N, 728, 19, 19]
+  group Xception/Exit flow "Exit flow"
+    layer Xception/Exit flow/XceptionBlock#4 = XceptionBlock(x=Xception/Middle flow/for[7]/XceptionBlock/y; widths=(728, 1024), stride=2, relu_first=true) -> Xception/Exit flow/XceptionBlock#4/y
+      for Xception/Exit flow/XceptionBlock#4/for × 2
+        iteration Xception/Exit flow/XceptionBlock#4/for[0]
+          op Xception/Exit flow/XceptionBlock#4/for[0]/h = ReLU(x=Xception/Middle flow/for[7]/XceptionBlock/y) -> Xception/Exit flow/XceptionBlock#4/for[0]/h: [N, 728, 19, 19]
+          layer Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv = SeparableConv(x=Xception/Exit flow/XceptionBlock#4/for[0]/h; out=728) -> Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/y
+            param Exit flow/XceptionBlock#4/for[0]/SeparableConv/Conv.weight -> Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+            op Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/Conv = Conv(x=Xception/Exit flow/XceptionBlock#4/for[0]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/Conv/weight) -> Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/Conv: [N, 728, 19, 19]
+            param Exit flow/XceptionBlock#4/for[0]/SeparableConv/y.weight -> Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/y/weight: [728, 728, 1, 1]
+            op Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/y = Conv(x=Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/Conv; out=728, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/y/weight) -> Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/y: [N, 728, 19, 19]
+          param Exit flow/XceptionBlock#4/for[0]/h#2.scale -> Xception/Exit flow/XceptionBlock#4/for[0]/h#2/scale: [728]
+          param Exit flow/XceptionBlock#4/for[0]/h#2.bias -> Xception/Exit flow/XceptionBlock#4/for[0]/h#2/bias: [728]
+          state Exit flow/XceptionBlock#4/for[0]/h#2.mean -> Xception/Exit flow/XceptionBlock#4/for[0]/h#2/mean: [728]
+            doc "Running mean."
+          state Exit flow/XceptionBlock#4/for[0]/h#2.var -> Xception/Exit flow/XceptionBlock#4/for[0]/h#2/var: [728]
+            doc "Running variance."
+          op Xception/Exit flow/XceptionBlock#4/for[0]/h#2 = BatchNorm(x=Xception/Exit flow/XceptionBlock#4/for[0]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Exit flow/XceptionBlock#4/for[0]/h#2/scale, bias=Xception/Exit flow/XceptionBlock#4/for[0]/h#2/bias, mean=Xception/Exit flow/XceptionBlock#4/for[0]/h#2/mean, var=Xception/Exit flow/XceptionBlock#4/for[0]/h#2/var) -> Xception/Exit flow/XceptionBlock#4/for[0]/h#2: [N, 728, 19, 19]
+        iteration Xception/Exit flow/XceptionBlock#4/for[1]
+          op Xception/Exit flow/XceptionBlock#4/for[1]/h = ReLU(x=Xception/Exit flow/XceptionBlock#4/for[0]/h#2) -> Xception/Exit flow/XceptionBlock#4/for[1]/h: [N, 728, 19, 19]
+          layer Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv = SeparableConv(x=Xception/Exit flow/XceptionBlock#4/for[1]/h; out=1024) -> Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/y
+            param Exit flow/XceptionBlock#4/for[1]/SeparableConv/Conv.weight -> Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/Conv/weight: [728, 1, 3, 3]
+            op Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/Conv = Conv(x=Xception/Exit flow/XceptionBlock#4/for[1]/h; out=728, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=728, use_bias=false) params(weight=Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/Conv/weight) -> Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/Conv: [N, 728, 19, 19]
+            param Exit flow/XceptionBlock#4/for[1]/SeparableConv/y.weight -> Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/y/weight: [1024, 728, 1, 1]
+            op Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/y = Conv(x=Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/Conv; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/y/weight) -> Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/y: [N, 1024, 19, 19]
+          param Exit flow/XceptionBlock#4/for[1]/h#2.scale -> Xception/Exit flow/XceptionBlock#4/for[1]/h#2/scale: [1024]
+          param Exit flow/XceptionBlock#4/for[1]/h#2.bias -> Xception/Exit flow/XceptionBlock#4/for[1]/h#2/bias: [1024]
+          state Exit flow/XceptionBlock#4/for[1]/h#2.mean -> Xception/Exit flow/XceptionBlock#4/for[1]/h#2/mean: [1024]
+            doc "Running mean."
+          state Exit flow/XceptionBlock#4/for[1]/h#2.var -> Xception/Exit flow/XceptionBlock#4/for[1]/h#2/var: [1024]
+            doc "Running variance."
+          op Xception/Exit flow/XceptionBlock#4/for[1]/h#2 = BatchNorm(x=Xception/Exit flow/XceptionBlock#4/for[1]/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Exit flow/XceptionBlock#4/for[1]/h#2/scale, bias=Xception/Exit flow/XceptionBlock#4/for[1]/h#2/bias, mean=Xception/Exit flow/XceptionBlock#4/for[1]/h#2/mean, var=Xception/Exit flow/XceptionBlock#4/for[1]/h#2/var) -> Xception/Exit flow/XceptionBlock#4/for[1]/h#2: [N, 1024, 19, 19]
+      op Xception/Exit flow/XceptionBlock#4/h#2 = MaxPool(x=Xception/Exit flow/XceptionBlock#4/for[1]/h#2; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=false) -> Xception/Exit flow/XceptionBlock#4/h#2: [N, 1024, 10, 10]
+      cluster Xception/Exit flow/XceptionBlock#4/@cluster @label("projection")
+        param Exit flow/XceptionBlock#4/Conv.weight -> Xception/Exit flow/XceptionBlock#4/Conv/weight: [1024, 728, 1, 1]
+        op Xception/Exit flow/XceptionBlock#4/Conv = Conv(x=Xception/Middle flow/for[7]/XceptionBlock/y; out=1024, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Exit flow/XceptionBlock#4/Conv/weight) -> Xception/Exit flow/XceptionBlock#4/Conv: [N, 1024, 10, 10]
+        param Exit flow/XceptionBlock#4/skip#2.scale -> Xception/Exit flow/XceptionBlock#4/skip#2/scale: [1024]
+        param Exit flow/XceptionBlock#4/skip#2.bias -> Xception/Exit flow/XceptionBlock#4/skip#2/bias: [1024]
+        state Exit flow/XceptionBlock#4/skip#2.mean -> Xception/Exit flow/XceptionBlock#4/skip#2/mean: [1024]
+          doc "Running mean."
+        state Exit flow/XceptionBlock#4/skip#2.var -> Xception/Exit flow/XceptionBlock#4/skip#2/var: [1024]
+          doc "Running variance."
+        op Xception/Exit flow/XceptionBlock#4/skip#2 = BatchNorm(x=Xception/Exit flow/XceptionBlock#4/Conv; eps=1e-5, momentum=0.9) params(scale=Xception/Exit flow/XceptionBlock#4/skip#2/scale, bias=Xception/Exit flow/XceptionBlock#4/skip#2/bias, mean=Xception/Exit flow/XceptionBlock#4/skip#2/mean, var=Xception/Exit flow/XceptionBlock#4/skip#2/var) -> Xception/Exit flow/XceptionBlock#4/skip#2: [N, 1024, 10, 10]
+      op Xception/Exit flow/XceptionBlock#4/y = Add "+"(a=Xception/Exit flow/XceptionBlock#4/h#2, b=Xception/Exit flow/XceptionBlock#4/skip#2) -> Xception/Exit flow/XceptionBlock#4/y: [N, 1024, 10, 10]
+    layer Xception/Exit flow/SeparableConv = SeparableConv(x=Xception/Exit flow/XceptionBlock#4/y; out=1536) -> Xception/Exit flow/SeparableConv/y
+      param Exit flow/SeparableConv/Conv.weight -> Xception/Exit flow/SeparableConv/Conv/weight: [1024, 1, 3, 3]
+      op Xception/Exit flow/SeparableConv/Conv = Conv(x=Xception/Exit flow/XceptionBlock#4/y; out=1024, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1024, use_bias=false) params(weight=Xception/Exit flow/SeparableConv/Conv/weight) -> Xception/Exit flow/SeparableConv/Conv: [N, 1024, 10, 10]
+      param Exit flow/SeparableConv/y.weight -> Xception/Exit flow/SeparableConv/y/weight: [1536, 1024, 1, 1]
+      op Xception/Exit flow/SeparableConv/y = Conv(x=Xception/Exit flow/SeparableConv/Conv; out=1536, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Exit flow/SeparableConv/y/weight) -> Xception/Exit flow/SeparableConv/y: [N, 1536, 10, 10]
+    param Exit flow/BatchNorm#3.scale -> Xception/Exit flow/BatchNorm#3/scale: [1536]
+    param Exit flow/BatchNorm#3.bias -> Xception/Exit flow/BatchNorm#3/bias: [1536]
+    state Exit flow/BatchNorm#3.mean -> Xception/Exit flow/BatchNorm#3/mean: [1536]
+      doc "Running mean."
+    state Exit flow/BatchNorm#3.var -> Xception/Exit flow/BatchNorm#3/var: [1536]
+      doc "Running variance."
+    op Xception/Exit flow/BatchNorm#3 = BatchNorm(x=Xception/Exit flow/SeparableConv/y; eps=1e-5, momentum=0.9) params(scale=Xception/Exit flow/BatchNorm#3/scale, bias=Xception/Exit flow/BatchNorm#3/bias, mean=Xception/Exit flow/BatchNorm#3/mean, var=Xception/Exit flow/BatchNorm#3/var) -> Xception/Exit flow/BatchNorm#3: [N, 1536, 10, 10]
+    op Xception/Exit flow/x#7 = ReLU(x=Xception/Exit flow/BatchNorm#3) -> Xception/Exit flow/x#7: [N, 1536, 10, 10]
+    layer Xception/Exit flow/SeparableConv#2 = SeparableConv(x=Xception/Exit flow/x#7; out=2048) -> Xception/Exit flow/SeparableConv#2/y
+      param Exit flow/SeparableConv#2/Conv.weight -> Xception/Exit flow/SeparableConv#2/Conv/weight: [1536, 1, 3, 3]
+      op Xception/Exit flow/SeparableConv#2/Conv = Conv(x=Xception/Exit flow/x#7; out=1536, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1536, use_bias=false) params(weight=Xception/Exit flow/SeparableConv#2/Conv/weight) -> Xception/Exit flow/SeparableConv#2/Conv: [N, 1536, 10, 10]
+      param Exit flow/SeparableConv#2/y.weight -> Xception/Exit flow/SeparableConv#2/y/weight: [2048, 1536, 1, 1]
+      op Xception/Exit flow/SeparableConv#2/y = Conv(x=Xception/Exit flow/SeparableConv#2/Conv; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=Xception/Exit flow/SeparableConv#2/y/weight) -> Xception/Exit flow/SeparableConv#2/y: [N, 2048, 10, 10]
+    param Exit flow/BatchNorm#4.scale -> Xception/Exit flow/BatchNorm#4/scale: [2048]
+    param Exit flow/BatchNorm#4.bias -> Xception/Exit flow/BatchNorm#4/bias: [2048]
+    state Exit flow/BatchNorm#4.mean -> Xception/Exit flow/BatchNorm#4/mean: [2048]
+      doc "Running mean."
+    state Exit flow/BatchNorm#4.var -> Xception/Exit flow/BatchNorm#4/var: [2048]
+      doc "Running variance."
+    op Xception/Exit flow/BatchNorm#4 = BatchNorm(x=Xception/Exit flow/SeparableConv#2/y; eps=1e-5, momentum=0.9) params(scale=Xception/Exit flow/BatchNorm#4/scale, bias=Xception/Exit flow/BatchNorm#4/bias, mean=Xception/Exit flow/BatchNorm#4/mean, var=Xception/Exit flow/BatchNorm#4/var) -> Xception/Exit flow/BatchNorm#4: [N, 2048, 10, 10]
+    op Xception/Exit flow/x#8 = ReLU(x=Xception/Exit flow/BatchNorm#4) -> Xception/Exit flow/x#8: [N, 2048, 10, 10]
+  op Xception/x#9 = GlobalAvgPool(x=Xception/Exit flow/x#8) -> Xception/x#9: [N, 2048]
+  param logits.weight -> Xception/logits/weight: [2048, 1000]
+  param logits.bias -> Xception/logits/bias: [1000]
+  op Xception/logits = Linear(x=Xception/x#9; out=1000, use_bias=true) params(weight=Xception/logits/weight, bias=Xception/logits/bias) -> Xception/logits: [N, 1000]
+  output logits = Xception/logits: [N, 1000]

@@ -1145,12 +1145,19 @@ impl Parser<'_> {
 					let name = Ident { name, span: self.bump() };
 					self.bump();
 					let value = self.expr()?;
-					items.push(Arg::Named { name, value });
+					items.push(Arg::Named { name, value, punned: false });
 				} else if semicolon.is_some() {
-					return Err(self.expected_with_help(
-						"named argument `name=value`",
-						"only named arguments may follow the `;`",
-					));
+					// spec §9.1: a bare name after the `;` is short for `name=name`
+					let TokenKind::Ident(name) = self.peek().clone() else {
+						return Err(self.expected_with_help(
+							"named argument `name=value` or `name`",
+							"only named arguments may follow the `;`",
+						));
+					};
+					let span = self.bump();
+					let name = Ident { name, span };
+					let value = Expr { kind: ExprKind::Name(name.name.clone()), span };
+					items.push(Arg::Named { name, value, punned: true });
 				} else {
 					items.push(Arg::Positional(self.arg_expr()?));
 				}

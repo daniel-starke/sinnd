@@ -69,7 +69,8 @@ fn export_all(name: &str, text: &str, options: &ExportOptions) -> String {
 	for model in models {
 		let mut diagnostics = Diagnostics::new();
 		let graph = elaborate(&program, &semantics, model, &[], &mut diagnostics).expect("a graph");
-		let onnx = export(&program, &semantics, &graph, &mut map, options, &mut diagnostics);
+		let onnx = export(&program, &semantics, &graph, &mut map, options, &mut diagnostics)
+			.map(|exported| exported.model);
 		assert!(diagnostics.items().is_empty(), "{name}:\n{}", render_all(&map, &diagnostics));
 		let onnx = onnx.expect("a model");
 		let bytes = encode_model(&onnx);
@@ -109,4 +110,32 @@ fn exports_match_golden_dumps() {
 		}
 	}
 	assert!(failures.is_empty(), "golden mismatch (SINND_BLESS=1 rewrites): {failures:?}");
+}
+
+/// interop §3.3: shape inference reads no `value_info` in functions, so reshapes there copy the
+/// symbolic dims with 0; elsewhere the values of `Attention` get a `value_info`
+#[test]
+fn attention_values_have_known_dims_3_3() {
+	let text = "import std.nn
+
+layer SplitAttention(x: [N, T, 16]) -> (y: [N, T, 16]) {
+    let (heads, width) = (4, 4)
+    k = Reshape(Reshape(x, [N, T, 2, 8]), [N, T, 16])
+    v = Rearrange(x, [N, T, (heads, width)], [N, heads, T, width])
+    v = Rearrange(v, [N, heads, T, width], [N, T, (heads, width)])
+    y = ScaledDotProductAttention(x, k, v, heads=heads)
+}
+
+model Calls(x: [N, T, 16]) -> (y: [N, T, 16]) {
+    y = SplitAttention(x)
+}
+";
+	let inlined = export_all("calls.sinnd", text, &ExportOptions::default());
+	assert!(inlined.contains("value_info Calls/SplitAttention/v#2: float[N, T, 16]"), "{inlined}");
+	let options = ExportOptions { functions: true, ..ExportOptions::default() };
+	let called = export_all("calls.sinnd", text, &options);
+	for shape in ["{0, 0, 2, 8}", "{0, 0, 4, 4}", "{0, 0, 16}"] {
+		assert!(called.contains(shape), "{shape}:\n{called}");
+	}
+	assert!(!called.contains("Concat"), "{called}");
 }

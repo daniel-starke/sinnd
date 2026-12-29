@@ -48,7 +48,7 @@ fn dotted(op: BinaryOp) -> &'static str {
 fn guard_differ(a: &Int, b: &Int, symbols: &BTreeSet<String>) -> bool {
 	let symbol = |dim: &Int| match dim {
 		Int::Symbolic(poly) => match poly.as_atom() {
-			Some(Atom::Symbol(name)) if symbols.contains(name) => Some(name.clone()),
+			Some(Atom::Symbol { name, .. }) if symbols.contains(name) => Some(name.clone()),
 			_ => None,
 		},
 		_ => None,

@@ -1,0 +1,58 @@
+model EchoStateNetwork
+  doc "\n    The Mackey-Glass generator of section 6: it follows the known `series`, then runs freely for\n    `horizon` steps on its own output. Only the `units` weights of the readout are trained.\n    "
+  hparam units = 400
+  hparam horizon = 84
+  hparam input = 0.2
+  hparam step = 0.44
+  hparam decay = 0.9
+  input EchoStateNetwork/series: [N, T, 1]
+  param readout -> EchoStateNetwork/readout: [400, 1]
+  op EchoStateNetwork/constant = full(; shape=[N, 1], value=0.2) -> EchoStateNetwork/constant: [N, 1]
+  op EchoStateNetwork/x = zeros(; shape=[N, 400]) -> EchoStateNetwork/x: [N, 400]
+  op EchoStateNetwork/y = zeros(; shape=[N, 1]) -> EchoStateNetwork/y: [N, 1]
+  scan EchoStateNetwork/scan axis=1 reverse=false (known=EchoStateNetwork/series, x=EchoStateNetwork/x, y=EchoStateNetwork/y) -> EchoStateNetwork/scan:x: [N, 400], EchoStateNetwork/scan:y: [N, 1]
+    element EchoStateNetwork/scan/known: [N, 1]
+    carry x = EchoStateNetwork/scan/x: [N, 400] -> EchoStateNetwork/scan/reservoir/next
+    carry y = EchoStateNetwork/scan/y: [N, 1] -> EchoStateNetwork/scan/y#2
+    layer EchoStateNetwork/scan/reservoir = LeakyUnits(x=EchoStateNetwork/scan/x, u=EchoStateNetwork/constant, y=EchoStateNetwork/scan/y; units=400, step=0.44, decay=0.9) shared reservoir -> EchoStateNetwork/scan/reservoir/next
+      state reservoir.input_weight -> EchoStateNetwork/scan/reservoir/input_weight: [1, 400]
+      state reservoir.recurrent_weight -> EchoStateNetwork/scan/reservoir/recurrent_weight: [400, 400]
+      op EchoStateNetwork/scan/reservoir/MatMul = MatMul "*"(a=EchoStateNetwork/constant, b=EchoStateNetwork/scan/reservoir/input_weight) -> EchoStateNetwork/scan/reservoir/MatMul: [N, 400]
+      op EchoStateNetwork/scan/reservoir/MatMul#2 = MatMul "*"(a=EchoStateNetwork/scan/x, b=EchoStateNetwork/scan/reservoir/recurrent_weight) -> EchoStateNetwork/scan/reservoir/MatMul#2: [N, 400]
+      op EchoStateNetwork/scan/reservoir/drive = Add "+"(a=EchoStateNetwork/scan/reservoir/MatMul, b=EchoStateNetwork/scan/reservoir/MatMul#2) -> EchoStateNetwork/scan/reservoir/drive: [N, 400]
+      state reservoir.feedback_weight -> EchoStateNetwork/scan/reservoir/feedback_weight: [1, 400]
+      op EchoStateNetwork/scan/reservoir/MatMul#3 = MatMul "*"(a=EchoStateNetwork/scan/y, b=EchoStateNetwork/scan/reservoir/feedback_weight) -> EchoStateNetwork/scan/reservoir/MatMul#3: [N, 400]
+      op EchoStateNetwork/scan/reservoir/drive#2 = Add "+"(a=EchoStateNetwork/scan/reservoir/drive, b=EchoStateNetwork/scan/reservoir/MatMul#3) -> EchoStateNetwork/scan/reservoir/drive#2: [N, 400]
+      const EchoStateNetwork/scan/reservoir/Const = 0.604 -> EchoStateNetwork/scan/reservoir/Const: []
+      op EchoStateNetwork/scan/reservoir/Mul = Mul "*"(a=EchoStateNetwork/scan/reservoir/Const, b=EchoStateNetwork/scan/x) -> EchoStateNetwork/scan/reservoir/Mul: [N, 400]
+      op EchoStateNetwork/scan/reservoir/tanh = tanh(x=EchoStateNetwork/scan/reservoir/drive#2) -> EchoStateNetwork/scan/reservoir/tanh: [N, 400]
+      const EchoStateNetwork/scan/reservoir/Const#2 = 0.44 -> EchoStateNetwork/scan/reservoir/Const#2: []
+      op EchoStateNetwork/scan/reservoir/Mul#2 = Mul "*"(a=EchoStateNetwork/scan/reservoir/Const#2, b=EchoStateNetwork/scan/reservoir/tanh) -> EchoStateNetwork/scan/reservoir/Mul#2: [N, 400]
+      op EchoStateNetwork/scan/reservoir/next = Add "+"(a=EchoStateNetwork/scan/reservoir/Mul, b=EchoStateNetwork/scan/reservoir/Mul#2) -> EchoStateNetwork/scan/reservoir/next: [N, 400]
+    const EchoStateNetwork/scan/Const = 1.0 -> EchoStateNetwork/scan/Const: []
+    op EchoStateNetwork/scan/Sub = Sub "-"(a=EchoStateNetwork/scan/known, b=EchoStateNetwork/scan/Const) -> EchoStateNetwork/scan/Sub: [N, 1]
+    op EchoStateNetwork/scan/y#2 = tanh(x=EchoStateNetwork/scan/Sub) -> EchoStateNetwork/scan/y#2: [N, 1]
+  op EchoStateNetwork/arange = arange(; stop=84, start=0, step=1) -> EchoStateNetwork/arange: [84]
+  scan EchoStateNetwork/scan#2 axis=0 reverse=false (i=EchoStateNetwork/arange, x=EchoStateNetwork/scan:x, y=EchoStateNetwork/scan:y) -> EchoStateNetwork/scan#2:x: [N, 400], EchoStateNetwork/scan#2:y: [N, 1], EchoStateNetwork/scan#2:outputs: [84, N, 1]
+    element EchoStateNetwork/scan#2/i: []
+    carry x = EchoStateNetwork/scan#2/x: [N, 400] -> EchoStateNetwork/scan#2/reservoir/next
+    carry y = EchoStateNetwork/scan#2/y: [N, 1] -> EchoStateNetwork/scan#2/y#2
+    yield EchoStateNetwork/scan#2/Add
+    layer EchoStateNetwork/scan#2/reservoir = LeakyUnits(x=EchoStateNetwork/scan#2/x, u=EchoStateNetwork/constant, y=EchoStateNetwork/scan#2/y; units=400, step=0.44, decay=0.9) shared reservoir -> EchoStateNetwork/scan#2/reservoir/next
+      op EchoStateNetwork/scan#2/reservoir/MatMul = MatMul "*"(a=EchoStateNetwork/constant, b=EchoStateNetwork/scan/reservoir/input_weight) -> EchoStateNetwork/scan#2/reservoir/MatMul: [N, 400]
+      op EchoStateNetwork/scan#2/reservoir/MatMul#2 = MatMul "*"(a=EchoStateNetwork/scan#2/x, b=EchoStateNetwork/scan/reservoir/recurrent_weight) -> EchoStateNetwork/scan#2/reservoir/MatMul#2: [N, 400]
+      op EchoStateNetwork/scan#2/reservoir/drive = Add "+"(a=EchoStateNetwork/scan#2/reservoir/MatMul, b=EchoStateNetwork/scan#2/reservoir/MatMul#2) -> EchoStateNetwork/scan#2/reservoir/drive: [N, 400]
+      op EchoStateNetwork/scan#2/reservoir/MatMul#3 = MatMul "*"(a=EchoStateNetwork/scan#2/y, b=EchoStateNetwork/scan/reservoir/feedback_weight) -> EchoStateNetwork/scan#2/reservoir/MatMul#3: [N, 400]
+      op EchoStateNetwork/scan#2/reservoir/drive#2 = Add "+"(a=EchoStateNetwork/scan#2/reservoir/drive, b=EchoStateNetwork/scan#2/reservoir/MatMul#3) -> EchoStateNetwork/scan#2/reservoir/drive#2: [N, 400]
+      const EchoStateNetwork/scan#2/reservoir/Const = 0.604 -> EchoStateNetwork/scan#2/reservoir/Const: []
+      op EchoStateNetwork/scan#2/reservoir/Mul = Mul "*"(a=EchoStateNetwork/scan#2/reservoir/Const, b=EchoStateNetwork/scan#2/x) -> EchoStateNetwork/scan#2/reservoir/Mul: [N, 400]
+      op EchoStateNetwork/scan#2/reservoir/tanh = tanh(x=EchoStateNetwork/scan#2/reservoir/drive#2) -> EchoStateNetwork/scan#2/reservoir/tanh: [N, 400]
+      const EchoStateNetwork/scan#2/reservoir/Const#2 = 0.44 -> EchoStateNetwork/scan#2/reservoir/Const#2: []
+      op EchoStateNetwork/scan#2/reservoir/Mul#2 = Mul "*"(a=EchoStateNetwork/scan#2/reservoir/Const#2, b=EchoStateNetwork/scan#2/reservoir/tanh) -> EchoStateNetwork/scan#2/reservoir/Mul#2: [N, 400]
+      op EchoStateNetwork/scan#2/reservoir/next = Add "+"(a=EchoStateNetwork/scan#2/reservoir/Mul, b=EchoStateNetwork/scan#2/reservoir/Mul#2) -> EchoStateNetwork/scan#2/reservoir/next: [N, 400]
+    op EchoStateNetwork/scan#2/potential = MatMul "*"(a=EchoStateNetwork/scan#2/reservoir/next, b=EchoStateNetwork/readout) -> EchoStateNetwork/scan#2/potential: [N, 1]
+    op EchoStateNetwork/scan#2/y#2 = tanh(x=EchoStateNetwork/scan#2/potential) -> EchoStateNetwork/scan#2/y#2: [N, 1]
+    const EchoStateNetwork/scan#2/Const = 1.0 -> EchoStateNetwork/scan#2/Const: []
+    op EchoStateNetwork/scan#2/Add = Add "+"(a=EchoStateNetwork/scan#2/potential, b=EchoStateNetwork/scan#2/Const) -> EchoStateNetwork/scan#2/Add: [N, 1]
+  rearrange EchoStateNetwork/forecast = EchoStateNetwork/scan#2:outputs [horizon=84, N=N, C=1] -> [N=N, horizon=84, C=1] -> EchoStateNetwork/forecast: [N, 84, 1]
+  output forecast = EchoStateNetwork/forecast: [N, 84, 1]

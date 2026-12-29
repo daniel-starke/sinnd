@@ -1,0 +1,76 @@
+model MQCNN
+  doc "\n    The estimators of GluonTS with their default sizes for hourly data. The decoder is a single layer for all hours,\n    and the quantiles are sums of steps, so that they never cross.\n    "
+  hparam K = 24
+  hparam features = 4
+  hparam items = 1
+  hparam embedding = 1
+  hparam encoder = :convolution
+  hparam channels = 30
+  hparam kernels = (7, 3, 3)
+  hparam dilations = (1, 3, 9)
+  hparam hidden = 50
+  hparam width = 30
+  hparam quantiles = 11
+  hparam scaling = false
+  hparam forks = 1
+  input MQCNN/target: [N, T]
+  input MQCNN/observed: [N, T]
+  input MQCNN/known: [N, T + 24, 4]
+  input MQCNN/item: [N] @dtype(:int64)
+  op MQCNN/scale = ones(; shape=[N, 1]) -> MQCNN/scale: [N, 1]
+  op MQCNN/Div = Div "./"(a=MQCNN/target, b=MQCNN/scale) -> MQCNN/Div: [N, T]
+  op MQCNN/z = Unsqueeze(x=MQCNN/Div; axis=2) -> MQCNN/z: [N, T, 1]
+  param Embedding.weight -> MQCNN/Embedding/weight: [1, 1]
+  op MQCNN/Embedding = Embedding(tokens=MQCNN/item; num=1, dim=1) params(weight=MQCNN/Embedding/weight) -> MQCNN/Embedding: [N, 1]
+  op MQCNN/log = log(x=MQCNN/scale) -> MQCNN/log: [N, 1]
+  op MQCNN/fixed = Concat(xs=MQCNN/Embedding, xs=MQCNN/log; axis=1) -> MQCNN/fixed: [N, 2]
+  op MQCNN/Unsqueeze = Unsqueeze(x=MQCNN/fixed; axis=1) -> MQCNN/Unsqueeze: [N, 1, 2]
+  op MQCNN/fixed#2 = Expand(x=MQCNN/Unsqueeze; shape=[N, T, 2]) -> MQCNN/fixed#2: [N, T, 2]
+  index MQCNN/Index = MQCNN/known[:, 0:(T)] -> MQCNN/Index: [N, T, 4]
+  op MQCNN/Unsqueeze#2 = Unsqueeze(x=MQCNN/observed; axis=2) -> MQCNN/Unsqueeze#2: [N, T, 1]
+  op MQCNN/x = Concat(xs=MQCNN/z, xs=MQCNN/fixed#2, xs=MQCNN/Index, xs=MQCNN/Unsqueeze#2; axis=2) -> MQCNN/x: [N, T, 8]
+  op MQCNN/h = Transpose "'"(x=MQCNN/x) -> MQCNN/h: [N, 8, T]
+  for MQCNN/for × 3
+    iteration MQCNN/for[0]
+      param for[0]/Conv.weight -> MQCNN/for[0]/Conv/weight: [30, 8, 7]
+      param for[0]/Conv.bias -> MQCNN/for[0]/Conv/bias: [30]
+      op MQCNN/for[0]/Conv = Conv(x=MQCNN/h; out=30, kernel=(7,), stride=(1,), pad=(6, 0), dilation=(1,), groups=1, use_bias=true) params(weight=MQCNN/for[0]/Conv/weight, bias=MQCNN/for[0]/Conv/bias) -> MQCNN/for[0]/Conv: [N, 30, T]
+      op MQCNN/for[0]/h = ReLU(x=MQCNN/for[0]/Conv) -> MQCNN/for[0]/h: [N, 30, T]
+    iteration MQCNN/for[1]
+      param for[1]/Conv.weight -> MQCNN/for[1]/Conv/weight: [30, 30, 3]
+      param for[1]/Conv.bias -> MQCNN/for[1]/Conv/bias: [30]
+      op MQCNN/for[1]/Conv = Conv(x=MQCNN/for[0]/h; out=30, kernel=(3,), stride=(1,), pad=(6, 0), dilation=(3,), groups=1, use_bias=true) params(weight=MQCNN/for[1]/Conv/weight, bias=MQCNN/for[1]/Conv/bias) -> MQCNN/for[1]/Conv: [N, 30, T]
+      op MQCNN/for[1]/h = ReLU(x=MQCNN/for[1]/Conv) -> MQCNN/for[1]/h: [N, 30, T]
+    iteration MQCNN/for[2]
+      param for[2]/Conv.weight -> MQCNN/for[2]/Conv/weight: [30, 30, 3]
+      param for[2]/Conv.bias -> MQCNN/for[2]/Conv/bias: [30]
+      op MQCNN/for[2]/Conv = Conv(x=MQCNN/for[1]/h; out=30, kernel=(3,), stride=(1,), pad=(18, 0), dilation=(9,), groups=1, use_bias=true) params(weight=MQCNN/for[2]/Conv/weight, bias=MQCNN/for[2]/Conv/bias) -> MQCNN/for[2]/Conv: [N, 30, T]
+      op MQCNN/for[2]/h = ReLU(x=MQCNN/for[2]/Conv) -> MQCNN/for[2]/h: [N, 30, T]
+  op MQCNN/Transpose = Transpose "'"(x=MQCNN/for[2]/h) -> MQCNN/Transpose: [N, T, 30]
+  op MQCNN/h#2 = Concat(xs=MQCNN/Transpose, xs=MQCNN/z; axis=2) -> MQCNN/h#2: [N, T, 31]
+  layer MQCNN/Windows = Windows(x=MQCNN/known; first=T, count=1, length=24) -> MQCNN/Windows/y
+    op MQCNN/Windows/arange = arange(; stop=1, start=0, step=1) -> MQCNN/Windows/arange: [1]
+    op MQCNN/Windows/Unsqueeze = Unsqueeze(x=MQCNN/Windows/arange; axis=1) -> MQCNN/Windows/Unsqueeze: [1, 1]
+    op MQCNN/Windows/arange#2 = arange(; stop=24, start=0, step=1) -> MQCNN/Windows/arange#2: [24]
+    op MQCNN/Windows/Add = Add ".+"(a=MQCNN/Windows/Unsqueeze, b=MQCNN/Windows/arange#2) -> MQCNN/Windows/Add: [1, 24]
+    const MQCNN/Windows/Const = T -> MQCNN/Windows/Const: []
+    op MQCNN/Windows/rows = Add ".+"(a=MQCNN/Windows/Add, b=MQCNN/Windows/Const) -> MQCNN/Windows/rows: [1, 24]
+    op MQCNN/Windows/y = Gather(x=MQCNN/known, indices=MQCNN/Windows/rows; axis=1) -> MQCNN/Windows/y: [N, 1, 24, 4]
+  index MQCNN/Index#2 = MQCNN/h#2[:, (T - 1):(T)] -> MQCNN/Index#2: [N, 1, 31]
+  rearrange MQCNN/Rearrange = MQCNN/Windows/y [N=N, F=1, K=24, C=4] -> [N=N, F=1, (K=24, C=4)] -> MQCNN/Rearrange: [N, 1, 96]
+  op MQCNN/everything = Concat(xs=MQCNN/Index#2, xs=MQCNN/Rearrange; axis=2) -> MQCNN/everything: [N, 1, 127]
+  param Linear.weight -> MQCNN/Linear/weight: [127, 720]
+  param Linear.bias -> MQCNN/Linear/bias: [720]
+  op MQCNN/Linear = Linear(x=MQCNN/everything; out=720, use_bias=true) params(weight=MQCNN/Linear/weight, bias=MQCNN/Linear/bias) -> MQCNN/Linear: [N, 1, 720]
+  op MQCNN/Softplus = Softplus(x=MQCNN/Linear) -> MQCNN/Softplus: [N, 1, 720]
+  rearrange MQCNN/y = MQCNN/Softplus [N=N, F=1, (K=24, width=30)] -> [N=N, F=1, K=24, width=30] -> MQCNN/y: [N, 1, 24, 30]
+  param Linear#2.weight -> MQCNN/Linear#2/weight: [30, 1]
+  param Linear#2.bias -> MQCNN/Linear#2/bias: [1]
+  op MQCNN/Linear#2 = Linear(x=MQCNN/y; out=1, use_bias=true) params(weight=MQCNN/Linear#2/weight, bias=MQCNN/Linear#2/bias) -> MQCNN/Linear#2: [N, 1, 24, 1]
+  param Linear#3.weight -> MQCNN/Linear#3/weight: [30, 10]
+  param Linear#3.bias -> MQCNN/Linear#3/bias: [10]
+  op MQCNN/Linear#3 = Linear(x=MQCNN/y; out=10, use_bias=true) params(weight=MQCNN/Linear#3/weight, bias=MQCNN/Linear#3/bias) -> MQCNN/Linear#3: [N, 1, 24, 10]
+  op MQCNN/ReLU = ReLU(x=MQCNN/Linear#3) -> MQCNN/ReLU: [N, 1, 24, 10]
+  op MQCNN/Concat = Concat(xs=MQCNN/Linear#2, xs=MQCNN/ReLU; axis=3) -> MQCNN/Concat: [N, 1, 24, 11]
+  op MQCNN/forecasts = CumSum(x=MQCNN/Concat; axis=3, exclusive=false, reverse=false) -> MQCNN/forecasts: [N, 1, 24, 11]
+  output forecasts = MQCNN/forecasts: [N, 1, 24, 11]

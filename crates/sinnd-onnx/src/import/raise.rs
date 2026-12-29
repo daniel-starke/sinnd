@@ -9,10 +9,10 @@
 //! arguments are unified with the literals and hyper-parameters of the nodes ([`super::solve`]).
 //! The match only proposes: the layer is then elaborated with the solved hyper-parameters and
 //! the input shapes, and its graph must equal the matched nodes node by node, with no inner value
-//! used outside them. Anchors are tried from the last node to the first, so a larger pattern
-//! takes its nodes before a smaller one inside it; passes repeat until nothing changes, so a
-//! pattern that calls a raised op (`ScaledDotProductAttention` calls `CausalMask`) matches in a
-//! later pass.
+//! used outside them. An `axis` the match leaves open is found by comparing with every axis.
+//! Anchors are tried from the last node to the first, so a larger pattern takes its nodes before a
+//! smaller one inside it; passes repeat until nothing changes, so a pattern that calls a raised op
+//! (`ScaledDotProductAttention` calls `CausalMask`) matches in a later pass.
 
 use super::Importer;
 use super::catalog::{Mapped, Use, std_module};
@@ -160,6 +160,16 @@ fn operator_op(op: BinaryOp, static_a: bool, static_b: bool) -> Option<&'static 
 	})
 }
 
+/// The value of an ONNX `Constant` node's output, of any rank.
+fn constant_value(body: &Body, value: ValueIx) -> Option<Value> {
+	let data = body.value(value)?;
+	let Origin::Node { node, output: 0 } = data.origin else { return None };
+	if body.nodes.get(node)?.op_type != "Constant" {
+		return None;
+	}
+	data.folded.as_ref()?.to_value()
+}
+
 fn literal_value(body: &Body, value: ValueIx) -> Option<Value> {
 	let data = body.value(value)?;
 	if !super::build::is_literal(data) {
@@ -234,6 +244,7 @@ impl<'a> Matcher<'a> {
 		name: &str,
 	) -> Option<(&'a Node, &'a Mapped)> {
 		let body = self.body;
+		let value = through_casts(body, value, &mut self.nodes);
 		let Origin::Node { node, output: 0 } = body.value(value)?.origin else { return None };
 		let found = body.nodes.get(node)?;
 		let Kind::Std(mapped) = &found.kind else { return None };
@@ -288,6 +299,10 @@ impl<'a> Matcher<'a> {
 				) else {
 					return false;
 				};
+				// static operands first, as in `match_call`
+				if static_b {
+					return self.match_expr(rhs, b, depth) && self.match_expr(lhs, a, depth);
+				}
 				self.match_expr(lhs, a, depth) && self.match_expr(rhs, b, depth)
 			}
 			ExprKind::Juxtapose { coefficient, operand } => {
@@ -346,6 +361,9 @@ impl<'a> Matcher<'a> {
 		let Some(ModuleKey::Std(module)) = program.module(id.module).map(|m| m.key.clone()) else {
 			return false;
 		};
+		if is_const(module, definition) {
+			return self.match_const(args, value);
+		}
 		let Some((node, mapped)) = self.std_node(value, module, &definition.name.name) else {
 			return false;
 		};
@@ -357,12 +375,11 @@ impl<'a> Matcher<'a> {
 			.filter(|input| !input.variadic)
 			.map(|input| input.name.name.as_str())
 			.collect();
-		if definition.signature.inputs.iter().any(|input| input.variadic) {
-			return false;
-		}
+		let variadic = definition.signature.inputs.iter().find(|input| input.variadic);
 		let hparams: Vec<&str> =
 			definition.signature.hparams.iter().map(|h| h.name.name.as_str()).collect();
 		let mut given: BTreeMap<&str, &Expr> = BTreeMap::new();
+		let mut elements: Vec<&Expr> = Vec::new();
 		let mut position = 0;
 		for arg in &args.items {
 			match arg {
@@ -370,16 +387,45 @@ impl<'a> Matcher<'a> {
 					if matches!(expr.kind, ExprKind::Splat(_)) {
 						return false;
 					}
+					// spec §5.1: a variadic input takes all further positional arguments
+					if variadic.is_some() && position >= inputs.len() {
+						elements.push(expr);
+						continue;
+					}
 					let slot = inputs.iter().chain(&hparams).nth(position);
 					let Some(slot) = slot else { return false };
 					given.insert(slot, expr);
 					position += 1;
 				}
-				Arg::Named { name, value } => {
+				Arg::Named { name, value, .. } => {
 					given.insert(name.name.as_str(), value);
 				}
 			}
 		}
+		// the hyper-parameters first: they bind what static inputs such as `const(slopes)` need
+		for hparam in &hparams {
+			let Some(expr) = given.get(hparam) else { continue };
+			let Some((_, actual)) = mapped.all.iter().find(|(name, _)| name == hparam) else {
+				return false;
+			};
+			if !self.solver.unify(expr, actual) {
+				return false;
+			}
+		}
+		if let Some(variadic) = variadic {
+			let actual = Self::tensor_inputs(node, mapped, &variadic.name.name);
+			if actual.len() != elements.len()
+				|| !elements
+					.iter()
+					.zip(actual)
+					.all(|(element, value)| self.match_expr(element, value, depth))
+			{
+				return false;
+			}
+		}
+		// static inputs next, for the same reason (`Mod(positions, L)` tells `L`)
+		let mut inputs = inputs;
+		inputs.sort_by_key(|input| given.get(input).is_some_and(|expr| self.is_tensor(expr)));
 		for input in &inputs {
 			let actual = Self::tensor_inputs(node, mapped, input);
 			match (given.get(input), actual.as_slice()) {
@@ -399,16 +445,18 @@ impl<'a> Matcher<'a> {
 				_ => return false,
 			}
 		}
-		for hparam in &hparams {
-			let Some(expr) = given.get(hparam) else { continue };
-			let Some((_, actual)) = mapped.all.iter().find(|(name, _)| name == hparam) else {
-				return false;
-			};
-			if !self.solver.unify(expr, actual) {
-				return false;
-			}
-		}
 		true
+	}
+
+	/// `const(v)` against an imported ONNX `Constant`: `v` unifies with its folded value.
+	fn match_const(&mut self, args: &sinnd::ast::Args, value: ValueIx) -> bool {
+		let Some(literal) = constant_value(self.body, value) else { return false };
+		let expr = match args.items.as_slice() {
+			[Arg::Positional(expr)] => expr,
+			[Arg::Named { name, value, .. }] if name.name == "value" => value,
+			_ => return false,
+		};
+		self.solver.unify(expr, &literal)
 	}
 
 	fn match_index(
@@ -597,7 +645,19 @@ impl Comparison<'_> {
 			NodeKind::Const { value } => {
 				literal_value(self.body, theirs).is_some_and(|literal| loose_eq(value, &literal))
 			}
+			NodeKind::Op { definition, hparams, .. }
+				if std_module_of(self.program, *definition).is_some_and(|module| {
+					self.program.definition(*definition).is_some_and(|d| is_const(module, d))
+				}) =>
+			{
+				let value = hparams.iter().find(|(name, _)| name == "value").map(|(_, v)| v);
+				match (value, constant_value(self.body, theirs)) {
+					(Some(value), Some(literal)) => loose_eq(value, &literal),
+					_ => false,
+				}
+			}
 			NodeKind::Op { definition, hparams, .. } => {
+				let theirs = through_casts(self.body, theirs, &mut self.visited);
 				let Some(Origin::Node { node: index, output: their_output }) =
 					self.body.value(theirs).map(|d| d.origin.clone())
 				else {
@@ -664,6 +724,30 @@ impl Comparison<'_> {
 			_ => false,
 		}
 	}
+}
+
+/// The constructor `const` of `std.core`, exported as an ONNX `Constant` (interop §4.2).
+fn is_const(module: StdModule, definition: &Definition) -> bool {
+	module == StdModule::Core && definition.name.name == "const"
+}
+
+/// interop §2.3: the exporter casts values a decomposition computes where an op needs another
+/// element type (`arange` distances times float slopes); without element types such a cast is
+/// the identity. Skips the casts that produce `value`, adding their nodes to `nodes`.
+fn through_casts(body: &Body, mut value: ValueIx, nodes: &mut BTreeSet<usize>) -> ValueIx {
+	for _ in 0..MAX_DEPTH {
+		let Some(Origin::Node { node, output: 0 }) = body.value(value).map(|d| &d.origin) else {
+			break;
+		};
+		let Some(found) = body.nodes.get(*node) else { break };
+		if found.op_type != "Cast" || found.kind != Kind::Alias {
+			break;
+		}
+		let Some(input) = found.inputs.first().copied().flatten() else { break };
+		nodes.insert(*node);
+		value = input;
+	}
+	value
 }
 
 fn same_indices(ours: &[TensorIndex], theirs: &[TensorIndex]) -> bool {
@@ -769,44 +853,51 @@ impl Importer<'_> {
 		if matches!(name.as_str(), "All" | "Any") && !cast_reduction(body, anchor) {
 			return false;
 		}
-		let Some(mapped) = self.catalog.call(module, &name, &layer_inputs, &hparams) else {
-			return false;
-		};
-		let mut diagnostics = Diagnostics::new();
-		let Some(graph) = elaborate_layer(
-			program,
-			semantics,
-			layer,
-			&layer_inputs,
-			&mapped.all,
-			&mut diagnostics,
-		) else {
-			return false;
-		};
-		if diagnostics.has_errors() {
-			return false;
-		}
-		let mut comparison = Comparison {
-			graph: &graph,
-			program,
-			body,
-			inputs: &inputs,
-			params: &params,
-			memo: BTreeMap::new(),
-			visited: BTreeSet::new(),
-		};
-		let mut output_values = Vec::new();
-		for (output, value) in &graph.outputs {
-			let Some(&theirs) = outputs.get(output) else { return false };
-			if !comparison.same(*value, theirs, 0) {
-				return false;
+		let mut raised = None;
+		for hparams in with_open_axis(definition, &layer_inputs, hparams) {
+			let Some(mapped) = self.catalog.call(module, &name, &layer_inputs, &hparams) else {
+				continue;
+			};
+			let mut diagnostics = Diagnostics::new();
+			let Some(graph) = elaborate_layer(
+				program,
+				semantics,
+				layer,
+				&layer_inputs,
+				&mapped.all,
+				&mut diagnostics,
+			) else {
+				continue;
+			};
+			if diagnostics.has_errors() || graph.outputs.len() != definition.signature.outputs.len()
+			{
+				continue;
 			}
-			output_values.push(theirs);
+			let mut comparison = Comparison {
+				graph: &graph,
+				program,
+				body,
+				inputs: &inputs,
+				params: &params,
+				memo: BTreeMap::new(),
+				visited: BTreeSet::new(),
+			};
+			let output_values: Option<Vec<ValueIx>> = graph
+				.outputs
+				.iter()
+				.map(|(output, value)| {
+					let theirs = *outputs.get(output)?;
+					comparison.same(*value, theirs, 0).then_some(theirs)
+				})
+				.collect();
+			if let Some(output_values) = output_values
+				&& comparison.visited == nodes
+			{
+				raised = Some((mapped, output_values));
+				break;
+			}
 		}
-		if comparison.visited != nodes || graph.outputs.len() != definition.signature.outputs.len()
-		{
-			return false;
-		}
+		let Some((mapped, output_values)) = raised else { return false };
 		if !self.exclusive(body, &nodes, &output_values, &params) {
 			return false;
 		}
@@ -1010,6 +1101,30 @@ impl Importer<'_> {
 		}
 		let _ = std_module;
 	}
+}
+
+/// The hyper-parameters to compare with the matched nodes: those the match solved and, if it left
+/// an `axis` open (nodes of a `Reshape`d input show it only in their shapes), the same with every
+/// axis of the first input. Equal nodes compute the same, whichever axis gives them.
+fn with_open_axis(
+	definition: &Definition,
+	inputs: &[LayerInput],
+	solved: Vec<(String, Value)>,
+) -> Vec<Vec<(String, Value)>> {
+	let axis = "axis";
+	let open = definition.signature.hparams.iter().any(|hparam| hparam.name.name == axis)
+		&& !solved.iter().any(|(name, _)| name == axis);
+	let rank = match inputs.first() {
+		Some(LayerInput::Tensor(shape)) if open => shape.dims().map_or(0, <[Int]>::len),
+		_ => 0,
+	};
+	let mut candidates = vec![solved.clone()];
+	candidates.extend((0..rank as i64).map(|position| {
+		let mut hparams = solved.clone();
+		hparams.push((axis.to_owned(), Value::Int(Int::Concrete(position))));
+		hparams
+	}));
+	candidates
 }
 
 /// interop §2.3 backwards: the boolean reductions `All` and `Any` equal `Min` and `Max` without

@@ -1,0 +1,195 @@
+model STGCN
+  doc "\n    Forecasts the speed at the stations of a road network from the scaled speeds of the last hour, in steps of 5 minutes.\n    The network knows only the next step; its forecast is put behind the past to get the one after. `largest` is the\n    largest eigenvalue of the graph's Laplacian. With `first_order` a single matrix takes the place of the polynomials.\n    With `gated` the second convolution over time of a block has a gate as well, as in the paper but not in the code.\n    "
+  hparam window = 12
+  hparam stations = 228
+  hparam horizon = 9
+  hparam middle = (32, 32)
+  hparam widths = (64, 128)
+  hparam kernel = 3
+  hparam order = 3
+  hparam largest = 2.0
+  hparam first_order = false
+  hparam gated = false
+  input STGCN/past: [N, 12, 228]
+  input STGCN/distance: [228, 228]
+  layer STGCN/RoadGraph = RoadGraph(distance=STGCN/distance; width=0.1, least=0.5) -> STGCN/RoadGraph/weight
+    const STGCN/RoadGraph/Const = 10000.0 -> STGCN/RoadGraph/Const: []
+    op STGCN/RoadGraph/Div = Div "/"(a=STGCN/distance, b=STGCN/RoadGraph/Const) -> STGCN/RoadGraph/Div: [228, 228]
+    const STGCN/RoadGraph/Const#2 = 2 -> STGCN/RoadGraph/Const#2: []
+    op STGCN/RoadGraph/Pow = Pow ".^"(a=STGCN/RoadGraph/Div, b=STGCN/RoadGraph/Const#2) -> STGCN/RoadGraph/Pow: [228, 228]
+    op STGCN/RoadGraph/Neg = Neg "-"(x=STGCN/RoadGraph/Pow) -> STGCN/RoadGraph/Neg: [228, 228]
+    const STGCN/RoadGraph/Const#3 = 0.1 -> STGCN/RoadGraph/Const#3: []
+    op STGCN/RoadGraph/Div#2 = Div "/"(a=STGCN/RoadGraph/Neg, b=STGCN/RoadGraph/Const#3) -> STGCN/RoadGraph/Div#2: [228, 228]
+    op STGCN/RoadGraph/near = exp(x=STGCN/RoadGraph/Div#2) -> STGCN/RoadGraph/near: [228, 228]
+    op STGCN/RoadGraph/index = arange(; stop=228, start=0, step=1) -> STGCN/RoadGraph/index: [228]
+    op STGCN/RoadGraph/Unsqueeze = Unsqueeze(x=STGCN/RoadGraph/index; axis=1) -> STGCN/RoadGraph/Unsqueeze: [228, 1]
+    op STGCN/RoadGraph/other = NotEqual ".!="(a=STGCN/RoadGraph/index, b=STGCN/RoadGraph/Unsqueeze) -> STGCN/RoadGraph/other: [228, 228]
+    const STGCN/RoadGraph/Const#4 = 0.5 -> STGCN/RoadGraph/Const#4: []
+    op STGCN/RoadGraph/GreaterEqual = GreaterEqual ".>="(a=STGCN/RoadGraph/near, b=STGCN/RoadGraph/Const#4) -> STGCN/RoadGraph/GreaterEqual: [228, 228]
+    op STGCN/RoadGraph/And = And(a=STGCN/RoadGraph/GreaterEqual, b=STGCN/RoadGraph/other) -> STGCN/RoadGraph/And: [228, 228]
+    const STGCN/RoadGraph/Const#5 = 0.0 -> STGCN/RoadGraph/Const#5: []
+    op STGCN/RoadGraph/weight = Where(condition=STGCN/RoadGraph/And, a=STGCN/RoadGraph/near, b=STGCN/RoadGraph/Const#5) -> STGCN/RoadGraph/weight: [228, 228]
+  layer STGCN/Unit = Unit(; size=228) -> STGCN/Unit/y
+    op STGCN/Unit/index = arange(; stop=228, start=0, step=1) -> STGCN/Unit/index: [228]
+    op STGCN/Unit/Unsqueeze = Unsqueeze(x=STGCN/Unit/index; axis=1) -> STGCN/Unit/Unsqueeze: [228, 1]
+    op STGCN/Unit/Equal = Equal ".=="(a=STGCN/Unit/index, b=STGCN/Unit/Unsqueeze) -> STGCN/Unit/Equal: [228, 228]
+    const STGCN/Unit/Const = 1.0 -> STGCN/Unit/Const: []
+    const STGCN/Unit/Const#2 = 0.0 -> STGCN/Unit/Const#2: []
+    op STGCN/Unit/y = Where(condition=STGCN/Unit/Equal, a=STGCN/Unit/Const, b=STGCN/Unit/Const#2) -> STGCN/Unit/y: [228, 228]
+  op STGCN/degree = Sum(x=STGCN/RoadGraph/weight; axes=(1,), keepdims=false) -> STGCN/degree: [228]
+  op STGCN/Mul = Mul ".*"(a=STGCN/Unit/y, b=STGCN/degree) -> STGCN/Mul: [228, 228]
+  op STGCN/Sub = Sub "-"(a=STGCN/Mul, b=STGCN/RoadGraph/weight) -> STGCN/Sub: [228, 228]
+  layer STGCN/Balanced = Balanced(links=STGCN/Sub, degree=STGCN/degree) -> STGCN/Balanced/y
+    const STGCN/Balanced/Const = 0.0 -> STGCN/Balanced/Const: []
+    op STGCN/Balanced/Greater = Greater ".>"(a=STGCN/degree, b=STGCN/Balanced/Const) -> STGCN/Balanced/Greater: [228]
+    const STGCN/Balanced/Const#2 = 1e-30 -> STGCN/Balanced/Const#2: []
+    op STGCN/Balanced/max = max(a=STGCN/degree, b=STGCN/Balanced/Const#2) -> STGCN/Balanced/max: [228]
+    op STGCN/Balanced/sqrt = sqrt(x=STGCN/Balanced/max) -> STGCN/Balanced/sqrt: [228]
+    const STGCN/Balanced/Const#3 = 1.0 -> STGCN/Balanced/Const#3: []
+    op STGCN/Balanced/Div = Div "./"(a=STGCN/Balanced/Const#3, b=STGCN/Balanced/sqrt) -> STGCN/Balanced/Div: [228]
+    const STGCN/Balanced/Const#4 = 0.0 -> STGCN/Balanced/Const#4: []
+    op STGCN/Balanced/scale = Where(condition=STGCN/Balanced/Greater, a=STGCN/Balanced/Div, b=STGCN/Balanced/Const#4) -> STGCN/Balanced/scale: [228]
+    op STGCN/Balanced/Unsqueeze = Unsqueeze(x=STGCN/Balanced/scale; axis=1) -> STGCN/Balanced/Unsqueeze: [228, 1]
+    op STGCN/Balanced/Mul = Mul ".*"(a=STGCN/Balanced/Unsqueeze, b=STGCN/Sub) -> STGCN/Balanced/Mul: [228, 228]
+    op STGCN/Balanced/y = Mul ".*"(a=STGCN/Balanced/Mul, b=STGCN/Balanced/scale) -> STGCN/Balanced/y: [228, 228]
+  const STGCN/Const = 1.0 -> STGCN/Const: []
+  op STGCN/Mul#2 = Mul "*"(a=STGCN/Const, b=STGCN/Balanced/y) -> STGCN/Mul#2: [228, 228]
+  op STGCN/laplacian = Sub "-"(a=STGCN/Mul#2, b=STGCN/Unit/y) -> STGCN/laplacian: [228, 228]
+  for STGCN/for × 1
+    iteration STGCN/for[0]
+      op STGCN/for[0]/MatMul = MatMul "*"(a=STGCN/laplacian, b=STGCN/laplacian) -> STGCN/for[0]/MatMul: [228, 228]
+      const STGCN/for[0]/Const = 2.0 -> STGCN/for[0]/Const: []
+      op STGCN/for[0]/Mul = Mul "*"(a=STGCN/for[0]/Const, b=STGCN/for[0]/MatMul) -> STGCN/for[0]/Mul: [228, 228]
+      op STGCN/for[0]/next = Sub "-"(a=STGCN/for[0]/Mul, b=STGCN/Unit/y) -> STGCN/for[0]/next: [228, 228]
+  op STGCN/graphs = Stack(xs=STGCN/Unit/y, xs=STGCN/laplacian, xs=STGCN/for[0]/next; axis=0) -> STGCN/graphs: [3, 228, 228]
+  op STGCN/arange = arange(; stop=9, start=0, step=1) -> STGCN/arange: [9]
+  scan STGCN/scan axis=0 reverse=false (sequence=STGCN/arange, seen=STGCN/past) -> STGCN/scan:seen: [N, 12, 228], STGCN/scan:steps: [9, N, 228]
+    element STGCN/scan/0: []
+    carry seen = STGCN/scan/seen: [N, 12, 228] -> STGCN/scan/seen#2
+    yield STGCN/scan/NextStep/y
+    layer STGCN/scan/NextStep = NextStep(x=STGCN/scan/seen, graphs=STGCN/graphs; T=12, V=228, middle=(32, 32), widths=(64, 128), kernel=3, K=3, gated=false) -> STGCN/scan/NextStep/y
+      op STGCN/scan/NextStep/h = Unsqueeze(x=STGCN/scan/seen; axis=1) -> STGCN/scan/NextStep/h: [N, 1, 12, 228]
+      for STGCN/scan/NextStep/for × 2
+        iteration STGCN/scan/NextStep/for[0]
+          layer STGCN/scan/NextStep/for[0]/STConvBlock = STConvBlock(x=STGCN/scan/NextStep/h, graphs=STGCN/graphs; middle=32, out=64, kernel=3, K=3, gated=false) -> STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y
+            layer STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv = TemporalConv(x=STGCN/scan/NextStep/h; out=32, kernel=3, gated=true) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y
+              layer STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Widen = Widen(x=STGCN/scan/NextStep/h; out=32) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Widen/y
+                op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Widen/y = Pad(x=STGCN/scan/NextStep/h; pads=(0, 0, 0, 0, 0, 31, 0, 0), mode=:constant, value=0.0) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Widen/y: [N, 32, 12, 228]
+              index STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/same = STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Widen/y[:, :, 2:12] -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/same: [N, 32, 10, 228]
+              param scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv.weight -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv/weight: [64, 1, 3, 1]
+              param scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv.bias -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv/bias: [64]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv = Conv(x=STGCN/scan/NextStep/h; out=64, kernel=(3, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv/weight, bias=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv/bias) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv: [N, 64, 10, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Split = Split(x=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Conv; sizes=(32, 32), axis=1) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Split:ys[0]: [N, 32, 10, 228], STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Split:ys[1]: [N, 32, 10, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Add = Add "+"(a=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Split:ys[0], b=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/same) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Add: [N, 32, 10, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/sigmoid = sigmoid(x=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Split:ys[1]) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/sigmoid: [N, 32, 10, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y = Mul ".*"(a=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/Add, b=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/sigmoid) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y: [N, 32, 10, 228]
+            layer STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv = GraphConv(x=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y, graphs=STGCN/graphs; out=32, K=3) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/y
+              for STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for × 3
+                iteration STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[0]
+                  index STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[0]/Index = STGCN/graphs[0] -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[0]/Index: [228, 228]
+                  op STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[0]/MatMul = MatMul "*"(a=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y, b=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[0]/Index) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[0]/MatMul: [N, 32, 10, 228]
+                iteration STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[1]
+                  index STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[1]/Index = STGCN/graphs[1] -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[1]/Index: [228, 228]
+                  op STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[1]/MatMul = MatMul "*"(a=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y, b=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[1]/Index) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[1]/MatMul: [N, 32, 10, 228]
+                iteration STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[2]
+                  index STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[2]/Index = STGCN/graphs[2] -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[2]/Index: [228, 228]
+                  op STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[2]/MatMul = MatMul "*"(a=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y, b=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[2]/Index) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[2]/MatMul: [N, 32, 10, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Concat = Concat(xs=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[0]/MatMul, xs=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[1]/MatMul, xs=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/for[2]/MatMul; axis=1) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Concat: [N, 96, 10, 228]
+              param scan/NextStep/for[0]/STConvBlock/GraphConv/Conv.weight -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Conv/weight: [32, 96, 1, 1]
+              param scan/NextStep/for[0]/STConvBlock/GraphConv/Conv.bias -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Conv/bias: [32]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Conv = Conv(x=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Concat; out=32, kernel=(1, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Conv/weight, bias=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Conv/bias) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Conv: [N, 32, 10, 228]
+              layer STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Widen = Widen(x=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y; out=32) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y
+              op STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Add = Add "+"(a=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Conv, b=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv/y) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Add: [N, 32, 10, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/y = ReLU(x=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/Add) -> STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/y: [N, 32, 10, 228]
+            layer STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2 = TemporalConv(x=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/y; out=64, kernel=3, gated=false) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/y
+              layer STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Widen = Widen(x=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/y; out=64) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Widen/y
+                op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Widen/y = Pad(x=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/y; pads=(0, 0, 0, 0, 0, 32, 0, 0), mode=:constant, value=0.0) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Widen/y: [N, 64, 10, 228]
+              index STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/same = STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Widen/y[:, :, 2:10] -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/same: [N, 64, 8, 228]
+              param scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv.weight -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv/weight: [64, 32, 3, 1]
+              param scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv.bias -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv/bias: [64]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv = Conv(x=STGCN/scan/NextStep/for[0]/STConvBlock/GraphConv/y; out=64, kernel=(3, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv/weight, bias=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv/bias) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv: [N, 64, 8, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Add = Add "+"(a=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Conv, b=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/same) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Add: [N, 64, 8, 228]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/y = ReLU(x=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/Add) -> STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/y: [N, 64, 8, 228]
+            layer STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm = StationNorm(x=STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/y) -> STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y
+              rearrange STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/Rearrange = STGCN/scan/NextStep/for[0]/STConvBlock/TemporalConv#2/y [N=N, C=64, T=8, V=228] -> [N=N, T=8, (V=228, C=64)] -> STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/Rearrange: [N, 8, 14592]
+              param scan/NextStep/for[0]/STConvBlock/StationNorm/h.scale -> STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/h/scale: [14592]
+              param scan/NextStep/for[0]/STConvBlock/StationNorm/h.bias -> STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/h/bias: [14592]
+              op STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/h = LayerNorm(x=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/Rearrange; axis=-1, eps=1e-6, affine=true, use_bias=true) params(scale=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/h/scale, bias=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/h/bias) -> STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/h: [N, 8, 14592]
+              rearrange STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y = STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/h [N=N, T=8, (V=228, C=64)] -> [N=N, C=64, T=8, V=228] -> STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y: [N, 64, 8, 228]
+        iteration STGCN/scan/NextStep/for[1]
+          layer STGCN/scan/NextStep/for[1]/STConvBlock = STConvBlock(x=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y, graphs=STGCN/graphs; middle=32, out=128, kernel=3, K=3, gated=false) -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y
+            layer STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv = TemporalConv(x=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y; out=32, kernel=3, gated=true) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y
+              layer STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen = Widen(x=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y; out=32) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen/y
+                param scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen/y.weight -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen/y/weight: [32, 64, 1, 1]
+                op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen/y = Conv(x=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y; out=32, kernel=(1, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen/y/weight) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen/y: [N, 32, 8, 228]
+              index STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/same = STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Widen/y[:, :, 2:8] -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/same: [N, 32, 6, 228]
+              param scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv.weight -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv/weight: [64, 64, 3, 1]
+              param scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv.bias -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv/bias: [64]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv = Conv(x=STGCN/scan/NextStep/for[0]/STConvBlock/StationNorm/y; out=64, kernel=(3, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv/weight, bias=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv/bias) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv: [N, 64, 6, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Split = Split(x=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Conv; sizes=(32, 32), axis=1) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Split:ys[0]: [N, 32, 6, 228], STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Split:ys[1]: [N, 32, 6, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Add = Add "+"(a=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Split:ys[0], b=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/same) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Add: [N, 32, 6, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/sigmoid = sigmoid(x=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Split:ys[1]) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/sigmoid: [N, 32, 6, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y = Mul ".*"(a=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/Add, b=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/sigmoid) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y: [N, 32, 6, 228]
+            layer STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv = GraphConv(x=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y, graphs=STGCN/graphs; out=32, K=3) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/y
+              for STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for × 3
+                iteration STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[0]
+                  index STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[0]/Index = STGCN/graphs[0] -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[0]/Index: [228, 228]
+                  op STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[0]/MatMul = MatMul "*"(a=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y, b=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[0]/Index) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[0]/MatMul: [N, 32, 6, 228]
+                iteration STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[1]
+                  index STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[1]/Index = STGCN/graphs[1] -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[1]/Index: [228, 228]
+                  op STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[1]/MatMul = MatMul "*"(a=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y, b=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[1]/Index) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[1]/MatMul: [N, 32, 6, 228]
+                iteration STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[2]
+                  index STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[2]/Index = STGCN/graphs[2] -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[2]/Index: [228, 228]
+                  op STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[2]/MatMul = MatMul "*"(a=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y, b=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[2]/Index) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[2]/MatMul: [N, 32, 6, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Concat = Concat(xs=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[0]/MatMul, xs=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[1]/MatMul, xs=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/for[2]/MatMul; axis=1) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Concat: [N, 96, 6, 228]
+              param scan/NextStep/for[1]/STConvBlock/GraphConv/Conv.weight -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Conv/weight: [32, 96, 1, 1]
+              param scan/NextStep/for[1]/STConvBlock/GraphConv/Conv.bias -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Conv/bias: [32]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Conv = Conv(x=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Concat; out=32, kernel=(1, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Conv/weight, bias=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Conv/bias) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Conv: [N, 32, 6, 228]
+              layer STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Widen = Widen(x=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y; out=32) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y
+              op STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Add = Add "+"(a=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Conv, b=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv/y) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Add: [N, 32, 6, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/y = ReLU(x=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/Add) -> STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/y: [N, 32, 6, 228]
+            layer STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2 = TemporalConv(x=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/y; out=128, kernel=3, gated=false) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/y
+              layer STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Widen = Widen(x=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/y; out=128) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Widen/y
+                op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Widen/y = Pad(x=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/y; pads=(0, 0, 0, 0, 0, 96, 0, 0), mode=:constant, value=0.0) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Widen/y: [N, 128, 6, 228]
+              index STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/same = STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Widen/y[:, :, 2:6] -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/same: [N, 128, 4, 228]
+              param scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv.weight -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv/weight: [128, 32, 3, 1]
+              param scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv.bias -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv/bias: [128]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv = Conv(x=STGCN/scan/NextStep/for[1]/STConvBlock/GraphConv/y; out=128, kernel=(3, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv/weight, bias=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv/bias) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv: [N, 128, 4, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Add = Add "+"(a=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Conv, b=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/same) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Add: [N, 128, 4, 228]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/y = ReLU(x=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/Add) -> STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/y: [N, 128, 4, 228]
+            layer STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm = StationNorm(x=STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/y) -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y
+              rearrange STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/Rearrange = STGCN/scan/NextStep/for[1]/STConvBlock/TemporalConv#2/y [N=N, C=128, T=4, V=228] -> [N=N, T=4, (V=228, C=128)] -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/Rearrange: [N, 4, 29184]
+              param scan/NextStep/for[1]/STConvBlock/StationNorm/h.scale -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/h/scale: [29184]
+              param scan/NextStep/for[1]/STConvBlock/StationNorm/h.bias -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/h/bias: [29184]
+              op STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/h = LayerNorm(x=STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/Rearrange; axis=-1, eps=1e-6, affine=true, use_bias=true) params(scale=STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/h/scale, bias=STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/h/bias) -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/h: [N, 4, 29184]
+              rearrange STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y = STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/h [N=N, T=4, (V=228, C=128)] -> [N=N, C=128, T=4, V=228] -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y: [N, 128, 4, 228]
+      layer STGCN/scan/NextStep/TemporalConv = TemporalConv(x=STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y; out=128, kernel=4, gated=true) -> STGCN/scan/NextStep/TemporalConv/y
+        layer STGCN/scan/NextStep/TemporalConv/Widen = Widen(x=STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y; out=128) -> STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y
+        index STGCN/scan/NextStep/TemporalConv/same = STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y[:, :, 3:4] -> STGCN/scan/NextStep/TemporalConv/same: [N, 128, 1, 228]
+        param scan/NextStep/TemporalConv/Conv.weight -> STGCN/scan/NextStep/TemporalConv/Conv/weight: [256, 128, 4, 1]
+        param scan/NextStep/TemporalConv/Conv.bias -> STGCN/scan/NextStep/TemporalConv/Conv/bias: [256]
+        op STGCN/scan/NextStep/TemporalConv/Conv = Conv(x=STGCN/scan/NextStep/for[1]/STConvBlock/StationNorm/y; out=256, kernel=(4, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/TemporalConv/Conv/weight, bias=STGCN/scan/NextStep/TemporalConv/Conv/bias) -> STGCN/scan/NextStep/TemporalConv/Conv: [N, 256, 1, 228]
+        op STGCN/scan/NextStep/TemporalConv/Split = Split(x=STGCN/scan/NextStep/TemporalConv/Conv; sizes=(128, 128), axis=1) -> STGCN/scan/NextStep/TemporalConv/Split:ys[0]: [N, 128, 1, 228], STGCN/scan/NextStep/TemporalConv/Split:ys[1]: [N, 128, 1, 228]
+        op STGCN/scan/NextStep/TemporalConv/Add = Add "+"(a=STGCN/scan/NextStep/TemporalConv/Split:ys[0], b=STGCN/scan/NextStep/TemporalConv/same) -> STGCN/scan/NextStep/TemporalConv/Add: [N, 128, 1, 228]
+        op STGCN/scan/NextStep/TemporalConv/sigmoid = sigmoid(x=STGCN/scan/NextStep/TemporalConv/Split:ys[1]) -> STGCN/scan/NextStep/TemporalConv/sigmoid: [N, 128, 1, 228]
+        op STGCN/scan/NextStep/TemporalConv/y = Mul ".*"(a=STGCN/scan/NextStep/TemporalConv/Add, b=STGCN/scan/NextStep/TemporalConv/sigmoid) -> STGCN/scan/NextStep/TemporalConv/y: [N, 128, 1, 228]
+      layer STGCN/scan/NextStep/StationNorm = StationNorm(x=STGCN/scan/NextStep/TemporalConv/y) -> STGCN/scan/NextStep/StationNorm/y
+        rearrange STGCN/scan/NextStep/StationNorm/Rearrange = STGCN/scan/NextStep/TemporalConv/y [N=N, C=128, T=1, V=228] -> [N=N, T=1, (V=228, C=128)] -> STGCN/scan/NextStep/StationNorm/Rearrange: [N, 1, 29184]
+        param scan/NextStep/StationNorm/h.scale -> STGCN/scan/NextStep/StationNorm/h/scale: [29184]
+        param scan/NextStep/StationNorm/h.bias -> STGCN/scan/NextStep/StationNorm/h/bias: [29184]
+        op STGCN/scan/NextStep/StationNorm/h = LayerNorm(x=STGCN/scan/NextStep/StationNorm/Rearrange; axis=-1, eps=1e-6, affine=true, use_bias=true) params(scale=STGCN/scan/NextStep/StationNorm/h/scale, bias=STGCN/scan/NextStep/StationNorm/h/bias) -> STGCN/scan/NextStep/StationNorm/h: [N, 1, 29184]
+        rearrange STGCN/scan/NextStep/StationNorm/y = STGCN/scan/NextStep/StationNorm/h [N=N, T=1, (V=228, C=128)] -> [N=N, C=128, T=1, V=228] -> STGCN/scan/NextStep/StationNorm/y: [N, 128, 1, 228]
+      param scan/NextStep/Conv.weight -> STGCN/scan/NextStep/Conv/weight: [128, 128, 1, 1]
+      param scan/NextStep/Conv.bias -> STGCN/scan/NextStep/Conv/bias: [128]
+      op STGCN/scan/NextStep/Conv = Conv(x=STGCN/scan/NextStep/StationNorm/y; out=128, kernel=(1, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=STGCN/scan/NextStep/Conv/weight, bias=STGCN/scan/NextStep/Conv/bias) -> STGCN/scan/NextStep/Conv: [N, 128, 1, 228]
+      op STGCN/scan/NextStep/h#3 = sigmoid(x=STGCN/scan/NextStep/Conv) -> STGCN/scan/NextStep/h#3: [N, 128, 1, 228]
+      param scan/NextStep.bias -> STGCN/scan/NextStep/bias: [228]
+      param scan/NextStep/Conv#2.weight -> STGCN/scan/NextStep/Conv#2/weight: [1, 128, 1, 1]
+      op STGCN/scan/NextStep/Conv#2 = Conv(x=STGCN/scan/NextStep/h#3; out=1, kernel=(1, 1), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=STGCN/scan/NextStep/Conv#2/weight) -> STGCN/scan/NextStep/Conv#2: [N, 1, 1, 228]
+      index STGCN/scan/NextStep/Index = STGCN/scan/NextStep/Conv#2[:, 0, 0] -> STGCN/scan/NextStep/Index: [N, 228]
+      op STGCN/scan/NextStep/y = Add ".+"(a=STGCN/scan/NextStep/Index, b=STGCN/scan/NextStep/bias) -> STGCN/scan/NextStep/y: [N, 228]
+    index STGCN/scan/Index = STGCN/scan/seen[:, 1:12] -> STGCN/scan/Index: [N, 11, 228]
+    op STGCN/scan/Unsqueeze = Unsqueeze(x=STGCN/scan/NextStep/y; axis=1) -> STGCN/scan/Unsqueeze: [N, 1, 228]
+    op STGCN/scan/seen#2 = Concat(xs=STGCN/scan/Index, xs=STGCN/scan/Unsqueeze; axis=1) -> STGCN/scan/seen#2: [N, 12, 228]
+  rearrange STGCN/forecast = STGCN/scan:steps [horizon=9, N=N, stations=228] -> [N=N, horizon=9, stations=228] -> STGCN/forecast: [N, 9, 228]
+  output forecast = STGCN/forecast: [N, 9, 228]

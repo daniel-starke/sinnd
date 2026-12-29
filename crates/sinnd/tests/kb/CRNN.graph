@@ -1,0 +1,97 @@
+model CRNN
+  doc "\n    CRNN of crnn.pytorch (converted from the original Torch model): a 32-pixel high grayscale\n    word image in [-1, 1] to one label distribution per frame (`T = W/4 + 1` columns, 26 at\n    width 100) over the blank (class 0) and `0-9a-z`; `path` is the best (greedy) CTC path.\n    "
+  hparam classes = 37
+  hparam hidden = 256
+  input CRNN/img: [N, 1, 32, W]
+  group CRNN/Convolutional layers "Convolutional layers"
+    layer CRNN/Convolutional layers/ConvReLU = ConvReLU(x=CRNN/img; out=64, kernel=3, pad=1, bn=false) -> CRNN/Convolutional layers/ConvReLU/y#2
+      param Convolutional layers/ConvReLU/y.weight -> CRNN/Convolutional layers/ConvReLU/y/weight: [64, 1, 3, 3]
+      param Convolutional layers/ConvReLU/y.bias -> CRNN/Convolutional layers/ConvReLU/y/bias: [64]
+      op CRNN/Convolutional layers/ConvReLU/y = Conv(x=CRNN/img; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true) params(weight=CRNN/Convolutional layers/ConvReLU/y/weight, bias=CRNN/Convolutional layers/ConvReLU/y/bias) -> CRNN/Convolutional layers/ConvReLU/y: [N, 64, 32, W]
+      op CRNN/Convolutional layers/ConvReLU/y#2 = ReLU(x=CRNN/Convolutional layers/ConvReLU/y) -> CRNN/Convolutional layers/ConvReLU/y#2: [N, 64, 32, W]
+    op CRNN/Convolutional layers/x = MaxPool(x=CRNN/Convolutional layers/ConvReLU/y#2; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CRNN/Convolutional layers/x: [N, 64, 16, (W - 2) ÷ 2 + 1]
+    layer CRNN/Convolutional layers/ConvReLU#2 = ConvReLU(x=CRNN/Convolutional layers/x; out=128, kernel=3, pad=1, bn=false) -> CRNN/Convolutional layers/ConvReLU#2/y#2
+      param Convolutional layers/ConvReLU#2/y.weight -> CRNN/Convolutional layers/ConvReLU#2/y/weight: [128, 64, 3, 3]
+      param Convolutional layers/ConvReLU#2/y.bias -> CRNN/Convolutional layers/ConvReLU#2/y/bias: [128]
+      op CRNN/Convolutional layers/ConvReLU#2/y = Conv(x=CRNN/Convolutional layers/x; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true) params(weight=CRNN/Convolutional layers/ConvReLU#2/y/weight, bias=CRNN/Convolutional layers/ConvReLU#2/y/bias) -> CRNN/Convolutional layers/ConvReLU#2/y: [N, 128, 16, (W - 2) ÷ 2 + 1]
+      op CRNN/Convolutional layers/ConvReLU#2/y#2 = ReLU(x=CRNN/Convolutional layers/ConvReLU#2/y) -> CRNN/Convolutional layers/ConvReLU#2/y#2: [N, 128, 16, (W - 2) ÷ 2 + 1]
+    op CRNN/Convolutional layers/x#2 = MaxPool(x=CRNN/Convolutional layers/ConvReLU#2/y#2; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CRNN/Convolutional layers/x#2: [N, 128, 8, ((W - 2) ÷ 2 - 1) ÷ 2 + 1]
+    layer CRNN/Convolutional layers/ConvReLU#3 = ConvReLU(x=CRNN/Convolutional layers/x#2; out=256, kernel=3, pad=1, bn=true) -> CRNN/Convolutional layers/ConvReLU#3/y#3
+      param Convolutional layers/ConvReLU#3/y.weight -> CRNN/Convolutional layers/ConvReLU#3/y/weight: [256, 128, 3, 3]
+      param Convolutional layers/ConvReLU#3/y.bias -> CRNN/Convolutional layers/ConvReLU#3/y/bias: [256]
+      op CRNN/Convolutional layers/ConvReLU#3/y = Conv(x=CRNN/Convolutional layers/x#2; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true) params(weight=CRNN/Convolutional layers/ConvReLU#3/y/weight, bias=CRNN/Convolutional layers/ConvReLU#3/y/bias) -> CRNN/Convolutional layers/ConvReLU#3/y: [N, 256, 8, ((W - 2) ÷ 2 - 1) ÷ 2 + 1]
+      param Convolutional layers/ConvReLU#3/y#2.scale -> CRNN/Convolutional layers/ConvReLU#3/y#2/scale: [256]
+      param Convolutional layers/ConvReLU#3/y#2.bias -> CRNN/Convolutional layers/ConvReLU#3/y#2/bias: [256]
+      state Convolutional layers/ConvReLU#3/y#2.mean -> CRNN/Convolutional layers/ConvReLU#3/y#2/mean: [256]
+        doc "Running mean."
+      state Convolutional layers/ConvReLU#3/y#2.var -> CRNN/Convolutional layers/ConvReLU#3/y#2/var: [256]
+        doc "Running variance."
+      op CRNN/Convolutional layers/ConvReLU#3/y#2 = BatchNorm(x=CRNN/Convolutional layers/ConvReLU#3/y; eps=1e-5, momentum=0.9) params(scale=CRNN/Convolutional layers/ConvReLU#3/y#2/scale, bias=CRNN/Convolutional layers/ConvReLU#3/y#2/bias, mean=CRNN/Convolutional layers/ConvReLU#3/y#2/mean, var=CRNN/Convolutional layers/ConvReLU#3/y#2/var) -> CRNN/Convolutional layers/ConvReLU#3/y#2: [N, 256, 8, ((W - 2) ÷ 2 - 1) ÷ 2 + 1]
+      op CRNN/Convolutional layers/ConvReLU#3/y#3 = ReLU(x=CRNN/Convolutional layers/ConvReLU#3/y#2) -> CRNN/Convolutional layers/ConvReLU#3/y#3: [N, 256, 8, ((W - 2) ÷ 2 - 1) ÷ 2 + 1]
+    layer CRNN/Convolutional layers/ConvReLU#4 = ConvReLU(x=CRNN/Convolutional layers/ConvReLU#3/y#3; out=256, kernel=3, pad=1, bn=false) -> CRNN/Convolutional layers/ConvReLU#4/y#2
+      param Convolutional layers/ConvReLU#4/y.weight -> CRNN/Convolutional layers/ConvReLU#4/y/weight: [256, 256, 3, 3]
+      param Convolutional layers/ConvReLU#4/y.bias -> CRNN/Convolutional layers/ConvReLU#4/y/bias: [256]
+      op CRNN/Convolutional layers/ConvReLU#4/y = Conv(x=CRNN/Convolutional layers/ConvReLU#3/y#3; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true) params(weight=CRNN/Convolutional layers/ConvReLU#4/y/weight, bias=CRNN/Convolutional layers/ConvReLU#4/y/bias) -> CRNN/Convolutional layers/ConvReLU#4/y: [N, 256, 8, ((W - 2) ÷ 2 - 1) ÷ 2 + 1]
+      op CRNN/Convolutional layers/ConvReLU#4/y#2 = ReLU(x=CRNN/Convolutional layers/ConvReLU#4/y) -> CRNN/Convolutional layers/ConvReLU#4/y#2: [N, 256, 8, ((W - 2) ÷ 2 - 1) ÷ 2 + 1]
+    op CRNN/Convolutional layers/x#4 = MaxPool(x=CRNN/Convolutional layers/ConvReLU#4/y#2; kernel=(2,), stride=(2, 1), pad=(0, 1), dilation=(1,), ceil=false) -> CRNN/Convolutional layers/x#4: [N, 256, 4, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+    layer CRNN/Convolutional layers/ConvReLU#5 = ConvReLU(x=CRNN/Convolutional layers/x#4; out=512, kernel=3, pad=1, bn=true) -> CRNN/Convolutional layers/ConvReLU#5/y#3
+      param Convolutional layers/ConvReLU#5/y.weight -> CRNN/Convolutional layers/ConvReLU#5/y/weight: [512, 256, 3, 3]
+      param Convolutional layers/ConvReLU#5/y.bias -> CRNN/Convolutional layers/ConvReLU#5/y/bias: [512]
+      op CRNN/Convolutional layers/ConvReLU#5/y = Conv(x=CRNN/Convolutional layers/x#4; out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true) params(weight=CRNN/Convolutional layers/ConvReLU#5/y/weight, bias=CRNN/Convolutional layers/ConvReLU#5/y/bias) -> CRNN/Convolutional layers/ConvReLU#5/y: [N, 512, 4, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+      param Convolutional layers/ConvReLU#5/y#2.scale -> CRNN/Convolutional layers/ConvReLU#5/y#2/scale: [512]
+      param Convolutional layers/ConvReLU#5/y#2.bias -> CRNN/Convolutional layers/ConvReLU#5/y#2/bias: [512]
+      state Convolutional layers/ConvReLU#5/y#2.mean -> CRNN/Convolutional layers/ConvReLU#5/y#2/mean: [512]
+        doc "Running mean."
+      state Convolutional layers/ConvReLU#5/y#2.var -> CRNN/Convolutional layers/ConvReLU#5/y#2/var: [512]
+        doc "Running variance."
+      op CRNN/Convolutional layers/ConvReLU#5/y#2 = BatchNorm(x=CRNN/Convolutional layers/ConvReLU#5/y; eps=1e-5, momentum=0.9) params(scale=CRNN/Convolutional layers/ConvReLU#5/y#2/scale, bias=CRNN/Convolutional layers/ConvReLU#5/y#2/bias, mean=CRNN/Convolutional layers/ConvReLU#5/y#2/mean, var=CRNN/Convolutional layers/ConvReLU#5/y#2/var) -> CRNN/Convolutional layers/ConvReLU#5/y#2: [N, 512, 4, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+      op CRNN/Convolutional layers/ConvReLU#5/y#3 = ReLU(x=CRNN/Convolutional layers/ConvReLU#5/y#2) -> CRNN/Convolutional layers/ConvReLU#5/y#3: [N, 512, 4, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+    layer CRNN/Convolutional layers/ConvReLU#6 = ConvReLU(x=CRNN/Convolutional layers/ConvReLU#5/y#3; out=512, kernel=3, pad=1, bn=false) -> CRNN/Convolutional layers/ConvReLU#6/y#2
+      param Convolutional layers/ConvReLU#6/y.weight -> CRNN/Convolutional layers/ConvReLU#6/y/weight: [512, 512, 3, 3]
+      param Convolutional layers/ConvReLU#6/y.bias -> CRNN/Convolutional layers/ConvReLU#6/y/bias: [512]
+      op CRNN/Convolutional layers/ConvReLU#6/y = Conv(x=CRNN/Convolutional layers/ConvReLU#5/y#3; out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true) params(weight=CRNN/Convolutional layers/ConvReLU#6/y/weight, bias=CRNN/Convolutional layers/ConvReLU#6/y/bias) -> CRNN/Convolutional layers/ConvReLU#6/y: [N, 512, 4, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+      op CRNN/Convolutional layers/ConvReLU#6/y#2 = ReLU(x=CRNN/Convolutional layers/ConvReLU#6/y) -> CRNN/Convolutional layers/ConvReLU#6/y#2: [N, 512, 4, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+    op CRNN/Convolutional layers/x#6 = MaxPool(x=CRNN/Convolutional layers/ConvReLU#6/y#2; kernel=(2,), stride=(2, 1), pad=(0, 1), dilation=(1,), ceil=false) -> CRNN/Convolutional layers/x#6: [N, 512, 2, ((W - 2) ÷ 2 - 1) ÷ 2 + 3]
+    layer CRNN/Convolutional layers/ConvReLU#7 = ConvReLU(x=CRNN/Convolutional layers/x#6; out=512, kernel=2, pad=0, bn=true) -> CRNN/Convolutional layers/ConvReLU#7/y#3
+      param Convolutional layers/ConvReLU#7/y.weight -> CRNN/Convolutional layers/ConvReLU#7/y/weight: [512, 512, 2, 2]
+      param Convolutional layers/ConvReLU#7/y.bias -> CRNN/Convolutional layers/ConvReLU#7/y/bias: [512]
+      op CRNN/Convolutional layers/ConvReLU#7/y = Conv(x=CRNN/Convolutional layers/x#6; out=512, kernel=(2,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=CRNN/Convolutional layers/ConvReLU#7/y/weight, bias=CRNN/Convolutional layers/ConvReLU#7/y/bias) -> CRNN/Convolutional layers/ConvReLU#7/y: [N, 512, 1, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+      param Convolutional layers/ConvReLU#7/y#2.scale -> CRNN/Convolutional layers/ConvReLU#7/y#2/scale: [512]
+      param Convolutional layers/ConvReLU#7/y#2.bias -> CRNN/Convolutional layers/ConvReLU#7/y#2/bias: [512]
+      state Convolutional layers/ConvReLU#7/y#2.mean -> CRNN/Convolutional layers/ConvReLU#7/y#2/mean: [512]
+        doc "Running mean."
+      state Convolutional layers/ConvReLU#7/y#2.var -> CRNN/Convolutional layers/ConvReLU#7/y#2/var: [512]
+        doc "Running variance."
+      op CRNN/Convolutional layers/ConvReLU#7/y#2 = BatchNorm(x=CRNN/Convolutional layers/ConvReLU#7/y; eps=1e-5, momentum=0.9) params(scale=CRNN/Convolutional layers/ConvReLU#7/y#2/scale, bias=CRNN/Convolutional layers/ConvReLU#7/y#2/bias, mean=CRNN/Convolutional layers/ConvReLU#7/y#2/mean, var=CRNN/Convolutional layers/ConvReLU#7/y#2/var) -> CRNN/Convolutional layers/ConvReLU#7/y#2: [N, 512, 1, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+      op CRNN/Convolutional layers/ConvReLU#7/y#3 = ReLU(x=CRNN/Convolutional layers/ConvReLU#7/y#2) -> CRNN/Convolutional layers/ConvReLU#7/y#3: [N, 512, 1, ((W - 2) ÷ 2 - 1) ÷ 2 + 2]
+  group CRNN/Recurrent layers "Recurrent layers"
+    rearrange CRNN/Recurrent layers/frames = CRNN/Convolutional layers/ConvReLU#7/y#3 [N=N, C=512, 1, T=W ÷ 4 + 1] -> [N=N, T=W ÷ 4 + 1, C=512] -> CRNN/Recurrent layers/frames: [N, W ÷ 4 + 1, 512]
+    layer CRNN/Recurrent layers/BidirectionalLSTM = BidirectionalLSTM(x=CRNN/Recurrent layers/frames; hidden=256, out=256) -> CRNN/Recurrent layers/BidirectionalLSTM/y
+      param Recurrent layers/BidirectionalLSTM/LSTM.weight_ih -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_ih: [512, 1024]
+      param Recurrent layers/BidirectionalLSTM/LSTM.weight_hh -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_hh: [256, 1024]
+      param Recurrent layers/BidirectionalLSTM/LSTM.bias_ih -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_ih: [1024]
+      param Recurrent layers/BidirectionalLSTM/LSTM.bias_hh -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_hh: [1024]
+      param Recurrent layers/BidirectionalLSTM/LSTM.weight_ih_reverse -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_ih_reverse: [512, 1024]
+      param Recurrent layers/BidirectionalLSTM/LSTM.weight_hh_reverse -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_hh_reverse: [256, 1024]
+      param Recurrent layers/BidirectionalLSTM/LSTM.bias_ih_reverse -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_ih_reverse: [1024]
+      param Recurrent layers/BidirectionalLSTM/LSTM.bias_hh_reverse -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_hh_reverse: [1024]
+      op CRNN/Recurrent layers/BidirectionalLSTM/LSTM = LSTM(x=CRNN/Recurrent layers/frames, h0=nothing, c0=nothing; hidden=256, use_bias=true, direction=:bidirectional) params(weight_ih=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_ih, weight_hh=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_hh, bias_ih=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_ih, bias_hh=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_hh, weight_ih_reverse=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_ih_reverse, weight_hh_reverse=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/weight_hh_reverse, bias_ih_reverse=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_ih_reverse, bias_hh_reverse=CRNN/Recurrent layers/BidirectionalLSTM/LSTM/bias_hh_reverse) -> CRNN/Recurrent layers/BidirectionalLSTM/LSTM:ys: [N, W ÷ 4 + 1, 512], CRNN/Recurrent layers/BidirectionalLSTM/LSTM:h: [N, 512], CRNN/Recurrent layers/BidirectionalLSTM/LSTM:c: [N, 512]
+      param Recurrent layers/BidirectionalLSTM/y.weight -> CRNN/Recurrent layers/BidirectionalLSTM/y/weight: [512, 256]
+      param Recurrent layers/BidirectionalLSTM/y.bias -> CRNN/Recurrent layers/BidirectionalLSTM/y/bias: [256]
+      op CRNN/Recurrent layers/BidirectionalLSTM/y = Linear(x=CRNN/Recurrent layers/BidirectionalLSTM/LSTM:ys; out=256, use_bias=true) params(weight=CRNN/Recurrent layers/BidirectionalLSTM/y/weight, bias=CRNN/Recurrent layers/BidirectionalLSTM/y/bias) -> CRNN/Recurrent layers/BidirectionalLSTM/y: [N, W ÷ 4 + 1, 256]
+    layer CRNN/Recurrent layers/BidirectionalLSTM#2 = BidirectionalLSTM(x=CRNN/Recurrent layers/BidirectionalLSTM/y; hidden=256, out=37) -> CRNN/Recurrent layers/BidirectionalLSTM#2/y
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.weight_ih -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_ih: [256, 1024]
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.weight_hh -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_hh: [256, 1024]
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.bias_ih -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_ih: [1024]
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.bias_hh -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_hh: [1024]
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.weight_ih_reverse -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_ih_reverse: [256, 1024]
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.weight_hh_reverse -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_hh_reverse: [256, 1024]
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.bias_ih_reverse -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_ih_reverse: [1024]
+      param Recurrent layers/BidirectionalLSTM#2/LSTM.bias_hh_reverse -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_hh_reverse: [1024]
+      op CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM = LSTM(x=CRNN/Recurrent layers/BidirectionalLSTM/y, h0=nothing, c0=nothing; hidden=256, use_bias=true, direction=:bidirectional) params(weight_ih=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_ih, weight_hh=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_hh, bias_ih=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_ih, bias_hh=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_hh, weight_ih_reverse=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_ih_reverse, weight_hh_reverse=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/weight_hh_reverse, bias_ih_reverse=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_ih_reverse, bias_hh_reverse=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM/bias_hh_reverse) -> CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM:ys: [N, W ÷ 4 + 1, 512], CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM:h: [N, 512], CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM:c: [N, 512]
+      param Recurrent layers/BidirectionalLSTM#2/y.weight -> CRNN/Recurrent layers/BidirectionalLSTM#2/y/weight: [512, 37]
+      param Recurrent layers/BidirectionalLSTM#2/y.bias -> CRNN/Recurrent layers/BidirectionalLSTM#2/y/bias: [37]
+      op CRNN/Recurrent layers/BidirectionalLSTM#2/y = Linear(x=CRNN/Recurrent layers/BidirectionalLSTM#2/LSTM:ys; out=37, use_bias=true) params(weight=CRNN/Recurrent layers/BidirectionalLSTM#2/y/weight, bias=CRNN/Recurrent layers/BidirectionalLSTM#2/y/bias) -> CRNN/Recurrent layers/BidirectionalLSTM#2/y: [N, W ÷ 4 + 1, 37]
+  op CRNN/path = ArgMax(x=CRNN/Recurrent layers/BidirectionalLSTM#2/y; axis=2, keepdims=false) -> CRNN/path: [N, W ÷ 4 + 1]
+  output logits = CRNN/Recurrent layers/BidirectionalLSTM#2/y: [N, W ÷ 4 + 1, 37]
+  output path = CRNN/path: [N, W ÷ 4 + 1]

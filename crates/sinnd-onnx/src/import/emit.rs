@@ -5,7 +5,7 @@
 //! values rebinds one name (`x = ...`, `x = ...`) instead of naming every ONNX value.
 
 use super::build::{InputUse, live_nodes, value_use};
-use super::catalog::Use;
+use super::catalog::{Mapped, Use};
 use super::fold::Folded;
 use super::ir::{Body, Generated, Kind, Node, Origin, ValueIx};
 use super::names::{Namespace, base_name, sanitize};
@@ -15,7 +15,7 @@ use sinnd::ast::*;
 use sinnd::diag::Code;
 use sinnd::modules::StdModule;
 use sinnd::source::Span;
-use sinnd::statics::{Int, ShapeValue, TensorIndex, Value as StaticValue};
+use sinnd::statics::{FloatValue, Int, ShapeValue, TensorIndex, Value as StaticValue};
 use std::collections::BTreeMap;
 
 /// Constants with at most this many elements become `const(...)`, larger ones a `state`
@@ -46,9 +46,11 @@ impl Ast {
 
 	pub fn call(&self, callee: &str, positional: Vec<Expr>, named: Vec<(String, Expr)>) -> Expr {
 		let mut items: Vec<Arg> = positional.into_iter().map(Arg::Positional).collect();
-		items.extend(
-			named.into_iter().map(|(name, value)| Arg::Named { name: self.ident(&name), value }),
-		);
+		items.extend(named.into_iter().map(|(name, value)| Arg::Named {
+			name: self.ident(&name),
+			value,
+			punned: false,
+		}));
 		let args = Args { items, semicolon: None, span: self.span };
 		self.expr(ExprKind::Call { callee: Box::new(self.name(callee)), args })
 	}
@@ -98,19 +100,21 @@ impl Ast {
 				self.unary(UnaryOp::Neg, self.expr(ExprKind::Int(int.checked_neg()?)))
 			}
 			StaticValue::Int(Int::Concrete(int)) => self.expr(ExprKind::Int(*int)),
-			StaticValue::Int(Int::Symbolic(_)) => parse(&value.to_string())?,
+			StaticValue::Int(Int::Symbolic(_)) | StaticValue::Float(FloatValue::Symbolic(_)) => {
+				parse(&value.to_string())?
+			}
 			StaticValue::Int(Int::Unknown) => return None,
-			StaticValue::Float(Some(float)) if float.is_nan() => return None,
-			StaticValue::Float(Some(float)) if float.is_infinite() => {
+			StaticValue::Float(FloatValue::Concrete(float)) if float.is_nan() => return None,
+			StaticValue::Float(FloatValue::Concrete(float)) if float.is_infinite() => {
 				let inf = self.name("inf");
 				if *float < 0.0 { self.unary(UnaryOp::Neg, inf) } else { inf }
 			}
-			StaticValue::Float(Some(float))
+			StaticValue::Float(FloatValue::Concrete(float))
 				if *float < 0.0 || (*float == 0.0 && float.is_sign_negative()) =>
 			{
 				self.unary(UnaryOp::Neg, self.expr(ExprKind::Float(-float)))
 			}
-			StaticValue::Float(Some(float)) => self.expr(ExprKind::Float(*float)),
+			StaticValue::Float(FloatValue::Concrete(float)) => self.expr(ExprKind::Float(*float)),
 			StaticValue::Bool(Some(flag)) => self.expr(ExprKind::Bool(*flag)),
 			StaticValue::Str(text) => self.expr(ExprKind::Str(self.string(text))),
 			StaticValue::Symbol(name) => self.expr(ExprKind::Symbol(name.clone())),
@@ -144,11 +148,14 @@ impl Ast {
 }
 
 /// One emitted body: statements and the names of its values.
+#[derive(Default)]
 pub(crate) struct BodyNames {
 	/// The expression of every value that has one: a name or a literal.
 	pub exprs: BTreeMap<ValueIx, Expr>,
 	/// The variable bound to every value.
 	pub vars: BTreeMap<ValueIx, String>,
+	/// The name of every shared instance (spec §9.2) declared so far, by instance.
+	pub instances: BTreeMap<usize, String>,
 }
 
 /// The state of emitting one body.
@@ -195,7 +202,11 @@ impl Importer<'_> {
 	pub fn parse_expr(&mut self, text: &str) -> Option<Expr> {
 		let source = self.map.add("<import>", text.to_owned());
 		let mut diagnostics = sinnd::diag::Diagnostics::new();
-		sinnd::parser::parse_expression(source, text, 0, &mut diagnostics)
+		let expr = sinnd::parser::parse_expression(source, text, 0, &mut diagnostics)?;
+		let mut names = Vec::new();
+		collect_names(&expr, &mut names);
+		self.static_names.extend(names);
+		Some(expr)
 	}
 
 	pub fn ast(&self) -> Ast {
@@ -249,7 +260,7 @@ impl Importer<'_> {
 	) -> Lower<(Vec<Stmt>, BodyNames)> {
 		let ast = self.ast();
 		let live = live_nodes(body);
-		let mut names = BodyNames { exprs: BTreeMap::new(), vars: BTreeMap::new() };
+		let mut names = BodyNames::default();
 		for (value, name) in inputs {
 			names.exprs.insert(*value, ast.name(name));
 			names.vars.insert(*value, name.clone());
@@ -331,6 +342,11 @@ impl Importer<'_> {
 					*slot += 1;
 				}
 			}
+			if let Kind::Size { tensor, .. } = node.kind
+				&& let Some(slot) = remaining.get_mut(root(tensor))
+			{
+				*slot += 1;
+			}
 		}
 		for &output in &body.outputs {
 			if let Some(slot) = remaining.get_mut(root(output)) {
@@ -387,12 +403,54 @@ impl Importer<'_> {
 					*slot = slot.saturating_sub(1);
 				}
 			}
+			if let Kind::Size { tensor, .. } = node.kind
+				&& let Some(slot) = state.remaining.get_mut(root(tensor))
+			{
+				*slot = slot.saturating_sub(1);
+			}
 			let mut emitted = match &node.kind {
 				Kind::Cond { .. } | Kind::Scan { .. } | Kind::While { .. } => {
 					self.control_stmts(body, node, &mut state, cx)?
 				}
+				// interop §3.3: a run-time dim of a tensor, by name
+				Kind::Size { tensor, axis, name } => {
+					let Some(tensor) = state.names.exprs.get(tensor).cloned() else {
+						return Err(self.error(
+							Code::ImportUnsupported,
+							format!("the input of node `{}` has no SiNND expression", node.name),
+						));
+					};
+					let axis = ast.expr(ExprKind::Int(*axis));
+					let size = ast.call("size", vec![tensor, axis], Vec::new());
+					vec![ast.stmt(StmtKind::Let {
+						pattern: Pattern::Name(ast.ident(name)),
+						value: sinnd::ast::Value::Expr(size),
+					})]
+				}
 				_ => {
-					let value_expr = self.node_expr(body, node, &state.names)?;
+					// spec §9.2: a shared instance is declared before its first call
+					if let (Some(instance), Kind::Std(mapped)) =
+						(body.instance_of(index), &node.kind)
+						&& !state.names.instances.contains_key(&instance)
+					{
+						let name = cx.names.claim(&instance_name(body, node, &mapped.name));
+						cx.fixed.insert(name.clone());
+						let named = self.hparam_args(mapped, node)?;
+						let mut value = ast.call(&mapped.name, Vec::new(), named);
+						if let ExprKind::Call { args, .. } = &mut value.kind {
+							args.semicolon = Some(0);
+						}
+						let stmt = ast.stmt(StmtKind::Let {
+							pattern: Pattern::Name(ast.ident(&name)),
+							value: sinnd::ast::Value::Expr(value),
+						});
+						stmts.push((node.group.clone(), stmt));
+						state.names.instances.insert(instance, name);
+					}
+					let instance =
+						body.instance_of(index).and_then(|i| state.names.instances.get(&i));
+					let value_expr =
+						self.node_expr(body, node, &state.names, instance.map(String::as_str))?;
 					let result_count = result_count(self, node);
 					let mut targets = Vec::with_capacity(result_count);
 					for (position, output) in node.outputs.iter().enumerate().take(result_count) {
@@ -422,7 +480,8 @@ impl Importer<'_> {
 				}
 			};
 			if let Some(last) = emitted.last_mut() {
-				last.annotations = self.node_annotations(node, body);
+				let instance = body.instance_of(index).and_then(|i| state.names.instances.get(&i));
+				last.annotations = self.node_annotations(node, body, instance.map(String::as_str));
 			}
 			for stmt in emitted {
 				stmts.push((node.group.clone(), stmt));
@@ -563,7 +622,14 @@ impl Importer<'_> {
 		hints
 	}
 
-	fn node_annotations(&mut self, node: &Node, _body: &Body) -> Vec<Annotation> {
+	/// The annotations of the statement of a node; the params of a call of the shared instance
+	/// `instance` need no `@onnx_name` where the member path gives their ONNX name.
+	fn node_annotations(
+		&mut self,
+		node: &Node,
+		_body: &Body,
+		instance: Option<&str>,
+	) -> Vec<Annotation> {
 		let mut annotations = Vec::new();
 		for (name, text) in &node.annotations {
 			annotations.push(self.annotation_of(name, text));
@@ -580,9 +646,13 @@ impl Importer<'_> {
 				let Use::Param(param, _) = used else { continue };
 				let onnx =
 					node.inputs.get(position).copied().flatten().and_then(|v| _body.value(v));
-				if let Some(data) = onnx {
+				// interop §3.6: the member path of a param of a shared instance
+				let member_path = instance.map(|instance| format!("{instance}.{param}"));
+				if let Some(data) = onnx.filter(|data| {
+					!node.group.is_empty() || member_path.as_ref() != Some(&data.onnx)
+				}) {
 					let text = ast.expr(ExprKind::Str(ast.string(&data.onnx)));
-					args.push(Arg::Named { name: ast.ident(param), value: text });
+					args.push(Arg::Named { name: ast.ident(param), value: text, punned: false });
 				}
 			}
 			if !args.is_empty() {
@@ -590,6 +660,24 @@ impl Importer<'_> {
 			}
 		}
 		annotations
+	}
+
+	/// The hyper-parameters of a std op call as named arguments.
+	fn hparam_args(&mut self, mapped: &Mapped, node: &Node) -> Lower<Vec<(String, Expr)>> {
+		let mut named = Vec::with_capacity(mapped.hparams.len());
+		for (name, value) in &mapped.hparams {
+			let Some(expr) = self.value_expr(value) else {
+				return Err(self.error(
+					Code::ImportUnsupported,
+					format!(
+						"the value `{value}` of `{name}` of node `{}` has no SiNND form",
+						node.name
+					),
+				));
+			};
+			named.push((name.clone(), expr));
+		}
+		Ok(named)
 	}
 
 	/// A literal for a folded scalar (rank 0), used where the value is read (spec §8.5).
@@ -605,12 +693,14 @@ impl Importer<'_> {
 		self.value_expr(&value)
 	}
 
-	/// The right side of the statement of a node.
+	/// The right side of the statement of a node; `instance` names the shared instance a std op
+	/// call goes through.
 	pub fn node_expr(
 		&mut self,
 		body: &Body,
 		node: &Node,
 		names: &BodyNames,
+		instance: Option<&str>,
 	) -> Lower<Option<Expr>> {
 		let ast = self.ast();
 		let input = |position: usize| -> Option<Expr> {
@@ -674,6 +764,10 @@ impl Importer<'_> {
 						}
 					}
 				}
+				// a call of a shared instance takes the tensors only (spec §9.2)
+				if let Some(instance) = instance {
+					return Ok(Some(ast.call(instance, positional, named)));
+				}
 				if let Some(expr) = operator_form(
 					&ast,
 					mapped.module,
@@ -686,18 +780,7 @@ impl Importer<'_> {
 				) {
 					return Ok(Some(expr));
 				}
-				for (name, value) in &mapped.hparams {
-					let Some(expr) = self.value_expr(value) else {
-						return Err(self.error(
-							Code::ImportUnsupported,
-							format!(
-								"the value `{value}` of `{name}` of node `{}` has no SiNND form",
-								node.name
-							),
-						));
-					};
-					named.push((name.clone(), expr));
-				}
+				named.extend(self.hparam_args(mapped, node)?);
 				ast.call(&mapped.name, positional, named)
 			}
 			Kind::Index(indices) => {
@@ -810,6 +893,7 @@ impl Importer<'_> {
 			}
 			Kind::Alias
 			| Kind::Raised
+			| Kind::Size { .. }
 			| Kind::Cond { .. }
 			| Kind::Scan { .. }
 			| Kind::While { .. } => {
@@ -872,6 +956,7 @@ impl Importer<'_> {
 			onnx_args.push(Arg::Named {
 				name: ast.ident("domain"),
 				value: ast.expr(ExprKind::Str(ast.string(&generated.domain))),
+				punned: false,
 			});
 		}
 		annotations.push(ast.annotation("onnx", Some(onnx_args)));
@@ -879,7 +964,11 @@ impl Importer<'_> {
 			let args = generated
 				.attributes
 				.iter()
-				.map(|a| Arg::Named { name: ast.ident(&a.onnx), value: ast.name(&a.hparam) })
+				.map(|a| Arg::Named {
+					name: ast.ident(&a.onnx),
+					value: ast.name(&a.hparam),
+					punned: false,
+				})
 				.collect();
 			annotations.push(ast.annotation("onnx_attr", Some(args)));
 		}
@@ -1130,4 +1219,27 @@ fn group_statements(ast: &Ast, stmts: Vec<(Vec<String>, Stmt)>) -> Vec<Stmt> {
 		out
 	}
 	build(ast, &stmts, 0)
+}
+
+/// The name of a shared instance: the common member of the ONNX names of its params
+/// (`norm` of `norm.scale` and `norm.bias`, so a re-export gives the same member paths), else
+/// the op name in lower case.
+fn instance_name(body: &Body, node: &Node, op: &str) -> String {
+	let Kind::Std(mapped) = &node.kind else { return op.to_lowercase() };
+	let prefixes: Vec<Option<&str>> = mapped
+		.uses
+		.iter()
+		.enumerate()
+		.filter(|(_, used)| matches!(used, Use::Param(..)))
+		.map(|(position, _)| {
+			let data = node.inputs.get(position).copied().flatten().and_then(|v| body.value(v))?;
+			data.onnx.rsplit_once('.').map(|(prefix, _)| prefix)
+		})
+		.collect();
+	match prefixes.first() {
+		Some(Some(prefix)) if prefixes.iter().all(|other| other == &Some(*prefix)) => {
+			base_name(prefix, &op.to_lowercase())
+		}
+		_ => op.to_lowercase(),
+	}
 }

@@ -1,0 +1,97 @@
+model DeepInterestAmazon
+  doc "\n    The authors' code for Amazon Electronics: will the user review this article next? Articles are given as number\n    and category, `length` is the number of articles in the history.\n    "
+  hparam articles = 63001
+  hparam categories = 801
+  hparam dim = 64
+  hparam act = :sigmoid
+  input DeepInterestAmazon/history: [N, T, 2] @dtype(:int64)
+  input DeepInterestAmazon/length: [N] @dtype(:int64)
+  input DeepInterestAmazon/article: [N, 2] @dtype(:int64)
+  param category.weight -> DeepInterestAmazon/category/weight: [801, 64]
+  param item.weight -> DeepInterestAmazon/item/weight: [63001, 64]
+  index DeepInterestAmazon/Index = DeepInterestAmazon/history[:, :, 0] -> DeepInterestAmazon/Index: [N, T]
+  op DeepInterestAmazon/item = Embedding(tokens=DeepInterestAmazon/Index; num=63001, dim=64) shared item params(weight=DeepInterestAmazon/item/weight) -> DeepInterestAmazon/item: [N, T, 64]
+  index DeepInterestAmazon/Index#2 = DeepInterestAmazon/history[:, :, 1] -> DeepInterestAmazon/Index#2: [N, T]
+  op DeepInterestAmazon/category = Embedding(tokens=DeepInterestAmazon/Index#2; num=801, dim=64) shared category params(weight=DeepInterestAmazon/category/weight) -> DeepInterestAmazon/category: [N, T, 64]
+  op DeepInterestAmazon/past = Concat(xs=DeepInterestAmazon/item, xs=DeepInterestAmazon/category; axis=2) -> DeepInterestAmazon/past: [N, T, 128]
+  index DeepInterestAmazon/Index#3 = DeepInterestAmazon/article[:, 0] -> DeepInterestAmazon/Index#3: [N]
+  op DeepInterestAmazon/item#2 = Embedding(tokens=DeepInterestAmazon/Index#3; num=63001, dim=64) shared item params(weight=DeepInterestAmazon/item/weight) -> DeepInterestAmazon/item#2: [N, 64]
+  index DeepInterestAmazon/Index#4 = DeepInterestAmazon/article[:, 1] -> DeepInterestAmazon/Index#4: [N]
+  op DeepInterestAmazon/category#2 = Embedding(tokens=DeepInterestAmazon/Index#4; num=801, dim=64) shared category params(weight=DeepInterestAmazon/category/weight) -> DeepInterestAmazon/category#2: [N, 64]
+  op DeepInterestAmazon/shown = Concat(xs=DeepInterestAmazon/item#2, xs=DeepInterestAmazon/category#2; axis=1) -> DeepInterestAmazon/shown: [N, 128]
+  op DeepInterestAmazon/arange = arange(; stop=T, start=0, step=1) -> DeepInterestAmazon/arange: [T]
+  op DeepInterestAmazon/Unsqueeze = Unsqueeze(x=DeepInterestAmazon/length; axis=1) -> DeepInterestAmazon/Unsqueeze: [N, 1]
+  op DeepInterestAmazon/Less = Less ".<"(a=DeepInterestAmazon/arange, b=DeepInterestAmazon/Unsqueeze) -> DeepInterestAmazon/Less: [N, T]
+  const DeepInterestAmazon/Const = 1.0 -> DeepInterestAmazon/Const: []
+  const DeepInterestAmazon/Const#2 = 0.0 -> DeepInterestAmazon/Const#2: []
+  op DeepInterestAmazon/known = Where(condition=DeepInterestAmazon/Less, a=DeepInterestAmazon/Const, b=DeepInterestAmazon/Const#2) -> DeepInterestAmazon/known: [N, T]
+  layer DeepInterestAmazon/Attention = Attention(query=DeepInterestAmazon/shown, keys=DeepInterestAmazon/past, known=DeepInterestAmazon/known; scale=0.08838834764831843) -> DeepInterestAmazon/Attention/weights
+    op DeepInterestAmazon/Attention/Unsqueeze = Unsqueeze(x=DeepInterestAmazon/shown; axis=1) -> DeepInterestAmazon/Attention/Unsqueeze: [N, 1, 128]
+    op DeepInterestAmazon/Attention/q = Expand(x=DeepInterestAmazon/Attention/Unsqueeze; shape=[N, T, 128]) -> DeepInterestAmazon/Attention/q: [N, T, 128]
+    op DeepInterestAmazon/Attention/Sub = Sub "-"(a=DeepInterestAmazon/Attention/q, b=DeepInterestAmazon/past) -> DeepInterestAmazon/Attention/Sub: [N, T, 128]
+    op DeepInterestAmazon/Attention/Mul = Mul ".*"(a=DeepInterestAmazon/Attention/q, b=DeepInterestAmazon/past) -> DeepInterestAmazon/Attention/Mul: [N, T, 128]
+    op DeepInterestAmazon/Attention/Concat = Concat(xs=DeepInterestAmazon/Attention/q, xs=DeepInterestAmazon/past, xs=DeepInterestAmazon/Attention/Sub, xs=DeepInterestAmazon/Attention/Mul; axis=2) -> DeepInterestAmazon/Attention/Concat: [N, T, 512]
+    param Attention/Linear.weight -> DeepInterestAmazon/Attention/Linear/weight: [512, 80]
+    param Attention/Linear.bias -> DeepInterestAmazon/Attention/Linear/bias: [80]
+    op DeepInterestAmazon/Attention/Linear = Linear(x=DeepInterestAmazon/Attention/Concat; out=80, use_bias=true) params(weight=DeepInterestAmazon/Attention/Linear/weight, bias=DeepInterestAmazon/Attention/Linear/bias) -> DeepInterestAmazon/Attention/Linear: [N, T, 80]
+    op DeepInterestAmazon/Attention/h = sigmoid(x=DeepInterestAmazon/Attention/Linear) -> DeepInterestAmazon/Attention/h: [N, T, 80]
+    param Attention/Linear#2.weight -> DeepInterestAmazon/Attention/Linear#2/weight: [80, 40]
+    param Attention/Linear#2.bias -> DeepInterestAmazon/Attention/Linear#2/bias: [40]
+    op DeepInterestAmazon/Attention/Linear#2 = Linear(x=DeepInterestAmazon/Attention/h; out=40, use_bias=true) params(weight=DeepInterestAmazon/Attention/Linear#2/weight, bias=DeepInterestAmazon/Attention/Linear#2/bias) -> DeepInterestAmazon/Attention/Linear#2: [N, T, 40]
+    op DeepInterestAmazon/Attention/sigmoid = sigmoid(x=DeepInterestAmazon/Attention/Linear#2) -> DeepInterestAmazon/Attention/sigmoid: [N, T, 40]
+    param Attention/Linear#3.weight -> DeepInterestAmazon/Attention/Linear#3/weight: [40, 1]
+    param Attention/Linear#3.bias -> DeepInterestAmazon/Attention/Linear#3/bias: [1]
+    op DeepInterestAmazon/Attention/Linear#3 = Linear(x=DeepInterestAmazon/Attention/sigmoid; out=1, use_bias=true) params(weight=DeepInterestAmazon/Attention/Linear#3/weight, bias=DeepInterestAmazon/Attention/Linear#3/bias) -> DeepInterestAmazon/Attention/Linear#3: [N, T, 1]
+    rearrange DeepInterestAmazon/Attention/scores = DeepInterestAmazon/Attention/Linear#3 [N=N, T=T, 1] -> [N=N, T=T] -> DeepInterestAmazon/Attention/scores: [N, T]
+    const DeepInterestAmazon/Attention/Const = 0.0 -> DeepInterestAmazon/Attention/Const: []
+    op DeepInterestAmazon/Attention/Greater = Greater ".>"(a=DeepInterestAmazon/known, b=DeepInterestAmazon/Attention/Const) -> DeepInterestAmazon/Attention/Greater: [N, T]
+    const DeepInterestAmazon/Attention/Const#2 = -4294967295.0 -> DeepInterestAmazon/Attention/Const#2: []
+    op DeepInterestAmazon/Attention/Where = Where(condition=DeepInterestAmazon/Attention/Greater, a=DeepInterestAmazon/Attention/scores, b=DeepInterestAmazon/Attention/Const#2) -> DeepInterestAmazon/Attention/Where: [N, T]
+    const DeepInterestAmazon/Attention/Const#3 = 0.08838834764831843 -> DeepInterestAmazon/Attention/Const#3: []
+    op DeepInterestAmazon/Attention/Mul#2 = Mul "*"(a=DeepInterestAmazon/Attention/Where, b=DeepInterestAmazon/Attention/Const#3) -> DeepInterestAmazon/Attention/Mul#2: [N, T]
+    op DeepInterestAmazon/Attention/weights = Softmax(x=DeepInterestAmazon/Attention/Mul#2; axis=1) -> DeepInterestAmazon/Attention/weights: [N, T]
+  op DeepInterestAmazon/Unsqueeze#2 = Unsqueeze(x=DeepInterestAmazon/Attention/weights; axis=2) -> DeepInterestAmazon/Unsqueeze#2: [N, T, 1]
+  op DeepInterestAmazon/Mul = Mul ".*"(a=DeepInterestAmazon/past, b=DeepInterestAmazon/Unsqueeze#2) -> DeepInterestAmazon/Mul: [N, T, 128]
+  op DeepInterestAmazon/Sum = Sum(x=DeepInterestAmazon/Mul; axes=(1,), keepdims=false) -> DeepInterestAmazon/Sum: [N, 128]
+  layer DeepInterestAmazon/Normed = Normed(x=DeepInterestAmazon/Sum) -> DeepInterestAmazon/Normed/y
+    param Normed/y.scale -> DeepInterestAmazon/Normed/y/scale: [128]
+    param Normed/y.bias -> DeepInterestAmazon/Normed/y/bias: [128]
+    state Normed/y.mean -> DeepInterestAmazon/Normed/y/mean: [128]
+      doc "Running mean."
+    state Normed/y.var -> DeepInterestAmazon/Normed/y/var: [128]
+      doc "Running variance."
+    op DeepInterestAmazon/Normed/y = BatchNorm(x=DeepInterestAmazon/Sum; eps=0.001, momentum=0.9) params(scale=DeepInterestAmazon/Normed/y/scale, bias=DeepInterestAmazon/Normed/y/bias, mean=DeepInterestAmazon/Normed/y/mean, var=DeepInterestAmazon/Normed/y/var) -> DeepInterestAmazon/Normed/y: [N, 128]
+  param interest.weight -> DeepInterestAmazon/interest/weight: [128, 128]
+  param interest.bias -> DeepInterestAmazon/interest/bias: [128]
+  op DeepInterestAmazon/interest = Linear(x=DeepInterestAmazon/Normed/y; out=128, use_bias=true) params(weight=DeepInterestAmazon/interest/weight, bias=DeepInterestAmazon/interest/bias) -> DeepInterestAmazon/interest: [N, 128]
+  op DeepInterestAmazon/Mul#2 = Mul ".*"(a=DeepInterestAmazon/interest, b=DeepInterestAmazon/shown) -> DeepInterestAmazon/Mul#2: [N, 128]
+  op DeepInterestAmazon/Concat = Concat(xs=DeepInterestAmazon/interest, xs=DeepInterestAmazon/shown, xs=DeepInterestAmazon/Mul#2; axis=1) -> DeepInterestAmazon/Concat: [N, 384]
+  layer DeepInterestAmazon/Normed#2 = Normed(x=DeepInterestAmazon/Concat) -> DeepInterestAmazon/Normed#2/y
+    param Normed#2/y.scale -> DeepInterestAmazon/Normed#2/y/scale: [384]
+    param Normed#2/y.bias -> DeepInterestAmazon/Normed#2/y/bias: [384]
+    state Normed#2/y.mean -> DeepInterestAmazon/Normed#2/y/mean: [384]
+      doc "Running mean."
+    state Normed#2/y.var -> DeepInterestAmazon/Normed#2/y/var: [384]
+      doc "Running variance."
+    op DeepInterestAmazon/Normed#2/y = BatchNorm(x=DeepInterestAmazon/Concat; eps=0.001, momentum=0.9) params(scale=DeepInterestAmazon/Normed#2/y/scale, bias=DeepInterestAmazon/Normed#2/y/bias, mean=DeepInterestAmazon/Normed#2/y/mean, var=DeepInterestAmazon/Normed#2/y/var) -> DeepInterestAmazon/Normed#2/y: [N, 384]
+  param h.weight -> DeepInterestAmazon/h/weight: [384, 80]
+  param h.bias -> DeepInterestAmazon/h/bias: [80]
+  op DeepInterestAmazon/h = Linear(x=DeepInterestAmazon/Normed#2/y; out=80, use_bias=true) params(weight=DeepInterestAmazon/h/weight, bias=DeepInterestAmazon/h/bias) -> DeepInterestAmazon/h: [N, 80]
+  layer DeepInterestAmazon/Bend = Bend(x=DeepInterestAmazon/h; act=:sigmoid) -> DeepInterestAmazon/Bend/y
+    op DeepInterestAmazon/Bend/y = sigmoid(x=DeepInterestAmazon/h) -> DeepInterestAmazon/Bend/y: [N, 80]
+  param h#2.weight -> DeepInterestAmazon/h#2/weight: [80, 40]
+  param h#2.bias -> DeepInterestAmazon/h#2/bias: [40]
+  op DeepInterestAmazon/h#2 = Linear(x=DeepInterestAmazon/Bend/y; out=40, use_bias=true) params(weight=DeepInterestAmazon/h#2/weight, bias=DeepInterestAmazon/h#2/bias) -> DeepInterestAmazon/h#2: [N, 40]
+  index DeepInterestAmazon/Index#5 = DeepInterestAmazon/article[:, 0] -> DeepInterestAmazon/Index#5: [N]
+  param popularity.weight -> DeepInterestAmazon/popularity/weight: [63001, 1]
+  op DeepInterestAmazon/popularity = Embedding(tokens=DeepInterestAmazon/Index#5; num=63001, dim=1) params(weight=DeepInterestAmazon/popularity/weight) -> DeepInterestAmazon/popularity: [N, 1]
+  layer DeepInterestAmazon/Bend#2 = Bend(x=DeepInterestAmazon/h#2; act=:sigmoid) -> DeepInterestAmazon/Bend#2/y
+    op DeepInterestAmazon/Bend#2/y = sigmoid(x=DeepInterestAmazon/h#2) -> DeepInterestAmazon/Bend#2/y: [N, 40]
+  param Linear.weight -> DeepInterestAmazon/Linear/weight: [40, 1]
+  param Linear.bias -> DeepInterestAmazon/Linear/bias: [1]
+  op DeepInterestAmazon/Linear = Linear(x=DeepInterestAmazon/Bend#2/y; out=1, use_bias=true) params(weight=DeepInterestAmazon/Linear/weight, bias=DeepInterestAmazon/Linear/bias) -> DeepInterestAmazon/Linear: [N, 1]
+  op DeepInterestAmazon/Add = Add "+"(a=DeepInterestAmazon/popularity, b=DeepInterestAmazon/Linear) -> DeepInterestAmazon/Add: [N, 1]
+  rearrange DeepInterestAmazon/logit = DeepInterestAmazon/Add [N=N, 1] -> [N=N] -> DeepInterestAmazon/logit: [N]
+  op DeepInterestAmazon/probability = sigmoid(x=DeepInterestAmazon/logit) -> DeepInterestAmazon/probability: [N]
+  output probability = DeepInterestAmazon/probability: [N]
+  output logit = DeepInterestAmazon/logit: [N]

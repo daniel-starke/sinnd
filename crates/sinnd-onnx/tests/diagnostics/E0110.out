@@ -2,3 +2,4 @@ E0110.sinnd:3:5: error[E0110]: the initializers reach `table` with more than 2 G
   |
 3 |     param table: [268435456, 4]
   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write the initializers to an external data file with `--external-data <file>`

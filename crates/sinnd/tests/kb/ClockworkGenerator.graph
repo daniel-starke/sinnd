@@ -1,0 +1,42 @@
+model ClockworkGenerator
+  doc "The largest generator of section 4.1: no input, the weights store a piece of music."
+  hparam length = 320
+  hparam units = 40
+  hparam modules = 9
+  param bias -> ClockworkGenerator/bias: [40]
+  op ClockworkGenerator/Expand = Expand(x=ClockworkGenerator/bias; shape=[1, 320, 40]) -> ClockworkGenerator/Expand: [1, 320, 40]
+  layer ClockworkGenerator/Clockwork = Clockwork(drive=ClockworkGenerator/Expand; units=40, modules=9) -> ClockworkGenerator/Clockwork/scan:y
+    param Clockwork.recurrent_weight -> ClockworkGenerator/Clockwork/recurrent_weight: [40, 40]
+    op ClockworkGenerator/Clockwork/arange = arange(; stop=40, start=0, step=1) -> ClockworkGenerator/Clockwork/arange: [40]
+    const ClockworkGenerator/Clockwork/Const = 9 -> ClockworkGenerator/Clockwork/Const: []
+    op ClockworkGenerator/Clockwork/Mul = Mul "*"(a=ClockworkGenerator/Clockwork/arange, b=ClockworkGenerator/Clockwork/Const) -> ClockworkGenerator/Clockwork/Mul: [40]
+    const ClockworkGenerator/Clockwork/Const#2 = 40 -> ClockworkGenerator/Clockwork/Const#2: []
+    op ClockworkGenerator/Clockwork/index = FloorDiv(a=ClockworkGenerator/Clockwork/Mul, b=ClockworkGenerator/Clockwork/Const#2) -> ClockworkGenerator/Clockwork/index: [40]
+    op ClockworkGenerator/Clockwork/Unsqueeze = Unsqueeze(x=ClockworkGenerator/Clockwork/index; axis=1) -> ClockworkGenerator/Clockwork/Unsqueeze: [40, 1]
+    op ClockworkGenerator/Clockwork/Unsqueeze#2 = Unsqueeze(x=ClockworkGenerator/Clockwork/index; axis=0) -> ClockworkGenerator/Clockwork/Unsqueeze#2: [1, 40]
+    op ClockworkGenerator/Clockwork/connected = GreaterEqual ".>="(a=ClockworkGenerator/Clockwork/Unsqueeze, b=ClockworkGenerator/Clockwork/Unsqueeze#2) -> ClockworkGenerator/Clockwork/connected: [40, 40]
+    const ClockworkGenerator/Clockwork/Const#3 = 0.0 -> ClockworkGenerator/Clockwork/Const#3: []
+    op ClockworkGenerator/Clockwork/weight = Where(condition=ClockworkGenerator/Clockwork/connected, a=ClockworkGenerator/Clockwork/recurrent_weight, b=ClockworkGenerator/Clockwork/Const#3) -> ClockworkGenerator/Clockwork/weight: [40, 40]
+    op ClockworkGenerator/Clockwork/arange#2 = arange(; stop=320, start=0, step=1) -> ClockworkGenerator/Clockwork/arange#2: [320]
+    op ClockworkGenerator/Clockwork/Unsqueeze#3 = Unsqueeze(x=ClockworkGenerator/Clockwork/arange#2; axis=1) -> ClockworkGenerator/Clockwork/Unsqueeze#3: [320, 1]
+    const ClockworkGenerator/Clockwork/Const#4 = 2 -> ClockworkGenerator/Clockwork/Const#4: []
+    op ClockworkGenerator/Clockwork/Pow = Pow ".^"(a=ClockworkGenerator/Clockwork/Const#4, b=ClockworkGenerator/Clockwork/index) -> ClockworkGenerator/Clockwork/Pow: [40]
+    op ClockworkGenerator/Clockwork/Mod = Mod(a=ClockworkGenerator/Clockwork/Unsqueeze#3, b=ClockworkGenerator/Clockwork/Pow) -> ClockworkGenerator/Clockwork/Mod: [320, 40]
+    const ClockworkGenerator/Clockwork/Const#5 = 0 -> ClockworkGenerator/Clockwork/Const#5: []
+    op ClockworkGenerator/Clockwork/active = Equal ".=="(a=ClockworkGenerator/Clockwork/Mod, b=ClockworkGenerator/Clockwork/Const#5) -> ClockworkGenerator/Clockwork/active: [320, 40]
+    op ClockworkGenerator/Clockwork/h = zeros(; shape=[1, 40]) -> ClockworkGenerator/Clockwork/h: [1, 40]
+    op ClockworkGenerator/Clockwork/Expand = Expand(x=ClockworkGenerator/Clockwork/active; shape=[1, 320, 40]) -> ClockworkGenerator/Clockwork/Expand: [1, 320, 40]
+    scan ClockworkGenerator/Clockwork/scan axis=1 reverse=false (drive_t=ClockworkGenerator/Expand, active_t=ClockworkGenerator/Clockwork/Expand, h=ClockworkGenerator/Clockwork/h) -> ClockworkGenerator/Clockwork/scan:h: [1, 40], ClockworkGenerator/Clockwork/scan:y: [1, 320, 40]
+      element ClockworkGenerator/Clockwork/scan/drive_t: [1, 40]
+      element ClockworkGenerator/Clockwork/scan/active_t: [1, 40]
+      carry h = ClockworkGenerator/Clockwork/scan/h: [1, 40] -> ClockworkGenerator/Clockwork/scan/h#2
+      yield ClockworkGenerator/Clockwork/scan/h#2
+      op ClockworkGenerator/Clockwork/scan/MatMul = MatMul "*"(a=ClockworkGenerator/Clockwork/scan/h, b=ClockworkGenerator/Clockwork/weight) -> ClockworkGenerator/Clockwork/scan/MatMul: [1, 40]
+      op ClockworkGenerator/Clockwork/scan/Add = Add "+"(a=ClockworkGenerator/Clockwork/scan/drive_t, b=ClockworkGenerator/Clockwork/scan/MatMul) -> ClockworkGenerator/Clockwork/scan/Add: [1, 40]
+      op ClockworkGenerator/Clockwork/scan/tanh = tanh(x=ClockworkGenerator/Clockwork/scan/Add) -> ClockworkGenerator/Clockwork/scan/tanh: [1, 40]
+      op ClockworkGenerator/Clockwork/scan/h#2 = Where(condition=ClockworkGenerator/Clockwork/scan/active_t, a=ClockworkGenerator/Clockwork/scan/tanh, b=ClockworkGenerator/Clockwork/scan/h) -> ClockworkGenerator/Clockwork/scan/h#2: [1, 40]
+  param Linear.weight -> ClockworkGenerator/Linear/weight: [40, 1]
+  param Linear.bias -> ClockworkGenerator/Linear/bias: [1]
+  op ClockworkGenerator/Linear = Linear(x=ClockworkGenerator/Clockwork/scan:y; out=1, use_bias=true) params(weight=ClockworkGenerator/Linear/weight, bias=ClockworkGenerator/Linear/bias) -> ClockworkGenerator/Linear: [1, 320, 1]
+  op ClockworkGenerator/signal = Reshape(x=ClockworkGenerator/Linear; shape=[320]) -> ClockworkGenerator/signal: [320]
+  output signal = ClockworkGenerator/signal: [320]

@@ -7,6 +7,28 @@ layer Step(x: [N, D]) -> (y: [N, D]) {
     y = tanh(Linear(x, out=D))
 }
 
+layer Flip(x: [N, T, D]; heads: int = 2) -> (y: [N, T, D]) {
+    h = Reshape(x, [N, T, heads, D / heads]) * 2.0
+    y = Reshape(h, [N, T, D]) + zeros([N, T, D])
+}
+
+# one function, called with different symbols and with a dim that is an expression
+model Calls(x: [N, T, 4], z: [N, S, 4]) -> (a, b, c) {
+    a = Flip(x)
+    b = Flip(Flip(z))
+    c = Flip(Concat(x, z, axis=1))
+}
+
+# the norm of a function has its weight as a tensor and imports as a generated op with a shape
+layer SplitNorm(x: [N, T, 16]) -> (y: [N, T, 16]) {
+    h = RMSNorm(Reshape(x, [N, T, 4, 4]))
+    y = Reshape(h, [N, T, 16])
+}
+
+model Norms(x: [N, T, 16]) -> (y: [N, T, 16]) {
+    y = Flip(SplitNorm(x), heads=4)
+}
+
 model Branches(x: [N, 4], flag: []) -> (y, z) {
     y = x
     z = x .* 2

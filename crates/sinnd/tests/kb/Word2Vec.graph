@@ -1,0 +1,12 @@
+model Word2Vec
+  doc "CBOW: the words around a position score the word in the middle (paper: C = 8, four per side)."
+  hparam vocab = 3000000
+  hparam dim = 300
+  input Word2Vec/context: [N, C] @dtype(:int64)
+  layer Word2Vec/CBOW = CBOW(context=Word2Vec/context; vocab=3000000, dim=300) -> Word2Vec/CBOW/scores
+    param CBOW/Embedding.weight -> Word2Vec/CBOW/Embedding/weight: [3000000, 300]
+    op Word2Vec/CBOW/Embedding = Embedding(tokens=Word2Vec/context; num=3000000, dim=300) params(weight=Word2Vec/CBOW/Embedding/weight) -> Word2Vec/CBOW/Embedding: [N, C, 300]
+    op Word2Vec/CBOW/projected = Mean(x=Word2Vec/CBOW/Embedding; axes=(1,), keepdims=false) -> Word2Vec/CBOW/projected: [N, 300]
+    param CBOW/scores.weight -> Word2Vec/CBOW/scores/weight: [300, 3000000]
+    op Word2Vec/CBOW/scores = Linear(x=Word2Vec/CBOW/projected; out=3000000, use_bias=false) params(weight=Word2Vec/CBOW/scores/weight) -> Word2Vec/CBOW/scores: [N, 3000000]
+  output scores = Word2Vec/CBOW/scores: [N, 3000000]

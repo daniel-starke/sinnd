@@ -1,7 +1,93 @@
+=== Calls
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Calls (
+    x: float[N, T, 4]
+    z: float[N, S, 4]
+) => (
+    a: float[N, T, 4]
+    b: float[N, S, 4]
+    c: float[N, ?, 4]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {2, 2}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~T", "~const~3")
+    [Calls/Flip/Reshape] Calls/Flip/Reshape = Reshape(x, "~dims")
+    ["~const~4"] "~const~4" = Constant<value: float[] {2.0}>()
+    [Calls/Flip/h] Calls/Flip/h = Mul(Calls/Flip/Reshape, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {4}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~T", "~const~5")
+    [Calls/Flip/Reshape#2] Calls/Flip/Reshape#2 = Reshape(Calls/Flip/h, "~dims~2")
+    ["~dims~3"] "~dims~3" = Concat<axis: 0>("~N", "~T", "~const~5")
+    [Calls/Flip/zeros] Calls/Flip/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims~3")
+    [Calls/Flip/y] a = Add(Calls/Flip/Reshape#2, Calls/Flip/zeros)
+    ["z~shape"] "z~shape" = Shape(z)
+    ["~S"] "~S" = Gather("z~shape", "~const~2")
+    ["~dims~4"] "~dims~4" = Concat<axis: 0>("~N", "~S", "~const~3")
+    [Calls/Flip#2/Reshape] Calls/Flip#2/Reshape = Reshape(z, "~dims~4")
+    [Calls/Flip#2/h] Calls/Flip#2/h = Mul(Calls/Flip#2/Reshape, "~const~4")
+    ["~dims~5"] "~dims~5" = Concat<axis: 0>("~N", "~S", "~const~5")
+    [Calls/Flip#2/Reshape#2] Calls/Flip#2/Reshape#2 = Reshape(Calls/Flip#2/h, "~dims~5")
+    ["~dims~6"] "~dims~6" = Concat<axis: 0>("~N", "~S", "~const~5")
+    [Calls/Flip#2/zeros] Calls/Flip#2/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims~6")
+    [Calls/Flip#2/y] Calls/Flip#2/y = Add(Calls/Flip#2/Reshape#2, Calls/Flip#2/zeros)
+    [Calls/Flip#3/Reshape] Calls/Flip#3/Reshape = Reshape(Calls/Flip#2/y, "~dims~4")
+    [Calls/Flip#3/h] Calls/Flip#3/h = Mul(Calls/Flip#3/Reshape, "~const~4")
+    [Calls/Flip#3/Reshape#2] Calls/Flip#3/Reshape#2 = Reshape(Calls/Flip#3/h, "~dims~5")
+    [Calls/Flip#3/zeros] Calls/Flip#3/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims~6")
+    [Calls/Flip#3/y] b = Add(Calls/Flip#3/Reshape#2, Calls/Flip#3/zeros)
+    [Calls/Concat] Calls/Concat = Concat<axis: 1>(x, z)
+    ["~dim_add"] "~dim_add" = Add("~S", "~T")
+    ["~dims~7"] "~dims~7" = Concat<axis: 0>("~N", "~dim_add", "~const~3")
+    [Calls/Flip#4/Reshape] Calls/Flip#4/Reshape = Reshape(Calls/Concat, "~dims~7")
+    [Calls/Flip#4/h] Calls/Flip#4/h = Mul(Calls/Flip#4/Reshape, "~const~4")
+    ["~dims~8"] "~dims~8" = Concat<axis: 0>("~N", "~dim_add", "~const~5")
+    [Calls/Flip#4/Reshape#2] Calls/Flip#4/Reshape#2 = Reshape(Calls/Flip#4/h, "~dims~8")
+    ["~dims~9"] "~dims~9" = Concat<axis: 0>("~N", "~dim_add", "~const~5")
+    [Calls/Flip#4/zeros] Calls/Flip#4/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims~9")
+    [Calls/Flip#4/y] c = Add(Calls/Flip#4/Reshape#2, Calls/Flip#4/zeros)
+}
+=== Norms
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Norms (
+    x: float[N, T, 16]
+    SplitNorm/h.scale: float[4]
+) => (
+    y: float[N, T, 16]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {4, 4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~T", "~const~3")
+    [Norms/SplitNorm/Reshape] Norms/SplitNorm/Reshape = Reshape(x, "~dims")
+    [Norms/SplitNorm/h] Norms/SplitNorm/h = RMSNormalization<axis: -1, epsilon: 1e-5>(Norms/SplitNorm/Reshape, SplitNorm/h.scale)
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {16}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~T", "~const~4")
+    [Norms/SplitNorm/y] Norms/SplitNorm/y = Reshape(Norms/SplitNorm/h, "~dims~2")
+    [Norms/Flip/Reshape] Norms/Flip/Reshape = Reshape(Norms/SplitNorm/y, "~dims")
+    ["~const~5"] "~const~5" = Constant<value: float[] {2.0}>()
+    [Norms/Flip/h] Norms/Flip/h = Mul(Norms/Flip/Reshape, "~const~5")
+    [Norms/Flip/Reshape#2] Norms/Flip/Reshape#2 = Reshape(Norms/Flip/h, "~dims~2")
+    ["~dims~3"] "~dims~3" = Concat<axis: 0>("~N", "~T", "~const~4")
+    [Norms/Flip/zeros] Norms/Flip/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims~3")
+    [Norms/Flip/y] y = Add(Norms/Flip/Reshape#2, Norms/Flip/zeros)
+}
 === Branches
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Branches (
     x: float[N, 4]
@@ -52,7 +138,7 @@ graph Branches (
 === Scans
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Scans (
     x: float[N, T, 4]
@@ -124,7 +210,7 @@ graph Scans (
 === Loops
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Loops (
     start: int64[N]
@@ -183,7 +269,7 @@ graph Loops (
 === Repeats
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 metadata: sinnd.label:Repeats/Blocks = "stack"
 
 graph Repeats (
@@ -230,10 +316,136 @@ graph Repeats (
 }
 
 ##### options: --functions
+=== Calls
+ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Calls (
+    x: float[N, T, 4]
+    z: float[N, S, 4]
+) => (
+    a: float[N, T, 4]
+    b: float[N, S, 4]
+    c: float[N, ?, 4]
+) {
+    [Calls/Flip] a = sinnd.local.Flip__heads2(x)
+    [Calls/Flip#2] Calls/Flip#2/y = sinnd.local.Flip__heads2__2(z)
+    [Calls/Flip#3] b = sinnd.local.Flip__heads2__2(Calls/Flip#2/y)
+    [Calls/Concat] Calls/Concat = Concat<axis: 1>(x, z)
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["z~shape"] "z~shape" = Shape(z)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~S"] "~S" = Gather("z~shape", "~const~2")
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~dim_add"] "~dim_add" = Add("~S", "~T")
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {2, 2}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~dim_add", "~const~3")
+    [Calls/Flip#4/Reshape] Calls/Flip#4/Reshape = Reshape(Calls/Concat, "~dims")
+    ["~const~4"] "~const~4" = Constant<value: float[] {2.0}>()
+    [Calls/Flip#4/h] Calls/Flip#4/h = Mul(Calls/Flip#4/Reshape, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {4}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~dim_add", "~const~5")
+    [Calls/Flip#4/Reshape#2] Calls/Flip#4/Reshape#2 = Reshape(Calls/Flip#4/h, "~dims~2")
+    ["~dims~3"] "~dims~3" = Concat<axis: 0>("~N", "~dim_add", "~const~5")
+    [Calls/Flip#4/zeros] Calls/Flip#4/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims~3")
+    [Calls/Flip#4/y] c = Add(Calls/Flip#4/Reshape#2, Calls/Flip#4/zeros)
+}
+
+function sinnd.local.Flip__heads2(x) => (Flip/y) {
+    opset_import: ["": 23]
+    value_info x: float[N, T, 4]
+    value_info Flip/y: float[N, T, 4]
+    ["~const"] "~const" = Constant<value: int64[4] {0, 0, 2, 2}>()
+    [Flip/Reshape] Flip/Reshape = Reshape(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {2.0}>()
+    [Flip/h] Flip/h = Mul(Flip/Reshape, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {0, 0, 4}>()
+    [Flip/Reshape#2] Flip/Reshape#2 = Reshape(Flip/h, "~const~3")
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~5")
+    ["~const~6"] "~const~6" = Constant<value: int64[1] {4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~T", "~const~6")
+    [Flip/zeros] Flip/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    [Flip/y] Flip/y = Add(Flip/Reshape#2, Flip/zeros)
+}
+
+function sinnd.local.Flip__heads2__2(x) => (Flip/y) {
+    opset_import: ["": 23]
+    value_info x: float[N, S, 4]
+    value_info Flip/y: float[N, S, 4]
+    ["~const"] "~const" = Constant<value: int64[4] {0, 0, 2, 2}>()
+    [Flip/Reshape] Flip/Reshape = Reshape(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {2.0}>()
+    [Flip/h] Flip/h = Mul(Flip/Reshape, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {0, 0, 4}>()
+    [Flip/Reshape#2] Flip/Reshape#2 = Reshape(Flip/h, "~const~3")
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {1}>()
+    ["~S"] "~S" = Gather("x~shape", "~const~5")
+    ["~const~6"] "~const~6" = Constant<value: int64[1] {4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~S", "~const~6")
+    [Flip/zeros] Flip/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    [Flip/y] Flip/y = Add(Flip/Reshape#2, Flip/zeros)
+}
+=== Norms
+ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Norms (
+    x: float[N, T, 16]
+    SplitNorm/h.scale: float[4]
+) => (
+    y: float[N, T, 16]
+) {
+    [Norms/SplitNorm] Norms/SplitNorm/y = sinnd.local.SplitNorm(x, SplitNorm/h.scale)
+    [Norms/Flip] y = sinnd.local.Flip__heads4(Norms/SplitNorm/y)
+}
+
+function sinnd.local.SplitNorm(x, h.scale) => (SplitNorm/y) {
+    opset_import: ["": 23]
+    value_info x: float[N, T, 16]
+    value_info h.scale: float[4]
+    value_info SplitNorm/y: float[N, T, 16]
+    ["~const"] "~const" = Constant<value: int64[4] {0, 0, 4, 4}>()
+    [SplitNorm/Reshape] SplitNorm/Reshape = Reshape(x, "~const")
+    [SplitNorm/h] SplitNorm/h = RMSNormalization<axis: -1, epsilon: 1e-5>(SplitNorm/Reshape, h.scale)
+    ["~const~2"] "~const~2" = Constant<value: int64[3] {0, 0, 16}>()
+    [SplitNorm/y] SplitNorm/y = Reshape(SplitNorm/h, "~const~2")
+}
+
+function sinnd.local.Flip__heads4(x) => (Flip/y) {
+    opset_import: ["": 23]
+    value_info x: float[N, T, 16]
+    value_info Flip/y: float[N, T, 16]
+    ["~const"] "~const" = Constant<value: int64[4] {0, 0, 4, 4}>()
+    [Flip/Reshape] Flip/Reshape = Reshape(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {2.0}>()
+    [Flip/h] Flip/h = Mul(Flip/Reshape, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {0, 0, 16}>()
+    [Flip/Reshape#2] Flip/Reshape#2 = Reshape(Flip/h, "~const~3")
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~5")
+    ["~const~6"] "~const~6" = Constant<value: int64[1] {16}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~T", "~const~6")
+    [Flip/zeros] Flip/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    [Flip/y] Flip/y = Add(Flip/Reshape#2, Flip/zeros)
+}
 === Branches
 ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Branches (
     x: float[N, 4]
@@ -293,7 +505,7 @@ function sinnd.local.Step(x, Linear.weight, Linear.bias) => (Step/y) {
 === Scans
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Scans (
     x: float[N, T, 4]
@@ -365,7 +577,7 @@ graph Scans (
 === Loops
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Loops (
     start: int64[N]
@@ -424,7 +636,7 @@ graph Loops (
 === Repeats
 ir_version: 11, opset_import: ["": 23, "sinnd.local": 1]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 metadata: sinnd.label:Repeats/Blocks = "stack"
 
 graph Repeats (

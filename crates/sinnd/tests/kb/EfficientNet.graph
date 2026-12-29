@@ -1,0 +1,739 @@
+model EfficientNet
+  doc "EfficientNet-B0 (Table 1: expansion, kernel, stride, channels, layers per stage)."
+  hparam classes = 1000
+  input EfficientNet/img: [N, 3, 224, 224]
+  param Conv.weight -> EfficientNet/Conv/weight: [32, 3, 3, 3]
+  op EfficientNet/Conv = Conv(x=EfficientNet/img; out=32, kernel=(3,), stride=(2,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/Conv/weight) -> EfficientNet/Conv: [N, 32, 112, 112]
+  param BatchNorm.scale -> EfficientNet/BatchNorm/scale: [32]
+  param BatchNorm.bias -> EfficientNet/BatchNorm/bias: [32]
+  state BatchNorm.mean -> EfficientNet/BatchNorm/mean: [32]
+    doc "Running mean."
+  state BatchNorm.var -> EfficientNet/BatchNorm/var: [32]
+    doc "Running variance."
+  op EfficientNet/BatchNorm = BatchNorm(x=EfficientNet/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/BatchNorm/scale, bias=EfficientNet/BatchNorm/bias, mean=EfficientNet/BatchNorm/mean, var=EfficientNet/BatchNorm/var) -> EfficientNet/BatchNorm: [N, 32, 112, 112]
+  op EfficientNet/x = SiLU(x=EfficientNet/BatchNorm) -> EfficientNet/x: [N, 32, 112, 112]
+  for EfficientNet/for × 7
+    iteration EfficientNet/for[0]
+      group EfficientNet/for[0]/Stage "Stage"
+        for EfficientNet/for[0]/Stage/for × 1
+          iteration EfficientNet/for[0]/Stage/for[0]
+            layer EfficientNet/for[0]/Stage/for[0]/MBConv = MBConv(x=EfficientNet/x; out=16, kernel=3, expansion=1, stride=1) -> EfficientNet/for[0]/Stage/for[0]/MBConv/y
+              param for[0]/Stage/for[0]/MBConv/Conv.weight -> EfficientNet/for[0]/Stage/for[0]/MBConv/Conv/weight: [32, 1, 3, 3]
+              op EfficientNet/for[0]/Stage/for[0]/MBConv/Conv = Conv(x=EfficientNet/x; out=32, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=32, use_bias=false) params(weight=EfficientNet/for[0]/Stage/for[0]/MBConv/Conv/weight) -> EfficientNet/for[0]/Stage/for[0]/MBConv/Conv: [N, 32, 112, 112]
+              param for[0]/Stage/for[0]/MBConv/BatchNorm.scale -> EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/scale: [32]
+              param for[0]/Stage/for[0]/MBConv/BatchNorm.bias -> EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/bias: [32]
+              state for[0]/Stage/for[0]/MBConv/BatchNorm.mean -> EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/mean: [32]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/MBConv/BatchNorm.var -> EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/var: [32]
+                doc "Running variance."
+              op EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[0]/Stage/for[0]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/scale, bias=EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/bias, mean=EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/mean, var=EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm/var) -> EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm: [N, 32, 112, 112]
+              op EfficientNet/for[0]/Stage/for[0]/MBConv/h#2 = SiLU(x=EfficientNet/for[0]/Stage/for[0]/MBConv/BatchNorm) -> EfficientNet/for[0]/Stage/for[0]/MBConv/h#2: [N, 32, 112, 112]
+              layer EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[0]/Stage/for[0]/MBConv/h#2; hidden=8) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[0]/Stage/for[0]/MBConv/h#2) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 32]
+                param for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight: [32, 8]
+                param for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias: [8]
+                op EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool; out=8, use_bias=true) params(weight=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear: [N, 8]
+                op EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU: [N, 8]
+                param for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight: [8, 32]
+                param for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias: [32]
+                op EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU; out=32, use_bias=true) params(weight=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2: [N, 32]
+                op EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/gate: [N, 32]
+                op EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/gate; shape=[N, 32, 1, 1]) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape: [N, 32, 1, 1]
+                op EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[0]/Stage/for[0]/MBConv/h#2, b=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/y: [N, 32, 112, 112]
+              param for[0]/Stage/for[0]/MBConv/Conv#2.weight -> EfficientNet/for[0]/Stage/for[0]/MBConv/Conv#2/weight: [16, 32, 1, 1]
+              op EfficientNet/for[0]/Stage/for[0]/MBConv/Conv#2 = Conv(x=EfficientNet/for[0]/Stage/for[0]/MBConv/SqueezeExcitation/y; out=16, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[0]/Stage/for[0]/MBConv/Conv#2/weight) -> EfficientNet/for[0]/Stage/for[0]/MBConv/Conv#2: [N, 16, 112, 112]
+              param for[0]/Stage/for[0]/MBConv/y.scale -> EfficientNet/for[0]/Stage/for[0]/MBConv/y/scale: [16]
+              param for[0]/Stage/for[0]/MBConv/y.bias -> EfficientNet/for[0]/Stage/for[0]/MBConv/y/bias: [16]
+              state for[0]/Stage/for[0]/MBConv/y.mean -> EfficientNet/for[0]/Stage/for[0]/MBConv/y/mean: [16]
+                doc "Running mean."
+              state for[0]/Stage/for[0]/MBConv/y.var -> EfficientNet/for[0]/Stage/for[0]/MBConv/y/var: [16]
+                doc "Running variance."
+              op EfficientNet/for[0]/Stage/for[0]/MBConv/y = BatchNorm(x=EfficientNet/for[0]/Stage/for[0]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[0]/Stage/for[0]/MBConv/y/scale, bias=EfficientNet/for[0]/Stage/for[0]/MBConv/y/bias, mean=EfficientNet/for[0]/Stage/for[0]/MBConv/y/mean, var=EfficientNet/for[0]/Stage/for[0]/MBConv/y/var) -> EfficientNet/for[0]/Stage/for[0]/MBConv/y: [N, 16, 112, 112]
+    iteration EfficientNet/for[1]
+      group EfficientNet/for[1]/Stage "Stage"
+        for EfficientNet/for[1]/Stage/for × 2
+          iteration EfficientNet/for[1]/Stage/for[0]
+            layer EfficientNet/for[1]/Stage/for[0]/MBConv = MBConv(x=EfficientNet/for[0]/Stage/for[0]/MBConv/y; out=24, kernel=3, expansion=6, stride=2) -> EfficientNet/for[1]/Stage/for[0]/MBConv/y
+              param for[1]/Stage/for[0]/MBConv/Conv.weight -> EfficientNet/for[1]/Stage/for[0]/MBConv/Conv/weight: [96, 16, 1, 1]
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/Conv = Conv(x=EfficientNet/for[0]/Stage/for[0]/MBConv/y; out=96, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[1]/Stage/for[0]/MBConv/Conv/weight) -> EfficientNet/for[1]/Stage/for[0]/MBConv/Conv: [N, 96, 112, 112]
+              param for[1]/Stage/for[0]/MBConv/BatchNorm.scale -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/scale: [96]
+              param for[1]/Stage/for[0]/MBConv/BatchNorm.bias -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/bias: [96]
+              state for[1]/Stage/for[0]/MBConv/BatchNorm.mean -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/mean: [96]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/MBConv/BatchNorm.var -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/var: [96]
+                doc "Running variance."
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[1]/Stage/for[0]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/scale, bias=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/bias, mean=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/mean, var=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm/var) -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm: [N, 96, 112, 112]
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/h#2 = SiLU(x=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm) -> EfficientNet/for[1]/Stage/for[0]/MBConv/h#2: [N, 96, 112, 112]
+              param for[1]/Stage/for[0]/MBConv/Conv#2.weight -> EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#2/weight: [96, 1, 3, 3]
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#2 = Conv(x=EfficientNet/for[1]/Stage/for[0]/MBConv/h#2; out=96, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=96, use_bias=false) params(weight=EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#2/weight) -> EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#2: [N, 96, 56, 56]
+              param for[1]/Stage/for[0]/MBConv/BatchNorm#2.scale -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/scale: [96]
+              param for[1]/Stage/for[0]/MBConv/BatchNorm#2.bias -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/bias: [96]
+              state for[1]/Stage/for[0]/MBConv/BatchNorm#2.mean -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/mean: [96]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/MBConv/BatchNorm#2.var -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/var: [96]
+                doc "Running variance."
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2/var) -> EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2: [N, 96, 56, 56]
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/h#3 = SiLU(x=EfficientNet/for[1]/Stage/for[0]/MBConv/BatchNorm#2) -> EfficientNet/for[1]/Stage/for[0]/MBConv/h#3: [N, 96, 56, 56]
+              layer EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[1]/Stage/for[0]/MBConv/h#3; hidden=4) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[1]/Stage/for[0]/MBConv/h#3) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 96]
+                param for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight: [96, 4]
+                param for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias: [4]
+                op EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool; out=4, use_bias=true) params(weight=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear: [N, 4]
+                op EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU: [N, 4]
+                param for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight: [4, 96]
+                param for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias: [96]
+                op EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU; out=96, use_bias=true) params(weight=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2: [N, 96]
+                op EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/gate: [N, 96]
+                op EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/gate; shape=[N, 96, 1, 1]) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape: [N, 96, 1, 1]
+                op EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[1]/Stage/for[0]/MBConv/h#3, b=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/y: [N, 96, 56, 56]
+              param for[1]/Stage/for[0]/MBConv/Conv#3.weight -> EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#3/weight: [24, 96, 1, 1]
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#3 = Conv(x=EfficientNet/for[1]/Stage/for[0]/MBConv/SqueezeExcitation/y; out=24, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#3/weight) -> EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#3: [N, 24, 56, 56]
+              param for[1]/Stage/for[0]/MBConv/y.scale -> EfficientNet/for[1]/Stage/for[0]/MBConv/y/scale: [24]
+              param for[1]/Stage/for[0]/MBConv/y.bias -> EfficientNet/for[1]/Stage/for[0]/MBConv/y/bias: [24]
+              state for[1]/Stage/for[0]/MBConv/y.mean -> EfficientNet/for[1]/Stage/for[0]/MBConv/y/mean: [24]
+                doc "Running mean."
+              state for[1]/Stage/for[0]/MBConv/y.var -> EfficientNet/for[1]/Stage/for[0]/MBConv/y/var: [24]
+                doc "Running variance."
+              op EfficientNet/for[1]/Stage/for[0]/MBConv/y = BatchNorm(x=EfficientNet/for[1]/Stage/for[0]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[1]/Stage/for[0]/MBConv/y/scale, bias=EfficientNet/for[1]/Stage/for[0]/MBConv/y/bias, mean=EfficientNet/for[1]/Stage/for[0]/MBConv/y/mean, var=EfficientNet/for[1]/Stage/for[0]/MBConv/y/var) -> EfficientNet/for[1]/Stage/for[0]/MBConv/y: [N, 24, 56, 56]
+          iteration EfficientNet/for[1]/Stage/for[1]
+            layer EfficientNet/for[1]/Stage/for[1]/MBConv = MBConv(x=EfficientNet/for[1]/Stage/for[0]/MBConv/y; out=24, kernel=3, expansion=6, stride=1) -> EfficientNet/for[1]/Stage/for[1]/MBConv/y#2
+              param for[1]/Stage/for[1]/MBConv/Conv.weight -> EfficientNet/for[1]/Stage/for[1]/MBConv/Conv/weight: [144, 24, 1, 1]
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/Conv = Conv(x=EfficientNet/for[1]/Stage/for[0]/MBConv/y; out=144, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[1]/Stage/for[1]/MBConv/Conv/weight) -> EfficientNet/for[1]/Stage/for[1]/MBConv/Conv: [N, 144, 56, 56]
+              param for[1]/Stage/for[1]/MBConv/BatchNorm.scale -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/scale: [144]
+              param for[1]/Stage/for[1]/MBConv/BatchNorm.bias -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/bias: [144]
+              state for[1]/Stage/for[1]/MBConv/BatchNorm.mean -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/mean: [144]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/MBConv/BatchNorm.var -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/var: [144]
+                doc "Running variance."
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[1]/Stage/for[1]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/scale, bias=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/bias, mean=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/mean, var=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm/var) -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm: [N, 144, 56, 56]
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/h#2 = SiLU(x=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm) -> EfficientNet/for[1]/Stage/for[1]/MBConv/h#2: [N, 144, 56, 56]
+              param for[1]/Stage/for[1]/MBConv/Conv#2.weight -> EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#2/weight: [144, 1, 3, 3]
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#2 = Conv(x=EfficientNet/for[1]/Stage/for[1]/MBConv/h#2; out=144, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=144, use_bias=false) params(weight=EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#2/weight) -> EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#2: [N, 144, 56, 56]
+              param for[1]/Stage/for[1]/MBConv/BatchNorm#2.scale -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/scale: [144]
+              param for[1]/Stage/for[1]/MBConv/BatchNorm#2.bias -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/bias: [144]
+              state for[1]/Stage/for[1]/MBConv/BatchNorm#2.mean -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/mean: [144]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/MBConv/BatchNorm#2.var -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/var: [144]
+                doc "Running variance."
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2/var) -> EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2: [N, 144, 56, 56]
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/h#3 = SiLU(x=EfficientNet/for[1]/Stage/for[1]/MBConv/BatchNorm#2) -> EfficientNet/for[1]/Stage/for[1]/MBConv/h#3: [N, 144, 56, 56]
+              layer EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[1]/Stage/for[1]/MBConv/h#3; hidden=6) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[1]/Stage/for[1]/MBConv/h#3) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 144]
+                param for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight: [144, 6]
+                param for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias: [6]
+                op EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool; out=6, use_bias=true) params(weight=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear: [N, 6]
+                op EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU: [N, 6]
+                param for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight: [6, 144]
+                param for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias: [144]
+                op EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU; out=144, use_bias=true) params(weight=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2: [N, 144]
+                op EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/gate: [N, 144]
+                op EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/gate; shape=[N, 144, 1, 1]) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape: [N, 144, 1, 1]
+                op EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[1]/Stage/for[1]/MBConv/h#3, b=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/y: [N, 144, 56, 56]
+              param for[1]/Stage/for[1]/MBConv/Conv#3.weight -> EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#3/weight: [24, 144, 1, 1]
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#3 = Conv(x=EfficientNet/for[1]/Stage/for[1]/MBConv/SqueezeExcitation/y; out=24, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#3/weight) -> EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#3: [N, 24, 56, 56]
+              param for[1]/Stage/for[1]/MBConv/y.scale -> EfficientNet/for[1]/Stage/for[1]/MBConv/y/scale: [24]
+              param for[1]/Stage/for[1]/MBConv/y.bias -> EfficientNet/for[1]/Stage/for[1]/MBConv/y/bias: [24]
+              state for[1]/Stage/for[1]/MBConv/y.mean -> EfficientNet/for[1]/Stage/for[1]/MBConv/y/mean: [24]
+                doc "Running mean."
+              state for[1]/Stage/for[1]/MBConv/y.var -> EfficientNet/for[1]/Stage/for[1]/MBConv/y/var: [24]
+                doc "Running variance."
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/y = BatchNorm(x=EfficientNet/for[1]/Stage/for[1]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[1]/Stage/for[1]/MBConv/y/scale, bias=EfficientNet/for[1]/Stage/for[1]/MBConv/y/bias, mean=EfficientNet/for[1]/Stage/for[1]/MBConv/y/mean, var=EfficientNet/for[1]/Stage/for[1]/MBConv/y/var) -> EfficientNet/for[1]/Stage/for[1]/MBConv/y: [N, 24, 56, 56]
+              op EfficientNet/for[1]/Stage/for[1]/MBConv/y#2 = Add "+"(a=EfficientNet/for[1]/Stage/for[1]/MBConv/y, b=EfficientNet/for[1]/Stage/for[0]/MBConv/y) -> EfficientNet/for[1]/Stage/for[1]/MBConv/y#2: [N, 24, 56, 56]
+    iteration EfficientNet/for[2]
+      group EfficientNet/for[2]/Stage "Stage"
+        for EfficientNet/for[2]/Stage/for × 2
+          iteration EfficientNet/for[2]/Stage/for[0]
+            layer EfficientNet/for[2]/Stage/for[0]/MBConv = MBConv(x=EfficientNet/for[1]/Stage/for[1]/MBConv/y#2; out=40, kernel=5, expansion=6, stride=2) -> EfficientNet/for[2]/Stage/for[0]/MBConv/y
+              param for[2]/Stage/for[0]/MBConv/Conv.weight -> EfficientNet/for[2]/Stage/for[0]/MBConv/Conv/weight: [144, 24, 1, 1]
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/Conv = Conv(x=EfficientNet/for[1]/Stage/for[1]/MBConv/y#2; out=144, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[2]/Stage/for[0]/MBConv/Conv/weight) -> EfficientNet/for[2]/Stage/for[0]/MBConv/Conv: [N, 144, 56, 56]
+              param for[2]/Stage/for[0]/MBConv/BatchNorm.scale -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/scale: [144]
+              param for[2]/Stage/for[0]/MBConv/BatchNorm.bias -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/bias: [144]
+              state for[2]/Stage/for[0]/MBConv/BatchNorm.mean -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/mean: [144]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/MBConv/BatchNorm.var -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/var: [144]
+                doc "Running variance."
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[2]/Stage/for[0]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/scale, bias=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/bias, mean=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/mean, var=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm/var) -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm: [N, 144, 56, 56]
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/h#2 = SiLU(x=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm) -> EfficientNet/for[2]/Stage/for[0]/MBConv/h#2: [N, 144, 56, 56]
+              param for[2]/Stage/for[0]/MBConv/Conv#2.weight -> EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#2/weight: [144, 1, 5, 5]
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#2 = Conv(x=EfficientNet/for[2]/Stage/for[0]/MBConv/h#2; out=144, kernel=(5,), stride=(2,), pad=(2,), dilation=(1,), groups=144, use_bias=false) params(weight=EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#2/weight) -> EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#2: [N, 144, 28, 28]
+              param for[2]/Stage/for[0]/MBConv/BatchNorm#2.scale -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/scale: [144]
+              param for[2]/Stage/for[0]/MBConv/BatchNorm#2.bias -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/bias: [144]
+              state for[2]/Stage/for[0]/MBConv/BatchNorm#2.mean -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/mean: [144]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/MBConv/BatchNorm#2.var -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/var: [144]
+                doc "Running variance."
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2/var) -> EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2: [N, 144, 28, 28]
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/h#3 = SiLU(x=EfficientNet/for[2]/Stage/for[0]/MBConv/BatchNorm#2) -> EfficientNet/for[2]/Stage/for[0]/MBConv/h#3: [N, 144, 28, 28]
+              layer EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[2]/Stage/for[0]/MBConv/h#3; hidden=6) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[2]/Stage/for[0]/MBConv/h#3) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 144]
+                param for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight: [144, 6]
+                param for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias: [6]
+                op EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool; out=6, use_bias=true) params(weight=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear: [N, 6]
+                op EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU: [N, 6]
+                param for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight: [6, 144]
+                param for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias: [144]
+                op EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU; out=144, use_bias=true) params(weight=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2: [N, 144]
+                op EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/gate: [N, 144]
+                op EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/gate; shape=[N, 144, 1, 1]) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape: [N, 144, 1, 1]
+                op EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[2]/Stage/for[0]/MBConv/h#3, b=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/y: [N, 144, 28, 28]
+              param for[2]/Stage/for[0]/MBConv/Conv#3.weight -> EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#3/weight: [40, 144, 1, 1]
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#3 = Conv(x=EfficientNet/for[2]/Stage/for[0]/MBConv/SqueezeExcitation/y; out=40, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#3/weight) -> EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#3: [N, 40, 28, 28]
+              param for[2]/Stage/for[0]/MBConv/y.scale -> EfficientNet/for[2]/Stage/for[0]/MBConv/y/scale: [40]
+              param for[2]/Stage/for[0]/MBConv/y.bias -> EfficientNet/for[2]/Stage/for[0]/MBConv/y/bias: [40]
+              state for[2]/Stage/for[0]/MBConv/y.mean -> EfficientNet/for[2]/Stage/for[0]/MBConv/y/mean: [40]
+                doc "Running mean."
+              state for[2]/Stage/for[0]/MBConv/y.var -> EfficientNet/for[2]/Stage/for[0]/MBConv/y/var: [40]
+                doc "Running variance."
+              op EfficientNet/for[2]/Stage/for[0]/MBConv/y = BatchNorm(x=EfficientNet/for[2]/Stage/for[0]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[2]/Stage/for[0]/MBConv/y/scale, bias=EfficientNet/for[2]/Stage/for[0]/MBConv/y/bias, mean=EfficientNet/for[2]/Stage/for[0]/MBConv/y/mean, var=EfficientNet/for[2]/Stage/for[0]/MBConv/y/var) -> EfficientNet/for[2]/Stage/for[0]/MBConv/y: [N, 40, 28, 28]
+          iteration EfficientNet/for[2]/Stage/for[1]
+            layer EfficientNet/for[2]/Stage/for[1]/MBConv = MBConv(x=EfficientNet/for[2]/Stage/for[0]/MBConv/y; out=40, kernel=5, expansion=6, stride=1) -> EfficientNet/for[2]/Stage/for[1]/MBConv/y#2
+              param for[2]/Stage/for[1]/MBConv/Conv.weight -> EfficientNet/for[2]/Stage/for[1]/MBConv/Conv/weight: [240, 40, 1, 1]
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/Conv = Conv(x=EfficientNet/for[2]/Stage/for[0]/MBConv/y; out=240, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[2]/Stage/for[1]/MBConv/Conv/weight) -> EfficientNet/for[2]/Stage/for[1]/MBConv/Conv: [N, 240, 28, 28]
+              param for[2]/Stage/for[1]/MBConv/BatchNorm.scale -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/scale: [240]
+              param for[2]/Stage/for[1]/MBConv/BatchNorm.bias -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/bias: [240]
+              state for[2]/Stage/for[1]/MBConv/BatchNorm.mean -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/mean: [240]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/MBConv/BatchNorm.var -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/var: [240]
+                doc "Running variance."
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[2]/Stage/for[1]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/scale, bias=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/bias, mean=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/mean, var=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm/var) -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm: [N, 240, 28, 28]
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/h#2 = SiLU(x=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm) -> EfficientNet/for[2]/Stage/for[1]/MBConv/h#2: [N, 240, 28, 28]
+              param for[2]/Stage/for[1]/MBConv/Conv#2.weight -> EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#2/weight: [240, 1, 5, 5]
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#2 = Conv(x=EfficientNet/for[2]/Stage/for[1]/MBConv/h#2; out=240, kernel=(5,), stride=(1,), pad=(2,), dilation=(1,), groups=240, use_bias=false) params(weight=EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#2/weight) -> EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#2: [N, 240, 28, 28]
+              param for[2]/Stage/for[1]/MBConv/BatchNorm#2.scale -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/scale: [240]
+              param for[2]/Stage/for[1]/MBConv/BatchNorm#2.bias -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/bias: [240]
+              state for[2]/Stage/for[1]/MBConv/BatchNorm#2.mean -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/mean: [240]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/MBConv/BatchNorm#2.var -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/var: [240]
+                doc "Running variance."
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2/var) -> EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2: [N, 240, 28, 28]
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/h#3 = SiLU(x=EfficientNet/for[2]/Stage/for[1]/MBConv/BatchNorm#2) -> EfficientNet/for[2]/Stage/for[1]/MBConv/h#3: [N, 240, 28, 28]
+              layer EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[2]/Stage/for[1]/MBConv/h#3; hidden=10) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[2]/Stage/for[1]/MBConv/h#3) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 240]
+                param for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight: [240, 10]
+                param for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias: [10]
+                op EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool; out=10, use_bias=true) params(weight=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear: [N, 10]
+                op EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU: [N, 10]
+                param for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight: [10, 240]
+                param for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias: [240]
+                op EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU; out=240, use_bias=true) params(weight=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2: [N, 240]
+                op EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/gate: [N, 240]
+                op EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/gate; shape=[N, 240, 1, 1]) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape: [N, 240, 1, 1]
+                op EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[2]/Stage/for[1]/MBConv/h#3, b=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/y: [N, 240, 28, 28]
+              param for[2]/Stage/for[1]/MBConv/Conv#3.weight -> EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#3/weight: [40, 240, 1, 1]
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#3 = Conv(x=EfficientNet/for[2]/Stage/for[1]/MBConv/SqueezeExcitation/y; out=40, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#3/weight) -> EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#3: [N, 40, 28, 28]
+              param for[2]/Stage/for[1]/MBConv/y.scale -> EfficientNet/for[2]/Stage/for[1]/MBConv/y/scale: [40]
+              param for[2]/Stage/for[1]/MBConv/y.bias -> EfficientNet/for[2]/Stage/for[1]/MBConv/y/bias: [40]
+              state for[2]/Stage/for[1]/MBConv/y.mean -> EfficientNet/for[2]/Stage/for[1]/MBConv/y/mean: [40]
+                doc "Running mean."
+              state for[2]/Stage/for[1]/MBConv/y.var -> EfficientNet/for[2]/Stage/for[1]/MBConv/y/var: [40]
+                doc "Running variance."
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/y = BatchNorm(x=EfficientNet/for[2]/Stage/for[1]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[2]/Stage/for[1]/MBConv/y/scale, bias=EfficientNet/for[2]/Stage/for[1]/MBConv/y/bias, mean=EfficientNet/for[2]/Stage/for[1]/MBConv/y/mean, var=EfficientNet/for[2]/Stage/for[1]/MBConv/y/var) -> EfficientNet/for[2]/Stage/for[1]/MBConv/y: [N, 40, 28, 28]
+              op EfficientNet/for[2]/Stage/for[1]/MBConv/y#2 = Add "+"(a=EfficientNet/for[2]/Stage/for[1]/MBConv/y, b=EfficientNet/for[2]/Stage/for[0]/MBConv/y) -> EfficientNet/for[2]/Stage/for[1]/MBConv/y#2: [N, 40, 28, 28]
+    iteration EfficientNet/for[3]
+      group EfficientNet/for[3]/Stage "Stage"
+        for EfficientNet/for[3]/Stage/for × 3
+          iteration EfficientNet/for[3]/Stage/for[0]
+            layer EfficientNet/for[3]/Stage/for[0]/MBConv = MBConv(x=EfficientNet/for[2]/Stage/for[1]/MBConv/y#2; out=80, kernel=3, expansion=6, stride=2) -> EfficientNet/for[3]/Stage/for[0]/MBConv/y
+              param for[3]/Stage/for[0]/MBConv/Conv.weight -> EfficientNet/for[3]/Stage/for[0]/MBConv/Conv/weight: [240, 40, 1, 1]
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/Conv = Conv(x=EfficientNet/for[2]/Stage/for[1]/MBConv/y#2; out=240, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[0]/MBConv/Conv/weight) -> EfficientNet/for[3]/Stage/for[0]/MBConv/Conv: [N, 240, 28, 28]
+              param for[3]/Stage/for[0]/MBConv/BatchNorm.scale -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/scale: [240]
+              param for[3]/Stage/for[0]/MBConv/BatchNorm.bias -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/bias: [240]
+              state for[3]/Stage/for[0]/MBConv/BatchNorm.mean -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/mean: [240]
+                doc "Running mean."
+              state for[3]/Stage/for[0]/MBConv/BatchNorm.var -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/var: [240]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[3]/Stage/for[0]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/scale, bias=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/bias, mean=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/mean, var=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm/var) -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm: [N, 240, 28, 28]
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/h#2 = SiLU(x=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm) -> EfficientNet/for[3]/Stage/for[0]/MBConv/h#2: [N, 240, 28, 28]
+              param for[3]/Stage/for[0]/MBConv/Conv#2.weight -> EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#2/weight: [240, 1, 3, 3]
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#2 = Conv(x=EfficientNet/for[3]/Stage/for[0]/MBConv/h#2; out=240, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=240, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#2/weight) -> EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#2: [N, 240, 14, 14]
+              param for[3]/Stage/for[0]/MBConv/BatchNorm#2.scale -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/scale: [240]
+              param for[3]/Stage/for[0]/MBConv/BatchNorm#2.bias -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/bias: [240]
+              state for[3]/Stage/for[0]/MBConv/BatchNorm#2.mean -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/mean: [240]
+                doc "Running mean."
+              state for[3]/Stage/for[0]/MBConv/BatchNorm#2.var -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/var: [240]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2/var) -> EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2: [N, 240, 14, 14]
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/h#3 = SiLU(x=EfficientNet/for[3]/Stage/for[0]/MBConv/BatchNorm#2) -> EfficientNet/for[3]/Stage/for[0]/MBConv/h#3: [N, 240, 14, 14]
+              layer EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[3]/Stage/for[0]/MBConv/h#3; hidden=10) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[3]/Stage/for[0]/MBConv/h#3) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 240]
+                param for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight: [240, 10]
+                param for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias: [10]
+                op EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool; out=10, use_bias=true) params(weight=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear: [N, 10]
+                op EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU: [N, 10]
+                param for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight: [10, 240]
+                param for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias: [240]
+                op EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU; out=240, use_bias=true) params(weight=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2: [N, 240]
+                op EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/gate: [N, 240]
+                op EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/gate; shape=[N, 240, 1, 1]) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape: [N, 240, 1, 1]
+                op EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[3]/Stage/for[0]/MBConv/h#3, b=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/y: [N, 240, 14, 14]
+              param for[3]/Stage/for[0]/MBConv/Conv#3.weight -> EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#3/weight: [80, 240, 1, 1]
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#3 = Conv(x=EfficientNet/for[3]/Stage/for[0]/MBConv/SqueezeExcitation/y; out=80, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#3/weight) -> EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#3: [N, 80, 14, 14]
+              param for[3]/Stage/for[0]/MBConv/y.scale -> EfficientNet/for[3]/Stage/for[0]/MBConv/y/scale: [80]
+              param for[3]/Stage/for[0]/MBConv/y.bias -> EfficientNet/for[3]/Stage/for[0]/MBConv/y/bias: [80]
+              state for[3]/Stage/for[0]/MBConv/y.mean -> EfficientNet/for[3]/Stage/for[0]/MBConv/y/mean: [80]
+                doc "Running mean."
+              state for[3]/Stage/for[0]/MBConv/y.var -> EfficientNet/for[3]/Stage/for[0]/MBConv/y/var: [80]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[0]/MBConv/y = BatchNorm(x=EfficientNet/for[3]/Stage/for[0]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[0]/MBConv/y/scale, bias=EfficientNet/for[3]/Stage/for[0]/MBConv/y/bias, mean=EfficientNet/for[3]/Stage/for[0]/MBConv/y/mean, var=EfficientNet/for[3]/Stage/for[0]/MBConv/y/var) -> EfficientNet/for[3]/Stage/for[0]/MBConv/y: [N, 80, 14, 14]
+          iteration EfficientNet/for[3]/Stage/for[1]
+            layer EfficientNet/for[3]/Stage/for[1]/MBConv = MBConv(x=EfficientNet/for[3]/Stage/for[0]/MBConv/y; out=80, kernel=3, expansion=6, stride=1) -> EfficientNet/for[3]/Stage/for[1]/MBConv/y#2
+              param for[3]/Stage/for[1]/MBConv/Conv.weight -> EfficientNet/for[3]/Stage/for[1]/MBConv/Conv/weight: [480, 80, 1, 1]
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/Conv = Conv(x=EfficientNet/for[3]/Stage/for[0]/MBConv/y; out=480, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[1]/MBConv/Conv/weight) -> EfficientNet/for[3]/Stage/for[1]/MBConv/Conv: [N, 480, 14, 14]
+              param for[3]/Stage/for[1]/MBConv/BatchNorm.scale -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/scale: [480]
+              param for[3]/Stage/for[1]/MBConv/BatchNorm.bias -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/bias: [480]
+              state for[3]/Stage/for[1]/MBConv/BatchNorm.mean -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/mean: [480]
+                doc "Running mean."
+              state for[3]/Stage/for[1]/MBConv/BatchNorm.var -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/var: [480]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[3]/Stage/for[1]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/scale, bias=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/bias, mean=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/mean, var=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm/var) -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm: [N, 480, 14, 14]
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/h#2 = SiLU(x=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm) -> EfficientNet/for[3]/Stage/for[1]/MBConv/h#2: [N, 480, 14, 14]
+              param for[3]/Stage/for[1]/MBConv/Conv#2.weight -> EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#2/weight: [480, 1, 3, 3]
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#2 = Conv(x=EfficientNet/for[3]/Stage/for[1]/MBConv/h#2; out=480, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=480, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#2/weight) -> EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#2: [N, 480, 14, 14]
+              param for[3]/Stage/for[1]/MBConv/BatchNorm#2.scale -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/scale: [480]
+              param for[3]/Stage/for[1]/MBConv/BatchNorm#2.bias -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/bias: [480]
+              state for[3]/Stage/for[1]/MBConv/BatchNorm#2.mean -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/mean: [480]
+                doc "Running mean."
+              state for[3]/Stage/for[1]/MBConv/BatchNorm#2.var -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/var: [480]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2/var) -> EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2: [N, 480, 14, 14]
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/h#3 = SiLU(x=EfficientNet/for[3]/Stage/for[1]/MBConv/BatchNorm#2) -> EfficientNet/for[3]/Stage/for[1]/MBConv/h#3: [N, 480, 14, 14]
+              layer EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[3]/Stage/for[1]/MBConv/h#3; hidden=20) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[3]/Stage/for[1]/MBConv/h#3) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 480]
+                param for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight: [480, 20]
+                param for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias: [20]
+                op EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool; out=20, use_bias=true) params(weight=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear: [N, 20]
+                op EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU: [N, 20]
+                param for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight: [20, 480]
+                param for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias: [480]
+                op EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU; out=480, use_bias=true) params(weight=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2: [N, 480]
+                op EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/gate: [N, 480]
+                op EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/gate; shape=[N, 480, 1, 1]) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape: [N, 480, 1, 1]
+                op EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[3]/Stage/for[1]/MBConv/h#3, b=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/y: [N, 480, 14, 14]
+              param for[3]/Stage/for[1]/MBConv/Conv#3.weight -> EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#3/weight: [80, 480, 1, 1]
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#3 = Conv(x=EfficientNet/for[3]/Stage/for[1]/MBConv/SqueezeExcitation/y; out=80, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#3/weight) -> EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#3: [N, 80, 14, 14]
+              param for[3]/Stage/for[1]/MBConv/y.scale -> EfficientNet/for[3]/Stage/for[1]/MBConv/y/scale: [80]
+              param for[3]/Stage/for[1]/MBConv/y.bias -> EfficientNet/for[3]/Stage/for[1]/MBConv/y/bias: [80]
+              state for[3]/Stage/for[1]/MBConv/y.mean -> EfficientNet/for[3]/Stage/for[1]/MBConv/y/mean: [80]
+                doc "Running mean."
+              state for[3]/Stage/for[1]/MBConv/y.var -> EfficientNet/for[3]/Stage/for[1]/MBConv/y/var: [80]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/y = BatchNorm(x=EfficientNet/for[3]/Stage/for[1]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[1]/MBConv/y/scale, bias=EfficientNet/for[3]/Stage/for[1]/MBConv/y/bias, mean=EfficientNet/for[3]/Stage/for[1]/MBConv/y/mean, var=EfficientNet/for[3]/Stage/for[1]/MBConv/y/var) -> EfficientNet/for[3]/Stage/for[1]/MBConv/y: [N, 80, 14, 14]
+              op EfficientNet/for[3]/Stage/for[1]/MBConv/y#2 = Add "+"(a=EfficientNet/for[3]/Stage/for[1]/MBConv/y, b=EfficientNet/for[3]/Stage/for[0]/MBConv/y) -> EfficientNet/for[3]/Stage/for[1]/MBConv/y#2: [N, 80, 14, 14]
+          iteration EfficientNet/for[3]/Stage/for[2]
+            layer EfficientNet/for[3]/Stage/for[2]/MBConv = MBConv(x=EfficientNet/for[3]/Stage/for[1]/MBConv/y#2; out=80, kernel=3, expansion=6, stride=1) -> EfficientNet/for[3]/Stage/for[2]/MBConv/y#2
+              param for[3]/Stage/for[2]/MBConv/Conv.weight -> EfficientNet/for[3]/Stage/for[2]/MBConv/Conv/weight: [480, 80, 1, 1]
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/Conv = Conv(x=EfficientNet/for[3]/Stage/for[1]/MBConv/y#2; out=480, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[2]/MBConv/Conv/weight) -> EfficientNet/for[3]/Stage/for[2]/MBConv/Conv: [N, 480, 14, 14]
+              param for[3]/Stage/for[2]/MBConv/BatchNorm.scale -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/scale: [480]
+              param for[3]/Stage/for[2]/MBConv/BatchNorm.bias -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/bias: [480]
+              state for[3]/Stage/for[2]/MBConv/BatchNorm.mean -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/mean: [480]
+                doc "Running mean."
+              state for[3]/Stage/for[2]/MBConv/BatchNorm.var -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/var: [480]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[3]/Stage/for[2]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/scale, bias=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/bias, mean=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/mean, var=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm/var) -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm: [N, 480, 14, 14]
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/h#2 = SiLU(x=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm) -> EfficientNet/for[3]/Stage/for[2]/MBConv/h#2: [N, 480, 14, 14]
+              param for[3]/Stage/for[2]/MBConv/Conv#2.weight -> EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#2/weight: [480, 1, 3, 3]
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#2 = Conv(x=EfficientNet/for[3]/Stage/for[2]/MBConv/h#2; out=480, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=480, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#2/weight) -> EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#2: [N, 480, 14, 14]
+              param for[3]/Stage/for[2]/MBConv/BatchNorm#2.scale -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/scale: [480]
+              param for[3]/Stage/for[2]/MBConv/BatchNorm#2.bias -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/bias: [480]
+              state for[3]/Stage/for[2]/MBConv/BatchNorm#2.mean -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/mean: [480]
+                doc "Running mean."
+              state for[3]/Stage/for[2]/MBConv/BatchNorm#2.var -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/var: [480]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2/var) -> EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2: [N, 480, 14, 14]
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/h#3 = SiLU(x=EfficientNet/for[3]/Stage/for[2]/MBConv/BatchNorm#2) -> EfficientNet/for[3]/Stage/for[2]/MBConv/h#3: [N, 480, 14, 14]
+              layer EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[3]/Stage/for[2]/MBConv/h#3; hidden=20) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[3]/Stage/for[2]/MBConv/h#3) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 480]
+                param for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/weight: [480, 20]
+                param for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/bias: [20]
+                op EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool; out=20, use_bias=true) params(weight=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear: [N, 20]
+                op EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU: [N, 20]
+                param for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/weight: [20, 480]
+                param for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/bias: [480]
+                op EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU; out=480, use_bias=true) params(weight=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2: [N, 480]
+                op EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/gate: [N, 480]
+                op EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/gate; shape=[N, 480, 1, 1]) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape: [N, 480, 1, 1]
+                op EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[3]/Stage/for[2]/MBConv/h#3, b=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/y: [N, 480, 14, 14]
+              param for[3]/Stage/for[2]/MBConv/Conv#3.weight -> EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#3/weight: [80, 480, 1, 1]
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#3 = Conv(x=EfficientNet/for[3]/Stage/for[2]/MBConv/SqueezeExcitation/y; out=80, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#3/weight) -> EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#3: [N, 80, 14, 14]
+              param for[3]/Stage/for[2]/MBConv/y.scale -> EfficientNet/for[3]/Stage/for[2]/MBConv/y/scale: [80]
+              param for[3]/Stage/for[2]/MBConv/y.bias -> EfficientNet/for[3]/Stage/for[2]/MBConv/y/bias: [80]
+              state for[3]/Stage/for[2]/MBConv/y.mean -> EfficientNet/for[3]/Stage/for[2]/MBConv/y/mean: [80]
+                doc "Running mean."
+              state for[3]/Stage/for[2]/MBConv/y.var -> EfficientNet/for[3]/Stage/for[2]/MBConv/y/var: [80]
+                doc "Running variance."
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/y = BatchNorm(x=EfficientNet/for[3]/Stage/for[2]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[3]/Stage/for[2]/MBConv/y/scale, bias=EfficientNet/for[3]/Stage/for[2]/MBConv/y/bias, mean=EfficientNet/for[3]/Stage/for[2]/MBConv/y/mean, var=EfficientNet/for[3]/Stage/for[2]/MBConv/y/var) -> EfficientNet/for[3]/Stage/for[2]/MBConv/y: [N, 80, 14, 14]
+              op EfficientNet/for[3]/Stage/for[2]/MBConv/y#2 = Add "+"(a=EfficientNet/for[3]/Stage/for[2]/MBConv/y, b=EfficientNet/for[3]/Stage/for[1]/MBConv/y#2) -> EfficientNet/for[3]/Stage/for[2]/MBConv/y#2: [N, 80, 14, 14]
+    iteration EfficientNet/for[4]
+      group EfficientNet/for[4]/Stage "Stage"
+        for EfficientNet/for[4]/Stage/for × 3
+          iteration EfficientNet/for[4]/Stage/for[0]
+            layer EfficientNet/for[4]/Stage/for[0]/MBConv = MBConv(x=EfficientNet/for[3]/Stage/for[2]/MBConv/y#2; out=112, kernel=5, expansion=6, stride=1) -> EfficientNet/for[4]/Stage/for[0]/MBConv/y
+              param for[4]/Stage/for[0]/MBConv/Conv.weight -> EfficientNet/for[4]/Stage/for[0]/MBConv/Conv/weight: [480, 80, 1, 1]
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/Conv = Conv(x=EfficientNet/for[3]/Stage/for[2]/MBConv/y#2; out=480, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[0]/MBConv/Conv/weight) -> EfficientNet/for[4]/Stage/for[0]/MBConv/Conv: [N, 480, 14, 14]
+              param for[4]/Stage/for[0]/MBConv/BatchNorm.scale -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/scale: [480]
+              param for[4]/Stage/for[0]/MBConv/BatchNorm.bias -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/bias: [480]
+              state for[4]/Stage/for[0]/MBConv/BatchNorm.mean -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/mean: [480]
+                doc "Running mean."
+              state for[4]/Stage/for[0]/MBConv/BatchNorm.var -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/var: [480]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[4]/Stage/for[0]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/scale, bias=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/bias, mean=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/mean, var=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm/var) -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm: [N, 480, 14, 14]
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/h#2 = SiLU(x=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm) -> EfficientNet/for[4]/Stage/for[0]/MBConv/h#2: [N, 480, 14, 14]
+              param for[4]/Stage/for[0]/MBConv/Conv#2.weight -> EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#2/weight: [480, 1, 5, 5]
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#2 = Conv(x=EfficientNet/for[4]/Stage/for[0]/MBConv/h#2; out=480, kernel=(5,), stride=(1,), pad=(2,), dilation=(1,), groups=480, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#2/weight) -> EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#2: [N, 480, 14, 14]
+              param for[4]/Stage/for[0]/MBConv/BatchNorm#2.scale -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/scale: [480]
+              param for[4]/Stage/for[0]/MBConv/BatchNorm#2.bias -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/bias: [480]
+              state for[4]/Stage/for[0]/MBConv/BatchNorm#2.mean -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/mean: [480]
+                doc "Running mean."
+              state for[4]/Stage/for[0]/MBConv/BatchNorm#2.var -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/var: [480]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2/var) -> EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2: [N, 480, 14, 14]
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/h#3 = SiLU(x=EfficientNet/for[4]/Stage/for[0]/MBConv/BatchNorm#2) -> EfficientNet/for[4]/Stage/for[0]/MBConv/h#3: [N, 480, 14, 14]
+              layer EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[4]/Stage/for[0]/MBConv/h#3; hidden=20) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[4]/Stage/for[0]/MBConv/h#3) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 480]
+                param for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight: [480, 20]
+                param for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias: [20]
+                op EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool; out=20, use_bias=true) params(weight=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear: [N, 20]
+                op EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU: [N, 20]
+                param for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight: [20, 480]
+                param for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias: [480]
+                op EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU; out=480, use_bias=true) params(weight=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2: [N, 480]
+                op EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/gate: [N, 480]
+                op EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/gate; shape=[N, 480, 1, 1]) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape: [N, 480, 1, 1]
+                op EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[4]/Stage/for[0]/MBConv/h#3, b=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/y: [N, 480, 14, 14]
+              param for[4]/Stage/for[0]/MBConv/Conv#3.weight -> EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#3/weight: [112, 480, 1, 1]
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#3 = Conv(x=EfficientNet/for[4]/Stage/for[0]/MBConv/SqueezeExcitation/y; out=112, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#3/weight) -> EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#3: [N, 112, 14, 14]
+              param for[4]/Stage/for[0]/MBConv/y.scale -> EfficientNet/for[4]/Stage/for[0]/MBConv/y/scale: [112]
+              param for[4]/Stage/for[0]/MBConv/y.bias -> EfficientNet/for[4]/Stage/for[0]/MBConv/y/bias: [112]
+              state for[4]/Stage/for[0]/MBConv/y.mean -> EfficientNet/for[4]/Stage/for[0]/MBConv/y/mean: [112]
+                doc "Running mean."
+              state for[4]/Stage/for[0]/MBConv/y.var -> EfficientNet/for[4]/Stage/for[0]/MBConv/y/var: [112]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[0]/MBConv/y = BatchNorm(x=EfficientNet/for[4]/Stage/for[0]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[0]/MBConv/y/scale, bias=EfficientNet/for[4]/Stage/for[0]/MBConv/y/bias, mean=EfficientNet/for[4]/Stage/for[0]/MBConv/y/mean, var=EfficientNet/for[4]/Stage/for[0]/MBConv/y/var) -> EfficientNet/for[4]/Stage/for[0]/MBConv/y: [N, 112, 14, 14]
+          iteration EfficientNet/for[4]/Stage/for[1]
+            layer EfficientNet/for[4]/Stage/for[1]/MBConv = MBConv(x=EfficientNet/for[4]/Stage/for[0]/MBConv/y; out=112, kernel=5, expansion=6, stride=1) -> EfficientNet/for[4]/Stage/for[1]/MBConv/y#2
+              param for[4]/Stage/for[1]/MBConv/Conv.weight -> EfficientNet/for[4]/Stage/for[1]/MBConv/Conv/weight: [672, 112, 1, 1]
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/Conv = Conv(x=EfficientNet/for[4]/Stage/for[0]/MBConv/y; out=672, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[1]/MBConv/Conv/weight) -> EfficientNet/for[4]/Stage/for[1]/MBConv/Conv: [N, 672, 14, 14]
+              param for[4]/Stage/for[1]/MBConv/BatchNorm.scale -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/scale: [672]
+              param for[4]/Stage/for[1]/MBConv/BatchNorm.bias -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/bias: [672]
+              state for[4]/Stage/for[1]/MBConv/BatchNorm.mean -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/mean: [672]
+                doc "Running mean."
+              state for[4]/Stage/for[1]/MBConv/BatchNorm.var -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/var: [672]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[4]/Stage/for[1]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/scale, bias=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/bias, mean=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/mean, var=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm/var) -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm: [N, 672, 14, 14]
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/h#2 = SiLU(x=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm) -> EfficientNet/for[4]/Stage/for[1]/MBConv/h#2: [N, 672, 14, 14]
+              param for[4]/Stage/for[1]/MBConv/Conv#2.weight -> EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#2/weight: [672, 1, 5, 5]
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#2 = Conv(x=EfficientNet/for[4]/Stage/for[1]/MBConv/h#2; out=672, kernel=(5,), stride=(1,), pad=(2,), dilation=(1,), groups=672, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#2/weight) -> EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#2: [N, 672, 14, 14]
+              param for[4]/Stage/for[1]/MBConv/BatchNorm#2.scale -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/scale: [672]
+              param for[4]/Stage/for[1]/MBConv/BatchNorm#2.bias -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/bias: [672]
+              state for[4]/Stage/for[1]/MBConv/BatchNorm#2.mean -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/mean: [672]
+                doc "Running mean."
+              state for[4]/Stage/for[1]/MBConv/BatchNorm#2.var -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/var: [672]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2/var) -> EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2: [N, 672, 14, 14]
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/h#3 = SiLU(x=EfficientNet/for[4]/Stage/for[1]/MBConv/BatchNorm#2) -> EfficientNet/for[4]/Stage/for[1]/MBConv/h#3: [N, 672, 14, 14]
+              layer EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[4]/Stage/for[1]/MBConv/h#3; hidden=28) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[4]/Stage/for[1]/MBConv/h#3) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 672]
+                param for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight: [672, 28]
+                param for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias: [28]
+                op EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool; out=28, use_bias=true) params(weight=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear: [N, 28]
+                op EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU: [N, 28]
+                param for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight: [28, 672]
+                param for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias: [672]
+                op EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU; out=672, use_bias=true) params(weight=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2: [N, 672]
+                op EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/gate: [N, 672]
+                op EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/gate; shape=[N, 672, 1, 1]) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape: [N, 672, 1, 1]
+                op EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[4]/Stage/for[1]/MBConv/h#3, b=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/y: [N, 672, 14, 14]
+              param for[4]/Stage/for[1]/MBConv/Conv#3.weight -> EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#3/weight: [112, 672, 1, 1]
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#3 = Conv(x=EfficientNet/for[4]/Stage/for[1]/MBConv/SqueezeExcitation/y; out=112, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#3/weight) -> EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#3: [N, 112, 14, 14]
+              param for[4]/Stage/for[1]/MBConv/y.scale -> EfficientNet/for[4]/Stage/for[1]/MBConv/y/scale: [112]
+              param for[4]/Stage/for[1]/MBConv/y.bias -> EfficientNet/for[4]/Stage/for[1]/MBConv/y/bias: [112]
+              state for[4]/Stage/for[1]/MBConv/y.mean -> EfficientNet/for[4]/Stage/for[1]/MBConv/y/mean: [112]
+                doc "Running mean."
+              state for[4]/Stage/for[1]/MBConv/y.var -> EfficientNet/for[4]/Stage/for[1]/MBConv/y/var: [112]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/y = BatchNorm(x=EfficientNet/for[4]/Stage/for[1]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[1]/MBConv/y/scale, bias=EfficientNet/for[4]/Stage/for[1]/MBConv/y/bias, mean=EfficientNet/for[4]/Stage/for[1]/MBConv/y/mean, var=EfficientNet/for[4]/Stage/for[1]/MBConv/y/var) -> EfficientNet/for[4]/Stage/for[1]/MBConv/y: [N, 112, 14, 14]
+              op EfficientNet/for[4]/Stage/for[1]/MBConv/y#2 = Add "+"(a=EfficientNet/for[4]/Stage/for[1]/MBConv/y, b=EfficientNet/for[4]/Stage/for[0]/MBConv/y) -> EfficientNet/for[4]/Stage/for[1]/MBConv/y#2: [N, 112, 14, 14]
+          iteration EfficientNet/for[4]/Stage/for[2]
+            layer EfficientNet/for[4]/Stage/for[2]/MBConv = MBConv(x=EfficientNet/for[4]/Stage/for[1]/MBConv/y#2; out=112, kernel=5, expansion=6, stride=1) -> EfficientNet/for[4]/Stage/for[2]/MBConv/y#2
+              param for[4]/Stage/for[2]/MBConv/Conv.weight -> EfficientNet/for[4]/Stage/for[2]/MBConv/Conv/weight: [672, 112, 1, 1]
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/Conv = Conv(x=EfficientNet/for[4]/Stage/for[1]/MBConv/y#2; out=672, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[2]/MBConv/Conv/weight) -> EfficientNet/for[4]/Stage/for[2]/MBConv/Conv: [N, 672, 14, 14]
+              param for[4]/Stage/for[2]/MBConv/BatchNorm.scale -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/scale: [672]
+              param for[4]/Stage/for[2]/MBConv/BatchNorm.bias -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/bias: [672]
+              state for[4]/Stage/for[2]/MBConv/BatchNorm.mean -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/mean: [672]
+                doc "Running mean."
+              state for[4]/Stage/for[2]/MBConv/BatchNorm.var -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/var: [672]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[4]/Stage/for[2]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/scale, bias=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/bias, mean=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/mean, var=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm/var) -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm: [N, 672, 14, 14]
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/h#2 = SiLU(x=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm) -> EfficientNet/for[4]/Stage/for[2]/MBConv/h#2: [N, 672, 14, 14]
+              param for[4]/Stage/for[2]/MBConv/Conv#2.weight -> EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#2/weight: [672, 1, 5, 5]
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#2 = Conv(x=EfficientNet/for[4]/Stage/for[2]/MBConv/h#2; out=672, kernel=(5,), stride=(1,), pad=(2,), dilation=(1,), groups=672, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#2/weight) -> EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#2: [N, 672, 14, 14]
+              param for[4]/Stage/for[2]/MBConv/BatchNorm#2.scale -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/scale: [672]
+              param for[4]/Stage/for[2]/MBConv/BatchNorm#2.bias -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/bias: [672]
+              state for[4]/Stage/for[2]/MBConv/BatchNorm#2.mean -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/mean: [672]
+                doc "Running mean."
+              state for[4]/Stage/for[2]/MBConv/BatchNorm#2.var -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/var: [672]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2/var) -> EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2: [N, 672, 14, 14]
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/h#3 = SiLU(x=EfficientNet/for[4]/Stage/for[2]/MBConv/BatchNorm#2) -> EfficientNet/for[4]/Stage/for[2]/MBConv/h#3: [N, 672, 14, 14]
+              layer EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[4]/Stage/for[2]/MBConv/h#3; hidden=28) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[4]/Stage/for[2]/MBConv/h#3) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 672]
+                param for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/weight: [672, 28]
+                param for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/bias: [28]
+                op EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool; out=28, use_bias=true) params(weight=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear: [N, 28]
+                op EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU: [N, 28]
+                param for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/weight: [28, 672]
+                param for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/bias: [672]
+                op EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU; out=672, use_bias=true) params(weight=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2: [N, 672]
+                op EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/gate: [N, 672]
+                op EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/gate; shape=[N, 672, 1, 1]) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape: [N, 672, 1, 1]
+                op EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[4]/Stage/for[2]/MBConv/h#3, b=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/y: [N, 672, 14, 14]
+              param for[4]/Stage/for[2]/MBConv/Conv#3.weight -> EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#3/weight: [112, 672, 1, 1]
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#3 = Conv(x=EfficientNet/for[4]/Stage/for[2]/MBConv/SqueezeExcitation/y; out=112, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#3/weight) -> EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#3: [N, 112, 14, 14]
+              param for[4]/Stage/for[2]/MBConv/y.scale -> EfficientNet/for[4]/Stage/for[2]/MBConv/y/scale: [112]
+              param for[4]/Stage/for[2]/MBConv/y.bias -> EfficientNet/for[4]/Stage/for[2]/MBConv/y/bias: [112]
+              state for[4]/Stage/for[2]/MBConv/y.mean -> EfficientNet/for[4]/Stage/for[2]/MBConv/y/mean: [112]
+                doc "Running mean."
+              state for[4]/Stage/for[2]/MBConv/y.var -> EfficientNet/for[4]/Stage/for[2]/MBConv/y/var: [112]
+                doc "Running variance."
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/y = BatchNorm(x=EfficientNet/for[4]/Stage/for[2]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[4]/Stage/for[2]/MBConv/y/scale, bias=EfficientNet/for[4]/Stage/for[2]/MBConv/y/bias, mean=EfficientNet/for[4]/Stage/for[2]/MBConv/y/mean, var=EfficientNet/for[4]/Stage/for[2]/MBConv/y/var) -> EfficientNet/for[4]/Stage/for[2]/MBConv/y: [N, 112, 14, 14]
+              op EfficientNet/for[4]/Stage/for[2]/MBConv/y#2 = Add "+"(a=EfficientNet/for[4]/Stage/for[2]/MBConv/y, b=EfficientNet/for[4]/Stage/for[1]/MBConv/y#2) -> EfficientNet/for[4]/Stage/for[2]/MBConv/y#2: [N, 112, 14, 14]
+    iteration EfficientNet/for[5]
+      group EfficientNet/for[5]/Stage "Stage"
+        for EfficientNet/for[5]/Stage/for × 4
+          iteration EfficientNet/for[5]/Stage/for[0]
+            layer EfficientNet/for[5]/Stage/for[0]/MBConv = MBConv(x=EfficientNet/for[4]/Stage/for[2]/MBConv/y#2; out=192, kernel=5, expansion=6, stride=2) -> EfficientNet/for[5]/Stage/for[0]/MBConv/y
+              param for[5]/Stage/for[0]/MBConv/Conv.weight -> EfficientNet/for[5]/Stage/for[0]/MBConv/Conv/weight: [672, 112, 1, 1]
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/Conv = Conv(x=EfficientNet/for[4]/Stage/for[2]/MBConv/y#2; out=672, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[0]/MBConv/Conv/weight) -> EfficientNet/for[5]/Stage/for[0]/MBConv/Conv: [N, 672, 14, 14]
+              param for[5]/Stage/for[0]/MBConv/BatchNorm.scale -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/scale: [672]
+              param for[5]/Stage/for[0]/MBConv/BatchNorm.bias -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/bias: [672]
+              state for[5]/Stage/for[0]/MBConv/BatchNorm.mean -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/mean: [672]
+                doc "Running mean."
+              state for[5]/Stage/for[0]/MBConv/BatchNorm.var -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/var: [672]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[5]/Stage/for[0]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/scale, bias=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/bias, mean=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/mean, var=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm/var) -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm: [N, 672, 14, 14]
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/h#2 = SiLU(x=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm) -> EfficientNet/for[5]/Stage/for[0]/MBConv/h#2: [N, 672, 14, 14]
+              param for[5]/Stage/for[0]/MBConv/Conv#2.weight -> EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#2/weight: [672, 1, 5, 5]
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#2 = Conv(x=EfficientNet/for[5]/Stage/for[0]/MBConv/h#2; out=672, kernel=(5,), stride=(2,), pad=(2,), dilation=(1,), groups=672, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#2/weight) -> EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#2: [N, 672, 7, 7]
+              param for[5]/Stage/for[0]/MBConv/BatchNorm#2.scale -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/scale: [672]
+              param for[5]/Stage/for[0]/MBConv/BatchNorm#2.bias -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/bias: [672]
+              state for[5]/Stage/for[0]/MBConv/BatchNorm#2.mean -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/mean: [672]
+                doc "Running mean."
+              state for[5]/Stage/for[0]/MBConv/BatchNorm#2.var -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/var: [672]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2/var) -> EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2: [N, 672, 7, 7]
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/h#3 = SiLU(x=EfficientNet/for[5]/Stage/for[0]/MBConv/BatchNorm#2) -> EfficientNet/for[5]/Stage/for[0]/MBConv/h#3: [N, 672, 7, 7]
+              layer EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[5]/Stage/for[0]/MBConv/h#3; hidden=28) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[5]/Stage/for[0]/MBConv/h#3) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 672]
+                param for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight: [672, 28]
+                param for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias: [28]
+                op EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool; out=28, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear: [N, 28]
+                op EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU: [N, 28]
+                param for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight: [28, 672]
+                param for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias: [672]
+                op EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU; out=672, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2: [N, 672]
+                op EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/gate: [N, 672]
+                op EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/gate; shape=[N, 672, 1, 1]) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape: [N, 672, 1, 1]
+                op EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[5]/Stage/for[0]/MBConv/h#3, b=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/y: [N, 672, 7, 7]
+              param for[5]/Stage/for[0]/MBConv/Conv#3.weight -> EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#3/weight: [192, 672, 1, 1]
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#3 = Conv(x=EfficientNet/for[5]/Stage/for[0]/MBConv/SqueezeExcitation/y; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#3/weight) -> EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#3: [N, 192, 7, 7]
+              param for[5]/Stage/for[0]/MBConv/y.scale -> EfficientNet/for[5]/Stage/for[0]/MBConv/y/scale: [192]
+              param for[5]/Stage/for[0]/MBConv/y.bias -> EfficientNet/for[5]/Stage/for[0]/MBConv/y/bias: [192]
+              state for[5]/Stage/for[0]/MBConv/y.mean -> EfficientNet/for[5]/Stage/for[0]/MBConv/y/mean: [192]
+                doc "Running mean."
+              state for[5]/Stage/for[0]/MBConv/y.var -> EfficientNet/for[5]/Stage/for[0]/MBConv/y/var: [192]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[0]/MBConv/y = BatchNorm(x=EfficientNet/for[5]/Stage/for[0]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[0]/MBConv/y/scale, bias=EfficientNet/for[5]/Stage/for[0]/MBConv/y/bias, mean=EfficientNet/for[5]/Stage/for[0]/MBConv/y/mean, var=EfficientNet/for[5]/Stage/for[0]/MBConv/y/var) -> EfficientNet/for[5]/Stage/for[0]/MBConv/y: [N, 192, 7, 7]
+          iteration EfficientNet/for[5]/Stage/for[1]
+            layer EfficientNet/for[5]/Stage/for[1]/MBConv = MBConv(x=EfficientNet/for[5]/Stage/for[0]/MBConv/y; out=192, kernel=5, expansion=6, stride=1) -> EfficientNet/for[5]/Stage/for[1]/MBConv/y#2
+              param for[5]/Stage/for[1]/MBConv/Conv.weight -> EfficientNet/for[5]/Stage/for[1]/MBConv/Conv/weight: [1152, 192, 1, 1]
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/Conv = Conv(x=EfficientNet/for[5]/Stage/for[0]/MBConv/y; out=1152, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[1]/MBConv/Conv/weight) -> EfficientNet/for[5]/Stage/for[1]/MBConv/Conv: [N, 1152, 7, 7]
+              param for[5]/Stage/for[1]/MBConv/BatchNorm.scale -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/scale: [1152]
+              param for[5]/Stage/for[1]/MBConv/BatchNorm.bias -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/bias: [1152]
+              state for[5]/Stage/for[1]/MBConv/BatchNorm.mean -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/mean: [1152]
+                doc "Running mean."
+              state for[5]/Stage/for[1]/MBConv/BatchNorm.var -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[5]/Stage/for[1]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/scale, bias=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/bias, mean=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/mean, var=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm/var) -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm: [N, 1152, 7, 7]
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/h#2 = SiLU(x=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm) -> EfficientNet/for[5]/Stage/for[1]/MBConv/h#2: [N, 1152, 7, 7]
+              param for[5]/Stage/for[1]/MBConv/Conv#2.weight -> EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#2/weight: [1152, 1, 5, 5]
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#2 = Conv(x=EfficientNet/for[5]/Stage/for[1]/MBConv/h#2; out=1152, kernel=(5,), stride=(1,), pad=(2,), dilation=(1,), groups=1152, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#2/weight) -> EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#2: [N, 1152, 7, 7]
+              param for[5]/Stage/for[1]/MBConv/BatchNorm#2.scale -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/scale: [1152]
+              param for[5]/Stage/for[1]/MBConv/BatchNorm#2.bias -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/bias: [1152]
+              state for[5]/Stage/for[1]/MBConv/BatchNorm#2.mean -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/mean: [1152]
+                doc "Running mean."
+              state for[5]/Stage/for[1]/MBConv/BatchNorm#2.var -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2/var) -> EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2: [N, 1152, 7, 7]
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/h#3 = SiLU(x=EfficientNet/for[5]/Stage/for[1]/MBConv/BatchNorm#2) -> EfficientNet/for[5]/Stage/for[1]/MBConv/h#3: [N, 1152, 7, 7]
+              layer EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[5]/Stage/for[1]/MBConv/h#3; hidden=48) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[5]/Stage/for[1]/MBConv/h#3) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 1152]
+                param for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight: [1152, 48]
+                param for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias: [48]
+                op EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/GlobalAvgPool; out=48, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear: [N, 48]
+                op EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU: [N, 48]
+                param for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight: [48, 1152]
+                param for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias: [1152]
+                op EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/SiLU; out=1152, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2: [N, 1152]
+                op EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/gate: [N, 1152]
+                op EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/gate; shape=[N, 1152, 1, 1]) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape: [N, 1152, 1, 1]
+                op EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[5]/Stage/for[1]/MBConv/h#3, b=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/y: [N, 1152, 7, 7]
+              param for[5]/Stage/for[1]/MBConv/Conv#3.weight -> EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#3/weight: [192, 1152, 1, 1]
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#3 = Conv(x=EfficientNet/for[5]/Stage/for[1]/MBConv/SqueezeExcitation/y; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#3/weight) -> EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#3: [N, 192, 7, 7]
+              param for[5]/Stage/for[1]/MBConv/y.scale -> EfficientNet/for[5]/Stage/for[1]/MBConv/y/scale: [192]
+              param for[5]/Stage/for[1]/MBConv/y.bias -> EfficientNet/for[5]/Stage/for[1]/MBConv/y/bias: [192]
+              state for[5]/Stage/for[1]/MBConv/y.mean -> EfficientNet/for[5]/Stage/for[1]/MBConv/y/mean: [192]
+                doc "Running mean."
+              state for[5]/Stage/for[1]/MBConv/y.var -> EfficientNet/for[5]/Stage/for[1]/MBConv/y/var: [192]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/y = BatchNorm(x=EfficientNet/for[5]/Stage/for[1]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[1]/MBConv/y/scale, bias=EfficientNet/for[5]/Stage/for[1]/MBConv/y/bias, mean=EfficientNet/for[5]/Stage/for[1]/MBConv/y/mean, var=EfficientNet/for[5]/Stage/for[1]/MBConv/y/var) -> EfficientNet/for[5]/Stage/for[1]/MBConv/y: [N, 192, 7, 7]
+              op EfficientNet/for[5]/Stage/for[1]/MBConv/y#2 = Add "+"(a=EfficientNet/for[5]/Stage/for[1]/MBConv/y, b=EfficientNet/for[5]/Stage/for[0]/MBConv/y) -> EfficientNet/for[5]/Stage/for[1]/MBConv/y#2: [N, 192, 7, 7]
+          iteration EfficientNet/for[5]/Stage/for[2]
+            layer EfficientNet/for[5]/Stage/for[2]/MBConv = MBConv(x=EfficientNet/for[5]/Stage/for[1]/MBConv/y#2; out=192, kernel=5, expansion=6, stride=1) -> EfficientNet/for[5]/Stage/for[2]/MBConv/y#2
+              param for[5]/Stage/for[2]/MBConv/Conv.weight -> EfficientNet/for[5]/Stage/for[2]/MBConv/Conv/weight: [1152, 192, 1, 1]
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/Conv = Conv(x=EfficientNet/for[5]/Stage/for[1]/MBConv/y#2; out=1152, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[2]/MBConv/Conv/weight) -> EfficientNet/for[5]/Stage/for[2]/MBConv/Conv: [N, 1152, 7, 7]
+              param for[5]/Stage/for[2]/MBConv/BatchNorm.scale -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/scale: [1152]
+              param for[5]/Stage/for[2]/MBConv/BatchNorm.bias -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/bias: [1152]
+              state for[5]/Stage/for[2]/MBConv/BatchNorm.mean -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/mean: [1152]
+                doc "Running mean."
+              state for[5]/Stage/for[2]/MBConv/BatchNorm.var -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[5]/Stage/for[2]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/scale, bias=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/bias, mean=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/mean, var=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm/var) -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm: [N, 1152, 7, 7]
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/h#2 = SiLU(x=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm) -> EfficientNet/for[5]/Stage/for[2]/MBConv/h#2: [N, 1152, 7, 7]
+              param for[5]/Stage/for[2]/MBConv/Conv#2.weight -> EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#2/weight: [1152, 1, 5, 5]
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#2 = Conv(x=EfficientNet/for[5]/Stage/for[2]/MBConv/h#2; out=1152, kernel=(5,), stride=(1,), pad=(2,), dilation=(1,), groups=1152, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#2/weight) -> EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#2: [N, 1152, 7, 7]
+              param for[5]/Stage/for[2]/MBConv/BatchNorm#2.scale -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/scale: [1152]
+              param for[5]/Stage/for[2]/MBConv/BatchNorm#2.bias -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/bias: [1152]
+              state for[5]/Stage/for[2]/MBConv/BatchNorm#2.mean -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/mean: [1152]
+                doc "Running mean."
+              state for[5]/Stage/for[2]/MBConv/BatchNorm#2.var -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2/var) -> EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2: [N, 1152, 7, 7]
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/h#3 = SiLU(x=EfficientNet/for[5]/Stage/for[2]/MBConv/BatchNorm#2) -> EfficientNet/for[5]/Stage/for[2]/MBConv/h#3: [N, 1152, 7, 7]
+              layer EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[5]/Stage/for[2]/MBConv/h#3; hidden=48) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[5]/Stage/for[2]/MBConv/h#3) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 1152]
+                param for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/weight: [1152, 48]
+                param for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/bias: [48]
+                op EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/GlobalAvgPool; out=48, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear: [N, 48]
+                op EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU: [N, 48]
+                param for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/weight: [48, 1152]
+                param for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/bias: [1152]
+                op EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/SiLU; out=1152, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2: [N, 1152]
+                op EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/gate: [N, 1152]
+                op EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/gate; shape=[N, 1152, 1, 1]) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape: [N, 1152, 1, 1]
+                op EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[5]/Stage/for[2]/MBConv/h#3, b=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/y: [N, 1152, 7, 7]
+              param for[5]/Stage/for[2]/MBConv/Conv#3.weight -> EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#3/weight: [192, 1152, 1, 1]
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#3 = Conv(x=EfficientNet/for[5]/Stage/for[2]/MBConv/SqueezeExcitation/y; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#3/weight) -> EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#3: [N, 192, 7, 7]
+              param for[5]/Stage/for[2]/MBConv/y.scale -> EfficientNet/for[5]/Stage/for[2]/MBConv/y/scale: [192]
+              param for[5]/Stage/for[2]/MBConv/y.bias -> EfficientNet/for[5]/Stage/for[2]/MBConv/y/bias: [192]
+              state for[5]/Stage/for[2]/MBConv/y.mean -> EfficientNet/for[5]/Stage/for[2]/MBConv/y/mean: [192]
+                doc "Running mean."
+              state for[5]/Stage/for[2]/MBConv/y.var -> EfficientNet/for[5]/Stage/for[2]/MBConv/y/var: [192]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/y = BatchNorm(x=EfficientNet/for[5]/Stage/for[2]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[2]/MBConv/y/scale, bias=EfficientNet/for[5]/Stage/for[2]/MBConv/y/bias, mean=EfficientNet/for[5]/Stage/for[2]/MBConv/y/mean, var=EfficientNet/for[5]/Stage/for[2]/MBConv/y/var) -> EfficientNet/for[5]/Stage/for[2]/MBConv/y: [N, 192, 7, 7]
+              op EfficientNet/for[5]/Stage/for[2]/MBConv/y#2 = Add "+"(a=EfficientNet/for[5]/Stage/for[2]/MBConv/y, b=EfficientNet/for[5]/Stage/for[1]/MBConv/y#2) -> EfficientNet/for[5]/Stage/for[2]/MBConv/y#2: [N, 192, 7, 7]
+          iteration EfficientNet/for[5]/Stage/for[3]
+            layer EfficientNet/for[5]/Stage/for[3]/MBConv = MBConv(x=EfficientNet/for[5]/Stage/for[2]/MBConv/y#2; out=192, kernel=5, expansion=6, stride=1) -> EfficientNet/for[5]/Stage/for[3]/MBConv/y#2
+              param for[5]/Stage/for[3]/MBConv/Conv.weight -> EfficientNet/for[5]/Stage/for[3]/MBConv/Conv/weight: [1152, 192, 1, 1]
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/Conv = Conv(x=EfficientNet/for[5]/Stage/for[2]/MBConv/y#2; out=1152, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[3]/MBConv/Conv/weight) -> EfficientNet/for[5]/Stage/for[3]/MBConv/Conv: [N, 1152, 7, 7]
+              param for[5]/Stage/for[3]/MBConv/BatchNorm.scale -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/scale: [1152]
+              param for[5]/Stage/for[3]/MBConv/BatchNorm.bias -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/bias: [1152]
+              state for[5]/Stage/for[3]/MBConv/BatchNorm.mean -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/mean: [1152]
+                doc "Running mean."
+              state for[5]/Stage/for[3]/MBConv/BatchNorm.var -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[5]/Stage/for[3]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/scale, bias=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/bias, mean=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/mean, var=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm/var) -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm: [N, 1152, 7, 7]
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/h#2 = SiLU(x=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm) -> EfficientNet/for[5]/Stage/for[3]/MBConv/h#2: [N, 1152, 7, 7]
+              param for[5]/Stage/for[3]/MBConv/Conv#2.weight -> EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#2/weight: [1152, 1, 5, 5]
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#2 = Conv(x=EfficientNet/for[5]/Stage/for[3]/MBConv/h#2; out=1152, kernel=(5,), stride=(1,), pad=(2,), dilation=(1,), groups=1152, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#2/weight) -> EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#2: [N, 1152, 7, 7]
+              param for[5]/Stage/for[3]/MBConv/BatchNorm#2.scale -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/scale: [1152]
+              param for[5]/Stage/for[3]/MBConv/BatchNorm#2.bias -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/bias: [1152]
+              state for[5]/Stage/for[3]/MBConv/BatchNorm#2.mean -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/mean: [1152]
+                doc "Running mean."
+              state for[5]/Stage/for[3]/MBConv/BatchNorm#2.var -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2/var) -> EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2: [N, 1152, 7, 7]
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/h#3 = SiLU(x=EfficientNet/for[5]/Stage/for[3]/MBConv/BatchNorm#2) -> EfficientNet/for[5]/Stage/for[3]/MBConv/h#3: [N, 1152, 7, 7]
+              layer EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[5]/Stage/for[3]/MBConv/h#3; hidden=48) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[5]/Stage/for[3]/MBConv/h#3) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 1152]
+                param for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear/weight: [1152, 48]
+                param for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear/bias: [48]
+                op EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/GlobalAvgPool; out=48, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear: [N, 48]
+                op EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/SiLU: [N, 48]
+                param for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2/weight: [48, 1152]
+                param for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2/bias: [1152]
+                op EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/SiLU; out=1152, use_bias=true) params(weight=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2: [N, 1152]
+                op EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/gate: [N, 1152]
+                op EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/gate; shape=[N, 1152, 1, 1]) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Reshape: [N, 1152, 1, 1]
+                op EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[5]/Stage/for[3]/MBConv/h#3, b=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/y: [N, 1152, 7, 7]
+              param for[5]/Stage/for[3]/MBConv/Conv#3.weight -> EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#3/weight: [192, 1152, 1, 1]
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#3 = Conv(x=EfficientNet/for[5]/Stage/for[3]/MBConv/SqueezeExcitation/y; out=192, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#3/weight) -> EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#3: [N, 192, 7, 7]
+              param for[5]/Stage/for[3]/MBConv/y.scale -> EfficientNet/for[5]/Stage/for[3]/MBConv/y/scale: [192]
+              param for[5]/Stage/for[3]/MBConv/y.bias -> EfficientNet/for[5]/Stage/for[3]/MBConv/y/bias: [192]
+              state for[5]/Stage/for[3]/MBConv/y.mean -> EfficientNet/for[5]/Stage/for[3]/MBConv/y/mean: [192]
+                doc "Running mean."
+              state for[5]/Stage/for[3]/MBConv/y.var -> EfficientNet/for[5]/Stage/for[3]/MBConv/y/var: [192]
+                doc "Running variance."
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/y = BatchNorm(x=EfficientNet/for[5]/Stage/for[3]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[5]/Stage/for[3]/MBConv/y/scale, bias=EfficientNet/for[5]/Stage/for[3]/MBConv/y/bias, mean=EfficientNet/for[5]/Stage/for[3]/MBConv/y/mean, var=EfficientNet/for[5]/Stage/for[3]/MBConv/y/var) -> EfficientNet/for[5]/Stage/for[3]/MBConv/y: [N, 192, 7, 7]
+              op EfficientNet/for[5]/Stage/for[3]/MBConv/y#2 = Add "+"(a=EfficientNet/for[5]/Stage/for[3]/MBConv/y, b=EfficientNet/for[5]/Stage/for[2]/MBConv/y#2) -> EfficientNet/for[5]/Stage/for[3]/MBConv/y#2: [N, 192, 7, 7]
+    iteration EfficientNet/for[6]
+      group EfficientNet/for[6]/Stage "Stage"
+        for EfficientNet/for[6]/Stage/for × 1
+          iteration EfficientNet/for[6]/Stage/for[0]
+            layer EfficientNet/for[6]/Stage/for[0]/MBConv = MBConv(x=EfficientNet/for[5]/Stage/for[3]/MBConv/y#2; out=320, kernel=3, expansion=6, stride=1) -> EfficientNet/for[6]/Stage/for[0]/MBConv/y
+              param for[6]/Stage/for[0]/MBConv/Conv.weight -> EfficientNet/for[6]/Stage/for[0]/MBConv/Conv/weight: [1152, 192, 1, 1]
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/Conv = Conv(x=EfficientNet/for[5]/Stage/for[3]/MBConv/y#2; out=1152, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[6]/Stage/for[0]/MBConv/Conv/weight) -> EfficientNet/for[6]/Stage/for[0]/MBConv/Conv: [N, 1152, 7, 7]
+              param for[6]/Stage/for[0]/MBConv/BatchNorm.scale -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/scale: [1152]
+              param for[6]/Stage/for[0]/MBConv/BatchNorm.bias -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/bias: [1152]
+              state for[6]/Stage/for[0]/MBConv/BatchNorm.mean -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/mean: [1152]
+                doc "Running mean."
+              state for[6]/Stage/for[0]/MBConv/BatchNorm.var -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm = BatchNorm(x=EfficientNet/for[6]/Stage/for[0]/MBConv/Conv; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/scale, bias=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/bias, mean=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/mean, var=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm/var) -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm: [N, 1152, 7, 7]
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/h#2 = SiLU(x=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm) -> EfficientNet/for[6]/Stage/for[0]/MBConv/h#2: [N, 1152, 7, 7]
+              param for[6]/Stage/for[0]/MBConv/Conv#2.weight -> EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#2/weight: [1152, 1, 3, 3]
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#2 = Conv(x=EfficientNet/for[6]/Stage/for[0]/MBConv/h#2; out=1152, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1152, use_bias=false) params(weight=EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#2/weight) -> EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#2: [N, 1152, 7, 7]
+              param for[6]/Stage/for[0]/MBConv/BatchNorm#2.scale -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/scale: [1152]
+              param for[6]/Stage/for[0]/MBConv/BatchNorm#2.bias -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/bias: [1152]
+              state for[6]/Stage/for[0]/MBConv/BatchNorm#2.mean -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/mean: [1152]
+                doc "Running mean."
+              state for[6]/Stage/for[0]/MBConv/BatchNorm#2.var -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/var: [1152]
+                doc "Running variance."
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2 = BatchNorm(x=EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/scale, bias=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/bias, mean=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/mean, var=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2/var) -> EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2: [N, 1152, 7, 7]
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/h#3 = SiLU(x=EfficientNet/for[6]/Stage/for[0]/MBConv/BatchNorm#2) -> EfficientNet/for[6]/Stage/for[0]/MBConv/h#3: [N, 1152, 7, 7]
+              layer EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation = SqueezeExcitation(x=EfficientNet/for[6]/Stage/for[0]/MBConv/h#3; hidden=48) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/y
+                op EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/for[6]/Stage/for[0]/MBConv/h#3) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool: [N, 1152]
+                param for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.weight -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight: [1152, 48]
+                param for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear.bias -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias: [48]
+                op EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear = Linear(x=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/GlobalAvgPool; out=48, use_bias=true) params(weight=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/weight, bias=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear/bias) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear: [N, 48]
+                op EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU = SiLU(x=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU: [N, 48]
+                param for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.weight -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight: [48, 1152]
+                param for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2.bias -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias: [1152]
+                op EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2 = Linear(x=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/SiLU; out=1152, use_bias=true) params(weight=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/weight, bias=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2/bias) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2: [N, 1152]
+                op EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/gate = Sigmoid(x=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Linear#2) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/gate: [N, 1152]
+                op EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape = Reshape(x=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/gate; shape=[N, 1152, 1, 1]) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape: [N, 1152, 1, 1]
+                op EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/y = Mul ".*"(a=EfficientNet/for[6]/Stage/for[0]/MBConv/h#3, b=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/Reshape) -> EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/y: [N, 1152, 7, 7]
+              param for[6]/Stage/for[0]/MBConv/Conv#3.weight -> EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#3/weight: [320, 1152, 1, 1]
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#3 = Conv(x=EfficientNet/for[6]/Stage/for[0]/MBConv/SqueezeExcitation/y; out=320, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#3/weight) -> EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#3: [N, 320, 7, 7]
+              param for[6]/Stage/for[0]/MBConv/y.scale -> EfficientNet/for[6]/Stage/for[0]/MBConv/y/scale: [320]
+              param for[6]/Stage/for[0]/MBConv/y.bias -> EfficientNet/for[6]/Stage/for[0]/MBConv/y/bias: [320]
+              state for[6]/Stage/for[0]/MBConv/y.mean -> EfficientNet/for[6]/Stage/for[0]/MBConv/y/mean: [320]
+                doc "Running mean."
+              state for[6]/Stage/for[0]/MBConv/y.var -> EfficientNet/for[6]/Stage/for[0]/MBConv/y/var: [320]
+                doc "Running variance."
+              op EfficientNet/for[6]/Stage/for[0]/MBConv/y = BatchNorm(x=EfficientNet/for[6]/Stage/for[0]/MBConv/Conv#3; eps=1e-5, momentum=0.9) params(scale=EfficientNet/for[6]/Stage/for[0]/MBConv/y/scale, bias=EfficientNet/for[6]/Stage/for[0]/MBConv/y/bias, mean=EfficientNet/for[6]/Stage/for[0]/MBConv/y/mean, var=EfficientNet/for[6]/Stage/for[0]/MBConv/y/var) -> EfficientNet/for[6]/Stage/for[0]/MBConv/y: [N, 320, 7, 7]
+  param Conv#2.weight -> EfficientNet/Conv#2/weight: [1280, 320, 1, 1]
+  op EfficientNet/Conv#2 = Conv(x=EfficientNet/for[6]/Stage/for[0]/MBConv/y; out=1280, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=EfficientNet/Conv#2/weight) -> EfficientNet/Conv#2: [N, 1280, 7, 7]
+  param BatchNorm#2.scale -> EfficientNet/BatchNorm#2/scale: [1280]
+  param BatchNorm#2.bias -> EfficientNet/BatchNorm#2/bias: [1280]
+  state BatchNorm#2.mean -> EfficientNet/BatchNorm#2/mean: [1280]
+    doc "Running mean."
+  state BatchNorm#2.var -> EfficientNet/BatchNorm#2/var: [1280]
+    doc "Running variance."
+  op EfficientNet/BatchNorm#2 = BatchNorm(x=EfficientNet/Conv#2; eps=1e-5, momentum=0.9) params(scale=EfficientNet/BatchNorm#2/scale, bias=EfficientNet/BatchNorm#2/bias, mean=EfficientNet/BatchNorm#2/mean, var=EfficientNet/BatchNorm#2/var) -> EfficientNet/BatchNorm#2: [N, 1280, 7, 7]
+  op EfficientNet/x#2 = SiLU(x=EfficientNet/BatchNorm#2) -> EfficientNet/x#2: [N, 1280, 7, 7]
+  op EfficientNet/GlobalAvgPool = GlobalAvgPool(x=EfficientNet/x#2) -> EfficientNet/GlobalAvgPool: [N, 1280]
+  op EfficientNet/x#3 = Dropout(x=EfficientNet/GlobalAvgPool; p=0.2) -> EfficientNet/x#3: [N, 1280]
+  param logits.weight -> EfficientNet/logits/weight: [1280, 1000]
+  param logits.bias -> EfficientNet/logits/bias: [1000]
+  op EfficientNet/logits = Linear(x=EfficientNet/x#3; out=1000, use_bias=true) params(weight=EfficientNet/logits/weight, bias=EfficientNet/logits/bias) -> EfficientNet/logits: [N, 1000]
+  output logits = EfficientNet/logits: [N, 1000]

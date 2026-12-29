@@ -1,7 +1,8 @@
 //! Test support of the workspace, used only as a dev-dependency: a small deterministic random
 //! number generator and [`for_each_case`], which runs the cases of a random input test on all
 //! cores. Every case has its own generator derived from the test's seed and the case number, so
-//! a case is the same for every thread count and can be rerun alone.
+//! a case is the same for every thread count and can be rerun alone. [`map_on_all_cores`] spreads
+//! a fixed list of test inputs over the cores and keeps the order of the results.
 //!
 //! Environment variables (read only here, never by the libraries):
 //! - `RANDOM_ITERATIONS`: the number of cases of every random test ([`random_iterations`]).
@@ -10,7 +11,7 @@
 
 #![forbid(unsafe_code)]
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 /// Linear congruential generator with the constants of Knuth's MMIX. Deterministic on every
 /// platform, good enough to generate test input.
@@ -69,6 +70,10 @@ fn variable(name: &str) -> Option<u64> {
 	std::env::var(name).ok().and_then(|value| value.parse().ok())
 }
 
+fn cores() -> usize {
+	std::thread::available_parallelism().map_or(1, |count| count.get())
+}
+
 /// Reports the case of a panicking worker and stops the others.
 struct CaseGuard<'f> {
 	case: u64,
@@ -92,8 +97,7 @@ pub fn for_each_case(seed: u64, cases: u64, run: impl Fn(u64, &mut Lcg) + Sync) 
 		run(case, &mut Lcg::for_case(seed, case));
 		return;
 	}
-	let cores = std::thread::available_parallelism().map_or(1, |count| count.get() as u64);
-	let threads = variable("RANDOM_THREADS").unwrap_or(cores).clamp(1, cases.max(1));
+	let threads = variable("RANDOM_THREADS").unwrap_or(cores() as u64).clamp(1, cases.max(1));
 	let next = AtomicU64::new(0);
 	let failed = AtomicBool::new(false);
 	std::thread::scope(|scope| {
@@ -110,6 +114,27 @@ pub fn for_each_case(seed: u64, cases: u64, run: impl Fn(u64, &mut Lcg) + Sync) 
 			});
 		}
 	});
+}
+
+/// Applies `run` to every item on all cores and returns the results in the order of the items, so
+/// a test that reports them does not depend on the threads.
+pub fn map_on_all_cores<T: Sync, R: Send>(items: &[T], run: impl Fn(&T) -> R + Sync) -> Vec<R> {
+	let next = AtomicUsize::new(0);
+	let worker = || {
+		let mut results = Vec::new();
+		loop {
+			let index = next.fetch_add(1, Ordering::Relaxed);
+			let Some(item) = items.get(index) else { return results };
+			results.push((index, run(item)));
+		}
+	};
+	let mut results: Vec<(usize, R)> = std::thread::scope(|scope| {
+		let threads = cores().min(items.len());
+		let workers: Vec<_> = (0..threads).map(|_| scope.spawn(worker)).collect();
+		workers.into_iter().flat_map(|worker| worker.join().expect("worker panicked")).collect()
+	});
+	results.sort_by_key(|(index, _)| *index);
+	results.into_iter().map(|(_, result)| result).collect()
 }
 
 #[cfg(test)]
@@ -130,6 +155,20 @@ mod tests {
 		for (case, value) in seen {
 			assert_eq!(value, Lcg::for_case(7, case).bits());
 		}
+	}
+
+	#[test]
+	fn mapped_results_keep_the_order_of_the_items() {
+		let items: Vec<u64> = (0..1000).collect();
+		let doubled = map_on_all_cores(&items, |item| {
+			if item % 100 == 0 {
+				std::thread::sleep(std::time::Duration::from_millis(1));
+			}
+			item * 2
+		});
+		assert!(doubled.iter().zip(&items).all(|(result, item)| *result == item * 2));
+		assert_eq!(doubled.len(), items.len());
+		assert!(map_on_all_cores(&[], |item: &u8| *item).is_empty());
 	}
 
 	#[test]

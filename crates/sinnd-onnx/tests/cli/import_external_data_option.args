@@ -1,0 +1,3 @@
+model.onnx
+--external-data
+out.data

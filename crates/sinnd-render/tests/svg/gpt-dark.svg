@@ -227,7 +227,7 @@ Add</title>
 </g>
 <g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_LayerNorm">
 <title>GPT/for[0]/Block/LayerNorm
-LayerNorm(eps=1e-5)</title>
+LayerNorm(axis=-1, eps=1e-5, affine=true, use_bias=true)</title>
 <rect x="154.98" y="239.51" width="84.19" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
 <rect x="154.98" y="238.51" width="84.19" height="23.97" rx="6" fill="#0f2742" stroke="#4d8fd8"/>
 <text x="197.07" y="254.65" text-anchor="middle">LayerNorm</text>
@@ -254,7 +254,7 @@ Add</title>
 </g>
 <g id="n-GPT_2f_for_5b_0_5d__2f_Block_2f_LayerNorm_23_2">
 <title>GPT/for[0]/Block/LayerNorm#2
-LayerNorm(eps=1e-5)</title>
+LayerNorm(axis=-1, eps=1e-5, affine=true, use_bias=true)</title>
 <rect x="146.81" y="392.34" width="84.19" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
 <rect x="146.81" y="391.34" width="84.19" height="23.97" rx="6" fill="#0f2742" stroke="#4d8fd8"/>
 <text x="188.9" y="407.48" text-anchor="middle">LayerNorm</text>
@@ -277,7 +277,7 @@ Add</title>
 </g>
 <g id="n-GPT_2f_x_23_2">
 <title>GPT/x#2
-LayerNorm(eps=1e-5)</title>
+LayerNorm(axis=-1, eps=1e-5, affine=true, use_bias=true)</title>
 <rect x="103.05" y="563.17" width="84.19" height="23.97" rx="6" fill="#000000" fill-opacity="0.35"/>
 <rect x="103.05" y="562.17" width="84.19" height="23.97" rx="6" fill="#0f2742" stroke="#4d8fd8"/>
 <text x="145.14" y="578.3" text-anchor="middle">LayerNorm</text>

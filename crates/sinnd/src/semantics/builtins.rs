@@ -1,7 +1,8 @@
-//! Builtin static functions and constants (spec §6.4) that have no definition in `std.core`. They
-//! rank like `std.core` names: local values, own definitions and explicit imports shadow them
-//! (spec §4). The math functions that also exist as tensor ops (`abs`, `min`, ...) are `std.core`
-//! ops; calls with static arguments compute static values instead (see [`STATIC_MATH`]).
+//! Builtin static functions and constants (spec §6.4), and the op `Rearrange` (spec §7.5), that
+//! have no definition in `std.core`. They rank like `std.core` names: local values, own
+//! definitions and explicit imports shadow them (spec §4). The math functions that also exist as
+//! tensor ops (`abs`, `min`, ...) are `std.core` ops; calls with static arguments compute static
+//! values instead (see [`STATIC_MATH`]).
 
 /// A builtin function or constant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -23,8 +24,12 @@ pub enum Builtin {
 	Div,
 	/// Ceiling division.
 	Cdiv,
+	/// Repeats a tuple to a given length: one value per spatial dim of a convolution.
+	Spread,
 	/// The constant float infinity.
 	Inf,
+	/// `Rearrange(x, from, to)`: the tensor op of spec §7.5, whose patterns name axes.
+	Rearrange,
 }
 
 impl Builtin {
@@ -45,7 +50,9 @@ impl Builtin {
 		Builtin::Remove,
 		Builtin::Div,
 		Builtin::Cdiv,
+		Builtin::Spread,
 		Builtin::Inf,
+		Builtin::Rearrange,
 	];
 
 	/// Returns the name of the builtin.
@@ -66,7 +73,9 @@ impl Builtin {
 			Builtin::Remove => "remove",
 			Builtin::Div => "div",
 			Builtin::Cdiv => "cdiv",
+			Builtin::Spread => "spread",
 			Builtin::Inf => "inf",
+			Builtin::Rearrange => crate::rearrange::NAME,
 		}
 	}
 
@@ -88,10 +97,13 @@ impl Builtin {
 			| Builtin::Sum
 			| Builtin::Known
 			| Builtin::Dims => (1, 1),
-			Builtin::Size | Builtin::Fill | Builtin::Remove | Builtin::Div | Builtin::Cdiv => {
-				(2, 2)
-			}
-			Builtin::IfElse => (3, 3),
+			Builtin::Size
+			| Builtin::Fill
+			| Builtin::Remove
+			| Builtin::Div
+			| Builtin::Cdiv
+			| Builtin::Spread => (2, 2),
+			Builtin::IfElse | Builtin::Rearrange => (3, 3),
 			Builtin::Zip | Builtin::Broadcast => (1, usize::MAX),
 			Builtin::Inf => return None,
 		})
@@ -109,6 +121,12 @@ pub const STATIC_MATH: &[(&str, usize)] = &[
 	("cos", 1),
 	("tanh", 1),
 	("sigmoid", 1),
+	("atan", 1),
+	("atan2", 2),
+	("floor", 1),
+	("ceil", 1),
+	("round", 1),
+	("sign", 1),
 	("min", 2),
 	("max", 2),
 ];

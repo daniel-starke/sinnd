@@ -1,0 +1,16 @@
+model CorrectedBatchSoftmax
+  doc "\n    Training of the two towers (Eq. 4): every query has to find its own video among those of the batch. `chance` is\n    how likely a video gets into a batch; without it, popular videos would be punished too often.\n    "
+  input CorrectedBatchSoftmax/score: [N, N]
+  input CorrectedBatchSoftmax/chance: [N]
+  input CorrectedBatchSoftmax/reward: [N]
+  op CorrectedBatchSoftmax/log = log(x=CorrectedBatchSoftmax/chance) -> CorrectedBatchSoftmax/log: [N]
+  op CorrectedBatchSoftmax/Sub = Sub ".-"(a=CorrectedBatchSoftmax/score, b=CorrectedBatchSoftmax/log) -> CorrectedBatchSoftmax/Sub: [N, N]
+  op CorrectedBatchSoftmax/logits = LogSoftmax(x=CorrectedBatchSoftmax/Sub; axis=1) -> CorrectedBatchSoftmax/logits: [N, N]
+  op CorrectedBatchSoftmax/arange = arange(; stop=N, start=0, step=1) -> CorrectedBatchSoftmax/arange: [N]
+  op CorrectedBatchSoftmax/Unsqueeze = Unsqueeze(x=CorrectedBatchSoftmax/arange; axis=1) -> CorrectedBatchSoftmax/Unsqueeze: [N, 1]
+  op CorrectedBatchSoftmax/own = GatherElements(x=CorrectedBatchSoftmax/logits, indices=CorrectedBatchSoftmax/Unsqueeze; axis=1) -> CorrectedBatchSoftmax/own: [N, 1]
+  rearrange CorrectedBatchSoftmax/Rearrange = CorrectedBatchSoftmax/own [N=N, 1] -> [N=N] -> CorrectedBatchSoftmax/Rearrange: [N]
+  op CorrectedBatchSoftmax/Mul = Mul ".*"(a=CorrectedBatchSoftmax/Rearrange, b=CorrectedBatchSoftmax/reward) -> CorrectedBatchSoftmax/Mul: [N]
+  op CorrectedBatchSoftmax/Mean = Mean(x=CorrectedBatchSoftmax/Mul; axes=nothing, keepdims=true) -> CorrectedBatchSoftmax/Mean: [1]
+  op CorrectedBatchSoftmax/loss = Neg "-"(x=CorrectedBatchSoftmax/Mean) -> CorrectedBatchSoftmax/loss: [1]
+  output loss = CorrectedBatchSoftmax/loss: [1]

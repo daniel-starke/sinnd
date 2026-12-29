@@ -1,3 +1,81 @@
+##### Calls: import
+import std.nn
+
+model Calls(x: [N, T, 4], z: [N, S, 4]) -> (a: [N, T, 4], b: [N, S, 4], c: [N, S + T, 4]) {
+    h = Reshape(x, shape=[N, T, 2, 2])
+    h = h * 2.0
+    a = Reshape(h, shape=[N, T, 4])
+    a_2 = zeros(shape=[N, T, 4])
+    a = a + a_2
+    h = Reshape(z, shape=[N, S, 2, 2])
+    h = h * 2.0
+    y = Reshape(h, shape=[N, S, 4])
+    y_2 = zeros(shape=[N, S, 4])
+    y = y + y_2
+    h = Reshape(y, shape=[N, S, 2, 2])
+    h = h * 2.0
+    b = Reshape(h, shape=[N, S, 4])
+    b_2 = zeros(shape=[N, S, 4])
+    b = b + b_2
+    h = Concat(x, z, axis=1)
+    h = Reshape(h, shape=[N, S + T, 2, 2])
+    h = h * 2.0
+    c = Reshape(h, shape=[N, S + T, 4])
+    c_2 = zeros(shape=[N, S + T, 4])
+    c = c + c_2
+}
+##### Calls: import --raise
+import std.nn
+
+model Calls(x: [N, T, 4], z: [N, S, 4]) -> (a: [N, T, 4], b: [N, S, 4], c: [N, S + T, 4]) {
+    h = Reshape(x, shape=[N, T, 2, 2])
+    h = h * 2.0
+    a = Reshape(h, shape=[N, T, 4])
+    a_2 = zeros(shape=[N, T, 4])
+    a = a + a_2
+    h = Reshape(z, shape=[N, S, 2, 2])
+    h = h * 2.0
+    y = Reshape(h, shape=[N, S, 4])
+    y_2 = zeros(shape=[N, S, 4])
+    y = y + y_2
+    h = Reshape(y, shape=[N, S, 2, 2])
+    h = h * 2.0
+    b = Reshape(h, shape=[N, S, 4])
+    b_2 = zeros(shape=[N, S, 4])
+    b = b + b_2
+    h = Concat(x, z, axis=1)
+    h = Reshape(h, shape=[N, S + T, 2, 2])
+    h = h * 2.0
+    c = Reshape(h, shape=[N, S + T, 4])
+    c_2 = zeros(shape=[N, S + T, 4])
+    c = c + c_2
+}
+##### Norms: import
+import std.nn
+
+model Norms(x: [N, T, 16]) -> (y: [N, T, 16]) {
+    h = Reshape(x, shape=[N, T, 4, 4])
+    @onnx_name(scale="SplitNorm/h.scale") h = RMSNorm(h)
+    y = Reshape(h, shape=[N, T, 16])
+    h = Reshape(y, shape=[N, T, 4, 4])
+    h = h * 2.0
+    y = Reshape(h, shape=[N, T, 16])
+    y_2 = zeros(shape=[N, T, 16])
+    y = y + y_2
+}
+##### Norms: import --raise
+import std.nn
+
+model Norms(x: [N, T, 16]) -> (y: [N, T, 16]) {
+    h = Reshape(x, shape=[N, T, 4, 4])
+    @onnx_name(scale="SplitNorm/h.scale") h = RMSNorm(h)
+    y = Reshape(h, shape=[N, T, 16])
+    h = Reshape(y, shape=[N, T, 4, 4])
+    h = h * 2.0
+    y = Reshape(h, shape=[N, T, 16])
+    y_2 = zeros(shape=[N, T, 16])
+    y = y + y_2
+}
 ##### Branches: import
 import std.nn
 
@@ -158,6 +236,116 @@ model Repeats(x: [N, 4]) -> (y: [N, 4], feats: [N, 8]) {
     @note("raised") @onnx_name(weight="for#2[1]/Step/Linear.weight", bias="for#2[1]/Step/Linear.bias") y_4 = Linear(y, out=4)
     y_5 = tanh(y_4)
     feats = Concat(y_3, y_5, axis=1)
+}
+##### Calls (options: --functions): import
+import std.nn
+
+layer Flip_heads2(x: [N, T, _]) -> (Flip_y) {
+    h = Reshape(x, shape=[N, T, 2, 2])
+    h = h * 2.0
+    Flip_y = Reshape(h, shape=[N, T, 4])
+    Flip_y_2 = zeros(shape=[N, T, 4])
+    Flip_y = Flip_y + Flip_y_2
+}
+
+layer Flip_heads2_2(x: [N, S, _]) -> (Flip_y) {
+    h = Reshape(x, shape=[N, S, 2, 2])
+    h = h * 2.0
+    Flip_y = Reshape(h, shape=[N, S, 4])
+    Flip_y_2 = zeros(shape=[N, S, 4])
+    Flip_y = Flip_y + Flip_y_2
+}
+
+model Calls(x: [N, T, 4], z: [N, S, 4]) -> (a: [N, T, 4], b: [N, S, 4], c: [N, S + T, 4]) {
+    a = Flip_heads2(x)
+    y = Flip_heads2_2(z)
+    b = Flip_heads2_2(y)
+    h = Concat(x, z, axis=1)
+    h = Reshape(h, shape=[N, S + T, 2, 2])
+    h = h * 2.0
+    c = Reshape(h, shape=[N, S + T, 4])
+    c_2 = zeros(shape=[N, S + T, 4])
+    c = c + c_2
+}
+##### Calls (options: --functions): import --raise
+import std.nn
+
+layer Flip_heads2(x: [N, T, _]) -> (Flip_y) {
+    h = Reshape(x, shape=[N, T, 2, 2])
+    h = h * 2.0
+    Flip_y = Reshape(h, shape=[N, T, 4])
+    Flip_y_2 = zeros(shape=[N, T, 4])
+    Flip_y = Flip_y + Flip_y_2
+}
+
+layer Flip_heads2_2(x: [N, S, _]) -> (Flip_y) {
+    h = Reshape(x, shape=[N, S, 2, 2])
+    h = h * 2.0
+    Flip_y = Reshape(h, shape=[N, S, 4])
+    Flip_y_2 = zeros(shape=[N, S, 4])
+    Flip_y = Flip_y + Flip_y_2
+}
+
+model Calls(x: [N, T, 4], z: [N, S, 4]) -> (a: [N, T, 4], b: [N, S, 4], c: [N, S + T, 4]) {
+    a = Flip_heads2(x)
+    y = Flip_heads2_2(z)
+    b = Flip_heads2_2(y)
+    h = Concat(x, z, axis=1)
+    h = Reshape(h, shape=[N, S + T, 2, 2])
+    h = h * 2.0
+    c = Reshape(h, shape=[N, S + T, 4])
+    c_2 = zeros(shape=[N, S + T, 4])
+    c = c + c_2
+}
+##### Norms (options: --functions): import
+Norms (options: --functions).onnx: warning[W0007]: ONNX operator `RMSNormalization` of node `SplitNorm/h` has no SiNND mapping; imported as generated op `RMSNormalization`
+import std.nn
+
+@onnx("RMSNormalization")
+op RMSNormalization(x0, x1; axis: int, epsilon: float) -> (y)
+
+layer SplitNorm(x: [N, T, _], h_scale) -> (SplitNorm_y) {
+    h = Reshape(x, shape=[N, T, 4, 4])
+    h: [N, T, 4, 4] = RMSNormalization(h, h_scale, axis=-1, epsilon=1e-5)
+    SplitNorm_y = Reshape(h, shape=[N, T, 16])
+}
+
+layer Flip_heads4(x: [N, T, _]) -> (Flip_y) {
+    h = Reshape(x, shape=[N, T, 4, 4])
+    h = h * 2.0
+    Flip_y = Reshape(h, shape=[N, T, 16])
+    Flip_y_2 = zeros(shape=[N, T, 16])
+    Flip_y = Flip_y + Flip_y_2
+}
+
+model Norms(x: [N, T, 16], @onnx_name("SplitNorm/h.scale") SplitNorm_h_scale: [4]) -> (y: [N, T, 16]) {
+    y = SplitNorm(x, SplitNorm_h_scale)
+    y = Flip_heads4(y)
+}
+##### Norms (options: --functions): import --raise
+Norms (options: --functions).onnx: warning[W0007]: ONNX operator `RMSNormalization` of node `SplitNorm/h` has no SiNND mapping; imported as generated op `RMSNormalization`
+import std.nn
+
+@onnx("RMSNormalization")
+op RMSNormalization(x0, x1; axis: int, epsilon: float) -> (y)
+
+layer SplitNorm(x: [N, T, _], h_scale) -> (SplitNorm_y) {
+    h = Reshape(x, shape=[N, T, 4, 4])
+    h: [N, T, 4, 4] = RMSNormalization(h, h_scale, axis=-1, epsilon=1e-5)
+    SplitNorm_y = Reshape(h, shape=[N, T, 16])
+}
+
+layer Flip_heads4(x: [N, T, _]) -> (Flip_y) {
+    h = Reshape(x, shape=[N, T, 4, 4])
+    h = h * 2.0
+    Flip_y = Reshape(h, shape=[N, T, 16])
+    Flip_y_2 = zeros(shape=[N, T, 16])
+    Flip_y = Flip_y + Flip_y_2
+}
+
+model Norms(x: [N, T, 16], @onnx_name("SplitNorm/h.scale") SplitNorm_h_scale: [4]) -> (y: [N, T, 16]) {
+    y = SplitNorm(x, SplitNorm_h_scale)
+    y = Flip_heads4(y)
 }
 ##### Branches (options: --functions): import
 import std.nn

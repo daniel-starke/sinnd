@@ -802,9 +802,9 @@ BasicBlock(out=512, stride=1)</title>
 <g font-weight="bold"><text x="194.02" y="219.1" text-anchor="middle">Stem</text>
 </g>
 </g>
-<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_Conv2d">
-<title>ResNet18/for[0]/BasicBlock/Conv2d
-Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_Conv">
+<title>ResNet18/for[0]/BasicBlock/Conv
+Conv(out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="357.53" y="181.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="357.53" y="180.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="389.37" y="196.46" text-anchor="middle">Conv2d</text>
@@ -823,9 +823,9 @@ ReLU</title>
 <rect x="667.49" y="180.32" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="691.52" y="196.46" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_Conv2d_23_2">
-<title>ResNet18/for[0]/BasicBlock/Conv2d#2
-Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_2f_Conv_23_2">
+<title>ResNet18/for[0]/BasicBlock/Conv#2
+Conv(out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="808.96" y="181.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="808.96" y="180.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="840.8" y="196.46" text-anchor="middle">Conv2d</text>
@@ -851,9 +851,9 @@ ReLU</title>
 <rect x="1262.34" y="184.32" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="1286.37" y="200.46" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_Conv2d">
-<title>ResNet18/for[0]/BasicBlock#2/Conv2d
-Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_Conv">
+<title>ResNet18/for[0]/BasicBlock#2/Conv
+Conv(out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="1434.66" y="162.68" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="1434.66" y="161.68" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="1466.5" y="177.82" text-anchor="middle">Conv2d</text>
@@ -872,9 +872,9 @@ ReLU</title>
 <rect x="1744.62" y="161.68" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="1768.65" y="177.82" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
-<title>ResNet18/for[0]/BasicBlock#2/Conv2d#2
-Conv2d(out=64, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_0_5d__2f_BasicBlock_23_2_2f_Conv_23_2">
+<title>ResNet18/for[0]/BasicBlock#2/Conv#2
+Conv(out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="1886.09" y="162.68" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="1886.09" y="161.68" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="1917.93" y="177.82" text-anchor="middle">Conv2d</text>
@@ -900,9 +900,9 @@ ReLU</title>
 <rect x="2339.47" y="165.67" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="2363.49" y="181.81" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv2d">
-<title>ResNet18/for[1]/BasicBlock/Conv2d
-Conv2d(out=128, kernel=(3, 3), stride=(2, 2), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv">
+<title>ResNet18/for[1]/BasicBlock/Conv
+Conv(out=128, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="2633.85" y="135.72" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="2633.85" y="134.72" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="2665.69" y="150.85" text-anchor="middle">Conv2d</text>
@@ -921,9 +921,9 @@ ReLU</title>
 <rect x="3081.27" y="134.72" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="3105.29" y="150.85" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv2d_23_2">
-<title>ResNet18/for[1]/BasicBlock/Conv2d#2
-Conv2d(out=128, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv_23_2">
+<title>ResNet18/for[1]/BasicBlock/Conv#2
+Conv(out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="3229.1" y="135.72" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="3229.1" y="134.72" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="3260.94" y="150.85" text-anchor="middle">Conv2d</text>
@@ -935,9 +935,9 @@ BatchNorm(eps=1e-5, momentum=0.9)</title>
 <rect x="3379.67" y="134.72" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="3422.28" y="150.85" text-anchor="middle">BatchNorm</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv2d_23_3">
-<title>ResNet18/for[1]/BasicBlock/Conv2d#3
-Conv2d(out=128, kernel=(1, 1), stride=(2, 2), pad=(0, 0), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_2f_Conv_23_3">
+<title>ResNet18/for[1]/BasicBlock/Conv#3
+Conv(out=128, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="2547.79" y="196.33" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="2547.79" y="195.33" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="2579.63" y="211.46" text-anchor="middle">Conv2d</text>
@@ -963,9 +963,9 @@ ReLU</title>
 <rect x="3701.56" y="168.12" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="3725.59" y="184.26" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_Conv2d">
-<title>ResNet18/for[1]/BasicBlock#2/Conv2d
-Conv2d(out=128, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_Conv">
+<title>ResNet18/for[1]/BasicBlock#2/Conv
+Conv(out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="3880.24" y="146.48" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="3880.24" y="145.48" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="3912.08" y="161.62" text-anchor="middle">Conv2d</text>
@@ -984,9 +984,9 @@ ReLU</title>
 <rect x="4202.93" y="145.48" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="4226.96" y="161.62" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
-<title>ResNet18/for[1]/BasicBlock#2/Conv2d#2
-Conv2d(out=128, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_1_5d__2f_BasicBlock_23_2_2f_Conv_23_2">
+<title>ResNet18/for[1]/BasicBlock#2/Conv#2
+Conv(out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="4350.76" y="146.48" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="4350.76" y="145.48" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="4382.6" y="161.62" text-anchor="middle">Conv2d</text>
@@ -1012,9 +1012,9 @@ ReLU</title>
 <rect x="4823.23" y="149.47" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="4847.25" y="165.61" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv2d">
-<title>ResNet18/for[2]/BasicBlock/Conv2d
-Conv2d(out=256, kernel=(3, 3), stride=(2, 2), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv">
+<title>ResNet18/for[2]/BasicBlock/Conv
+Conv(out=256, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="5123.97" y="119.52" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="5123.97" y="118.52" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="5155.81" y="134.66" text-anchor="middle">Conv2d</text>
@@ -1033,9 +1033,9 @@ ReLU</title>
 <rect x="5571.39" y="118.52" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="5595.41" y="134.66" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv2d_23_2">
-<title>ResNet18/for[2]/BasicBlock/Conv2d#2
-Conv2d(out=256, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv_23_2">
+<title>ResNet18/for[2]/BasicBlock/Conv#2
+Conv(out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="5719.22" y="119.52" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="5719.22" y="118.52" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="5751.06" y="134.66" text-anchor="middle">Conv2d</text>
@@ -1047,9 +1047,9 @@ BatchNorm(eps=1e-5, momentum=0.9)</title>
 <rect x="5869.79" y="118.52" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="5912.4" y="134.66" text-anchor="middle">BatchNorm</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv2d_23_3">
-<title>ResNet18/for[2]/BasicBlock/Conv2d#3
-Conv2d(out=256, kernel=(1, 1), stride=(2, 2), pad=(0, 0), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_2f_Conv_23_3">
+<title>ResNet18/for[2]/BasicBlock/Conv#3
+Conv(out=256, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="5037.91" y="180.13" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="5037.91" y="179.13" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="5069.75" y="195.27" text-anchor="middle">Conv2d</text>
@@ -1075,9 +1075,9 @@ ReLU</title>
 <rect x="6191.68" y="151.92" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="6215.71" y="168.06" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_Conv2d">
-<title>ResNet18/for[2]/BasicBlock#2/Conv2d
-Conv2d(out=256, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_Conv">
+<title>ResNet18/for[2]/BasicBlock#2/Conv
+Conv(out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="6370.37" y="130.28" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="6370.37" y="129.28" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="6402.21" y="145.42" text-anchor="middle">Conv2d</text>
@@ -1096,9 +1096,9 @@ ReLU</title>
 <rect x="6693.05" y="129.28" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="6717.08" y="145.42" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
-<title>ResNet18/for[2]/BasicBlock#2/Conv2d#2
-Conv2d(out=256, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_2_5d__2f_BasicBlock_23_2_2f_Conv_23_2">
+<title>ResNet18/for[2]/BasicBlock#2/Conv#2
+Conv(out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="6840.88" y="130.28" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="6840.88" y="129.28" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="6872.72" y="145.42" text-anchor="middle">Conv2d</text>
@@ -1124,9 +1124,9 @@ ReLU</title>
 <rect x="7313.35" y="133.28" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="7337.37" y="149.42" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv2d">
-<title>ResNet18/for[3]/BasicBlock/Conv2d
-Conv2d(out=512, kernel=(3, 3), stride=(2, 2), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv">
+<title>ResNet18/for[3]/BasicBlock/Conv
+Conv(out=512, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="7607.73" y="103.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="7607.73" y="102.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="7639.57" y="118.46" text-anchor="middle">Conv2d</text>
@@ -1145,9 +1145,9 @@ ReLU</title>
 <rect x="8023.33" y="102.32" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="8047.36" y="118.46" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv2d_23_2">
-<title>ResNet18/for[3]/BasicBlock/Conv2d#2
-Conv2d(out=512, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv_23_2">
+<title>ResNet18/for[3]/BasicBlock/Conv#2
+Conv(out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="8158.44" y="103.32" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="8158.44" y="102.32" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="8190.28" y="118.46" text-anchor="middle">Conv2d</text>
@@ -1159,9 +1159,9 @@ BatchNorm(eps=1e-5, momentum=0.9)</title>
 <rect x="8296.29" y="102.32" width="85.22" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="8338.9" y="118.46" text-anchor="middle">BatchNorm</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv2d_23_3">
-<title>ResNet18/for[3]/BasicBlock/Conv2d#3
-Conv2d(out=512, kernel=(1, 1), stride=(2, 2), pad=(0, 0), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_2f_Conv_23_3">
+<title>ResNet18/for[3]/BasicBlock/Conv#3
+Conv(out=512, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="7528.03" y="163.93" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="7528.03" y="162.93" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="7559.87" y="179.07" text-anchor="middle">Conv2d</text>
@@ -1187,9 +1187,9 @@ ReLU</title>
 <rect x="8592.73" y="135.73" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="8616.76" y="151.87" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_Conv2d">
-<title>ResNet18/for[3]/BasicBlock#2/Conv2d
-Conv2d(out=512, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_Conv">
+<title>ResNet18/for[3]/BasicBlock#2/Conv
+Conv(out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="8758.69" y="114.09" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="8758.69" y="113.09" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="8790.53" y="129.23" text-anchor="middle">Conv2d</text>
@@ -1208,9 +1208,9 @@ ReLU</title>
 <rect x="9055.93" y="113.09" width="48.05" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="9079.95" y="129.23" text-anchor="middle">ReLU</text>
 </g>
-<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_Conv2d_23_2">
-<title>ResNet18/for[3]/BasicBlock#2/Conv2d#2
-Conv2d(out=512, kernel=(3, 3), stride=(1, 1), pad=(1, 1), dilation=(1, 1), groups=1, use_bias=true)</title>
+<g id="n-ResNet18_2f_for_5b_3_5d__2f_BasicBlock_23_2_2f_Conv_23_2">
+<title>ResNet18/for[3]/BasicBlock#2/Conv#2
+Conv(out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=true)</title>
 <rect x="9191.03" y="114.09" width="63.68" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="9191.03" y="113.09" width="63.68" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="9222.87" y="129.23" text-anchor="middle">Conv2d</text>
@@ -1238,7 +1238,7 @@ ReLU</title>
 </g>
 <g id="n-ResNet18_2f_x_23_3">
 <title>ResNet18/x#3
-GlobalAvgPool2d</title>
+GlobalAvgPool</title>
 <rect x="9795.28" y="118.08" width="118.58" height="23.97" rx="6" fill="#1f2328" fill-opacity="0.07"/>
 <rect x="9795.28" y="117.08" width="118.58" height="23.97" rx="6" fill="#eaf3ff" stroke="#6ea0dc"/>
 <text x="9854.57" y="133.22" text-anchor="middle">GlobalAvgPool2d</text>

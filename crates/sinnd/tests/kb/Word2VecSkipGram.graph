@@ -1,0 +1,11 @@
+model Word2VecSkipGram
+  doc "Skip-gram: the word in the middle scores the words around it."
+  hparam vocab = 3000000
+  hparam dim = 300
+  input Word2VecSkipGram/center: [N] @dtype(:int64)
+  layer Word2VecSkipGram/SkipGram = SkipGram(center=Word2VecSkipGram/center; vocab=3000000, dim=300) -> Word2VecSkipGram/SkipGram/scores
+    param SkipGram/Embedding.weight -> Word2VecSkipGram/SkipGram/Embedding/weight: [3000000, 300]
+    op Word2VecSkipGram/SkipGram/Embedding = Embedding(tokens=Word2VecSkipGram/center; num=3000000, dim=300) params(weight=Word2VecSkipGram/SkipGram/Embedding/weight) -> Word2VecSkipGram/SkipGram/Embedding: [N, 300]
+    param SkipGram/scores.weight -> Word2VecSkipGram/SkipGram/scores/weight: [300, 3000000]
+    op Word2VecSkipGram/SkipGram/scores = Linear(x=Word2VecSkipGram/SkipGram/Embedding; out=3000000, use_bias=false) params(weight=Word2VecSkipGram/SkipGram/scores/weight) -> Word2VecSkipGram/SkipGram/scores: [N, 3000000]
+  output scores = Word2VecSkipGram/SkipGram/scores: [N, 3000000]

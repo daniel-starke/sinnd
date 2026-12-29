@@ -1,0 +1,61 @@
+model PinSAGE
+  doc "\n    Embeds the pins of Pinterest: `x` holds 4,096 features of the image, 256 of the text and the logarithm of the\n    degree. `near` lists the T nodes that random walks from a node visit most, `visits` their shares, which sum to 1.\n    "
+  hparam features = 4353
+  hparam hidden = 2048
+  hparam dim = 1024
+  hparam layers = 2
+  input PinSAGE/x: [V, 4353]
+  input PinSAGE/near: [V, T] @dtype(:int64)
+  input PinSAGE/visits: [V, T]
+  for PinSAGE/for × 2
+    iteration PinSAGE/for[0]
+      layer PinSAGE/for[0]/PinSAGEConvolution = PinSAGEConvolution(x=PinSAGE/x, near=PinSAGE/near, visits=PinSAGE/visits; hidden=2048, out=1024) -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/y
+        param for[0]/PinSAGEConvolution/Linear.weight -> PinSAGE/for[0]/PinSAGEConvolution/Linear/weight: [4353, 2048]
+        param for[0]/PinSAGEConvolution/Linear.bias -> PinSAGE/for[0]/PinSAGEConvolution/Linear/bias: [2048]
+        op PinSAGE/for[0]/PinSAGEConvolution/Linear = Linear(x=PinSAGE/x; out=2048, use_bias=true) params(weight=PinSAGE/for[0]/PinSAGEConvolution/Linear/weight, bias=PinSAGE/for[0]/PinSAGEConvolution/Linear/bias) -> PinSAGE/for[0]/PinSAGEConvolution/Linear: [V, 2048]
+        op PinSAGE/for[0]/PinSAGEConvolution/ReLU = ReLU(x=PinSAGE/for[0]/PinSAGEConvolution/Linear) -> PinSAGE/for[0]/PinSAGEConvolution/ReLU: [V, 2048]
+        op PinSAGE/for[0]/PinSAGEConvolution/Gather = Gather(x=PinSAGE/for[0]/PinSAGEConvolution/ReLU, indices=PinSAGE/near; axis=0) -> PinSAGE/for[0]/PinSAGEConvolution/Gather: [V, T, 2048]
+        op PinSAGE/for[0]/PinSAGEConvolution/Unsqueeze = Unsqueeze(x=PinSAGE/visits; axis=2) -> PinSAGE/for[0]/PinSAGEConvolution/Unsqueeze: [V, T, 1]
+        op PinSAGE/for[0]/PinSAGEConvolution/Mul = Mul ".*"(a=PinSAGE/for[0]/PinSAGEConvolution/Gather, b=PinSAGE/for[0]/PinSAGEConvolution/Unsqueeze) -> PinSAGE/for[0]/PinSAGEConvolution/Mul: [V, T, 2048]
+        op PinSAGE/for[0]/PinSAGEConvolution/pooled = Sum(x=PinSAGE/for[0]/PinSAGEConvolution/Mul; axes=(1,), keepdims=false) -> PinSAGE/for[0]/PinSAGEConvolution/pooled: [V, 2048]
+        op PinSAGE/for[0]/PinSAGEConvolution/Concat = Concat(xs=PinSAGE/x, xs=PinSAGE/for[0]/PinSAGEConvolution/pooled; axis=1) -> PinSAGE/for[0]/PinSAGEConvolution/Concat: [V, 6401]
+        param for[0]/PinSAGEConvolution/Linear#2.weight -> PinSAGE/for[0]/PinSAGEConvolution/Linear#2/weight: [6401, 1024]
+        param for[0]/PinSAGEConvolution/Linear#2.bias -> PinSAGE/for[0]/PinSAGEConvolution/Linear#2/bias: [1024]
+        op PinSAGE/for[0]/PinSAGEConvolution/Linear#2 = Linear(x=PinSAGE/for[0]/PinSAGEConvolution/Concat; out=1024, use_bias=true) params(weight=PinSAGE/for[0]/PinSAGEConvolution/Linear#2/weight, bias=PinSAGE/for[0]/PinSAGEConvolution/Linear#2/bias) -> PinSAGE/for[0]/PinSAGEConvolution/Linear#2: [V, 1024]
+        op PinSAGE/for[0]/PinSAGEConvolution/ReLU#2 = ReLU(x=PinSAGE/for[0]/PinSAGEConvolution/Linear#2) -> PinSAGE/for[0]/PinSAGEConvolution/ReLU#2: [V, 1024]
+        layer PinSAGE/for[0]/PinSAGEConvolution/L2Normalize = L2Normalize(x=PinSAGE/for[0]/PinSAGEConvolution/ReLU#2; axis=1, eps=1e-12, guard=:max) -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/y
+          op PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/Mul = Mul ".*"(a=PinSAGE/for[0]/PinSAGEConvolution/ReLU#2, b=PinSAGE/for[0]/PinSAGEConvolution/ReLU#2) -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/Mul: [V, 1024]
+          op PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/squares = Sum(x=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/Mul; axes=(1,), keepdims=true) -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/squares: [V, 1]
+          op PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/sqrt = sqrt(x=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/squares) -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/sqrt: [V, 1]
+          const PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/Const = 1e-12 -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/Const: []
+          op PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/norm = max(a=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/sqrt, b=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/Const) -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/norm: [V, 1]
+          op PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/y = Div "./"(a=PinSAGE/for[0]/PinSAGEConvolution/ReLU#2, b=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/norm) -> PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/y: [V, 1024]
+    iteration PinSAGE/for[1]
+      layer PinSAGE/for[1]/PinSAGEConvolution = PinSAGEConvolution(x=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/y, near=PinSAGE/near, visits=PinSAGE/visits; hidden=2048, out=1024) -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/y
+        param for[1]/PinSAGEConvolution/Linear.weight -> PinSAGE/for[1]/PinSAGEConvolution/Linear/weight: [1024, 2048]
+        param for[1]/PinSAGEConvolution/Linear.bias -> PinSAGE/for[1]/PinSAGEConvolution/Linear/bias: [2048]
+        op PinSAGE/for[1]/PinSAGEConvolution/Linear = Linear(x=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/y; out=2048, use_bias=true) params(weight=PinSAGE/for[1]/PinSAGEConvolution/Linear/weight, bias=PinSAGE/for[1]/PinSAGEConvolution/Linear/bias) -> PinSAGE/for[1]/PinSAGEConvolution/Linear: [V, 2048]
+        op PinSAGE/for[1]/PinSAGEConvolution/ReLU = ReLU(x=PinSAGE/for[1]/PinSAGEConvolution/Linear) -> PinSAGE/for[1]/PinSAGEConvolution/ReLU: [V, 2048]
+        op PinSAGE/for[1]/PinSAGEConvolution/Gather = Gather(x=PinSAGE/for[1]/PinSAGEConvolution/ReLU, indices=PinSAGE/near; axis=0) -> PinSAGE/for[1]/PinSAGEConvolution/Gather: [V, T, 2048]
+        op PinSAGE/for[1]/PinSAGEConvolution/Unsqueeze = Unsqueeze(x=PinSAGE/visits; axis=2) -> PinSAGE/for[1]/PinSAGEConvolution/Unsqueeze: [V, T, 1]
+        op PinSAGE/for[1]/PinSAGEConvolution/Mul = Mul ".*"(a=PinSAGE/for[1]/PinSAGEConvolution/Gather, b=PinSAGE/for[1]/PinSAGEConvolution/Unsqueeze) -> PinSAGE/for[1]/PinSAGEConvolution/Mul: [V, T, 2048]
+        op PinSAGE/for[1]/PinSAGEConvolution/pooled = Sum(x=PinSAGE/for[1]/PinSAGEConvolution/Mul; axes=(1,), keepdims=false) -> PinSAGE/for[1]/PinSAGEConvolution/pooled: [V, 2048]
+        op PinSAGE/for[1]/PinSAGEConvolution/Concat = Concat(xs=PinSAGE/for[0]/PinSAGEConvolution/L2Normalize/y, xs=PinSAGE/for[1]/PinSAGEConvolution/pooled; axis=1) -> PinSAGE/for[1]/PinSAGEConvolution/Concat: [V, 3072]
+        param for[1]/PinSAGEConvolution/Linear#2.weight -> PinSAGE/for[1]/PinSAGEConvolution/Linear#2/weight: [3072, 1024]
+        param for[1]/PinSAGEConvolution/Linear#2.bias -> PinSAGE/for[1]/PinSAGEConvolution/Linear#2/bias: [1024]
+        op PinSAGE/for[1]/PinSAGEConvolution/Linear#2 = Linear(x=PinSAGE/for[1]/PinSAGEConvolution/Concat; out=1024, use_bias=true) params(weight=PinSAGE/for[1]/PinSAGEConvolution/Linear#2/weight, bias=PinSAGE/for[1]/PinSAGEConvolution/Linear#2/bias) -> PinSAGE/for[1]/PinSAGEConvolution/Linear#2: [V, 1024]
+        op PinSAGE/for[1]/PinSAGEConvolution/ReLU#2 = ReLU(x=PinSAGE/for[1]/PinSAGEConvolution/Linear#2) -> PinSAGE/for[1]/PinSAGEConvolution/ReLU#2: [V, 1024]
+        layer PinSAGE/for[1]/PinSAGEConvolution/L2Normalize = L2Normalize(x=PinSAGE/for[1]/PinSAGEConvolution/ReLU#2; axis=1, eps=1e-12, guard=:max) -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/y
+          op PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/Mul = Mul ".*"(a=PinSAGE/for[1]/PinSAGEConvolution/ReLU#2, b=PinSAGE/for[1]/PinSAGEConvolution/ReLU#2) -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/Mul: [V, 1024]
+          op PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/squares = Sum(x=PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/Mul; axes=(1,), keepdims=true) -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/squares: [V, 1]
+          op PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/sqrt = sqrt(x=PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/squares) -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/sqrt: [V, 1]
+          const PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/Const = 1e-12 -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/Const: []
+          op PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/norm = max(a=PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/sqrt, b=PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/Const) -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/norm: [V, 1]
+          op PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/y = Div "./"(a=PinSAGE/for[1]/PinSAGEConvolution/ReLU#2, b=PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/norm) -> PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/y: [V, 1024]
+  param Linear.weight -> PinSAGE/Linear/weight: [1024, 1024]
+  param Linear.bias -> PinSAGE/Linear/bias: [1024]
+  op PinSAGE/Linear = Linear(x=PinSAGE/for[1]/PinSAGEConvolution/L2Normalize/y; out=1024, use_bias=true) params(weight=PinSAGE/Linear/weight, bias=PinSAGE/Linear/bias) -> PinSAGE/Linear: [V, 1024]
+  op PinSAGE/ReLU = ReLU(x=PinSAGE/Linear) -> PinSAGE/ReLU: [V, 1024]
+  param z.weight -> PinSAGE/z/weight: [1024, 1024]
+  op PinSAGE/z = Linear(x=PinSAGE/ReLU; out=1024, use_bias=false) params(weight=PinSAGE/z/weight) -> PinSAGE/z: [V, 1024]
+  output z = PinSAGE/z: [V, 1024]

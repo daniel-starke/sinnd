@@ -1,0 +1,63 @@
+model GraphConvolutionalNetwork
+  doc "\n    Classifies all nodes of a graph (Eq. 9), here the papers of Cora by their words. The words of every\n    paper sum to 1. The edges hold both directions of every link and no loops; `weight` is 1 for a plain graph.\n    "
+  hparam features = 1433
+  hparam hidden = 16
+  hparam classes = 7
+  input GraphConvolutionalNetwork/x: [V, 1433]
+  input GraphConvolutionalNetwork/src: [E] @dtype(:int64)
+  input GraphConvolutionalNetwork/dst: [E] @dtype(:int64)
+  input GraphConvolutionalNetwork/weight: [E]
+  layer GraphConvolutionalNetwork/GraphConvolution = GraphConvolution(x=GraphConvolutionalNetwork/x, src=GraphConvolutionalNetwork/src, dst=GraphConvolutionalNetwork/dst, weight=GraphConvolutionalNetwork/weight; out=16, dropout=0.5, act=ReLU) -> GraphConvolutionalNetwork/GraphConvolution/y
+    layer GraphConvolutionalNetwork/GraphConvolution/SegmentReduce = SegmentReduce(x=GraphConvolutionalNetwork/weight, index=GraphConvolutionalNetwork/dst; size=V, axis=0, reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/y
+      op GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/at = Unsqueeze(x=GraphConvolutionalNetwork/dst; axis=1) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/at: [E, 1]
+      op GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/zeros = zeros(; shape=[V]) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/zeros: [V]
+      op GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/y = ScatterND(x=GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/zeros, indices=GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/at, updates=GraphConvolutionalNetwork/weight; reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/y: [V]
+    const GraphConvolutionalNetwork/GraphConvolution/Const = 1.0 -> GraphConvolutionalNetwork/GraphConvolution/Const: []
+    op GraphConvolutionalNetwork/GraphConvolution/degree = Add "+"(a=GraphConvolutionalNetwork/GraphConvolution/SegmentReduce/y, b=GraphConvolutionalNetwork/GraphConvolution/Const) -> GraphConvolutionalNetwork/GraphConvolution/degree: [V]
+    op GraphConvolutionalNetwork/GraphConvolution/Gather = Gather(x=GraphConvolutionalNetwork/GraphConvolution/degree, indices=GraphConvolutionalNetwork/src; axis=0) -> GraphConvolutionalNetwork/GraphConvolution/Gather: [E]
+    op GraphConvolutionalNetwork/GraphConvolution/Gather#2 = Gather(x=GraphConvolutionalNetwork/GraphConvolution/degree, indices=GraphConvolutionalNetwork/dst; axis=0) -> GraphConvolutionalNetwork/GraphConvolution/Gather#2: [E]
+    op GraphConvolutionalNetwork/GraphConvolution/Mul = Mul ".*"(a=GraphConvolutionalNetwork/GraphConvolution/Gather, b=GraphConvolutionalNetwork/GraphConvolution/Gather#2) -> GraphConvolutionalNetwork/GraphConvolution/Mul: [E]
+    op GraphConvolutionalNetwork/GraphConvolution/sqrt = sqrt(x=GraphConvolutionalNetwork/GraphConvolution/Mul) -> GraphConvolutionalNetwork/GraphConvolution/sqrt: [E]
+    op GraphConvolutionalNetwork/GraphConvolution/scale = Div "./"(a=GraphConvolutionalNetwork/weight, b=GraphConvolutionalNetwork/GraphConvolution/sqrt) -> GraphConvolutionalNetwork/GraphConvolution/scale: [E]
+    op GraphConvolutionalNetwork/GraphConvolution/Dropout = Dropout(x=GraphConvolutionalNetwork/x; p=0.5) -> GraphConvolutionalNetwork/GraphConvolution/Dropout: [V, 1433]
+    param GraphConvolution/h.weight -> GraphConvolutionalNetwork/GraphConvolution/h/weight: [1433, 16]
+    op GraphConvolutionalNetwork/GraphConvolution/h = Linear(x=GraphConvolutionalNetwork/GraphConvolution/Dropout; out=16, use_bias=false) params(weight=GraphConvolutionalNetwork/GraphConvolution/h/weight) -> GraphConvolutionalNetwork/GraphConvolution/h: [V, 16]
+    op GraphConvolutionalNetwork/GraphConvolution/Gather#3 = Gather(x=GraphConvolutionalNetwork/GraphConvolution/h, indices=GraphConvolutionalNetwork/src; axis=0) -> GraphConvolutionalNetwork/GraphConvolution/Gather#3: [E, 16]
+    op GraphConvolutionalNetwork/GraphConvolution/Unsqueeze = Unsqueeze(x=GraphConvolutionalNetwork/GraphConvolution/scale; axis=1) -> GraphConvolutionalNetwork/GraphConvolution/Unsqueeze: [E, 1]
+    op GraphConvolutionalNetwork/GraphConvolution/Mul#2 = Mul ".*"(a=GraphConvolutionalNetwork/GraphConvolution/Gather#3, b=GraphConvolutionalNetwork/GraphConvolution/Unsqueeze) -> GraphConvolutionalNetwork/GraphConvolution/Mul#2: [E, 16]
+    layer GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2 = SegmentReduce(x=GraphConvolutionalNetwork/GraphConvolution/Mul#2, index=GraphConvolutionalNetwork/dst; size=V, axis=0, reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/y
+      op GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/at = Unsqueeze(x=GraphConvolutionalNetwork/dst; axis=1) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/at: [E, 1]
+      op GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/zeros = zeros(; shape=[V, 16]) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/zeros: [V, 16]
+      op GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/y = ScatterND(x=GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/zeros, indices=GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/at, updates=GraphConvolutionalNetwork/GraphConvolution/Mul#2; reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/y: [V, 16]
+    op GraphConvolutionalNetwork/GraphConvolution/Unsqueeze#2 = Unsqueeze(x=GraphConvolutionalNetwork/GraphConvolution/degree; axis=1) -> GraphConvolutionalNetwork/GraphConvolution/Unsqueeze#2: [V, 1]
+    op GraphConvolutionalNetwork/GraphConvolution/Div = Div "./"(a=GraphConvolutionalNetwork/GraphConvolution/h, b=GraphConvolutionalNetwork/GraphConvolution/Unsqueeze#2) -> GraphConvolutionalNetwork/GraphConvolution/Div: [V, 16]
+    op GraphConvolutionalNetwork/GraphConvolution/Add = Add "+"(a=GraphConvolutionalNetwork/GraphConvolution/SegmentReduce#2/y, b=GraphConvolutionalNetwork/GraphConvolution/Div) -> GraphConvolutionalNetwork/GraphConvolution/Add: [V, 16]
+    op GraphConvolutionalNetwork/GraphConvolution/y = ReLU(x=GraphConvolutionalNetwork/GraphConvolution/Add) -> GraphConvolutionalNetwork/GraphConvolution/y: [V, 16]
+  layer GraphConvolutionalNetwork/GraphConvolution#2 = GraphConvolution(x=GraphConvolutionalNetwork/GraphConvolution/y, src=GraphConvolutionalNetwork/src, dst=GraphConvolutionalNetwork/dst, weight=GraphConvolutionalNetwork/weight; out=7, dropout=0.5, act=Identity) -> GraphConvolutionalNetwork/GraphConvolution#2/y
+    layer GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce = SegmentReduce(x=GraphConvolutionalNetwork/weight, index=GraphConvolutionalNetwork/dst; size=V, axis=0, reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/y
+      op GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/at = Unsqueeze(x=GraphConvolutionalNetwork/dst; axis=1) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/at: [E, 1]
+      op GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/zeros = zeros(; shape=[V]) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/zeros: [V]
+      op GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/y = ScatterND(x=GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/zeros, indices=GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/at, updates=GraphConvolutionalNetwork/weight; reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/y: [V]
+    const GraphConvolutionalNetwork/GraphConvolution#2/Const = 1.0 -> GraphConvolutionalNetwork/GraphConvolution#2/Const: []
+    op GraphConvolutionalNetwork/GraphConvolution#2/degree = Add "+"(a=GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce/y, b=GraphConvolutionalNetwork/GraphConvolution#2/Const) -> GraphConvolutionalNetwork/GraphConvolution#2/degree: [V]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Gather = Gather(x=GraphConvolutionalNetwork/GraphConvolution#2/degree, indices=GraphConvolutionalNetwork/src; axis=0) -> GraphConvolutionalNetwork/GraphConvolution#2/Gather: [E]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Gather#2 = Gather(x=GraphConvolutionalNetwork/GraphConvolution#2/degree, indices=GraphConvolutionalNetwork/dst; axis=0) -> GraphConvolutionalNetwork/GraphConvolution#2/Gather#2: [E]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Mul = Mul ".*"(a=GraphConvolutionalNetwork/GraphConvolution#2/Gather, b=GraphConvolutionalNetwork/GraphConvolution#2/Gather#2) -> GraphConvolutionalNetwork/GraphConvolution#2/Mul: [E]
+    op GraphConvolutionalNetwork/GraphConvolution#2/sqrt = sqrt(x=GraphConvolutionalNetwork/GraphConvolution#2/Mul) -> GraphConvolutionalNetwork/GraphConvolution#2/sqrt: [E]
+    op GraphConvolutionalNetwork/GraphConvolution#2/scale = Div "./"(a=GraphConvolutionalNetwork/weight, b=GraphConvolutionalNetwork/GraphConvolution#2/sqrt) -> GraphConvolutionalNetwork/GraphConvolution#2/scale: [E]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Dropout = Dropout(x=GraphConvolutionalNetwork/GraphConvolution/y; p=0.5) -> GraphConvolutionalNetwork/GraphConvolution#2/Dropout: [V, 16]
+    param GraphConvolution#2/h.weight -> GraphConvolutionalNetwork/GraphConvolution#2/h/weight: [16, 7]
+    op GraphConvolutionalNetwork/GraphConvolution#2/h = Linear(x=GraphConvolutionalNetwork/GraphConvolution#2/Dropout; out=7, use_bias=false) params(weight=GraphConvolutionalNetwork/GraphConvolution#2/h/weight) -> GraphConvolutionalNetwork/GraphConvolution#2/h: [V, 7]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Gather#3 = Gather(x=GraphConvolutionalNetwork/GraphConvolution#2/h, indices=GraphConvolutionalNetwork/src; axis=0) -> GraphConvolutionalNetwork/GraphConvolution#2/Gather#3: [E, 7]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Unsqueeze = Unsqueeze(x=GraphConvolutionalNetwork/GraphConvolution#2/scale; axis=1) -> GraphConvolutionalNetwork/GraphConvolution#2/Unsqueeze: [E, 1]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Mul#2 = Mul ".*"(a=GraphConvolutionalNetwork/GraphConvolution#2/Gather#3, b=GraphConvolutionalNetwork/GraphConvolution#2/Unsqueeze) -> GraphConvolutionalNetwork/GraphConvolution#2/Mul#2: [E, 7]
+    layer GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2 = SegmentReduce(x=GraphConvolutionalNetwork/GraphConvolution#2/Mul#2, index=GraphConvolutionalNetwork/dst; size=V, axis=0, reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/y
+      op GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/at = Unsqueeze(x=GraphConvolutionalNetwork/dst; axis=1) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/at: [E, 1]
+      op GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/zeros = zeros(; shape=[V, 7]) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/zeros: [V, 7]
+      op GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/y = ScatterND(x=GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/zeros, indices=GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/at, updates=GraphConvolutionalNetwork/GraphConvolution#2/Mul#2; reduction=:add) -> GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/y: [V, 7]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Unsqueeze#2 = Unsqueeze(x=GraphConvolutionalNetwork/GraphConvolution#2/degree; axis=1) -> GraphConvolutionalNetwork/GraphConvolution#2/Unsqueeze#2: [V, 1]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Div = Div "./"(a=GraphConvolutionalNetwork/GraphConvolution#2/h, b=GraphConvolutionalNetwork/GraphConvolution#2/Unsqueeze#2) -> GraphConvolutionalNetwork/GraphConvolution#2/Div: [V, 7]
+    op GraphConvolutionalNetwork/GraphConvolution#2/Add = Add "+"(a=GraphConvolutionalNetwork/GraphConvolution#2/SegmentReduce#2/y, b=GraphConvolutionalNetwork/GraphConvolution#2/Div) -> GraphConvolutionalNetwork/GraphConvolution#2/Add: [V, 7]
+    op GraphConvolutionalNetwork/GraphConvolution#2/y = Identity(x=GraphConvolutionalNetwork/GraphConvolution#2/Add) -> GraphConvolutionalNetwork/GraphConvolution#2/y: [V, 7]
+  op GraphConvolutionalNetwork/y = Softmax(x=GraphConvolutionalNetwork/GraphConvolution#2/y; axis=1) -> GraphConvolutionalNetwork/y: [V, 7]
+  output y = GraphConvolutionalNetwork/y: [V, 7]

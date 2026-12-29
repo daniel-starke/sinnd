@@ -75,7 +75,8 @@ fn spec_examples_export() {
 			let mut exported_diagnostics = Diagnostics::new();
 			let options = ExportOptions::default();
 			let onnx =
-				export(&program, &semantics, &graph, &mut map, &options, &mut exported_diagnostics);
+				export(&program, &semantics, &graph, &mut map, &options, &mut exported_diagnostics)
+					.map(|exported| exported.model);
 			let rendered = render_all(&map, &exported_diagnostics);
 			let Some(onnx) = onnx else {
 				failures.push(format!("{name}: {} does not export:\n{rendered}", graph.name));

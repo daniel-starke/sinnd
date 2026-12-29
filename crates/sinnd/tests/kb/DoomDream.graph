@@ -1,0 +1,85 @@
+model DoomDream
+  doc "\n    The game as M imagines it, in which C is trained. M predicts the next picture and whether the\n    player dies; `score` is the number of steps survived.\n    "
+  hparam dim = 64
+  hparam cells = 512
+  hparam mixtures = 5
+  hparam steps = 2100
+  hparam temperature = 1.15
+  input DoomDream/z: [N, 64]
+  op DoomDream/h = zeros(; shape=[N, 512]) -> DoomDream/h: [N, 512]
+  op DoomDream/c = zeros(; shape=[N, 512]) -> DoomDream/c: [N, 512]
+  op DoomDream/new = ones(; shape=[N]) -> DoomDream/new: [N]
+  op DoomDream/alive = ones(; shape=[N]) -> DoomDream/alive: [N]
+  op DoomDream/arange = arange(; stop=2100, start=0, step=1) -> DoomDream/arange: [2100]
+  scan DoomDream/scan axis=0 reverse=false (sequence=DoomDream/arange, h=DoomDream/h, c=DoomDream/c, z=DoomDream/z, new=DoomDream/new, alive=DoomDream/alive) -> DoomDream/scan:h: [N, 512], DoomDream/scan:c: [N, 512], DoomDream/scan:z: [N, 64], DoomDream/scan:new: [N], DoomDream/scan:alive: [N], DoomDream/scan:dream: [2100, N, 64], DoomDream/scan:survived: [2100, N]
+    element DoomDream/scan/0: []
+    carry h = DoomDream/scan/h: [N, 512] -> DoomDream/scan/DoomMemory/LSTMCell:h
+    carry c = DoomDream/scan/c: [N, 512] -> DoomDream/scan/DoomMemory/LSTMCell:c
+    carry z = DoomDream/scan/z: [N, 64] -> DoomDream/scan/Draw/z
+    carry new = DoomDream/scan/new: [N] -> DoomDream/scan/new#2
+    carry alive = DoomDream/scan/alive: [N] -> DoomDream/scan/alive#2
+    yield DoomDream/scan/z
+    yield DoomDream/scan/alive
+    layer DoomDream/scan/DoomController = DoomController(z=DoomDream/scan/z, c=DoomDream/scan/c, h=DoomDream/scan/h) -> DoomDream/scan/DoomController/action
+      op DoomDream/scan/DoomController/Concat = Concat(xs=DoomDream/scan/z, xs=DoomDream/scan/c, xs=DoomDream/scan/h; axis=1) -> DoomDream/scan/DoomController/Concat: [N, 1088]
+      param scan/DoomController/Linear.weight -> DoomDream/scan/DoomController/Linear/weight: [1088, 1]
+      op DoomDream/scan/DoomController/Linear = Linear(x=DoomDream/scan/DoomController/Concat; out=1, use_bias=false) params(weight=DoomDream/scan/DoomController/Linear/weight) -> DoomDream/scan/DoomController/Linear: [N, 1]
+      op DoomDream/scan/DoomController/Squeeze = Squeeze(x=DoomDream/scan/DoomController/Linear; axis=1) -> DoomDream/scan/DoomController/Squeeze: [N]
+      op DoomDream/scan/DoomController/action = Tanh(x=DoomDream/scan/DoomController/Squeeze) -> DoomDream/scan/DoomController/action: [N]
+    layer DoomDream/scan/DoomMemory = DoomMemory(z=DoomDream/scan/z, action=DoomDream/scan/DoomController/action, new=DoomDream/scan/new, h=DoomDream/scan/h, c=DoomDream/scan/c) -> DoomDream/scan/DoomMemory/LSTMCell:h, DoomDream/scan/DoomMemory/LSTMCell:c
+      const DoomDream/scan/DoomMemory/Const = 1.0 -> DoomDream/scan/DoomMemory/Const: []
+      op DoomDream/scan/DoomMemory/Sub = Sub "-"(a=DoomDream/scan/DoomMemory/Const, b=DoomDream/scan/new) -> DoomDream/scan/DoomMemory/Sub: [N]
+      op DoomDream/scan/DoomMemory/keep = Unsqueeze(x=DoomDream/scan/DoomMemory/Sub; axis=1) -> DoomDream/scan/DoomMemory/keep: [N, 1]
+      op DoomDream/scan/DoomMemory/Unsqueeze = Unsqueeze(x=DoomDream/scan/DoomController/action; axis=1) -> DoomDream/scan/DoomMemory/Unsqueeze: [N, 1]
+      op DoomDream/scan/DoomMemory/Unsqueeze#2 = Unsqueeze(x=DoomDream/scan/new; axis=1) -> DoomDream/scan/DoomMemory/Unsqueeze#2: [N, 1]
+      op DoomDream/scan/DoomMemory/x = Concat(xs=DoomDream/scan/z, xs=DoomDream/scan/DoomMemory/Unsqueeze, xs=DoomDream/scan/DoomMemory/Unsqueeze#2; axis=1) -> DoomDream/scan/DoomMemory/x: [N, 66]
+      op DoomDream/scan/DoomMemory/Mul = Mul ".*"(a=DoomDream/scan/h, b=DoomDream/scan/DoomMemory/keep) -> DoomDream/scan/DoomMemory/Mul: [N, 512]
+      op DoomDream/scan/DoomMemory/Mul#2 = Mul ".*"(a=DoomDream/scan/c, b=DoomDream/scan/DoomMemory/keep) -> DoomDream/scan/DoomMemory/Mul#2: [N, 512]
+      param scan/DoomMemory/LSTMCell.weight_ih -> DoomDream/scan/DoomMemory/LSTMCell/weight_ih: [66, 2048]
+      param scan/DoomMemory/LSTMCell.weight_hh -> DoomDream/scan/DoomMemory/LSTMCell/weight_hh: [512, 2048]
+      param scan/DoomMemory/LSTMCell.bias_ih -> DoomDream/scan/DoomMemory/LSTMCell/bias_ih: [2048]
+      param scan/DoomMemory/LSTMCell.bias_hh -> DoomDream/scan/DoomMemory/LSTMCell/bias_hh: [2048]
+      op DoomDream/scan/DoomMemory/LSTMCell = LSTMCell(x=DoomDream/scan/DoomMemory/x, h=DoomDream/scan/DoomMemory/Mul, c=DoomDream/scan/DoomMemory/Mul#2; hidden=512, use_bias=true) params(weight_ih=DoomDream/scan/DoomMemory/LSTMCell/weight_ih, weight_hh=DoomDream/scan/DoomMemory/LSTMCell/weight_hh, bias_ih=DoomDream/scan/DoomMemory/LSTMCell/bias_ih, bias_hh=DoomDream/scan/DoomMemory/LSTMCell/bias_hh) -> DoomDream/scan/DoomMemory/LSTMCell:h: [N, 512], DoomDream/scan/DoomMemory/LSTMCell:c: [N, 512]
+    param scan/y.weight -> DoomDream/scan/y/weight: [512, 961]
+    param scan/y.bias -> DoomDream/scan/y/bias: [961]
+    op DoomDream/scan/y = Linear(x=DoomDream/scan/DoomMemory/LSTMCell:h; out=961, use_bias=true) params(weight=DoomDream/scan/y/weight, bias=DoomDream/scan/y/bias) -> DoomDream/scan/y: [N, 961]
+    index DoomDream/scan/Index = DoomDream/scan/y[:, 1:961] -> DoomDream/scan/Index: [N, 960]
+    layer DoomDream/scan/Mixture = Mixture(y=DoomDream/scan/Index; dim=64, mixtures=5) -> DoomDream/scan/Mixture/log_weight, DoomDream/scan/Mixture/Split:ys[1], DoomDream/scan/Mixture/Split:ys[2]
+      rearrange DoomDream/scan/Mixture/x = DoomDream/scan/Index [N=N, (dim=64, each=15)] -> [N=N, dim=64, each=15] -> DoomDream/scan/Mixture/x: [N, 64, 15]
+      op DoomDream/scan/Mixture/Split = Split(x=DoomDream/scan/Mixture/x; sizes=(5, 5, 5), axis=2) -> DoomDream/scan/Mixture/Split:ys[0]: [N, 64, 5], DoomDream/scan/Mixture/Split:ys[1]: [N, 64, 5], DoomDream/scan/Mixture/Split:ys[2]: [N, 64, 5]
+      op DoomDream/scan/Mixture/log_weight = LogSoftmax(x=DoomDream/scan/Mixture/Split:ys[0]; axis=-1) -> DoomDream/scan/Mixture/log_weight: [N, 64, 5]
+    layer DoomDream/scan/Draw = Draw(log_weight=DoomDream/scan/Mixture/log_weight, mean=DoomDream/scan/Mixture/Split:ys[1], log_dev=DoomDream/scan/Mixture/Split:ys[2]; temperature=1.15) -> DoomDream/scan/Draw/z
+      op DoomDream/scan/Draw/random_uniform_like = random_uniform_like(x=DoomDream/scan/Mixture/log_weight; low=0.0, high=1.0, seed=nothing) -> DoomDream/scan/Draw/random_uniform_like: [N, 64, 5]
+      const DoomDream/scan/Draw/Const = 1e-30 -> DoomDream/scan/Draw/Const: []
+      op DoomDream/scan/Draw/max = max(a=DoomDream/scan/Draw/random_uniform_like, b=DoomDream/scan/Draw/Const) -> DoomDream/scan/Draw/max: [N, 64, 5]
+      op DoomDream/scan/Draw/log = log(x=DoomDream/scan/Draw/max) -> DoomDream/scan/Draw/log: [N, 64, 5]
+      op DoomDream/scan/Draw/Neg = Neg "-"(x=DoomDream/scan/Draw/log) -> DoomDream/scan/Draw/Neg: [N, 64, 5]
+      op DoomDream/scan/Draw/log#2 = log(x=DoomDream/scan/Draw/Neg) -> DoomDream/scan/Draw/log#2: [N, 64, 5]
+      op DoomDream/scan/Draw/gumbel = Neg "-"(x=DoomDream/scan/Draw/log#2) -> DoomDream/scan/Draw/gumbel: [N, 64, 5]
+      const DoomDream/scan/Draw/Const#2 = 1.15 -> DoomDream/scan/Draw/Const#2: []
+      op DoomDream/scan/Draw/Div = Div "/"(a=DoomDream/scan/Mixture/log_weight, b=DoomDream/scan/Draw/Const#2) -> DoomDream/scan/Draw/Div: [N, 64, 5]
+      op DoomDream/scan/Draw/Add = Add "+"(a=DoomDream/scan/Draw/Div, b=DoomDream/scan/Draw/gumbel) -> DoomDream/scan/Draw/Add: [N, 64, 5]
+      op DoomDream/scan/Draw/choice = ArgMax(x=DoomDream/scan/Draw/Add; axis=2, keepdims=true) -> DoomDream/scan/Draw/choice: [N, 64, 1]
+      op DoomDream/scan/Draw/GatherElements = GatherElements(x=DoomDream/scan/Mixture/Split:ys[1], indices=DoomDream/scan/Draw/choice; axis=2) -> DoomDream/scan/Draw/GatherElements: [N, 64, 1]
+      op DoomDream/scan/Draw/middle = Squeeze(x=DoomDream/scan/Draw/GatherElements; axis=2) -> DoomDream/scan/Draw/middle: [N, 64]
+      op DoomDream/scan/Draw/GatherElements#2 = GatherElements(x=DoomDream/scan/Mixture/Split:ys[2], indices=DoomDream/scan/Draw/choice; axis=2) -> DoomDream/scan/Draw/GatherElements#2: [N, 64, 1]
+      op DoomDream/scan/Draw/Squeeze = Squeeze(x=DoomDream/scan/Draw/GatherElements#2; axis=2) -> DoomDream/scan/Draw/Squeeze: [N, 64]
+      op DoomDream/scan/Draw/width = exp(x=DoomDream/scan/Draw/Squeeze) -> DoomDream/scan/Draw/width: [N, 64]
+      const DoomDream/scan/Draw/Const#3 = 1.0723805294763609 -> DoomDream/scan/Draw/Const#3: []
+      op DoomDream/scan/Draw/Mul = Mul "*"(a=DoomDream/scan/Draw/Const#3, b=DoomDream/scan/Draw/width) -> DoomDream/scan/Draw/Mul: [N, 64]
+      op DoomDream/scan/Draw/random_normal_like = random_normal_like(x=DoomDream/scan/Draw/middle; mean=0.0, scale=1.0, seed=nothing) -> DoomDream/scan/Draw/random_normal_like: [N, 64]
+      op DoomDream/scan/Draw/Mul#2 = Mul ".*"(a=DoomDream/scan/Draw/Mul, b=DoomDream/scan/Draw/random_normal_like) -> DoomDream/scan/Draw/Mul#2: [N, 64]
+      op DoomDream/scan/Draw/z = Add "+"(a=DoomDream/scan/Draw/middle, b=DoomDream/scan/Draw/Mul#2) -> DoomDream/scan/Draw/z: [N, 64]
+    index DoomDream/scan/Index#2 = DoomDream/scan/y[:, 0] -> DoomDream/scan/Index#2: [N]
+    const DoomDream/scan/Const = 0 -> DoomDream/scan/Const: []
+    op DoomDream/scan/Greater = Greater ".>"(a=DoomDream/scan/Index#2, b=DoomDream/scan/Const) -> DoomDream/scan/Greater: [N]
+    const DoomDream/scan/Const#2 = 1.0 -> DoomDream/scan/Const#2: []
+    const DoomDream/scan/Const#3 = 0.0 -> DoomDream/scan/Const#3: []
+    op DoomDream/scan/new#2 = Where(condition=DoomDream/scan/Greater, a=DoomDream/scan/Const#2, b=DoomDream/scan/Const#3) -> DoomDream/scan/new#2: [N]
+    const DoomDream/scan/Const#4 = 1.0 -> DoomDream/scan/Const#4: []
+    op DoomDream/scan/Sub = Sub "-"(a=DoomDream/scan/Const#4, b=DoomDream/scan/new#2) -> DoomDream/scan/Sub: [N]
+    op DoomDream/scan/alive#2 = Mul ".*"(a=DoomDream/scan/alive, b=DoomDream/scan/Sub) -> DoomDream/scan/alive#2: [N]
+  op DoomDream/score = Sum(x=DoomDream/scan:survived; axes=(0,), keepdims=false) -> DoomDream/score: [N]
+  rearrange DoomDream/dream#2 = DoomDream/scan:dream [T=2100, N=N, D=64] -> [N=N, T=2100, D=64] -> DoomDream/dream#2: [N, 2100, 64]
+  output score = DoomDream/score: [N]
+  output dream = DoomDream/dream#2: [N, 2100, 64]

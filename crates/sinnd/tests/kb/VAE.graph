@@ -1,0 +1,35 @@
+model VAE
+  doc "\n    Variational autoencoder of the MNIST experiments (AEVB): 784-500-20 encoder, 20-500-784\n    decoder with tanh hidden layers.\n\n    Reparametrization trick: z = mu + sigma .* eps with eps ~ N(0, I); with `sample = false` the\n    decoder gets the posterior mean.\n    "
+  hparam hidden = 500
+  hparam latent = 20
+  hparam sample = true
+  input VAE/x: [N, 784]
+  layer VAE/GaussianEncoder = GaussianEncoder(x=VAE/x; hidden=500, latent=20) -> VAE/GaussianEncoder/mu, VAE/GaussianEncoder/logvar
+    param GaussianEncoder/Linear.weight -> VAE/GaussianEncoder/Linear/weight: [784, 500]
+    param GaussianEncoder/Linear.bias -> VAE/GaussianEncoder/Linear/bias: [500]
+    op VAE/GaussianEncoder/Linear = Linear(x=VAE/x; out=500, use_bias=true) params(weight=VAE/GaussianEncoder/Linear/weight, bias=VAE/GaussianEncoder/Linear/bias) -> VAE/GaussianEncoder/Linear: [N, 500]
+    op VAE/GaussianEncoder/h = Tanh(x=VAE/GaussianEncoder/Linear) -> VAE/GaussianEncoder/h: [N, 500]
+    param GaussianEncoder/mu.weight -> VAE/GaussianEncoder/mu/weight: [500, 20]
+    param GaussianEncoder/mu.bias -> VAE/GaussianEncoder/mu/bias: [20]
+    op VAE/GaussianEncoder/mu = Linear(x=VAE/GaussianEncoder/h; out=20, use_bias=true) params(weight=VAE/GaussianEncoder/mu/weight, bias=VAE/GaussianEncoder/mu/bias) -> VAE/GaussianEncoder/mu: [N, 20]
+    param GaussianEncoder/logvar.weight -> VAE/GaussianEncoder/logvar/weight: [500, 20]
+    param GaussianEncoder/logvar.bias -> VAE/GaussianEncoder/logvar/bias: [20]
+    op VAE/GaussianEncoder/logvar = Linear(x=VAE/GaussianEncoder/h; out=20, use_bias=true) params(weight=VAE/GaussianEncoder/logvar/weight, bias=VAE/GaussianEncoder/logvar/bias) -> VAE/GaussianEncoder/logvar: [N, 20]
+  const VAE/Const = 0.5 -> VAE/Const: []
+  op VAE/Mul = Mul "*"(a=VAE/Const, b=VAE/GaussianEncoder/logvar) -> VAE/Mul: [N, 20]
+  op VAE/exp = exp(x=VAE/Mul) -> VAE/exp: [N, 20]
+  op VAE/random_normal_like = random_normal_like(x=VAE/GaussianEncoder/mu; mean=0.0, scale=1.0, seed=nothing) -> VAE/random_normal_like: [N, 20]
+  op VAE/Mul#2 = Mul ".*"(a=VAE/exp, b=VAE/random_normal_like) -> VAE/Mul#2: [N, 20]
+  op VAE/z = Add "+"(a=VAE/GaussianEncoder/mu, b=VAE/Mul#2) -> VAE/z: [N, 20]
+  layer VAE/BernoulliDecoder = BernoulliDecoder(z=VAE/z; hidden=500, out=784) -> VAE/BernoulliDecoder/y
+    param BernoulliDecoder/Linear.weight -> VAE/BernoulliDecoder/Linear/weight: [20, 500]
+    param BernoulliDecoder/Linear.bias -> VAE/BernoulliDecoder/Linear/bias: [500]
+    op VAE/BernoulliDecoder/Linear = Linear(x=VAE/z; out=500, use_bias=true) params(weight=VAE/BernoulliDecoder/Linear/weight, bias=VAE/BernoulliDecoder/Linear/bias) -> VAE/BernoulliDecoder/Linear: [N, 500]
+    op VAE/BernoulliDecoder/Tanh = Tanh(x=VAE/BernoulliDecoder/Linear) -> VAE/BernoulliDecoder/Tanh: [N, 500]
+    param BernoulliDecoder/Linear#2.weight -> VAE/BernoulliDecoder/Linear#2/weight: [500, 784]
+    param BernoulliDecoder/Linear#2.bias -> VAE/BernoulliDecoder/Linear#2/bias: [784]
+    op VAE/BernoulliDecoder/Linear#2 = Linear(x=VAE/BernoulliDecoder/Tanh; out=784, use_bias=true) params(weight=VAE/BernoulliDecoder/Linear#2/weight, bias=VAE/BernoulliDecoder/Linear#2/bias) -> VAE/BernoulliDecoder/Linear#2: [N, 784]
+    op VAE/BernoulliDecoder/y = Sigmoid(x=VAE/BernoulliDecoder/Linear#2) -> VAE/BernoulliDecoder/y: [N, 784]
+  output reconstruction = VAE/BernoulliDecoder/y: [N, 784]
+  output mu = VAE/GaussianEncoder/mu: [N, 20]
+  output logvar = VAE/GaussianEncoder/logvar: [N, 20]

@@ -1,0 +1,23 @@
+model SRCNN
+  doc "\n    SRCNN 9-5-5 on the luminance (Y) channel in [0, 1], upscaled by bicubic interpolation first.\n\n    The upscaling factor is not part of the network: x2, x3 and x4 have own weights.\n    "
+  hparam kernels = (9, 5, 5)
+  hparam widths = (64, 32)
+  input SRCNN/upscaled: [N, 1, H, W]
+  layer SRCNN/SameConv = SameConv(x=SRCNN/upscaled; out=64, kernel=9) -> SRCNN/SameConv/y
+    op SRCNN/SameConv/Pad = Pad(x=SRCNN/upscaled; pads=(0, 0, 4, 4, 0, 0, 4, 4), mode=:edge, value=0.0) -> SRCNN/SameConv/Pad: [N, 1, H + 8, W + 8]
+    param SameConv/y.weight -> SRCNN/SameConv/y/weight: [64, 1, 9, 9]
+    param SameConv/y.bias -> SRCNN/SameConv/y/bias: [64]
+    op SRCNN/SameConv/y = Conv(x=SRCNN/SameConv/Pad; out=64, kernel=(9,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=SRCNN/SameConv/y/weight, bias=SRCNN/SameConv/y/bias) -> SRCNN/SameConv/y: [N, 64, H, W]
+  op SRCNN/features = ReLU(x=SRCNN/SameConv/y) -> SRCNN/features: [N, 64, H, W]
+  layer SRCNN/SameConv#2 = SameConv(x=SRCNN/features; out=32, kernel=5) -> SRCNN/SameConv#2/y
+    op SRCNN/SameConv#2/Pad = Pad(x=SRCNN/features; pads=(0, 0, 2, 2, 0, 0, 2, 2), mode=:edge, value=0.0) -> SRCNN/SameConv#2/Pad: [N, 64, H + 4, W + 4]
+    param SameConv#2/y.weight -> SRCNN/SameConv#2/y/weight: [32, 64, 5, 5]
+    param SameConv#2/y.bias -> SRCNN/SameConv#2/y/bias: [32]
+    op SRCNN/SameConv#2/y = Conv(x=SRCNN/SameConv#2/Pad; out=32, kernel=(5,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=SRCNN/SameConv#2/y/weight, bias=SRCNN/SameConv#2/y/bias) -> SRCNN/SameConv#2/y: [N, 32, H, W]
+  op SRCNN/mapped = ReLU(x=SRCNN/SameConv#2/y) -> SRCNN/mapped: [N, 32, H, W]
+  layer SRCNN/SameConv#3 = SameConv(x=SRCNN/mapped; out=1, kernel=5) -> SRCNN/SameConv#3/y
+    op SRCNN/SameConv#3/Pad = Pad(x=SRCNN/mapped; pads=(0, 0, 2, 2, 0, 0, 2, 2), mode=:edge, value=0.0) -> SRCNN/SameConv#3/Pad: [N, 32, H + 4, W + 4]
+    param SameConv#3/y.weight -> SRCNN/SameConv#3/y/weight: [1, 32, 5, 5]
+    param SameConv#3/y.bias -> SRCNN/SameConv#3/y/bias: [1]
+    op SRCNN/SameConv#3/y = Conv(x=SRCNN/SameConv#3/Pad; out=1, kernel=(5,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=SRCNN/SameConv#3/y/weight, bias=SRCNN/SameConv#3/y/bias) -> SRCNN/SameConv#3/y: [N, 1, H, W]
+  output restored = SRCNN/SameConv#3/y: [N, 1, H, W]

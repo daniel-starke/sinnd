@@ -1,0 +1,36 @@
+model MLPRecommender
+  doc "A perceptron learns how users and items fit together."
+  hparam users = 6040
+  hparam items = 3706
+  hparam widths = (64, 32, 16, 8)
+  input MLPRecommender/user: [N] @dtype(:int64)
+  input MLPRecommender/item: [N] @dtype(:int64)
+  layer MLPRecommender/Perceptron = Perceptron(user=MLPRecommender/user, item=MLPRecommender/item; users=6040, items=3706, widths=(64, 32, 16, 8)) -> MLPRecommender/Perceptron/for[2]/y
+    param Perceptron/Embedding.weight -> MLPRecommender/Perceptron/Embedding/weight: [6040, 32]
+    op MLPRecommender/Perceptron/Embedding = Embedding(tokens=MLPRecommender/user; num=6040, dim=32) params(weight=MLPRecommender/Perceptron/Embedding/weight) -> MLPRecommender/Perceptron/Embedding: [N, 32]
+    param Perceptron/Embedding#2.weight -> MLPRecommender/Perceptron/Embedding#2/weight: [3706, 32]
+    op MLPRecommender/Perceptron/Embedding#2 = Embedding(tokens=MLPRecommender/item; num=3706, dim=32) params(weight=MLPRecommender/Perceptron/Embedding#2/weight) -> MLPRecommender/Perceptron/Embedding#2: [N, 32]
+    op MLPRecommender/Perceptron/y = Concat(xs=MLPRecommender/Perceptron/Embedding, xs=MLPRecommender/Perceptron/Embedding#2; axis=1) -> MLPRecommender/Perceptron/y: [N, 64]
+    for MLPRecommender/Perceptron/for × 3
+      iteration MLPRecommender/Perceptron/for[0]
+        param Perceptron/for[0]/Linear.weight -> MLPRecommender/Perceptron/for[0]/Linear/weight: [64, 32]
+        param Perceptron/for[0]/Linear.bias -> MLPRecommender/Perceptron/for[0]/Linear/bias: [32]
+        op MLPRecommender/Perceptron/for[0]/Linear = Linear(x=MLPRecommender/Perceptron/y; out=32, use_bias=true) params(weight=MLPRecommender/Perceptron/for[0]/Linear/weight, bias=MLPRecommender/Perceptron/for[0]/Linear/bias) -> MLPRecommender/Perceptron/for[0]/Linear: [N, 32]
+        op MLPRecommender/Perceptron/for[0]/y = ReLU(x=MLPRecommender/Perceptron/for[0]/Linear) -> MLPRecommender/Perceptron/for[0]/y: [N, 32]
+      iteration MLPRecommender/Perceptron/for[1]
+        param Perceptron/for[1]/Linear.weight -> MLPRecommender/Perceptron/for[1]/Linear/weight: [32, 16]
+        param Perceptron/for[1]/Linear.bias -> MLPRecommender/Perceptron/for[1]/Linear/bias: [16]
+        op MLPRecommender/Perceptron/for[1]/Linear = Linear(x=MLPRecommender/Perceptron/for[0]/y; out=16, use_bias=true) params(weight=MLPRecommender/Perceptron/for[1]/Linear/weight, bias=MLPRecommender/Perceptron/for[1]/Linear/bias) -> MLPRecommender/Perceptron/for[1]/Linear: [N, 16]
+        op MLPRecommender/Perceptron/for[1]/y = ReLU(x=MLPRecommender/Perceptron/for[1]/Linear) -> MLPRecommender/Perceptron/for[1]/y: [N, 16]
+      iteration MLPRecommender/Perceptron/for[2]
+        param Perceptron/for[2]/Linear.weight -> MLPRecommender/Perceptron/for[2]/Linear/weight: [16, 8]
+        param Perceptron/for[2]/Linear.bias -> MLPRecommender/Perceptron/for[2]/Linear/bias: [8]
+        op MLPRecommender/Perceptron/for[2]/Linear = Linear(x=MLPRecommender/Perceptron/for[1]/y; out=8, use_bias=true) params(weight=MLPRecommender/Perceptron/for[2]/Linear/weight, bias=MLPRecommender/Perceptron/for[2]/Linear/bias) -> MLPRecommender/Perceptron/for[2]/Linear: [N, 8]
+        op MLPRecommender/Perceptron/for[2]/y = ReLU(x=MLPRecommender/Perceptron/for[2]/Linear) -> MLPRecommender/Perceptron/for[2]/y: [N, 8]
+  layer MLPRecommender/Prediction = Prediction(x=MLPRecommender/Perceptron/for[2]/y) -> MLPRecommender/Prediction/y
+    param Prediction/Linear.weight -> MLPRecommender/Prediction/Linear/weight: [8, 1]
+    param Prediction/Linear.bias -> MLPRecommender/Prediction/Linear/bias: [1]
+    op MLPRecommender/Prediction/Linear = Linear(x=MLPRecommender/Perceptron/for[2]/y; out=1, use_bias=true) params(weight=MLPRecommender/Prediction/Linear/weight, bias=MLPRecommender/Prediction/Linear/bias) -> MLPRecommender/Prediction/Linear: [N, 1]
+    op MLPRecommender/Prediction/sigmoid = sigmoid(x=MLPRecommender/Prediction/Linear) -> MLPRecommender/Prediction/sigmoid: [N, 1]
+    rearrange MLPRecommender/Prediction/y = MLPRecommender/Prediction/sigmoid [N=N, 1] -> [N=N] -> MLPRecommender/Prediction/y: [N]
+  output probability = MLPRecommender/Prediction/y: [N]

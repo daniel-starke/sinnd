@@ -1,0 +1,48 @@
+model DuelingDQN
+  doc "DQN with a stream for the value of the state and one for the advantages of the actions."
+  hparam actions = 18
+  input DuelingDQN/frames: [N, 4, 84, 84]
+  layer DuelingDQN/Torso = Torso(frames=DuelingDQN/frames; pad=0) -> DuelingDQN/Torso/x#3
+    param Torso/Conv.weight -> DuelingDQN/Torso/Conv/weight: [32, 4, 8, 8]
+    param Torso/Conv.bias -> DuelingDQN/Torso/Conv/bias: [32]
+    op DuelingDQN/Torso/Conv = Conv(x=DuelingDQN/frames; out=32, kernel=(8,), stride=(4,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=DuelingDQN/Torso/Conv/weight, bias=DuelingDQN/Torso/Conv/bias) -> DuelingDQN/Torso/Conv: [N, 32, 20, 20]
+    op DuelingDQN/Torso/x = ReLU(x=DuelingDQN/Torso/Conv) -> DuelingDQN/Torso/x: [N, 32, 20, 20]
+    param Torso/Conv#2.weight -> DuelingDQN/Torso/Conv#2/weight: [64, 32, 4, 4]
+    param Torso/Conv#2.bias -> DuelingDQN/Torso/Conv#2/bias: [64]
+    op DuelingDQN/Torso/Conv#2 = Conv(x=DuelingDQN/Torso/x; out=64, kernel=(4,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=DuelingDQN/Torso/Conv#2/weight, bias=DuelingDQN/Torso/Conv#2/bias) -> DuelingDQN/Torso/Conv#2: [N, 64, 9, 9]
+    op DuelingDQN/Torso/x#2 = ReLU(x=DuelingDQN/Torso/Conv#2) -> DuelingDQN/Torso/x#2: [N, 64, 9, 9]
+    param Torso/Conv#3.weight -> DuelingDQN/Torso/Conv#3/weight: [64, 64, 3, 3]
+    param Torso/Conv#3.bias -> DuelingDQN/Torso/Conv#3/bias: [64]
+    op DuelingDQN/Torso/Conv#3 = Conv(x=DuelingDQN/Torso/x#2; out=64, kernel=(3,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=DuelingDQN/Torso/Conv#3/weight, bias=DuelingDQN/Torso/Conv#3/bias) -> DuelingDQN/Torso/Conv#3: [N, 64, 7, 7]
+    op DuelingDQN/Torso/ReLU = ReLU(x=DuelingDQN/Torso/Conv#3) -> DuelingDQN/Torso/ReLU: [N, 64, 7, 7]
+    op DuelingDQN/Torso/x#3 = Flatten(x=DuelingDQN/Torso/ReLU; axis=1) -> DuelingDQN/Torso/x#3: [N, 3136]
+  layer DuelingDQN/Dueling = Dueling(x=DuelingDQN/Torso/x#3; actions=18, atoms=1, hidden=512, noise=false) -> DuelingDQN/Dueling/y
+    layer DuelingDQN/Dueling/NoisyLinear = NoisyLinear(x=DuelingDQN/Torso/x#3; out=512, noise=false) -> DuelingDQN/Dueling/NoisyLinear/y
+      param Dueling/NoisyLinear.weight -> DuelingDQN/Dueling/NoisyLinear/weight: [3136, 512]
+      param Dueling/NoisyLinear.bias -> DuelingDQN/Dueling/NoisyLinear/bias: [512]
+      op DuelingDQN/Dueling/NoisyLinear/MatMul = MatMul "*"(a=DuelingDQN/Torso/x#3, b=DuelingDQN/Dueling/NoisyLinear/weight) -> DuelingDQN/Dueling/NoisyLinear/MatMul: [N, 512]
+      op DuelingDQN/Dueling/NoisyLinear/y = Add ".+"(a=DuelingDQN/Dueling/NoisyLinear/MatMul, b=DuelingDQN/Dueling/NoisyLinear/bias) -> DuelingDQN/Dueling/NoisyLinear/y: [N, 512]
+    op DuelingDQN/Dueling/ReLU = ReLU(x=DuelingDQN/Dueling/NoisyLinear/y) -> DuelingDQN/Dueling/ReLU: [N, 512]
+    layer DuelingDQN/Dueling/NoisyLinear#2 = NoisyLinear(x=DuelingDQN/Dueling/ReLU; out=1, noise=false) -> DuelingDQN/Dueling/NoisyLinear#2/y
+      param Dueling/NoisyLinear#2.weight -> DuelingDQN/Dueling/NoisyLinear#2/weight: [512, 1]
+      param Dueling/NoisyLinear#2.bias -> DuelingDQN/Dueling/NoisyLinear#2/bias: [1]
+      op DuelingDQN/Dueling/NoisyLinear#2/MatMul = MatMul "*"(a=DuelingDQN/Dueling/ReLU, b=DuelingDQN/Dueling/NoisyLinear#2/weight) -> DuelingDQN/Dueling/NoisyLinear#2/MatMul: [N, 1]
+      op DuelingDQN/Dueling/NoisyLinear#2/y = Add ".+"(a=DuelingDQN/Dueling/NoisyLinear#2/MatMul, b=DuelingDQN/Dueling/NoisyLinear#2/bias) -> DuelingDQN/Dueling/NoisyLinear#2/y: [N, 1]
+    layer DuelingDQN/Dueling/NoisyLinear#3 = NoisyLinear(x=DuelingDQN/Torso/x#3; out=512, noise=false) -> DuelingDQN/Dueling/NoisyLinear#3/y
+      param Dueling/NoisyLinear#3.weight -> DuelingDQN/Dueling/NoisyLinear#3/weight: [3136, 512]
+      param Dueling/NoisyLinear#3.bias -> DuelingDQN/Dueling/NoisyLinear#3/bias: [512]
+      op DuelingDQN/Dueling/NoisyLinear#3/MatMul = MatMul "*"(a=DuelingDQN/Torso/x#3, b=DuelingDQN/Dueling/NoisyLinear#3/weight) -> DuelingDQN/Dueling/NoisyLinear#3/MatMul: [N, 512]
+      op DuelingDQN/Dueling/NoisyLinear#3/y = Add ".+"(a=DuelingDQN/Dueling/NoisyLinear#3/MatMul, b=DuelingDQN/Dueling/NoisyLinear#3/bias) -> DuelingDQN/Dueling/NoisyLinear#3/y: [N, 512]
+    op DuelingDQN/Dueling/ReLU#2 = ReLU(x=DuelingDQN/Dueling/NoisyLinear#3/y) -> DuelingDQN/Dueling/ReLU#2: [N, 512]
+    layer DuelingDQN/Dueling/NoisyLinear#4 = NoisyLinear(x=DuelingDQN/Dueling/ReLU#2; out=18, noise=false) -> DuelingDQN/Dueling/NoisyLinear#4/y
+      param Dueling/NoisyLinear#4.weight -> DuelingDQN/Dueling/NoisyLinear#4/weight: [512, 18]
+      param Dueling/NoisyLinear#4.bias -> DuelingDQN/Dueling/NoisyLinear#4/bias: [18]
+      op DuelingDQN/Dueling/NoisyLinear#4/MatMul = MatMul "*"(a=DuelingDQN/Dueling/ReLU#2, b=DuelingDQN/Dueling/NoisyLinear#4/weight) -> DuelingDQN/Dueling/NoisyLinear#4/MatMul: [N, 18]
+      op DuelingDQN/Dueling/NoisyLinear#4/y = Add ".+"(a=DuelingDQN/Dueling/NoisyLinear#4/MatMul, b=DuelingDQN/Dueling/NoisyLinear#4/bias) -> DuelingDQN/Dueling/NoisyLinear#4/y: [N, 18]
+    rearrange DuelingDQN/Dueling/advantage#2 = DuelingDQN/Dueling/NoisyLinear#4/y [N=N, (actions=18, atoms=1)] -> [N=N, actions=18, atoms=1] -> DuelingDQN/Dueling/advantage#2: [N, 18, 1]
+    op DuelingDQN/Dueling/Unsqueeze = Unsqueeze(x=DuelingDQN/Dueling/NoisyLinear#2/y; axis=1) -> DuelingDQN/Dueling/Unsqueeze: [N, 1, 1]
+    op DuelingDQN/Dueling/Mean = Mean(x=DuelingDQN/Dueling/advantage#2; axes=(1,), keepdims=true) -> DuelingDQN/Dueling/Mean: [N, 1, 1]
+    op DuelingDQN/Dueling/Sub = Sub ".-"(a=DuelingDQN/Dueling/advantage#2, b=DuelingDQN/Dueling/Mean) -> DuelingDQN/Dueling/Sub: [N, 18, 1]
+    op DuelingDQN/Dueling/y = Add ".+"(a=DuelingDQN/Dueling/Unsqueeze, b=DuelingDQN/Dueling/Sub) -> DuelingDQN/Dueling/y: [N, 18, 1]
+  op DuelingDQN/q = Squeeze(x=DuelingDQN/Dueling/y; axis=2) -> DuelingDQN/q: [N, 18]
+  output q = DuelingDQN/q: [N, 18]

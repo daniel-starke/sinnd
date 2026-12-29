@@ -9,7 +9,7 @@ use super::attrs::Attr;
 use super::catalog::{InputFact, Mapped, Use};
 use super::fold::{FoldInputs, Folded, Item, fold, normalize_axis};
 use super::ir::{Body, Generated, GeneratedAttr, Kind, Node, Origin, ValueData, ValueIx, Weight};
-use super::names::sanitize;
+use super::names::{base_name, sanitize};
 use super::tensor::read;
 use super::{Importer, Lower};
 use crate::onnx::{
@@ -37,6 +37,25 @@ impl Scope<'_> {
 	fn lookup(&self, name: &str) -> Option<&ValueData> {
 		self.outer.iter().rev().find_map(|body| body.find(name).and_then(|i| body.value(i)))
 	}
+}
+
+/// Returns `true` for the normalizations, whose first output has the shape of the first input. They
+/// import as generated ops where their weights are tensors, as in functions (interop §5.4).
+fn keeps_shape(node: &NodeProto) -> bool {
+	(node.domain.is_empty() || node.domain == "ai.onnx")
+		&& matches!(
+			node.op_type.as_str(),
+			"BatchNormalization"
+				| "GroupNormalization"
+				| "InstanceNormalization"
+				| "LayerNormalization"
+				| "RMSNormalization"
+		)
+}
+
+/// Returns `true` for a dim with a run-time part, which a shape annotation cannot name.
+fn is_opaque(dim: &Int) -> bool {
+	matches!(dim, Int::Symbolic(poly) if poly.has_opaque())
 }
 
 impl Importer<'_> {
@@ -274,8 +293,13 @@ impl Importer<'_> {
 			kind: Kind::Alias,
 			raised: false,
 		});
-		self.fold_node(body, node_index, proto);
-		let kind = self.node_kind(body, node_index, proto, scope)?;
+		let kind = match self.runtime_size(body, node_index, proto) {
+			Some(kind) => kind,
+			None => {
+				self.fold_node(body, node_index, proto);
+				self.node_kind(body, node_index, proto, scope)?
+			}
+		};
 		if let Some(node) = body.nodes.get_mut(node_index) {
 			node.kind = kind;
 		}
@@ -327,6 +351,70 @@ impl Importer<'_> {
 				}
 			})
 			.collect()
+	}
+
+	/// `Gather(Shape(tensor), [axis])` that the export writes for a dim `_` computed at run time
+	/// (spec §7.4, interop §3.3), where the dim is not known here: the dim becomes a static name,
+	/// bound by `let name = size(tensor, axis)` where the node is, and the value folds to it.
+	fn runtime_size(
+		&mut self,
+		body: &mut Body,
+		node_index: usize,
+		proto: &NodeProto,
+	) -> Option<Kind> {
+		if proto.op_type != "Gather" || !(proto.domain.is_empty() || proto.domain == "ai.onnx") {
+			return None;
+		}
+		let axis_attr = proto.attribute.iter().find(|a| a.name == "axis").map(Attr::of);
+		if !matches!(axis_attr, None | Some(Attr::Int(0))) {
+			return None;
+		}
+		let node = body.nodes.get(node_index)?;
+		let (data, indices) =
+			(node.inputs.first().copied().flatten()?, node.inputs.get(1).copied().flatten()?);
+		let output = node.outputs.first().copied().flatten()?;
+		if body.value(data)?.folded.is_some() {
+			return None;
+		}
+		let Origin::Node { node: shape_node, .. } = body.value(data)?.origin else { return None };
+		let shape_node = body.nodes.get(shape_node)?;
+		if shape_node.op_type != "Shape"
+			|| !(shape_node.domain.is_empty() || shape_node.domain == "ai.onnx")
+			|| !shape_node.attributes.is_empty()
+		{
+			return None;
+		}
+		let tensor = shape_node.inputs.first().copied().flatten()?;
+		let index = body.value(indices)?.folded.as_ref()?;
+		if index.dims != [1] {
+			return None;
+		}
+		let axis = index.ints()?.first()?.concrete()?;
+		let data = body.value(tensor)?;
+		let dim = match &data.shape {
+			ShapeValue::Ranked(dims) => {
+				let at = normalize_axis(axis, dims.len())?;
+				if dims.get(at) != Some(&Int::Unknown) {
+					return None;
+				}
+				Some(at)
+			}
+			ShapeValue::Unranked { .. } if axis >= 0 => None,
+			ShapeValue::Unranked { .. } => return None,
+		};
+		let name = self.namespace.claim(&format!("{}_dim{axis}", base_name(&data.onnx, "x")));
+		self.runtime_sizes = self.runtime_sizes.saturating_add(1);
+		let size = Int::opaque(self.runtime_sizes, &name);
+		if let (Some(at), Some(data)) = (dim, body.values.get_mut(tensor))
+			&& let ShapeValue::Ranked(dims) = &mut data.shape
+			&& let Some(slot) = dims.get_mut(at)
+		{
+			*slot = size.clone();
+		}
+		let data = body.values.get_mut(output)?;
+		data.shape = ShapeValue::Ranked(vec![Int::Concrete(1)]);
+		data.folded = Some(Folded::vector(vec![Item::Int(size)]));
+		Some(Kind::Size { tensor, axis, name })
 	}
 
 	fn fold_node(&mut self, body: &mut Body, node_index: usize, proto: &NodeProto) {
@@ -384,6 +472,14 @@ impl Importer<'_> {
 				.map_or_else(ShapeValue::unknown, |data| data.shape.clone())
 		};
 		if standard {
+			// a float of symbolic dims (spec §7.4) is a literal where it is used, whatever op
+			// computed it (`Floor` has no std op)
+			let output =
+				body.nodes.get(node_index).and_then(|n| n.outputs.first().copied().flatten());
+			let folded = output.and_then(|v| body.value(v)).and_then(|d| d.folded.as_ref());
+			if folded.is_some_and(|f| f.items.iter().any(|i| matches!(i, Item::SymbolicFloat(_)))) {
+				return Ok(Kind::Constant);
+			}
 			match proto.op_type.as_str() {
 				"Constant" => {
 					let output = body
@@ -442,7 +538,7 @@ impl Importer<'_> {
 			{
 				let weights = weight_candidates(body, &self.excluded);
 				let facts = self.facts(body, &node, &weights);
-				if let Some(mapped) = self.catalog.map(proto, &facts) {
+				if let Some(mapped) = self.catalog.map(proto, &facts, self.opset) {
 					self.set_output_shapes(body, node_index, &mapped.outputs);
 					return Ok(Kind::Std(mapped));
 				}
@@ -537,7 +633,7 @@ impl Importer<'_> {
 			Some(Attr::Tensor(data)) => match Folded::from_data(&data)?.single()? {
 				Item::Int(int) => int.concrete()? as f64,
 				Item::Float(float) => *float,
-				Item::Bool(_) => return None,
+				Item::Bool(_) | Item::SymbolicFloat(_) => return None,
 			},
 			Some(_) => return None,
 		};
@@ -581,10 +677,24 @@ impl Importer<'_> {
 				.collect(),
 			None => Vec::new(),
 		};
+		let kept = body
+			.nodes
+			.get(node_index)
+			.filter(|_| keeps_shape(proto))
+			.and_then(|node| node.inputs.first().copied().flatten())
+			.and_then(|value| body.value(value))
+			.map(|data| data.shape.clone())
+			.filter(|shape| shape.dims().is_some_and(|dims| !dims.iter().any(is_opaque)));
 		let shapes: Vec<ShapeValue> = proto
 			.output
 			.iter()
-			.map(|name| self.declared_shapes.get(name).cloned().unwrap_or_else(ShapeValue::unknown))
+			.enumerate()
+			.map(|(index, name)| {
+				let declared = self.declared_shapes.get(name).cloned();
+				declared
+					.or_else(|| kept.clone().filter(|_| index == 0))
+					.unwrap_or_else(ShapeValue::unknown)
+			})
 			.collect();
 		self.set_output_shapes(body, node_index, &shapes);
 		let outputs = body.nodes.get(node_index).map(|n| n.outputs.clone()).unwrap_or_default();
@@ -720,13 +830,25 @@ impl Importer<'_> {
 			for &output in &body.outputs {
 				*tensor_uses.entry(output).or_default() += 1;
 			}
+			let instances = shared_instances(body, &param_uses, &tensor_uses);
+			let instance_weights: std::collections::BTreeSet<ValueIx> = instances
+				.iter()
+				.flat_map(|calls| calls.iter().filter_map(|&call| body.nodes.get(call)))
+				.filter_map(param_slots)
+				.flatten()
+				.flatten()
+				.collect();
 			let mut shared = Vec::new();
 			for (value, nodes) in &param_uses {
+				if instance_weights.contains(value) {
+					continue;
+				}
 				if nodes.len() > 1 || tensor_uses.get(value).copied().unwrap_or(0) > 0 {
 					shared.push(*value);
 				}
 			}
 			if shared.is_empty() {
+				body.instances = instances;
 				body.outer_params = param_uses
 					.keys()
 					.copied()
@@ -835,7 +957,7 @@ impl Importer<'_> {
 		let proto = self.proto_of(body, index);
 		let weights = weight_candidates(body, &self.excluded);
 		let facts = self.facts(body, &node, &weights);
-		let kind = match self.catalog.map(&proto, &facts) {
+		let kind = match self.catalog.map(&proto, &facts, self.opset) {
 			Some(mapped) => Kind::Std(mapped),
 			None => match self.generated_call(body, index, &proto) {
 				Ok(kind) => kind,
@@ -1050,6 +1172,68 @@ pub(crate) fn is_literal(data: &ValueData) -> bool {
 }
 
 /// How `body` uses input `position` of `node`; literals count as static.
+/// The values at the param slots of a std op call, in slot order; `None` for other nodes.
+fn param_slots(node: &Node) -> Option<Vec<Option<ValueIx>>> {
+	let Kind::Std(mapped) = &node.kind else { return None };
+	Some(
+		mapped
+			.uses
+			.iter()
+			.enumerate()
+			.filter(|(_, used)| matches!(used, Use::Param(..)))
+			.map(|(position, _)| node.inputs.get(position).copied().flatten())
+			.collect(),
+	)
+}
+
+/// interop §5.1: weights that several calls of one std op with the same hyper-parameters read at
+/// the same param slots, and nothing else reads, are the params of a shared instance of that op
+/// (spec §9.2). Returns the calls of every instance, in node order.
+fn shared_instances(
+	body: &Body,
+	param_uses: &BTreeMap<ValueIx, Vec<usize>>,
+	tensor_uses: &BTreeMap<ValueIx, usize>,
+) -> Vec<Vec<usize>> {
+	let mut instances: Vec<Vec<usize>> = Vec::new();
+	for calls in param_uses.values() {
+		let mut calls = calls.clone();
+		calls.sort_unstable();
+		calls.dedup();
+		if calls.len() < 2 || instances.contains(&calls) {
+			continue;
+		}
+		let Some(first) = calls.first().and_then(|&call| body.nodes.get(call)) else { continue };
+		let (Kind::Std(mapped), Some(weights)) = (&first.kind, param_slots(first)) else {
+			continue;
+		};
+		let same_call = |node: &Node| match &node.kind {
+			Kind::Std(other) => {
+				other.op == mapped.op
+					&& other.all == mapped.all
+					&& node.param_inputs.is_empty()
+					&& param_slots(node).as_ref() == Some(&weights)
+			}
+			_ => false,
+		};
+		let only_these = |weight: &Option<ValueIx>| {
+			weight.is_some_and(|weight| {
+				let mut users = param_uses.get(&weight).cloned().unwrap_or_default();
+				users.sort_unstable();
+				users.dedup();
+				users == calls
+					&& !tensor_uses.contains_key(&weight)
+					&& body.value(weight).is_some_and(|data| data.origin != Origin::Outer)
+			})
+		};
+		if calls.iter().all(|&call| body.nodes.get(call).is_some_and(same_call))
+			&& weights.iter().all(only_these)
+		{
+			instances.push(calls);
+		}
+	}
+	instances
+}
+
 pub(crate) fn value_use(body: &Body, node: &Node, position: usize) -> InputUse {
 	let literal = node
 		.inputs
@@ -1077,6 +1261,7 @@ pub(crate) fn input_use(node: &Node, position: usize) -> InputUse {
 		// an alias is its first input; the others (`Squeeze` axes, ...) are no longer read
 		Kind::Index(_) | Kind::Alias if position > 0 => InputUse::Static,
 		Kind::Constant | Kind::Raised => InputUse::Static,
+		Kind::Size { .. } => InputUse::Static,
 		Kind::While { .. } if position < 2 => InputUse::Static,
 		_ => InputUse::Tensor,
 	}
@@ -1087,6 +1272,15 @@ pub(crate) fn live_nodes(body: &Body) -> Vec<bool> {
 	let mut live = vec![false; body.nodes.len()];
 	let mut stack: Vec<ValueIx> = body.outputs.clone();
 	let mut seen = vec![false; body.values.len()];
+	// static uses (literals) do not reach the `let`s of run-time dims, which they may name
+	for (index, node) in body.nodes.iter().enumerate() {
+		if let Kind::Size { tensor, .. } = node.kind {
+			if let Some(slot) = live.get_mut(index) {
+				*slot = true;
+			}
+			stack.push(tensor);
+		}
+	}
 	while let Some(value) = stack.pop() {
 		if std::mem::replace(seen.get_mut(value).unwrap_or(&mut true), true)
 			|| body.value(value).is_some_and(is_literal)

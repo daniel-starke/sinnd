@@ -1,0 +1,4 @@
+model M(x: [2, 15, 8]) -> (y) {
+    let b = 4
+    y = Rearrange(x, [N, (a, b), C], [N, a, b, C])
+}

@@ -7,16 +7,20 @@
 
 use super::emit::{Body, Emitted, NodeMeta};
 use super::mapping::{InputSpec, Mapping, std_module};
-use super::types::{self, Rule};
+use super::types::{self, Rule, Whole};
+use super::weights::{is_float, is_integer};
 use super::{Exporter, Lower, Unit, decomposition_file};
 use crate::onnx::{AttributeProto, DataType, StringStringEntryProto};
+use sinnd::ast::{Expr, ExprKind};
 use sinnd::diag::{Code, Diagnostics};
 use sinnd::elaborate::{LayerInput, elaborate_layer};
 use sinnd::graph::{Annotation, Graph, Node, NodeId, NodeKind, Producer, ValueId};
-use sinnd::modules::{Lookup, StdModule, load_decomposition};
+use sinnd::interop::arguments;
+use sinnd::modules::{DefinitionId, Lookup, StdModule, load_decomposition};
+use sinnd::rearrange::SizedDim;
 use sinnd::semantics::check_program;
 use sinnd::source::Span;
-use sinnd::statics::{Int, ShapeValue, TensorIndex, Value};
+use sinnd::statics::{FloatValue, Int, ShapeValue, TensorIndex, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -118,6 +122,53 @@ impl GraphCx {
 			consumers
 		})
 	}
+}
+
+/// How a node uses one of its inputs, as far as indices are concerned (interop §2.3 rule 4).
+enum IndexUse {
+	/// As indices.
+	Index,
+	/// The outputs of the node hold the same values in another arrangement.
+	Moved,
+	/// As numbers.
+	Value,
+	/// Not at all: layers, groups, clusters and unrolled `for`s list the values their bodies read,
+	/// but only the body nodes consume them.
+	Structure,
+}
+
+fn index_use(unit: &Unit, consumer: &NodeKind, input: &str) -> IndexUse {
+	let definition = match consumer {
+		NodeKind::Layer { .. }
+		| NodeKind::Group { .. }
+		| NodeKind::Cluster
+		| NodeKind::For { .. }
+		| NodeKind::Iteration { .. } => return IndexUse::Structure,
+		NodeKind::Index { .. } | NodeKind::Rearrange { .. } => return IndexUse::Moved,
+		NodeKind::Op { definition, .. } => *definition,
+		_ => return IndexUse::Value,
+	};
+	let op = unit.program.definition(definition).map_or("", |d| d.name.name.as_str());
+	match (std_module(unit, definition), op, input) {
+		(Some(StdModule::Core), "Gather" | "GatherElements" | "ScatterND", "indices")
+		| (Some(StdModule::Core), "Slice", "starts" | "ends" | "axes" | "steps")
+		| (Some(StdModule::Nn), "Embedding", "tokens") => IndexUse::Index,
+		(
+			Some(StdModule::Core),
+			"Gather" | "GatherElements" | "Slice" | "Split" | "Reshape" | "Flatten" | "Squeeze"
+			| "Unsqueeze" | "Expand" | "Permute" | "Transpose" | "Identity",
+			"x",
+		) => IndexUse::Moved,
+		_ => IndexUse::Value,
+	}
+}
+
+/// Returns `true` if a layer input has a `@dtype` hint of a float type.
+fn has_float_hint(input: &sinnd::ast::Input) -> bool {
+	input.annotations.iter().filter(|annotation| annotation.name.name == "dtype").any(|hint| {
+		matches!(arguments(hint).as_slice(), [(None, Expr { kind: ExprKind::Symbol(name), .. })]
+			if super::dtype_from_name(name).is_some_and(is_float))
+	})
 }
 
 /// Formats annotation arguments for `metadata_props` (interop §3.5): a single string as it is.
@@ -229,12 +280,26 @@ impl Exporter<'_> {
 				self.set_meta(cx, node);
 				self.lower_index(cx, node, indices)
 			}
-			NodeKind::Layer { .. } => {
-				if self.options.functions && self.lower_function(cx, node)? {
-					return Ok(());
+			NodeKind::Rearrange { from, to } => {
+				self.set_meta(cx, node);
+				self.lower_rearrange(cx, node, from, to)
+			}
+			NodeKind::Layer { definition, .. } => {
+				let positions = self.expect_floats(cx, *definition, node);
+				let result = match self.options.functions && self.lower_function(cx, node)? {
+					true => Ok(()),
+					false => {
+						self.container_metadata(cx, node);
+						self.lower_nodes(cx, &node.children)
+					}
+				};
+				for (name, known) in positions {
+					match known {
+						Some(known) => self.whole.insert(name, known),
+						None => self.whole.remove(&name),
+					};
 				}
-				self.container_metadata(cx, node);
-				self.lower_nodes(cx, &node.children)
+				result
 			}
 			NodeKind::For { .. }
 			| NodeKind::Iteration { .. }
@@ -265,6 +330,32 @@ impl Exporter<'_> {
 		}
 	}
 
+	/// Marks the integer tensors a layer gets for inputs with a float `@dtype` hint: the layer
+	/// computes with floats, so their casts in its body are by design (interop §2.3). Returns the
+	/// names it marked with what was known about them before.
+	fn expect_floats(
+		&mut self,
+		cx: &GraphCx,
+		id: DefinitionId,
+		node: &Node,
+	) -> Vec<(String, Option<Whole>)> {
+		let unit = cx.unit.clone();
+		let Some(layer) = unit.program.definition(id) else { return Vec::new() };
+		let mut marked = Vec::new();
+		for input in layer.signature.inputs.iter().filter(|input| has_float_hint(input)) {
+			let values = node.inputs.iter().filter(|given| given.name == input.name.name);
+			for value in values.filter_map(|given| given.value) {
+				let Some(Slot::Value(emitted)) = cx.slots.get(&value) else { continue };
+				let known = self.whole.get(&emitted.name).copied();
+				if is_integer(emitted.dtype) && known != Some(Whole::Convertible) {
+					self.whole.insert(emitted.name.clone(), Whole::Convertible);
+					marked.push((emitted.name.clone(), known));
+				}
+			}
+		}
+		marked
+	}
+
 	/// The names and shapes of the outputs of a node; names are claimed.
 	fn outputs_of(&mut self, cx: &GraphCx, node: &Node) -> Vec<(String, ShapeValue)> {
 		node.outputs
@@ -285,6 +376,7 @@ impl Exporter<'_> {
 
 	fn assign(&mut self, cx: &mut GraphCx, values: &[ValueId], emitted: Vec<Emitted>) {
 		for (&value, emitted) in values.iter().zip(emitted) {
+			self.add_dim_sources(&emitted);
 			cx.slots.insert(value, Slot::Value(emitted));
 		}
 	}
@@ -322,7 +414,10 @@ impl Exporter<'_> {
 					return Ok(());
 				}
 				"RNN" | "GRU" | "LSTM" => {
-					if let Mapping::Operator { .. } = self.mapping(&unit, *definition, node.span)? {
+					let names = Self::call_names(node);
+					if let Mapping::Operator { .. } =
+						self.mapping(&unit, *definition, &names, node.span)?
+					{
 						return self.lower_recurrent(cx, node, &name);
 					}
 				}
@@ -334,7 +429,7 @@ impl Exporter<'_> {
 		{
 			return self.lower_filled_like(cx, node, name == "ones_like");
 		}
-		match self.mapping(&unit, *definition, node.span)? {
+		match self.mapping(&unit, *definition, &Self::call_names(node), node.span)? {
 			Mapping::Operator { op_type, domain } => {
 				self.lower_mapped(cx, node, &op_type, &domain, false)
 			}
@@ -380,40 +475,39 @@ impl Exporter<'_> {
 
 	/// The static names of an op call for its annotations: hyper-parameters, then shape symbols
 	/// and `let` values of the body (interop §2.2).
-	fn call_names(node: &Node) -> Vec<(String, Value)> {
+	pub(crate) fn call_names(node: &Node) -> Vec<(String, Value)> {
 		let NodeKind::Op { hparams, statics, .. } = &node.kind else { return Vec::new() };
 		hparams.iter().chain(statics).cloned().collect()
 	}
 
 	/// The element type of an `int` constant made by this node (interop §2.3 rule 4): `int64` if
-	/// every consumer needs indices, else the real type.
+	/// all its uses are indices, also after ops that only move its values, else the real type.
 	fn int_type(&mut self, cx: &mut GraphCx, node: &Node) -> DataType {
 		let graph = cx.graph.clone();
 		let unit = cx.unit.clone();
 		let consumers = cx.consumers();
-		let uses: Vec<(NodeId, String)> = node
-			.outputs
-			.iter()
-			.flat_map(|value| consumers.get(value).cloned().unwrap_or_default())
-			.collect();
-		let needs_indices = |(consumer, input): &(NodeId, String)| {
-			let Some(NodeKind::Op { definition, .. }) = graph.node(*consumer).map(|n| &n.kind)
-			else {
-				return false;
-			};
-			let op = unit.program.definition(*definition).map_or("", |d| d.name.name.as_str());
-			matches!(
-				(std_module(&unit, *definition), op, input.as_str()),
-				(Some(StdModule::Core), "Gather", "indices")
-					| (Some(StdModule::Core), "Slice", "starts" | "ends" | "axes" | "steps")
-					| (Some(StdModule::Nn), "Embedding", "tokens")
-			)
-		};
-		if !uses.is_empty() && uses.iter().all(needs_indices) {
-			DataType::INT64
-		} else {
-			self.options.real_type
+		let mut pending = node.outputs.clone();
+		let mut seen: BTreeSet<ValueId> = BTreeSet::new();
+		while let Some(value) = pending.pop() {
+			if !seen.insert(value) {
+				continue;
+			}
+			let mut used = false;
+			for (consumer, input) in consumers.get(&value).into_iter().flatten() {
+				let Some(node) = graph.node(*consumer) else { continue };
+				match index_use(&unit, &node.kind, input) {
+					IndexUse::Structure => continue,
+					IndexUse::Index => {}
+					IndexUse::Moved => pending.extend(&node.outputs),
+					IndexUse::Value => return self.options.real_type,
+				}
+				used = true;
+			}
+			if !used {
+				return self.options.real_type;
+			}
 		}
+		DataType::INT64
 	}
 
 	/// A static value as a node input (interop §2.2): `int` → `int64`, `float` → the real type,
@@ -431,7 +525,8 @@ impl Exporter<'_> {
 		let unknown = (op_type == "Reshape").then_some(-1);
 		let emitted = match value {
 			Value::Int(int) => self.dim_scalar(int, span)?,
-			Value::Float(Some(_)) | Value::Bool(Some(_)) => {
+			Value::Float(FloatValue::Concrete(_) | FloatValue::Symbolic(_))
+			| Value::Bool(Some(_)) => {
 				let dtype = match value {
 					Value::Bool(_) => DataType::BOOL,
 					_ => fixed.unwrap_or(real),
@@ -463,7 +558,7 @@ impl Exporter<'_> {
 				let mut bools = Vec::with_capacity(items.len());
 				for item in items {
 					match item {
-						Value::Float(Some(float)) => floats.push(*float),
+						Value::Float(FloatValue::Concrete(float)) => floats.push(*float),
 						Value::Int(Int::Concrete(int)) => floats.push(*int as f64),
 						Value::Bool(Some(flag)) => bools.push(*flag),
 						other => {
@@ -556,8 +651,16 @@ impl Exporter<'_> {
 							slots.push(Some(Slot::Const(value)));
 						}
 						InputSpec::Static(value) => {
-							let emitted =
-								self.static_input(&value, op_type, slots.len(), node.span)?;
+							let emitted = match (&value, slots.as_slice()) {
+								(Value::Shape(shape), [Some(Slot::Value(data))])
+									if op_type == "Reshape" && shape.dims().is_some() =>
+								{
+									let input = data.shape.clone();
+									let dims = shape.dims().unwrap_or_default();
+									self.reshape_dims(&input, dims, Some(-1), node.span)?
+								}
+								_ => self.static_input(&value, op_type, slots.len(), node.span)?,
+							};
 							slots.push(Some(Slot::Value(emitted)));
 						}
 					}
@@ -881,6 +984,102 @@ impl Exporter<'_> {
 					Vec::new(),
 				);
 			}
+		}
+		if let Some(&whole) = self.whole.get(&data.name) {
+			self.whole.insert(output.clone(), whole);
+		}
+		let emitted = Emitted { name: output, dtype: data.dtype, shape };
+		self.assign(cx, &node.outputs, vec![emitted]);
+		Ok(())
+	}
+
+	/// `Rearrange` (interop §4.2): `Reshape` to the axes of `from`, `Transpose` to their order in
+	/// `to` and `Reshape` to the dims of `to`, leaving out the steps that change nothing.
+	fn lower_rearrange(
+		&mut self,
+		cx: &mut GraphCx,
+		node: &Node,
+		from: &[SizedDim],
+		to: &[SizedDim],
+	) -> Lower<()> {
+		let input = node.inputs.first().and_then(|input| input.value);
+		let Some(Slot::Value(data)) = self.slot(cx, input, node.span)? else {
+			return Err(self.error(
+				Code::ExportUnsupported,
+				node.span,
+				"only tensors can be rearranged",
+			));
+		};
+		let Some(plan) = sinnd::rearrange::plan(from, to) else {
+			return Err(self.error(
+				Code::ExportNeedsRank,
+				node.span,
+				"the rank of the splat of `Rearrange` must be known",
+			));
+		};
+		let outputs = self.outputs_of(cx, node);
+		let Some((output, shape)) = outputs.into_iter().next() else { return Ok(()) };
+		let name = self.fresh_node(&cx.id(&node.id));
+		let steps = usize::from(plan.split.is_some())
+			+ usize::from(plan.perm.is_some())
+			+ usize::from(plan.merge.is_some());
+		if steps == 0 {
+			let inputs = vec![data.name.clone()];
+			self.push_node("Identity", "", name.clone(), inputs, vec![output.clone()], Vec::new());
+		}
+		let mut current = data.name.clone();
+		let mut current_shape = data.shape.clone();
+		let mut done = 0;
+		let mut target = |exporter: &mut Self, suffix: &str| {
+			done += 1;
+			match done == steps {
+				true => output.clone(),
+				false => exporter.fresh(&format!("{output}~{suffix}")),
+			}
+		};
+		// a reshape takes at most one dim of unknown size, as `-1`
+		let unknown =
+			|dims: &[Int]| (dims.iter().filter(|dim| dim.is_unknown()).count() == 1).then_some(-1);
+		let mut node_name = Some(name.clone());
+		if let Some(split) = &plan.split {
+			let dims = self.reshape_dims(&current_shape, split, unknown(split), node.span)?;
+			current_shape = ShapeValue::Ranked(split.clone());
+			let result = target(self, "split");
+			let step =
+				node_name.take().unwrap_or_else(|| self.fresh_node(&format!("{name}~split")));
+			self.push_node(
+				"Reshape",
+				"",
+				step,
+				vec![current, dims.name],
+				vec![result.clone()],
+				Vec::new(),
+			);
+			current = result;
+		}
+		if let Some(perm) = &plan.perm {
+			if let Some(dims) = current_shape.dims() {
+				let moved =
+					perm.iter().map(|&axis| dims.get(axis).cloned().unwrap_or(Int::Unknown));
+				current_shape = ShapeValue::Ranked(moved.collect());
+			}
+			let perm = perm.iter().map(|&axis| i64::try_from(axis).unwrap_or(i64::MAX)).collect();
+			let attrs = vec![AttributeProto::ints("perm", perm)];
+			let result = target(self, "transpose");
+			let step =
+				node_name.take().unwrap_or_else(|| self.fresh_node(&format!("{name}~transpose")));
+			self.push_node("Transpose", "", step, vec![current], vec![result.clone()], attrs);
+			current = result;
+		}
+		if let Some(merge) = &plan.merge {
+			let dims = self.reshape_dims(&current_shape, merge, unknown(merge), node.span)?;
+			let result = target(self, "merge");
+			let step =
+				node_name.take().unwrap_or_else(|| self.fresh_node(&format!("{name}~merge")));
+			self.push_node("Reshape", "", step, vec![current, dims.name], vec![result], Vec::new());
+		}
+		if let Some(&whole) = self.whole.get(&data.name) {
+			self.whole.insert(output.clone(), whole);
 		}
 		let emitted = Emitted { name: output, dtype: data.dtype, shape };
 		self.assign(cx, &node.outputs, vec![emitted]);

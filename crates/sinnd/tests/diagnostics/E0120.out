@@ -1,0 +1,5 @@
+E0120.sinnd:2:22: error[E0120]: the `from` pattern of `Rearrange` must be a shape literal
+  |
+2 |     y = Rearrange(x, (N, C), [C, N])
+  |                      ^^^^^^
+  = help: write the dims of the pattern in brackets: `[N, (H, W), C]`

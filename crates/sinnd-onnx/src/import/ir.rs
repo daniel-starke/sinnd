@@ -93,6 +93,9 @@ pub(crate) enum Kind {
 	Alias,
 	/// A `Constant`: a literal where it is used, `const(...)` or a `state` (interop §5.1).
 	Constant,
+	/// `Gather(Shape(tensor), [axis])` of a dim `_` (spec §7.4, interop §3.3): `let name =
+	/// size(tensor, axis)`; the value folds to the name.
+	Size { tensor: ValueIx, axis: i64, name: String },
 	/// `If` → `cond` (interop §3.2).
 	Cond { branches: Vec<Body> },
 	/// `Scan` → `scan`.
@@ -141,6 +144,9 @@ pub(crate) struct Body {
 	pub weights: Vec<(ValueIx, Weight)>,
 	/// Values of enclosing bodies that ops of this body use as `param`s or `state`s.
 	pub outer_params: Vec<ValueIx>,
+	/// The calls of each shared instance (spec §9.2, interop §5.1), in node order: std op calls
+	/// that read the same weights at their param slots.
+	pub instances: Vec<Vec<usize>>,
 	pub outputs: Vec<ValueIx>,
 }
 
@@ -152,6 +158,11 @@ impl Body {
 	/// The value of this body named `name`.
 	pub fn find(&self, name: &str) -> Option<ValueIx> {
 		self.values.iter().position(|value| value.onnx == name)
+	}
+
+	/// The shared instance whose call node `index` is.
+	pub fn instance_of(&self, index: usize) -> Option<usize> {
+		self.instances.iter().position(|calls| calls.contains(&index))
 	}
 
 	/// The consumers of every value: node and input position.

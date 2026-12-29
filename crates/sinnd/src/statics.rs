@@ -9,6 +9,7 @@
 //! the expression; the caller turns them into diagnostics.
 
 mod eval;
+pub mod float;
 pub mod math;
 mod ops;
 pub mod rational;
@@ -18,10 +19,10 @@ pub use eval::{
 	CallArg, CallKind, Env, Evaluator, Function, LoopResult, MAX_STEPS, MathFunction, Resolved,
 	TensorIndex, TensorOperator, concrete_int,
 };
+pub use float::{FloatExpr, FloatValue};
 pub use ops::{broadcast_shapes, elements};
 pub use symbolic::{ArithError, Int};
 
-use crate::format::format_float;
 use crate::source::Span;
 use std::fmt;
 
@@ -41,8 +42,8 @@ pub struct LayerRef(pub u32);
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
 	Int(Int),
-	/// `None`: computed from symbolic or unknown dims, not known before run time.
-	Float(Option<f64>),
+	/// Concrete, an expression of symbolic dims known at run time (spec §7.4), or unknown.
+	Float(FloatValue),
 	/// `None`: depends on symbolic or unknown dims and cannot be decided.
 	Bool(Option<bool>),
 	Str(String),
@@ -93,6 +94,16 @@ impl ShapeValue {
 }
 
 impl Value {
+	/// Returns `true` if the value is or contains a tensor or a layer value, which no annotation
+	/// reads.
+	pub(crate) fn holds_tensor_or_layer(&self) -> bool {
+		match self {
+			Value::Tensor(_) | Value::Layer(_) => true,
+			Value::Tuple(items) => items.iter().any(Value::holds_tensor_or_layer),
+			_ => false,
+		}
+	}
+
 	/// Returns the concrete integer value.
 	pub fn concrete_int(&self) -> Option<i64> {
 		match self {
@@ -128,8 +139,7 @@ impl fmt::Display for Value {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		match self {
 			Value::Int(value) => write!(f, "{value}"),
-			Value::Float(Some(value)) => f.write_str(&format_float(*value)),
-			Value::Float(None) => f.write_str("<float of symbolic dims>"),
+			Value::Float(value) => write!(f, "{value}"),
 			Value::Bool(Some(value)) => write!(f, "{value}"),
 			Value::Bool(None) => f.write_str("<undecidable bool>"),
 			Value::Str(value) => f.write_str(&crate::format::quote(value, false)),

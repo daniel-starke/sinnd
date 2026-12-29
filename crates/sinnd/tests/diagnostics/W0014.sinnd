@@ -1,0 +1,8 @@
+# elaborate:
+import std.nn
+
+model M(image: [N, 32, 8], text: [N, T, 8]) -> (a, b) {
+    let norm = LayerNorm
+    a = norm(image)
+    b = norm(text)
+}

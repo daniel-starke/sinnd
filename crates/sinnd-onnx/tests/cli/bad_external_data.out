@@ -1,0 +1,4 @@
+exit: 2
+--- stderr
+sinnd-onnx: error: the location `../out.data` of external data must stay in the directory of the model
+try `sinnd-onnx --help` for more information

@@ -1,0 +1,121 @@
+model MMoESynthetic
+  doc "The network of the paper for artificial data (section 5.1): two numbers whose relation can be set."
+  hparam features = 100
+  hparam tasks = 2
+  hparam experts = 8
+  hparam widths = (16,)
+  hparam tower = 8
+  input MMoESynthetic/x: [N, 100]
+  layer MMoESynthetic/MultiGate = MultiGate(x=MMoESynthetic/x; tasks=2, experts=8, widths=(16,), use_bias=false) -> MMoESynthetic/MultiGate/y
+    for MMoESynthetic/MultiGate/for × 8
+      iteration MMoESynthetic/MultiGate/for[0]
+        layer MMoESynthetic/MultiGate/for[0]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[0]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]
+              param MultiGate/for[0]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[0]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for[1]
+        layer MMoESynthetic/MultiGate/for[1]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[1]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]
+              param MultiGate/for[1]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[1]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for[2]
+        layer MMoESynthetic/MultiGate/for[2]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[2]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]
+              param MultiGate/for[2]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[2]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for[3]
+        layer MMoESynthetic/MultiGate/for[3]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[3]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]
+              param MultiGate/for[3]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[3]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for[4]
+        layer MMoESynthetic/MultiGate/for[4]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[4]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]
+              param MultiGate/for[4]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[4]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for[5]
+        layer MMoESynthetic/MultiGate/for[5]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[5]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]
+              param MultiGate/for[5]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[5]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for[6]
+        layer MMoESynthetic/MultiGate/for[6]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[6]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]
+              param MultiGate/for[6]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[6]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for[7]
+        layer MMoESynthetic/MultiGate/for[7]/HiddenLayers = HiddenLayers(x=MMoESynthetic/x; widths=(16,)) -> MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/y
+          for MMoESynthetic/MultiGate/for[7]/HiddenLayers/for × 1
+            iteration MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]
+              param MultiGate/for[7]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/Linear/weight: [100, 16]
+              param MultiGate/for[7]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/Linear/bias: [16]
+              op MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/x; out=16, use_bias=true) params(weight=MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/Linear: [N, 16]
+              op MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/y: [N, 16]
+    for MMoESynthetic/MultiGate/for#2 × 2
+      iteration MMoESynthetic/MultiGate/for#2[0]
+        op MMoESynthetic/MultiGate/for#2[0]/Stack = Stack(xs=MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/y; axis=1) -> MMoESynthetic/MultiGate/for#2[0]/Stack: [N, 8, 16]
+        layer MMoESynthetic/MultiGate/for#2[0]/Gate = Gate(x=MMoESynthetic/x, experts=MMoESynthetic/MultiGate/for#2[0]/Stack; hidden=0, use_bias=false) -> MMoESynthetic/MultiGate/for#2[0]/Gate/y
+          param MultiGate/for#2[0]/Gate/Linear.weight -> MMoESynthetic/MultiGate/for#2[0]/Gate/Linear/weight: [100, 8]
+          op MMoESynthetic/MultiGate/for#2[0]/Gate/Linear = Linear(x=MMoESynthetic/x; out=8, use_bias=false) params(weight=MMoESynthetic/MultiGate/for#2[0]/Gate/Linear/weight) -> MMoESynthetic/MultiGate/for#2[0]/Gate/Linear: [N, 8]
+          op MMoESynthetic/MultiGate/for#2[0]/Gate/share = Softmax(x=MMoESynthetic/MultiGate/for#2[0]/Gate/Linear; axis=1) -> MMoESynthetic/MultiGate/for#2[0]/Gate/share: [N, 8]
+          op MMoESynthetic/MultiGate/for#2[0]/Gate/Unsqueeze = Unsqueeze(x=MMoESynthetic/MultiGate/for#2[0]/Gate/share; axis=2) -> MMoESynthetic/MultiGate/for#2[0]/Gate/Unsqueeze: [N, 8, 1]
+          op MMoESynthetic/MultiGate/for#2[0]/Gate/Mul = Mul ".*"(a=MMoESynthetic/MultiGate/for#2[0]/Stack, b=MMoESynthetic/MultiGate/for#2[0]/Gate/Unsqueeze) -> MMoESynthetic/MultiGate/for#2[0]/Gate/Mul: [N, 8, 16]
+          op MMoESynthetic/MultiGate/for#2[0]/Gate/y = Sum(x=MMoESynthetic/MultiGate/for#2[0]/Gate/Mul; axes=(1,), keepdims=false) -> MMoESynthetic/MultiGate/for#2[0]/Gate/y: [N, 16]
+      iteration MMoESynthetic/MultiGate/for#2[1]
+        op MMoESynthetic/MultiGate/for#2[1]/Stack = Stack(xs=MMoESynthetic/MultiGate/for[0]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[1]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[2]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[3]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[4]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[5]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[6]/HiddenLayers/for[0]/y, xs=MMoESynthetic/MultiGate/for[7]/HiddenLayers/for[0]/y; axis=1) -> MMoESynthetic/MultiGate/for#2[1]/Stack: [N, 8, 16]
+        layer MMoESynthetic/MultiGate/for#2[1]/Gate = Gate(x=MMoESynthetic/x, experts=MMoESynthetic/MultiGate/for#2[1]/Stack; hidden=0, use_bias=false) -> MMoESynthetic/MultiGate/for#2[1]/Gate/y
+          param MultiGate/for#2[1]/Gate/Linear.weight -> MMoESynthetic/MultiGate/for#2[1]/Gate/Linear/weight: [100, 8]
+          op MMoESynthetic/MultiGate/for#2[1]/Gate/Linear = Linear(x=MMoESynthetic/x; out=8, use_bias=false) params(weight=MMoESynthetic/MultiGate/for#2[1]/Gate/Linear/weight) -> MMoESynthetic/MultiGate/for#2[1]/Gate/Linear: [N, 8]
+          op MMoESynthetic/MultiGate/for#2[1]/Gate/share = Softmax(x=MMoESynthetic/MultiGate/for#2[1]/Gate/Linear; axis=1) -> MMoESynthetic/MultiGate/for#2[1]/Gate/share: [N, 8]
+          op MMoESynthetic/MultiGate/for#2[1]/Gate/Unsqueeze = Unsqueeze(x=MMoESynthetic/MultiGate/for#2[1]/Gate/share; axis=2) -> MMoESynthetic/MultiGate/for#2[1]/Gate/Unsqueeze: [N, 8, 1]
+          op MMoESynthetic/MultiGate/for#2[1]/Gate/Mul = Mul ".*"(a=MMoESynthetic/MultiGate/for#2[1]/Stack, b=MMoESynthetic/MultiGate/for#2[1]/Gate/Unsqueeze) -> MMoESynthetic/MultiGate/for#2[1]/Gate/Mul: [N, 8, 16]
+          op MMoESynthetic/MultiGate/for#2[1]/Gate/y = Sum(x=MMoESynthetic/MultiGate/for#2[1]/Gate/Mul; axes=(1,), keepdims=false) -> MMoESynthetic/MultiGate/for#2[1]/Gate/y: [N, 16]
+    op MMoESynthetic/MultiGate/y = Stack(xs=MMoESynthetic/MultiGate/for#2[0]/Gate/y, xs=MMoESynthetic/MultiGate/for#2[1]/Gate/y; axis=1) -> MMoESynthetic/MultiGate/y: [N, 2, 16]
+  for MMoESynthetic/for × 2
+    iteration MMoESynthetic/for[0]
+      index MMoESynthetic/for[0]/Index = MMoESynthetic/MultiGate/y[:, 0] -> MMoESynthetic/for[0]/Index: [N, 16]
+      layer MMoESynthetic/for[0]/HiddenLayers = HiddenLayers(x=MMoESynthetic/for[0]/Index; widths=(8,)) -> MMoESynthetic/for[0]/HiddenLayers/for[0]/y
+        for MMoESynthetic/for[0]/HiddenLayers/for × 1
+          iteration MMoESynthetic/for[0]/HiddenLayers/for[0]
+            param for[0]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/for[0]/HiddenLayers/for[0]/Linear/weight: [16, 8]
+            param for[0]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/for[0]/HiddenLayers/for[0]/Linear/bias: [8]
+            op MMoESynthetic/for[0]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/for[0]/Index; out=8, use_bias=true) params(weight=MMoESynthetic/for[0]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/for[0]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/for[0]/HiddenLayers/for[0]/Linear: [N, 8]
+            op MMoESynthetic/for[0]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/for[0]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/for[0]/HiddenLayers/for[0]/y: [N, 8]
+      param for[0]/Linear.weight -> MMoESynthetic/for[0]/Linear/weight: [8, 1]
+      param for[0]/Linear.bias -> MMoESynthetic/for[0]/Linear/bias: [1]
+      op MMoESynthetic/for[0]/Linear = Linear(x=MMoESynthetic/for[0]/HiddenLayers/for[0]/y; out=1, use_bias=true) params(weight=MMoESynthetic/for[0]/Linear/weight, bias=MMoESynthetic/for[0]/Linear/bias) -> MMoESynthetic/for[0]/Linear: [N, 1]
+    iteration MMoESynthetic/for[1]
+      index MMoESynthetic/for[1]/Index = MMoESynthetic/MultiGate/y[:, 1] -> MMoESynthetic/for[1]/Index: [N, 16]
+      layer MMoESynthetic/for[1]/HiddenLayers = HiddenLayers(x=MMoESynthetic/for[1]/Index; widths=(8,)) -> MMoESynthetic/for[1]/HiddenLayers/for[0]/y
+        for MMoESynthetic/for[1]/HiddenLayers/for × 1
+          iteration MMoESynthetic/for[1]/HiddenLayers/for[0]
+            param for[1]/HiddenLayers/for[0]/Linear.weight -> MMoESynthetic/for[1]/HiddenLayers/for[0]/Linear/weight: [16, 8]
+            param for[1]/HiddenLayers/for[0]/Linear.bias -> MMoESynthetic/for[1]/HiddenLayers/for[0]/Linear/bias: [8]
+            op MMoESynthetic/for[1]/HiddenLayers/for[0]/Linear = Linear(x=MMoESynthetic/for[1]/Index; out=8, use_bias=true) params(weight=MMoESynthetic/for[1]/HiddenLayers/for[0]/Linear/weight, bias=MMoESynthetic/for[1]/HiddenLayers/for[0]/Linear/bias) -> MMoESynthetic/for[1]/HiddenLayers/for[0]/Linear: [N, 8]
+            op MMoESynthetic/for[1]/HiddenLayers/for[0]/y = ReLU(x=MMoESynthetic/for[1]/HiddenLayers/for[0]/Linear) -> MMoESynthetic/for[1]/HiddenLayers/for[0]/y: [N, 8]
+      param for[1]/Linear.weight -> MMoESynthetic/for[1]/Linear/weight: [8, 1]
+      param for[1]/Linear.bias -> MMoESynthetic/for[1]/Linear/bias: [1]
+      op MMoESynthetic/for[1]/Linear = Linear(x=MMoESynthetic/for[1]/HiddenLayers/for[0]/y; out=1, use_bias=true) params(weight=MMoESynthetic/for[1]/Linear/weight, bias=MMoESynthetic/for[1]/Linear/bias) -> MMoESynthetic/for[1]/Linear: [N, 1]
+  op MMoESynthetic/y = Concat(xs=MMoESynthetic/for[0]/Linear, xs=MMoESynthetic/for[1]/Linear; axis=1) -> MMoESynthetic/y: [N, 2]
+  output y = MMoESynthetic/y: [N, 2]

@@ -2,6 +2,6 @@ E0092.sinnd:2:9: error[E0092]: `fill` needs a shape with at most one `_` dim, fo
     |
   2 |     y = Reshape(x, [_, _])
     |         ^^^^^^^^^^^^^^^^^^
-   --> std/core.sinnd:243:13
-243 |     let R = fill(shape, prod(S) / prod(known(shape)))
+   --> std/core.sinnd:384:13
+384 |     let R = fill(shape, prod(S) / prod(known(shape)))
     |             ----------------------------------------- in `Reshape`

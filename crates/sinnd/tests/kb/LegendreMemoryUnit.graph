@@ -1,0 +1,37 @@
+model LegendreMemoryUnit
+  doc "\n    The classifier of section 3.2 for permuted MNIST: 784 pixels in a fixed random order, one per\n    step, and a memory of `theta = 784` steps.\n    "
+  hparam hidden = 212
+  hparam order = 256
+  hparam classes = 10
+  hparam feedback = false
+  input LegendreMemoryUnit/pixels: [N, T]
+  op LegendreMemoryUnit/Unsqueeze = Unsqueeze(x=LegendreMemoryUnit/pixels; axis=2) -> LegendreMemoryUnit/Unsqueeze: [N, T, 1]
+  layer LegendreMemoryUnit/LMULayer = LMULayer(x=LegendreMemoryUnit/Unsqueeze; hidden=212, order=256, feedback=false) -> LegendreMemoryUnit/LMULayer/scan:h
+    state LMULayer.transition -> LegendreMemoryUnit/LMULayer/transition: [256, 256]
+    state LMULayer.write -> LegendreMemoryUnit/LMULayer/write: [1, 256]
+    param LMULayer.encode.weight -> LegendreMemoryUnit/LMULayer/encode/weight: [1, 1]
+    param LMULayer.read.weight -> LegendreMemoryUnit/LMULayer/read/weight: [257, 212]
+    param LMULayer.read.bias -> LegendreMemoryUnit/LMULayer/read/bias: [212]
+    param LMULayer.recurrent_weight -> LegendreMemoryUnit/LMULayer/recurrent_weight: [212, 212]
+    op LegendreMemoryUnit/LMULayer/m = zeros(; shape=[N, 256]) -> LegendreMemoryUnit/LMULayer/m: [N, 256]
+    op LegendreMemoryUnit/LMULayer/state_t = zeros(; shape=[N, 212]) -> LegendreMemoryUnit/LMULayer/state_t: [N, 212]
+    scan LegendreMemoryUnit/LMULayer/scan axis=1 reverse=false (x_t=LegendreMemoryUnit/Unsqueeze, m=LegendreMemoryUnit/LMULayer/m, state_t=LegendreMemoryUnit/LMULayer/state_t) -> LegendreMemoryUnit/LMULayer/scan:m: [N, 256], LegendreMemoryUnit/LMULayer/scan:state_t: [N, 212], LegendreMemoryUnit/LMULayer/scan:h: [N, T, 212]
+      element LegendreMemoryUnit/LMULayer/scan/x_t: [N, 1]
+      carry m = LegendreMemoryUnit/LMULayer/scan/m: [N, 256] -> LegendreMemoryUnit/LMULayer/scan/m#2
+      carry state_t = LegendreMemoryUnit/LMULayer/scan/state_t: [N, 212] -> LegendreMemoryUnit/LMULayer/scan/state_t#2
+      yield LegendreMemoryUnit/LMULayer/scan/state_t#2
+      op LegendreMemoryUnit/LMULayer/scan/u = Linear(x=LegendreMemoryUnit/LMULayer/scan/x_t; out=1, use_bias=false) shared LMULayer.encode params(weight=LegendreMemoryUnit/LMULayer/encode/weight) -> LegendreMemoryUnit/LMULayer/scan/u: [N, 1]
+      op LegendreMemoryUnit/LMULayer/scan/MatMul = MatMul "*"(a=LegendreMemoryUnit/LMULayer/scan/m, b=LegendreMemoryUnit/LMULayer/transition) -> LegendreMemoryUnit/LMULayer/scan/MatMul: [N, 256]
+      op LegendreMemoryUnit/LMULayer/scan/MatMul#2 = MatMul "*"(a=LegendreMemoryUnit/LMULayer/scan/u, b=LegendreMemoryUnit/LMULayer/write) -> LegendreMemoryUnit/LMULayer/scan/MatMul#2: [N, 256]
+      op LegendreMemoryUnit/LMULayer/scan/m#2 = Add "+"(a=LegendreMemoryUnit/LMULayer/scan/MatMul, b=LegendreMemoryUnit/LMULayer/scan/MatMul#2) -> LegendreMemoryUnit/LMULayer/scan/m#2: [N, 256]
+      op LegendreMemoryUnit/LMULayer/scan/Concat = Concat(xs=LegendreMemoryUnit/LMULayer/scan/m#2, xs=LegendreMemoryUnit/LMULayer/scan/x_t; axis=1) -> LegendreMemoryUnit/LMULayer/scan/Concat: [N, 257]
+      op LegendreMemoryUnit/LMULayer/scan/read = Linear(x=LegendreMemoryUnit/LMULayer/scan/Concat; out=212, use_bias=true) shared LMULayer.read params(weight=LegendreMemoryUnit/LMULayer/read/weight, bias=LegendreMemoryUnit/LMULayer/read/bias) -> LegendreMemoryUnit/LMULayer/scan/read: [N, 212]
+      op LegendreMemoryUnit/LMULayer/scan/MatMul#3 = MatMul "*"(a=LegendreMemoryUnit/LMULayer/scan/state_t, b=LegendreMemoryUnit/LMULayer/recurrent_weight) -> LegendreMemoryUnit/LMULayer/scan/MatMul#3: [N, 212]
+      op LegendreMemoryUnit/LMULayer/scan/Add = Add "+"(a=LegendreMemoryUnit/LMULayer/scan/read, b=LegendreMemoryUnit/LMULayer/scan/MatMul#3) -> LegendreMemoryUnit/LMULayer/scan/Add: [N, 212]
+      op LegendreMemoryUnit/LMULayer/scan/state_t#2 = tanh(x=LegendreMemoryUnit/LMULayer/scan/Add) -> LegendreMemoryUnit/LMULayer/scan/state_t#2: [N, 212]
+  index LegendreMemoryUnit/Index = LegendreMemoryUnit/LMULayer/scan:h[:, T - 1] -> LegendreMemoryUnit/Index: [N, 212]
+  param Linear.weight -> LegendreMemoryUnit/Linear/weight: [212, 10]
+  param Linear.bias -> LegendreMemoryUnit/Linear/bias: [10]
+  op LegendreMemoryUnit/Linear = Linear(x=LegendreMemoryUnit/Index; out=10, use_bias=true) params(weight=LegendreMemoryUnit/Linear/weight, bias=LegendreMemoryUnit/Linear/bias) -> LegendreMemoryUnit/Linear: [N, 10]
+  op LegendreMemoryUnit/prob = Softmax(x=LegendreMemoryUnit/Linear; axis=-1) -> LegendreMemoryUnit/prob: [N, 10]
+  output prob = LegendreMemoryUnit/prob: [N, 10]

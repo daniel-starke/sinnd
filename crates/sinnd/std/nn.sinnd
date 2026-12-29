@@ -22,129 +22,397 @@ op Embedding(tokens: [S...]; num: int, dim: int) -> (y: [S..., dim]) {
 # --- convolution and pooling ---
 
 @onnx("Conv")
-@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[0]), dilations=dilation,
-           group=groups)
-op Conv1d(x: [N, C, L];
-          out: int, kernel: (int,), stride: (int,) = 1, pad: (int,) = 0, dilation: (int,) = 1,
-          groups: int = 1, use_bias: bool = true)
-    -> (y: [N, out, Lo]) {
-    """1-D convolution over NCL input."""
-    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
-    let Lo = (L + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1
-    param weight: [out, C / groups, kernel[0]]
-    if use_bias {
-        param bias: [out]
-    }
-}
+@onnx_attr(kernel_shape=k, strides=s, pads=p, dilations=d, group=groups)
+@dims(len(S))
+op Conv(x: [N, C, S...];
+        out: int, kernel: (int...), stride: (int...) = 1, pad: (int...) | enum(:same) = 0,
+        dilation: (int...) = 1, groups: int = 1, use_bias: bool = true)
+    -> (y: [N, out, R...]) {
+    """
+    Convolution over `[N, C, spatial...]` input with any number of spatial dims: 1-D (NCL), 2-D
+    (NCHW), 3-D (NCDHW).
 
-@onnx("Conv")
-@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
-           dilations=dilation, group=groups)
-op Conv2d(x: [N, C, H, W];
-          out: int, kernel: (int, int), stride: (int, int) = 1,
-          pad: (int, int) = 0, dilation: (int, int) = 1,
-          groups: int = 1, use_bias: bool = true)
-    -> (y: [N, out, Ho, Wo]) {
-    """2-D convolution over NCHW input."""
+    Args:
+        kernel: one size per spatial dim, or one for all (`kernel=3`).
+        stride, dilation: like `kernel`.
+        pad: zeros added on both sides of every spatial dim (one value for all or one per dim),
+            the begins of all spatial dims followed by their ends (ONNX `pads`), or `:same`:
+            `dilation * (kernel - 1)` per spatial dim, half before and the rest after, so a
+            stride of 1 keeps the size.
+    """
     assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
-    let Ho = (H + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1
-    let Wo = (W + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1) ÷ stride[1] + 1
-    param weight: [out, C / groups, kernel[0], kernel[1]]
-    if use_bias {
-        param bias: [out]
+    let r = len(S)
+    assert r >= 1, "`Conv` needs at least one spatial dim"
+    let k = spread(kernel, r)
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    if pad == :same {
+        # `dilation * (kernel - 1)` zeros per spatial dim, the odd one at the end
+        let p = for i in 0:2 * r {
+            let total = d[i % r] * (k[i % r] - 1)
+            yield ifelse(i < r, total ÷ 2, total - total ÷ 2)
+        }
+    } else {
+        let p = spread(pad, 2 * r)
     }
-}
-
-@onnx("Conv")
-@onnx_attr(kernel_shape=kernel, strides=stride,
-           pads=(pad[0], pad[1], pad[2], pad[0], pad[1], pad[2]), dilations=dilation, group=groups)
-op Conv3d(x: [N, C, D, H, W];
-          out: int, kernel: (int, int, int), stride: (int, int, int) = 1,
-          pad: (int, int, int) = 0, dilation: (int, int, int) = 1,
-          groups: int = 1, use_bias: bool = true)
-    -> (y: [N, out, Do, Ho, Wo]) {
-    """3-D convolution over NCDHW input."""
-    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
-    let Do = (D + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1
-    let Ho = (H + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1) ÷ stride[1] + 1
-    let Wo = (W + 2 * pad[2] - dilation[2] * (kernel[2] - 1) - 1) ÷ stride[2] + 1
-    param weight: [out, C / groups, kernel[0], kernel[1], kernel[2]]
+    let R = for i in 0:r {
+        yield (S[i] + p[i] + p[i + r] - d[i] * (k[i] - 1) - 1) ÷ s[i] + 1
+    }
+    param weight: [out, C / groups, k...]
     if use_bias {
         param bias: [out]
     }
 }
 
 @onnx("ConvTranspose")
-@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
-           output_padding=out_pad, dilations=dilation, group=groups)
-op ConvTranspose2d(x: [N, C, H, W];
-                   out: int, kernel: (int, int), stride: (int, int) = 1,
-                   pad: (int, int) = 0, out_pad: (int, int) = 0, dilation: (int, int) = 1,
-                   groups: int = 1, use_bias: bool = true)
-    -> (y: [N, out, Ho, Wo]) {
-    """2-D transposed convolution over NCHW input."""
+@onnx_attr(kernel_shape=k, strides=s, pads=p, output_padding=o, dilations=d, group=groups)
+@dims(len(S))
+op ConvTranspose(x: [N, C, S...];
+                 out: int, kernel: (int...), stride: (int...) = 1, pad: (int...) = 0,
+                 out_pad: (int...) = 0, dilation: (int...) = 1, groups: int = 1,
+                 use_bias: bool = true)
+    -> (y: [N, out, R...]) {
+    """
+    Transposed convolution over `[N, C, spatial...]` input with any number of spatial dims.
+
+    Args:
+        kernel, stride, dilation: one value per spatial dim, or one for all.
+        pad: removed from both sides of every spatial dim (one value or one per dim), or the
+            begins of all spatial dims followed by their ends.
+        out_pad: added to the end of every spatial dim of the output.
+    """
     assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
-    let Ho = (H - 1) * stride[0] - 2 * pad[0] + dilation[0] * (kernel[0] - 1) + out_pad[0] + 1
-    let Wo = (W - 1) * stride[1] - 2 * pad[1] + dilation[1] * (kernel[1] - 1) + out_pad[1] + 1
-    param weight: [C, out / groups, kernel[0], kernel[1]]
+    let r = len(S)
+    assert r >= 1, "`ConvTranspose` needs at least one spatial dim"
+    let k = spread(kernel, r)
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    let p = spread(pad, 2 * r)
+    let o = spread(out_pad, r)
+    let R = for i in 0:r {
+        yield (S[i] - 1) * s[i] - p[i] - p[i + r] + d[i] * (k[i] - 1) + o[i] + 1
+    }
+    param weight: [C, out / groups, k...]
     if use_bias {
         param bias: [out]
     }
 }
 
-@onnx("MaxPool")
-@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
-           dilations=dilation, ceil_mode=ifelse(ceil, 1, 0))
-op MaxPool2d(x: [N, C, H, W];
-             kernel: (int, int), stride: (int, int) = kernel, pad: (int, int) = 0,
-             dilation: (int, int) = 1, ceil: bool = false)
-    -> (y: [N, C, Ho, Wo]) {
+@onnx("Conv")
+@onnx_attr(strides=s, pads=p, dilations=d, group=groups)
+@dims(len(S))
+op Convolve(x: [N, C, S...], weight: [O, G, K...], bias = nothing;
+            stride: (int...) = 1, pad: (int...) | enum(:same) = 0, dilation: (int...) = 1,
+            groups: int = 1)
+    -> (y: [N, O, R...]) {
     """
-    2-D max pooling over NCHW input.
+    Convolution with the weight `[O, C / groups, kernel...]` (and optional bias `[O]`) as tensor
+    inputs, for any number of spatial dims.
+
+    For kernels computed in the graph, such as standardized weights (NFNet); `Conv` owns its
+    weight instead.
+    """
+    assert C == G * groups && O % groups == 0, "`groups` must divide the channel counts"
+    let r = len(S)
+    assert r >= 1, "`Convolve` needs at least one spatial dim"
+    assert len(K) == r, "the weight needs one kernel dim per spatial dim"
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    if pad == :same {
+        # `dilation * (kernel - 1)` zeros per spatial dim, the odd one at the end
+        let p = for i in 0:2 * r {
+            let total = d[i % r] * (K[i % r] - 1)
+            yield ifelse(i < r, total ÷ 2, total - total ÷ 2)
+        }
+    } else {
+        let p = spread(pad, 2 * r)
+    }
+    let R = for i in 0:r {
+        yield (S[i] + p[i] + p[i + r] - d[i] * (K[i] - 1) - 1) ÷ s[i] + 1
+    }
+}
+
+@onnx("ConvTranspose")
+@onnx_attr(strides=s, pads=p, output_padding=o, dilations=d, group=groups)
+@dims(len(S))
+op ConvolveTranspose(x: [N, C, S...], weight: [I, G, K...], bias = nothing;
+                     stride: (int...) = 1, pad: (int...) = 0, out_pad: (int...) = 0,
+                     dilation: (int...) = 1, groups: int = 1)
+    -> (y: [N, O, R...]) {
+    """
+    Transposed convolution with the weight `[C, out / groups, kernel...]` (and optional bias
+    `[out]`) as tensor inputs, for any number of spatial dims.
+
+    For kernels computed in the graph, such as weight-normalized or modulated weights;
+    `ConvTranspose` owns its weight instead.
+    """
+    assert I == C, "the weight needs one row per input channel"
+    assert C % groups == 0, "`groups` must divide the channel counts"
+    let r = len(S)
+    assert r >= 1, "`ConvolveTranspose` needs at least one spatial dim"
+    assert len(K) == r, "the weight needs one kernel dim per spatial dim"
+    let O = G * groups
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    let p = spread(pad, 2 * r)
+    let o = spread(out_pad, r)
+    let R = for i in 0:r {
+        yield (S[i] - 1) * s[i] - p[i] - p[i + r] + d[i] * (K[i] - 1) + o[i] + 1
+    }
+}
+
+layer VoxelNeighbors(@dtype(:int64) coords: [P, 3]; kernel: int = 3)
+    -> (indices: [P, kernel * kernel * kernel]) {
+    """
+    The neighbors of every active voxel of a sparse 3D grid for a submanifold convolution: for
+    each offset `(dx, dy, dz)` of a `kernel`^3 cube around the voxel (row-major, `dz` fastest)
+    the index of the voxel at `coords + offset`, or `P` if that voxel is not active. Coordinates
+    are distinct non-negative integers below 2^20 - kernel; the lookup sorts the voxel keys and
+    finds every neighbor key by its rank (`CumSum`), so it needs no dense grid.
+    """
+    let r = kernel ÷ 2
+    let K = kernel * kernel * kernel
+    let stride = 1048576
+    step = arange(K)
+    offsets = Stack(FloorDiv(step, kernel * kernel), Mod(FloorDiv(step, kernel), kernel),
+                    Mod(step, kernel), axis=1) .- r                        # [K, 3]
+    shifted = coords .+ r
+    keys = (shifted[:, 0] .* stride .+ shifted[:, 1]) .* stride .+ shifted[:, 2]
+    moved = Unsqueeze(shifted, axis=1) .+ offsets                  # [P, K, 3]
+    wanted = (moved[:, :, 0] .* stride .+ moved[:, :, 1]) .* stride .+ moved[:, :, 2]
+    order = ArgSort(keys)
+    sorted = Gather(keys, order)
+    # `2 key` and `2 query + 1` sort every key before the queries equal to it, without ties
+    merged = ArgSort(Concat(sorted .* 2, Reshape(wanted, [P * K]) .* 2 .+ 1, axis=0))
+    rank = CumSum(Where(merged .< P, 1, 0))
+    place = Gather(ArgSort(merged), arange(P + P * K, start=P))
+    below = Reshape(Gather(rank, place), [P, K]) .- 1                      # last key <= query
+    at = max(below, 0)
+    found = (below .>= 0) .& (Gather(sorted, at) .== wanted)
+    indices = Where(found, Gather(order, at), P)
+}
+
+layer SubmanifoldConv3d(x: [P, C], @dtype(:int64) neighbors: [P, K]; out: int, kernel: int = 3,
+                        use_bias: bool = true) -> (y: [P, out]) {
+    """
+    Submanifold sparse 3D convolution (spconv `SubMConv3d`): outputs only at the active voxels,
+    `y[p] = sum over offsets k of weight[:, k] * x[neighbors[p, k]]`, missing neighbors (index
+    `P`) count as zero. `neighbors` comes from `VoxelNeighbors` and can be shared by all
+    convolutions on the same voxels. The weight has the spconv layout
+    `[out, kernel, kernel, kernel, C]`.
+    """
+    assert K == kernel * kernel * kernel, "`neighbors` must have `kernel`^3 columns"
+    param weight: [out, kernel, kernel, kernel, C]
+    padded = Concat(x, zeros([1, C]), axis=0)
+    gathered = Reshape(Gather(padded, neighbors), [P, K * C])
+    y = gathered * Reshape(Permute(weight, (1, 2, 3, 4, 0)), [K * C, out])
+    if use_bias {
+        param bias: [out]
+        y = y .+ bias
+    }
+}
+
+@onnx("DeformConv", version=19)
+@onnx_inputs(x, weight, offset, bias, mask)
+@onnx_attr(kernel_shape=k, strides=s, pads=p, dilations=d, group=groups,
+           offset_group=offset_groups)
+@dims(len(S))
+op DeformConv(x: [N, C, S...], offset: [N, P, R...], mask: [N, M, R...] = nothing;
+              out: int, kernel: (int...), stride: (int...) = 1, pad: (int...) | enum(:same) = 0,
+              dilation: (int...) = 1, groups: int = 1, offset_groups: int = 1,
+              use_bias: bool = true)
+    -> (y: [N, out, R...]) {
+    """
+    Deformable convolution (DCN, DCNv2 with `mask`): every kernel tap samples the input
+    (multi)linearly at its regular position plus a learned offset, zero outside the input.
+
+    Args:
+        offset: one shift per spatial dim (`(dy, dx)` in 2-D) per offset group and kernel tap in
+            row-major order, in input pixels.
+        mask: modulation scalar per offset group and kernel tap (DCNv2), usually a sigmoid.
+        offset_groups: groups of input channels that share one set of offsets.
+    """
+    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
+    assert C % offset_groups == 0, "`offset_groups` must divide the input channels"
+    let r = len(S)
+    assert r >= 1, "`DeformConv` needs at least one spatial dim"
+    let k = spread(kernel, r)
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    if pad == :same {
+        # `dilation * (kernel - 1)` zeros per spatial dim, the odd one at the end
+        let p = for i in 0:2 * r {
+            let total = d[i % r] * (k[i % r] - 1)
+            yield ifelse(i < r, total ÷ 2, total - total ÷ 2)
+        }
+    } else {
+        let p = spread(pad, 2 * r)
+    }
+    let taps = offset_groups * prod(k)
+    assert P == r * taps, "`offset` needs one channel per spatial dim, offset group and tap"
+    if !isnothing(mask) {
+        assert M == taps, "`mask` needs one channel per offset group and kernel tap"
+    }
+    let expected = for i in 0:r {
+        yield (S[i] + p[i] + p[i + r] - d[i] * (k[i] - 1) - 1) ÷ s[i] + 1
+    }
+    assert [R...] == [expected...], "`offset` must have the size of the output"
+    param weight: [out, C / groups, k...]
+    if use_bias {
+        param bias: [out]
+    }
+}
+
+layer PatchEmbed(x: [N, C, H, W]; dim: int, patch: int) -> (y: [N, L, dim]) {
+    """
+    Splits the image into `patch` x `patch` patches and projects each to a `dim`-sized token
+    (ViT): a convolution with kernel and stride `patch`, then the patches in row-major order.
+    """
+    assert H % patch == 0 && W % patch == 0, "`patch` must divide the image size"
+    let L = (H / patch) * (W / patch)
+    p = Conv(x, out=dim, kernel=patch, stride=patch)
+    y = Permute(Reshape(p, [N, dim, L]), (0, 2, 1))
+}
+
+@onnx("MaxPool")
+@onnx_attr(kernel_shape=k, strides=s, pads=p, dilations=d, ceil_mode=ifelse(ceil, 1, 0))
+@dims(len(S))
+op MaxPool(x: [N, C, S...];
+           kernel: (int...), stride: (int...) = kernel, pad: (int...) | enum(:same) = 0,
+           dilation: (int...) = 1, ceil: bool = false)
+    -> (y: [N, C, R...]) {
+    """
+    Max pooling over `[N, C, spatial...]` input with any number of spatial dims.
+
+    Args:
+        kernel: one size per spatial dim, or one for all.
+        stride: defaults to the kernel size.
+        pad: like `pad` of `Conv`; padded positions never win.
+        ceil: round the output size up instead of down.
+    """
+    let r = len(S)
+    assert r >= 1, "`MaxPool` needs at least one spatial dim"
+    let k = spread(kernel, r)
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    if pad == :same {
+        # `dilation * (kernel - 1)` zeros per spatial dim, the odd one at the end
+        let p = for i in 0:2 * r {
+            let total = d[i % r] * (k[i % r] - 1)
+            yield ifelse(i < r, total ÷ 2, total - total ÷ 2)
+        }
+    } else {
+        let p = spread(pad, 2 * r)
+    }
+    if ceil {
+        let R = for i in 0:r {
+            yield cdiv(S[i] + p[i] + p[i + r] - d[i] * (k[i] - 1) - 1, s[i]) + 1
+        }
+    } else {
+        let R = for i in 0:r {
+            yield (S[i] + p[i] + p[i + r] - d[i] * (k[i] - 1) - 1) ÷ s[i] + 1
+        }
+    }
+}
+
+@onnx("MaxPool")
+@onnx_attr(kernel_shape=k, strides=s, pads=p, dilations=d, ceil_mode=ifelse(ceil, 1, 0))
+@dims(len(S))
+op MaxPoolIndexed(x: [N, C, S...];
+                  kernel: (int...), stride: (int...) = kernel, pad: (int...) | enum(:same) = 0,
+                  dilation: (int...) = 1, ceil: bool = false)
+    -> (y: [N, C, R...], indices: [N, C, R...]) {
+    """
+    `MaxPool` that also returns where every maximum came from, for `MaxUnpool`:
+    `(p, where) = MaxPoolIndexed(x, kernel=2)`. The indices count the elements of the whole
+    input in row-major order, batch and channel included (ONNX `MaxPool`).
 
     Args:
         stride: defaults to the kernel size.
         ceil: round the output size up instead of down.
     """
-    let h = H + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1
-    let w = W + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1
-    if ceil {
-        let Ho = cdiv(h, stride[0]) + 1
-        let Wo = cdiv(w, stride[1]) + 1
+    let r = len(S)
+    assert r >= 1, "`MaxPoolIndexed` needs at least one spatial dim"
+    let k = spread(kernel, r)
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    if pad == :same {
+        # `dilation * (kernel - 1)` zeros per spatial dim, the odd one at the end
+        let p = for i in 0:2 * r {
+            let total = d[i % r] * (k[i % r] - 1)
+            yield ifelse(i < r, total ÷ 2, total - total ÷ 2)
+        }
     } else {
-        let Ho = h ÷ stride[0] + 1
-        let Wo = w ÷ stride[1] + 1
+        let p = spread(pad, 2 * r)
     }
+    if ceil {
+        let R = for i in 0:r {
+            yield cdiv(S[i] + p[i] + p[i + r] - d[i] * (k[i] - 1) - 1, s[i]) + 1
+        }
+    } else {
+        let R = for i in 0:r {
+            yield (S[i] + p[i] + p[i + r] - d[i] * (k[i] - 1) - 1) ÷ s[i] + 1
+        }
+    }
+}
+
+@dims(len(S))
+op MaxUnpool(x: [N, C, S...], indices: [N, C, S...]; size: (int...)) -> (y: [N, C, R...]) {
+    """
+    Inverse of `MaxPoolIndexed`: writes every value of `x` to the position `indices` names in
+    an output of the spatial `size` of the pooled input and fills the other positions with zeros
+    (the upsampling of SegNet): `MaxUnpool(p, where, size=(H, W))`.
+    """
+    assert len(S) >= 1, "`MaxUnpool` needs at least one spatial dim"
+    let R = spread(size, len(S))
 }
 
 @onnx("AveragePool")
-@onnx_attr(kernel_shape=kernel, strides=stride, pads=(pad[0], pad[1], pad[0], pad[1]),
-           ceil_mode=ifelse(ceil, 1, 0), count_include_pad=ifelse(count_pad, 1, 0))
-op AvgPool2d(x: [N, C, H, W];
-             kernel: (int, int), stride: (int, int) = kernel, pad: (int, int) = 0,
-             ceil: bool = false, count_pad: bool = false)
-    -> (y: [N, C, Ho, Wo]) {
+@onnx_attr(kernel_shape=k, strides=s, pads=p, ceil_mode=ifelse(ceil, 1, 0),
+           count_include_pad=ifelse(count_pad, 1, 0))
+@dims(len(S))
+op AvgPool(x: [N, C, S...];
+           kernel: (int...), stride: (int...) = kernel, pad: (int...) | enum(:same) = 0,
+           ceil: bool = false, count_pad: bool = false)
+    -> (y: [N, C, R...]) {
     """
-    2-D average pooling over NCHW input.
+    Average pooling over `[N, C, spatial...]` input with any number of spatial dims.
 
     Args:
+        kernel: one size per spatial dim, or one for all.
         stride: defaults to the kernel size.
+        pad: like `pad` of `Conv`.
         ceil: round the output size up instead of down.
         count_pad: count padded zeros in the average.
     """
-    let h = H + 2 * pad[0] - kernel[0]
-    let w = W + 2 * pad[1] - kernel[1]
-    if ceil {
-        let Ho = cdiv(h, stride[0]) + 1
-        let Wo = cdiv(w, stride[1]) + 1
+    let r = len(S)
+    assert r >= 1, "`AvgPool` needs at least one spatial dim"
+    let k = spread(kernel, r)
+    let s = spread(stride, r)
+    if pad == :same {
+        # `dilation * (kernel - 1)` zeros per spatial dim, the odd one at the end
+        let p = for i in 0:2 * r {
+            let total = k[i % r] - 1
+            yield ifelse(i < r, total ÷ 2, total - total ÷ 2)
+        }
     } else {
-        let Ho = h ÷ stride[0] + 1
-        let Wo = w ÷ stride[1] + 1
+        let p = spread(pad, 2 * r)
+    }
+    if ceil {
+        let R = for i in 0:r {
+            yield cdiv(S[i] + p[i] + p[i + r] - k[i], s[i]) + 1
+        }
+    } else {
+        let R = for i in 0:r {
+            yield (S[i] + p[i] + p[i + r] - k[i]) ÷ s[i] + 1
+        }
     }
 }
 
-op GlobalAvgPool2d(x: [N, C, H, W]) -> (y: [N, C]) {
-    """Mean over the spatial dims of NCHW input."""
+@dims(len(S))
+op GlobalAvgPool(x: [N, C, S...]) -> (y: [N, C]) {
+    """Mean over the spatial dims of `[N, C, spatial...]` input."""
+    assert len(S) >= 1, "`GlobalAvgPool` needs at least one spatial dim"
 }
 
 @onnx("Pad")
@@ -169,30 +437,151 @@ op Pad(x: [S...]; pads: (int...), mode: enum(:constant, :reflect, :edge, :wrap) 
 
 @onnx("Resize")
 @onnx_inputs(x, nothing, scales, sizes)
-@onnx_attr(mode=mode)
-op Resize(x: [N, C, H, W];
-          size: (int, int) = nothing, scale: (int, int) = nothing,
-          mode: enum(:nearest, :linear, :cubic) = :nearest)
-    -> (y: [N, C, Ho, Wo]) {
+@onnx_attr(mode=mode, coordinate_transformation_mode=coordinates,
+           antialias=ifelse(antialias, 1, 0), exclude_outside=ifelse(antialias, 1, 0),
+           cubic_coeff_a=ifelse(antialias && mode == :cubic, -0.5, -0.75), axes=axes)
+@dims(len(S))
+op Resize(x: [N, C, S...];
+          size: (int...) = nothing, scale: ((int | float)...) = nothing,
+          mode: enum(:nearest, :linear, :cubic) = :nearest,
+          coordinates: enum(:half_pixel, :align_corners, :asymmetric, :pytorch_half_pixel) =
+          :half_pixel,
+          antialias: bool = false)
+    -> (y: [N, C, R...]) {
     """
-    Resizes the spatial dims of NCHW input.
+    Resizes the spatial dims of `[N, C, spatial...]` input (any number of spatial dims).
 
     Args:
-        size: output size `(Ho, Wo)`.
-        scale: integer factors; used if `size` is `nothing`.
+        size: output size per spatial dim, or one for all.
+        scale: factors per spatial dim or one for all (ONNX `scales`), integer or float; the
+            output is `floor(in * scale)`; used if `size` is `nothing`.
+        coordinates: how output positions map to input positions (ONNX
+            `coordinate_transformation_mode`): `:half_pixel` aligns pixel centers,
+            `:align_corners` the corner pixels (Caffe `Interp`, PyTorch `align_corners=True`),
+            `:asymmetric` multiplies the index by the input-to-output ratio,
+            `:pytorch_half_pixel` is `:half_pixel` except for an output size of 1.
+        antialias: when downsampling, widen the `:linear` or `:cubic` filter by the inverse scale
+            (PyTorch `antialias=True`, Pillow); `:cubic` then uses the coefficient -0.5 instead
+            of -0.75 and, like PyTorch, both renormalize the weights at the borders (ONNX
+            `antialias`, `exclude_outside`, `cubic_coeff_a`).
     """
+    let r = len(S)
+    assert r >= 1, "`Resize` needs at least one spatial dim"
+    let axes = for i in 0:r {
+        yield i + 2
+    }
     if isnothing(size) {
         assert !isnothing(scale), "`Resize` needs `size` or `scale`"
-        let Ho = H * scale[0]
-        let Wo = W * scale[1]
-        let scales = (1.0, 1.0, 1.0 * scale[0], 1.0 * scale[1])
+        let scales = spread(scale, r)
+        let R = for i in 0:r {
+            yield floor(S[i] * scales[i])
+        }
         let sizes = nothing
     } else {
-        let Ho = size[0]
-        let Wo = size[1]
+        let R = spread(size, r)
         let scales = nothing
-        let sizes = (N, C, size[0], size[1])
+        let sizes = R
     }
+}
+
+@onnx("DepthToSpace")
+@onnx_attr(blocksize=factor, mode="CRD")
+op PixelShuffle(x: [N, C, H, W]; factor: int) -> (y: [N, Co, H * factor, W * factor]) {
+    """
+    Sub-pixel rearrangement of ESPCN: channel `c * factor² + i * factor + j` becomes the pixel
+    `(i, j)` of the `factor × factor` block of output channel `c` (PyTorch order).
+    """
+    assert C % (factor * factor) == 0, "`factor²` must divide the channels"
+    let Co = C / (factor * factor)
+}
+
+layer PixelUnshuffle(x: [N, C, H, W]; factor: int) -> (y: [N, C * factor * factor, Ho, Wo]) {
+    """The inverse of `PixelShuffle`: every `factor × factor` block becomes `factor²` channels."""
+    let Ho = H / factor
+    let Wo = W / factor
+    blocks = Reshape(x, [N, C, Ho, factor, Wo, factor])
+    y = Reshape(Permute(blocks, (0, 1, 3, 5, 2, 4)), [N, C * factor * factor, Ho, Wo])
+}
+
+@onnx("GridSample", version=20)
+@onnx_attr(mode=mode, padding_mode=padding, align_corners=ifelse(align_corners, 1, 0))
+@dims(len(S))
+op GridSample(x: [N, C, S...], grid: [N, R..., D];
+              mode: enum(:linear, :nearest, :cubic) = :linear,
+              padding: enum(:zeros, :border, :reflection) = :zeros, align_corners: bool = false)
+    -> (y: [N, C, R...]) {
+    """
+    Samples `[N, C, spatial...]` input at the points of `grid` (spatial transformer networks,
+    deformable attention), given as coordinates in `[-1, 1]` from the first to the last border
+    of every spatial dim, the last spatial dim first: `(x, y)` in 2-D, `(x, y, z)` in 3-D.
+
+    Args:
+        padding: value of samples outside the input: zero, the nearest border value, or the
+            value mirrored at the border.
+        align_corners: `-1` and `1` are the centers of the corner pixels instead of their outer
+            edges.
+    """
+    assert len(S) >= 1, "`GridSample` needs at least one spatial dim"
+    assert D == len(S) && len(R) == len(S), "`grid` needs one coordinate per spatial dim"
+}
+
+# --- detection ---
+
+@onnx("MaxRoiPool")
+@onnx_attr(pooled_shape=size, spatial_scale=scale)
+op RoiPool(x: [N, C, H, W], rois: [R, 5]; size: (int, int), scale: float = 1.0)
+    -> (y: [R, C, Ho, Wo]) {
+    """
+    RoI max pooling of Fast R-CNN: every region of interest, given as `(batch index, x1, y1, x2,
+    y2)` in input image coordinates, is rounded to the feature grid and max pooled to `size`.
+
+    Args:
+        scale: factor from image to feature coordinates, e.g. `1/16` for a stride of 16.
+    """
+    let Ho = size[0]
+    let Wo = size[1]
+}
+
+@onnx("RoiAlign")
+@onnx_attr(output_height=size[0], output_width=size[1], spatial_scale=scale,
+           sampling_ratio=samples, mode=mode, coordinate_transformation_mode=coordinates)
+op RoiAlign(x: [N, C, H, W], rois: [R, 4], batch_indices: [R];
+            size: (int, int), scale: float = 1.0, samples: int = 0,
+            mode: enum(:avg, :max) = :avg,
+            coordinates: enum(:half_pixel, :output_half_pixel) = :half_pixel)
+    -> (y: [R, C, Ho, Wo]) {
+    """
+    RoIAlign of Mask R-CNN: pools every region of interest `(x1, y1, x2, y2)` of the image
+    `batch_indices` to `size` from bilinear samples, without rounding to the feature grid.
+
+    Args:
+        scale: factor from image to feature coordinates, e.g. `1/16` for a stride of 16.
+        samples: sampling points per bin and axis; `0` adapts them to the region size.
+        coordinates: `:half_pixel` shifts by half a pixel (aligned), `:output_half_pixel` does not
+            (the original Mask R-CNN).
+    """
+    let Ho = size[0]
+    let Wo = size[1]
+}
+
+@onnx("NonMaxSuppression")
+@onnx_inputs(boxes, scores, max_boxes, iou_threshold, score_threshold)
+@onnx_attr(center_point_box=ifelse(center, 1, 0))
+op NonMaxSuppression(boxes: [B, K, 4], scores: [B, C, K];
+                     max_boxes: int, iou_threshold: float, score_threshold: float = nothing,
+                     center: bool = false)
+    -> (selected: [_, 3]) {
+    """
+    Greedy non-maximum suppression per image and class: keeps the boxes in order of their score
+    and drops every box whose IoU with a kept box exceeds `iou_threshold`. The result rows are
+    `(batch index, class index, box index)`; their number depends on the values.
+
+    Args:
+        max_boxes: most boxes kept per image and class.
+        score_threshold: drops boxes with a lower score first; `nothing` keeps all.
+        center: boxes are `(x center, y center, width, height)` instead of `(y1, x1, y2, x2)`.
+    """
+    assert max_boxes >= 1, "`max_boxes` must be positive"
 }
 
 # --- normalization ---
@@ -215,11 +604,31 @@ op BatchNorm(x: [N, C, S...]; eps: float = 1e-5, momentum: float = 0.9) -> (y: [
 }
 
 @onnx("LayerNormalization", version=17)
+@onnx_decompose_if(a != len(S) - 1 || !affine)
 @onnx_attr(axis=-1, epsilon=eps)
-op LayerNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
-    """Normalizes over the last dim, then scales and shifts."""
-    param scale: [D]
-    param bias: [D]
+op LayerNorm(x: [S...]; axis: int = -1, eps: float = 1e-5, affine: bool = true,
+             use_bias: bool = true)
+    -> (y: [S...]) {
+    """
+    Normalizes over the dim `axis`, then scales and shifts.
+
+    Args:
+        axis: the normalized dim, the last one by default; `axis=1` normalizes the channels of
+            `[N, C, H, W]` maps (ONNX `LayerNormalization` normalizes over all dims from its
+            `axis` on, so only the last dim maps to it).
+        affine: learn `scale` and `bias`; without them the op only normalizes, as before an adaLN
+            modulation (exported as its decomposition, since ONNX requires a scale).
+        use_bias: `false` leaves out only the `bias`.
+    """
+    assert len(S) >= 1, "`LayerNorm` needs at least one dim"
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let D = S[a]
+    if affine {
+        param scale: [D]
+        if use_bias {
+            param bias: [D]
+        }
+    }
 }
 
 @onnx("GroupNormalization", version=21)
@@ -231,11 +640,67 @@ op GroupNorm(x: [N, C, S...]; groups: int, eps: float = 1e-5) -> (y: [N, C, S...
     param bias: [C]
 }
 
+@onnx("InstanceNormalization")
+@onnx_decompose_if(!affine)
+@onnx_attr(epsilon=eps)
+op InstanceNorm(x: [N, C, S...]; eps: float = 1e-5, affine: bool = true) -> (y: [N, C, S...]) {
+    """
+    Normalizes every channel of every sample over the spatial dims, then scales and shifts per
+    channel.
+
+    Args:
+        affine: learn the per-channel `scale` and `bias`; without them the op only normalizes
+            (exported as its decomposition, since ONNX `InstanceNormalization` requires both).
+    """
+    if affine {
+        param scale: [C]
+        param bias: [C]
+    }
+}
+
 @onnx("RMSNormalization", version=23)
 @onnx_attr(axis=-1, epsilon=eps)
 op RMSNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
     """Divides by the root mean square over the last dim, then scales."""
     param scale: [D]
+}
+
+@onnx("LRN")
+@onnx_attr(size=size, alpha=alpha, beta=beta, bias=bias)
+op LocalResponseNorm(x: [N, C, S...]; size: int, alpha: float = 1e-4, beta: float = 0.75,
+                     bias: float = 1.0)
+    -> (y: [N, C, S...]) {
+    """
+    Local response normalization across channels (AlexNet).
+
+    `y = x / (bias + alpha / size * Σ x²)^beta`, the sum over the `size` neighbouring channels
+    centered at each channel (ONNX `LRN` convention: `alpha` is divided by `size`).
+    """
+    assert size > 0, "`size` must be positive"
+}
+
+layer L2Normalize(x: [S...]; axis: int = -1, eps: float = 1e-12,
+                  guard: enum(:max, :inside, :add) = :max)
+    -> (y: [S...]) {
+    """
+    Scales `x` to unit L2 norm along `axis`, such as the embeddings of a cosine similarity.
+
+    Args:
+        eps: keeps a zero vector from dividing by 0; `0.0` divides by the plain norm.
+        guard: `:max` divides by `max(norm, eps)` (PyTorch `normalize`), `:inside` by
+            `sqrt(norm^2 + eps)`, `:add` by `norm + eps`.
+    """
+    squares = Sum(x .* x, axes=axis, keepdims=true)
+    if eps == 0.0 {
+        norm = sqrt(squares)
+    } else if guard == :max {
+        norm = max(sqrt(squares), eps)
+    } else if guard == :inside {
+        norm = sqrt(squares + eps)
+    } else {
+        norm = sqrt(squares) + eps
+    }
+    y = x ./ norm
 }
 
 # --- activations ---
@@ -251,6 +716,25 @@ op LeakyReLU(x: [S...]; slope: float = 0.01) -> (y: [S...]) {
     """`x` for positive `x`, else `slope * x`, elementwise."""
 }
 
+@onnx("Elu")
+@onnx_attr(alpha=alpha)
+op ELU(x: [S...]; alpha: float = 1.0) -> (y: [S...]) {
+    """Exponential linear unit: `x` for positive `x`, else `alpha * (exp(x) - 1)`, elementwise."""
+}
+
+@onnx("PRelu")
+op PReLU(x: [N, C, S...]) -> (y: [N, C, S...]) {
+    """
+    Parametric ReLU: `x` for positive `x`, else `slope * x`, with a learned slope per channel of
+    `[N, C, ...]` input (He et al. 2015).
+    """
+    let unit_dims = for d in S {
+        yield 1
+    }
+    param slope: [C, unit_dims...]
+    "Slope of the negative part per channel, `[C, 1, ...]` to broadcast over the spatial dims."
+}
+
 @onnx("Gelu", version=20)
 @onnx_attr(approximate=approximate)
 op GELU(x: [S...]; approximate: enum(:none, :tanh) = :none) -> (y: [S...]) {
@@ -264,6 +748,37 @@ op SiLU(x: [S...]) -> (y: [S...]) {
 @onnx("Sigmoid")
 op Sigmoid(x: [S...]) -> (y: [S...]) {
     """Elementwise logistic function, the layer form of `sigmoid`."""
+}
+
+@onnx("Softplus")
+op Softplus(x: [S...]) -> (y: [S...]) {
+    """Elementwise `log(1 + exp(x))`, a smooth ReLU (e.g. the step size of Mamba)."""
+}
+
+@onnx("HardSigmoid")
+@onnx_attr(alpha=alpha, beta=beta)
+op HardSigmoid(x: [S...]; alpha: float = 1.0 / 6, beta: float = 0.5) -> (y: [S...]) {
+    """
+    Piecewise linear sigmoid `max(0, min(1, alpha * x + beta))` elementwise (MobileNetV3).
+
+    The defaults give `ReLU6(x + 3) / 6` of PyTorch and MobileNetV3; ONNX `HardSigmoid` defaults
+    to `alpha = 0.2`.
+    """
+}
+
+@onnx("HardSwish")
+op HardSwish(x: [S...]) -> (y: [S...]) {
+    """Hard swish `x .* HardSigmoid(x)`, `x * ReLU6(x + 3) / 6` elementwise (MobileNetV3)."""
+}
+
+@onnx("Mish")
+op Mish(x: [S...]) -> (y: [S...]) {
+    """Smooth self-gated activation `x .* tanh(Softplus(x))`."""
+}
+
+layer QuickGELU(x: [S...]) -> (y: [S...]) {
+    """Sigmoid approximation of GELU: `x .* sigmoid(1.702 * x)`, the activation of CLIP."""
+    y = x .* sigmoid(1.702 * x)
 }
 
 @onnx("Tanh")
@@ -292,24 +807,81 @@ op Dropout(x: [S...]; p: float = 0.5) -> (y: [S...]) {
 # --- attention ---
 
 @onnx("Attention", version=23)
-@onnx_attr(q_num_heads=heads, kv_num_heads=heads, is_causal=ifelse(causal, 1, 0))
+@onnx_decompose_if(!isnothing(window) || softcap > 0.0 && (causal || masked))
+@onnx_attr(q_num_heads=heads, kv_num_heads=kv_heads, is_causal=ifelse(causal, 1, 0), scale=scale,
+           softcap=softcap)
 @repeat(heads)
-op ScaledDotProductAttention(q: [N, T, D], k: [N, S, D], v: [N, S, E], mask = nothing;
-                             heads: int = 1, causal: bool = false)
+op ScaledDotProductAttention(q: [N, T, D], k: [N, S, Dk], v: [N, S, Ek], mask = nothing;
+                             heads: int = 1, kv_heads: int = heads, causal: bool = false,
+                             scale: float = nothing, softcap: float = 0.0,
+                             window: int = nothing)
     -> (y: [N, T, E]) {
     """
     `Softmax(q * k' / √Dh .+ mask) * v` per head, without projections.
 
+    The scores are capped first (`softcap`), then masked: `causal`, `window` and `mask` add up.
+
     Args:
         mask: additive mask broadcastable to `[N, heads, T, S]`.
+        kv_heads: heads of `k` and `v` (grouped-query attention); query head `h` reads key and
+            value head `h ÷ (heads / kv_heads)`.
         causal: mask out keys after the query position.
+        scale: factor of the scores; `1 / √Dh` if `nothing`.
+        softcap: cap the scores to `softcap * tanh(scores / softcap)` (Gemma 2); `0` disables.
+        window: sliding window; with `causal` the query `t` sees the keys `t - window < s <= t`,
+            without it the keys `|t - s| <= window ÷ 2`.
     """
-    assert D % heads == 0 && E % heads == 0, "`heads` must divide the feature dims"
+    assert D % heads == 0, "`heads` must divide the query dim"
+    assert heads % kv_heads == 0, "`heads` must be a multiple of `kv_heads`"
+    assert Dk == kv_heads * (D / heads), "the keys need `kv_heads` heads of the query head dim"
+    assert Ek % kv_heads == 0, "`kv_heads` must divide the value dim"
+    let E = heads * (Ek / kv_heads)
+    let masked = !isnothing(mask)
+}
+
+@onnx("RotaryEmbedding", version=23)
+@onnx_attr(interleaved=ifelse(interleaved, 1, 0), num_heads=heads, rotary_embedding_dim=dim)
+op RotaryEmbedding(x: [N, T, D], cos_cache: [N, T, R], sin_cache: [N, T, R];
+                   heads: int, interleaved: bool = false, dim: int = nothing)
+    -> (y: [N, T, D]) {
+    """
+    Rotary position embedding (RoPE): rotates the pairs of the first `dim` features of every
+    head by the angles of `cos_cache` and `sin_cache`, `(x1, x2)` to
+    `(x1 cos - x2 sin, x1 sin + x2 cos)`; the other features pass unchanged.
+
+    Args:
+        cos_cache: cosines of the angles per position, `R = dim / 2` (see `RotaryCache`).
+        interleaved: pairs are neighbors `(2i, 2i + 1)` (GPT-J), else the two halves
+            `(i, i + dim / 2)` (GPT-NeoX, LLaMA).
+        dim: the rotated features per head; all of them if `nothing` (partial rotary).
+    """
+    assert D % heads == 0, "`heads` must divide the feature dim"
+    let Dh = D / heads
+    let rotary = ifelse(isnothing(dim), Dh, dim)
+    assert rotary % 2 == 0 && rotary <= Dh, "`dim` must be even and at most the head dim"
+    assert 2R == rotary, "the caches need `dim / 2` angles per position"
+}
+
+layer RotaryCache(@dtype(:float32) positions: [N, T]; dim: int, theta: float = 10000.0)
+    -> (cos_cache: [N, T, R], sin_cache: [N, T, R]) {
+    """
+    Angles of plain RoPE for `RotaryEmbedding`: `positions * theta^(-2i / dim)` for
+    `i = 0 .. dim/2 - 1`, as cosines and sines.
+    """
+    assert dim % 2 == 0, "`dim` must be even"
+    let R = dim / 2
+    let frequencies = for i in 0:R {
+        yield theta^(-2.0 * i / dim)
+    }
+    angles = Unsqueeze(positions, axis=-1) .* const(frequencies)      # [N, T, R]
+    cos_cache = cos(angles)
+    sin_cache = sin(angles)
 }
 
 @repeat(heads)
 layer MultiHeadAttention(x: [N, T, D], kv: [N, S, D] = nothing, mask = nothing;
-                         heads: int, causal: bool = false)
+                         heads: int, kv_heads: int = heads, causal: bool = false,
+                         use_bias: bool = true)
     -> (y: [N, T, D]) {
     """
     Multi-head attention with input and output projections.
@@ -317,24 +889,194 @@ layer MultiHeadAttention(x: [N, T, D], kv: [N, S, D] = nothing, mask = nothing;
     Args:
         kv: keys and values for cross-attention; self-attention over `x` if `nothing`.
         mask: additive mask broadcastable to `[N, heads, T, S]`.
+        kv_heads: heads of the keys and values (grouped-query attention, multi-query with 1).
         causal: mask out keys after the query position.
+        use_bias: the projections have biases.
     """
-    let q_proj = Linear(; out=D)
-    let k_proj = Linear(; out=D)
-    let v_proj = Linear(; out=D)
-    let out_proj = Linear(; out=D)
+    assert D % heads == 0, "`heads` must divide the feature dim"
+    let kv_dim = kv_heads * (D / heads)
+    let q_proj = Linear(; out=D, use_bias=use_bias)
+    let k_proj = Linear(; out=kv_dim, use_bias=use_bias)
+    let v_proj = Linear(; out=kv_dim, use_bias=use_bias)
+    let out_proj = Linear(; out=D, use_bias=use_bias)
     if isnothing(kv) {
         source = x
     } else {
         source = kv
     }
     a = ScaledDotProductAttention(q_proj(x), k_proj(source), v_proj(source), mask=mask,
-                                  heads=heads, causal=causal)
+                                  heads=heads, kv_heads=kv_heads, causal=causal)
     y = out_proj(a)
+}
+
+@repeat(heads)
+layer MultiScaleDeformableAttention(query: [N, Q, D], reference: [N, Q, L, R], value: [N, S, D];
+                                    levels: ((int, int)...), heads: int = 8, points: int = 4)
+    -> (y: [N, Q, D]) {
+    """
+    Multi-scale deformable attention of Deformable DETR: every query attends per head to only
+    `points` sampling points per feature level, placed at learned offsets around its reference
+    point and weighted by learned attention weights (softmax over all levels and points).
+
+    Args:
+        reference: per level, the point `(x, y)` or the box `(x, y, w, h)` in `[0, 1]` of the
+            level; offsets of a box reference are scaled by half its size over `points`.
+        value: the flattened feature maps of all levels, level by level in row-major order.
+        levels: the size `(height, width)` of every level.
+    """
+    assert L == len(levels), "`reference` needs one entry per level"
+    assert R == 2 || R == 4, "`reference` holds points `(x, y)` or boxes `(x, y, w, h)`"
+    assert D % heads == 0, "`heads` must divide the feature dim"
+    let sizes = for level in levels {
+        yield level[0] * level[1]
+    }
+    assert S == sum(sizes), "`value` must hold the tokens of all levels"
+    let Dh = D / heads
+    let offset_proj = Linear(; out=heads * L * points * 2)
+    let weight_proj = Linear(; out=heads * L * points)
+    let value_proj = Linear(; out=D)
+    let out_proj = Linear(; out=D)
+    offsets = Reshape(offset_proj(query), [N, Q, heads, L, points, 2])
+    weights = Softmax(Reshape(weight_proj(query), [N, Q, heads, L * points]), axis=-1)
+    # sampling locations in [0, 1], (x, y) per head, level and point
+    origins = Reshape(reference[..., 0:2], [N, Q, 1, L, 1, 2])
+    if R == 2 {
+        let widths = for level in levels {
+            yield 1.0 * level[1]
+        }
+        let heights = for level in levels {
+            yield 1.0 * level[0]
+        }
+        sizes_xy = Permute(const((widths, heights)), (1, 0))           # [L, 2]
+        locations = origins .+ offsets ./ Reshape(sizes_xy, [L, 1, 2])
+    } else {
+        extents = Reshape(reference[..., 2:4], [N, Q, 1, L, 1, 2])
+        locations = origins .+ offsets .* extents * (0.5 / points)
+    }
+    # GridSample takes [-1, 1] per (batch, head)
+    grids = Reshape(Permute(locations * 2.0 - 1.0, (0, 2, 1, 3, 4, 5)),
+                    [N * heads, Q, L, points, 2])
+    values = Split(Reshape(value_proj(value), [N, S, heads, Dh]), sizes, axis=1)
+    sampled = for level in 0:L {
+        let size = levels[level]
+        maps = Reshape(Permute(values[level], (0, 2, 3, 1)), [N * heads, Dh, size[0], size[1]])
+        yield GridSample(maps, grids[:, :, level])                     # [N * heads, Dh, Q, points]
+    }
+    samples = Concat(sampled..., axis=-1)                              # [N * heads, Dh, Q, L * points]
+    mixed = Sum(samples .* Reshape(Permute(weights, (0, 2, 1, 3)), [N * heads, 1, Q, L * points]),
+                axes=-1)
+    y = out_proj(Permute(Reshape(mixed, [N, D, Q]), (0, 2, 1)))
 }
 
 op CausalMask(; rows: int, cols: int = rows) -> (y: [rows, cols]) {
     """Additive causal mask: `0` where `col <= row`, `-inf` above the diagonal."""
+}
+
+op AlibiBias(; heads: int, rows: int, cols: int = rows) -> (y: [heads, rows, cols]) {
+    """
+    Additive attention bias of ALiBi, `-m_h * (row - col)` per head `h`, for the `mask` of
+    `ScaledDotProductAttention` (with `causal`). The slopes are those of the paper:
+    `m_h = 2^(-8 (h + 1) / heads)` for a power of 2, else those of the largest power of 2 below
+    `heads`, followed by every second slope of the next power of 2.
+    """
+}
+
+layer SinusoidalPositions(@dtype(:float32) positions: [S...]; dim: int,
+                          max_period: float = 10000.0,
+                          order: enum(:interleaved, :sin_cos, :cos_sin) = :interleaved,
+                          shift: float = 0.0)
+    -> (y: [S..., dim]) {
+    """
+    Sinusoidal features of positions (Transformer): `sin(p f_i)` and `cos(p f_i)` of every
+    position `p` with the frequencies `f_i = max_period^(-i / (dim/2 - shift))`,
+    `i = 0 .. dim/2 - 1`. They are added to tokens `x: [N, T, D]` with
+    `x .+ SinusoidalPositions(arange(T), dim=D)`.
+
+    Args:
+        order: `:interleaved` alternates sine and cosine, `:sin_cos` gives all sines, then all
+            cosines, `:cos_sin` all cosines first.
+        shift: `1.0` makes the last frequency exactly `1 / max_period` (Tensor2Tensor, Whisper).
+    """
+    assert dim % 2 == 0, "`dim` must be even"
+    let half = dim / 2
+    let frequencies = for i in 0:half {
+        yield exp(-log(max_period) * i / (half - shift))
+    }
+    angles = Unsqueeze(positions, axis=-1) .* const(frequencies)      # [S..., half]
+    if order == :interleaved {
+        y = Reshape(Stack(sin(angles), cos(angles), axis=-1), [S..., dim])
+    } else if order == :sin_cos {
+        y = Concat(sin(angles), cos(angles), axis=-1)
+    } else {
+        y = Concat(cos(angles), sin(angles), axis=-1)
+    }
+}
+
+layer RelativePositionBuckets(@dtype(:int64) distance: [S...]; buckets: int = 32,
+                              max_distance: int = 128, bidirectional: bool = true)
+    -> (y: [S...]) {
+    """
+    Buckets of relative positions `key - query` (T5): near distances have a bucket each, farther
+    ones share buckets whose sizes grow logarithmically up to `max_distance`, and all beyond it
+    the last one. The indices come from a constant table, so they are exact integers.
+
+    Args:
+        distance: position of the key minus position of the query, integers of any shape, such as
+            the differences of box coordinates (LayoutLM).
+        bidirectional: the upper half of the buckets is for keys after the query; `false` uses all
+            buckets for the keys before it and bucket 0 for the others (T5 decoder).
+    """
+    let side = ifelse(bidirectional, buckets ÷ 2, buckets)            # buckets per direction
+    let exact = side ÷ 2
+    assert exact >= 1, "`buckets` must give every direction at least two buckets"
+    assert max_distance > exact, "`max_distance` must be beyond the buckets of single distances"
+    let table = for d in -max_distance:max_distance + 1 {
+        let steps = ifelse(bidirectional, abs(d), max(-d, 0))
+        let growth = log(1.0 * max(steps, exact) / exact) / log(1.0 * max_distance / exact)
+        let far = min(exact + floor(growth * (side - exact)), side - 1)
+        yield ifelse(steps < exact, steps, far) + ifelse(bidirectional && d > 0, side, 0)
+    }
+    y = Gather(const(table), min(max(distance, -max_distance), max_distance) + max_distance)
+}
+
+layer RelativePositionBias(; heads: int, rows: int, cols: int = rows, buckets: int = 32,
+                           max_distance: int = 128, bidirectional: bool = true)
+    -> (y: [heads, rows, cols]) {
+    """
+    Learned attention bias of T5 for the `mask` of `ScaledDotProductAttention`: one value per head
+    and bucket of the distance `col - row` (`RelativePositionBuckets`). T5 computes it once per
+    stack and adds it in every layer.
+
+    Args:
+        bidirectional: `false` for causal attention, which has no keys after the query.
+    """
+    param weight: [buckets, heads]
+    distance = Unsqueeze(arange(cols), axis=0) .- Unsqueeze(arange(rows), axis=1)
+    bucket = RelativePositionBuckets(distance; buckets, max_distance, bidirectional)
+    y = Permute(Gather(weight, bucket), (2, 0, 1))
+}
+
+layer RelativeShift(scores: [N, H, T, M]; cols: int = nothing) -> (y: [N, H, T, C]) {
+    """
+    Turns scores of `T` queries against relative positions into scores against keys
+    (Transformer-XL): row `i` moves left by `T - 1 - i`, `y[i, j] = scores[i, j + T - 1 - i]`.
+
+    With `K` keys, the last `T` of them at the queries, the columns of `scores` stand for the
+    distances from the key to the query in descending order from `K - 1` on. Causal attention
+    needs those down to 0 (`M = K`), attention in both directions those down to `1 - T`
+    (`M = K + T - 1`) and `cols=K`.
+
+    Args:
+        cols: the number of keys `K`; all `M` columns if `nothing`. Entries that `scores` has no
+            column for (`j + T - 1 - i >= M`) are meaningless and must be masked.
+    """
+    let C = ifelse(isnothing(cols), M, cols)
+    # one zero in front of every row, read as rows of `T`: dropping the first one shifts the rest
+    padded = Reshape(Pad(scores, pads=(0, 0, 0, 1, 0, 0, 0, 0)), [N, H, M + 1, T])
+    y = Reshape(padded[:, :, 1:end], [N, H, T, M])
+    if !isnothing(cols) {
+        y = y[..., 0:cols]
+    }
 }
 
 # --- recurrent ---
@@ -375,46 +1117,359 @@ op LSTMCell(x: [N, I], h: [N, hidden], c: [N, hidden]; hidden: int, use_bias: bo
 
 @onnx("RNN")
 @onnx_inputs(x, weight_ih, weight_hh, bias_ih, nothing, h0)
-@onnx_attr(hidden_size=hidden, activations=ifelse(act == :tanh, ("Tanh",), ("Relu",)))
-op RNN(x: [N, T, I], h0: [N, hidden] = nothing;
-       hidden: int, act: enum(:tanh, :relu) = :tanh, use_bias: bool = true)
-    -> (ys: [N, T, hidden], h: [N, hidden]) {
-    """Elman RNN over the time dim of `[N, T, I]` input; all hidden states and the last one."""
+@onnx_attr(hidden_size=hidden, direction=direction, activations=activations)
+op RNN(x: [N, T, I], h0: [N, H] = nothing;
+       hidden: int, act: enum(:tanh, :relu) = :tanh, use_bias: bool = true,
+       direction: enum(:forward, :reverse, :bidirectional) = :forward)
+    -> (ys: [N, T, D], h: [N, D]) {
+    """
+    Elman RNN over the time dim of `[N, T, I]` input; all hidden states and the last one.
+
+    Args:
+        direction: `:reverse` runs from the last step to the first, `:bidirectional` both ways with
+            weights of their own (`weight_ih_reverse`, ...). Outputs stay at the step of their
+            input; the last dim of `ys` and of the states then holds the forward and the backward
+            values, `D = 2hidden`.
+    """
+    let directions = ifelse(direction == :bidirectional, 2, 1)
+    let D = directions * hidden
+    let activations = for i in 0:directions {
+        yield ifelse(act == :tanh, "Tanh", "Relu")
+    }
+    if !isnothing(h0) {
+        assert H == D, "`h0` needs `hidden` values per direction"
+    }
     param weight_ih: [I, hidden]
     param weight_hh: [hidden, hidden]
     if use_bias {
         param bias_ih: [hidden]
         param bias_hh: [hidden]
     }
+    if direction == :bidirectional {
+        param weight_ih_reverse: [I, hidden]
+        param weight_hh_reverse: [hidden, hidden]
+        if use_bias {
+            param bias_ih_reverse: [hidden]
+            param bias_hh_reverse: [hidden]
+        }
+    }
 }
 
 @onnx("GRU")
 @onnx_inputs(x, weight_ih, weight_hh, bias_ih, nothing, h0)
-@onnx_attr(hidden_size=hidden, linear_before_reset=1)
-op GRU(x: [N, T, I], h0: [N, hidden] = nothing; hidden: int, use_bias: bool = true)
-    -> (ys: [N, T, hidden], h: [N, hidden]) {
-    """GRU over the time dim of `[N, T, I]` input; all hidden states and the last one."""
+@onnx_attr(hidden_size=hidden, direction=direction, linear_before_reset=1)
+op GRU(x: [N, T, I], h0: [N, H] = nothing;
+       hidden: int, use_bias: bool = true,
+       direction: enum(:forward, :reverse, :bidirectional) = :forward)
+    -> (ys: [N, T, D], h: [N, D]) {
+    """
+    GRU over the time dim of `[N, T, I]` input; all hidden states and the last one.
+
+    Args:
+        direction: `:reverse` runs from the last step to the first, `:bidirectional` both ways with
+            weights of their own (`weight_ih_reverse`, ...). Outputs stay at the step of their
+            input; the last dim of `ys` and of the states then holds the forward and the backward
+            values, `D = 2hidden`.
+    """
+    let directions = ifelse(direction == :bidirectional, 2, 1)
+    let D = directions * hidden
+    if !isnothing(h0) {
+        assert H == D, "`h0` needs `hidden` values per direction"
+    }
     param weight_ih: [I, 3hidden]
     param weight_hh: [hidden, 3hidden]
     if use_bias {
         param bias_ih: [3hidden]
         param bias_hh: [3hidden]
     }
+    if direction == :bidirectional {
+        param weight_ih_reverse: [I, 3hidden]
+        param weight_hh_reverse: [hidden, 3hidden]
+        if use_bias {
+            param bias_ih_reverse: [3hidden]
+            param bias_hh_reverse: [3hidden]
+        }
+    }
 }
 
 @onnx("LSTM")
 @onnx_inputs(x, weight_ih, weight_hh, bias_ih, nothing, h0, c0)
-@onnx_attr(hidden_size=hidden)
-op LSTM(x: [N, T, I], h0: [N, hidden] = nothing, c0: [N, hidden] = nothing;
-        hidden: int, use_bias: bool = true)
-    -> (ys: [N, T, hidden], h: [N, hidden], c: [N, hidden]) {
-    """LSTM over the time dim of `[N, T, I]` input; all hidden states and the last state."""
+@onnx_attr(hidden_size=hidden, direction=direction)
+op LSTM(x: [N, T, I], h0: [N, H] = nothing, c0: [N, C] = nothing;
+        hidden: int, use_bias: bool = true,
+        direction: enum(:forward, :reverse, :bidirectional) = :forward)
+    -> (ys: [N, T, D], h: [N, D], c: [N, D]) {
+    """
+    LSTM over the time dim of `[N, T, I]` input; all hidden states and the last state.
+
+    Args:
+        direction: `:reverse` runs from the last step to the first, `:bidirectional` both ways with
+            weights of their own (`weight_ih_reverse`, ...). Outputs stay at the step of their
+            input; the last dim of `ys` and of the states then holds the forward and the backward
+            values, `D = 2hidden`.
+    """
+    let directions = ifelse(direction == :bidirectional, 2, 1)
+    let D = directions * hidden
+    if !isnothing(h0) {
+        assert H == D, "`h0` needs `hidden` values per direction"
+    }
+    if !isnothing(c0) {
+        assert C == D, "`c0` needs `hidden` values per direction"
+    }
     param weight_ih: [I, 4hidden]
     param weight_hh: [hidden, 4hidden]
     if use_bias {
         param bias_ih: [4hidden]
         param bias_hh: [4hidden]
     }
+    if direction == :bidirectional {
+        param weight_ih_reverse: [I, 4hidden]
+        param weight_hh_reverse: [hidden, 4hidden]
+        if use_bias {
+            param bias_ih_reverse: [4hidden]
+            param bias_hh_reverse: [4hidden]
+        }
+    }
+}
+
+# --- Fourier transforms ---
+
+@onnx("DFT", version=20)
+@onnx_inputs(x, length, axis)
+@onnx_attr(inverse=ifelse(inverse, 1, 0), onesided=ifelse(onesided, 1, 0))
+op DFT(x: [S..., P]; axis: int = -2, length: int = nothing, inverse: bool = false,
+       onesided: bool = false)
+    -> (y: [R..., 2]) {
+    """
+    Discrete Fourier transform along `axis`: `y[k] = sum over n of x[n] exp(-2πi k n / L)`. The
+    last dim holds the real part (`P = 1`), or the real and imaginary parts (`P = 2`).
+
+    Args:
+        axis: a dim of the signal; `-2` is the last one before the parts.
+        length: the length `L` of the transform: longer inputs are cut, shorter ones padded with
+            zeros at the end; the size of `axis` if `nothing`.
+        inverse: the inverse transform, `exp(+2πi k n / L)` and the factor `1 / L`.
+        onesided: gives only the bins `0 .. L÷2` of a real signal; the others are their
+            conjugates.
+    """
+    let a = ifelse(axis < 0, axis + len(S) + 1, axis)
+    assert a >= 0 && a < len(S), "`axis` must be a dim of the signal, not the last dim of `x`"
+    assert P == 1 || P == 2, "the last dim of `x` must hold the real part or both parts"
+    assert !onesided || P == 1 && !inverse, "`onesided` needs a real signal and no `inverse`"
+    let L = ifelse(isnothing(length), S[a], length)
+    let bins = ifelse(onesided, L ÷ 2 + 1, L)
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., bins, tail...]
+}
+
+layer RFFT(x: [S...]; axis: int = -1, length: int = nothing) -> (re: [R...], im: [R...]) {
+    """
+    Fourier transform of a real signal along `axis`, as the real and imaginary parts of the bins
+    `0 .. L÷2` (`rfft` of NumPy and PyTorch, unscaled).
+
+    Args:
+        length: the length `L` of the transform: longer inputs are cut, shorter ones padded with
+            zeros at the end; the size of `axis` if `nothing`.
+    """
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let bins = ifelse(isnothing(length), S[a], length) ÷ 2 + 1
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., bins, tail...]
+    spectrum = DFT(Unsqueeze(x, axis=-1); axis=a, length, onesided=true)
+    re = spectrum[..., 0]
+    im = spectrum[..., 1]
+}
+
+layer IRFFT(re: [S...], im: [S...]; axis: int = -1, length: int = nothing) -> (y: [R...]) {
+    """
+    Real signal of length `L` from the bins `0 .. L÷2` of its Fourier transform along `axis`, the
+    inverse of `RFFT` (`irfft` of NumPy and PyTorch, with the factor `1 / L`). Missing high bins
+    count as zero; the imaginary parts of bin 0 and of bin `L/2` have no effect.
+
+    Args:
+        length: the length `L` of the signal; `2 (K - 1)` for `K` bins if `nothing`, so an odd
+            length must be given.
+    """
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let L = ifelse(isnothing(length), 2 * (S[a] - 1), length)
+    assert S[a] <= L ÷ 2 + 1, "a real signal of `length` has only `length ÷ 2 + 1` bins"
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., L, tail...]
+    # a bin stands for its conjugate too, except bin 0 and bin L/2, which are their own
+    let ones_after = for i in a + 1:len(S) + 1 {
+        yield 1
+    }
+    bins = arange(S[a])
+    weight = Where((bins .== 0) .| (bins * 2 .== L), 1.0, 2.0)
+    spectrum = Stack(re, im, axis=-1) .* Reshape(weight, [S[a], ones_after...])
+    y = DFT(spectrum; axis=a, length=L, inverse=true)[..., 0]
+}
+
+@onnx("STFT")
+@onnx_inputs(x, hop, window, length)
+@onnx_attr(onesided=ifelse(onesided, 1, 0))
+op STFT(x: [N, T, P], window: [W] = nothing; hop: int, length: int = nothing,
+        onesided: bool = true)
+    -> (y: [N, F, bins, 2]) {
+    """
+    Short-time Fourier transform: the `DFT` of windows of `x` that start every `hop` samples, the
+    last one inside the signal: `y[n, f, k]` is bin `k` of `x[n, f * hop:f * hop + L] .* window`.
+    The last dims of `x` and `y` hold the parts as in `DFT`. PyTorch's `center=True` pads the
+    signal by `L÷2` samples at both ends before it (`Pad` with `mode=:reflect`).
+
+    Args:
+        window: factors of the `L` samples of every frame, e.g. a Hann window; all 1 if absent.
+        length: the frame length `L`; only needed without `window`.
+        onesided: gives only the bins `0 .. L÷2`, which needs a real signal (`P = 1`).
+    """
+    assert P == 1 || P == 2, "the last dim of `x` must hold the real part or both parts"
+    assert !onesided || P == 1, "`onesided` needs a real signal"
+    assert hop >= 1, "`hop` must be positive"
+    if isnothing(window) {
+        assert !isnothing(length), "`STFT` needs `window` or `length`"
+        let L = length
+    } else {
+        assert isnothing(length) || length == W, "`length` must be the size of `window`"
+        let L = W
+    }
+    let F = (T - L) ÷ hop + 1
+    let bins = ifelse(onesided, L ÷ 2 + 1, L)
+}
+
+layer ISTFT(re: [N, F, K], im: [N, F, K], window: [L]; hop: int, center: bool = true)
+    -> (y: [N, T]) {
+    """
+    Real signal from the real and imaginary parts of its one-sided `STFT` (`istft` of PyTorch with
+    frames before bins): the windowed `IRFFT` of the frames is overlap-added and divided by the
+    overlap-added squared window, which must not be 0 at any kept sample.
+
+    Args:
+        window: the window of the `STFT`; its size is the frame length `L`.
+        center: drops the `L÷2` samples at both ends that centering has added.
+    """
+    assert K == L ÷ 2 + 1, "the frames must have the `L÷2 + 1` bins of a one-sided `STFT`"
+    let total = (F - 1) * hop + L
+    let edge = ifelse(center, L ÷ 2, 0)
+    let T = total - 2 * edge
+    frames = IRFFT(re, im, length=L) .* window                         # [N, F, L]
+    samples = Reshape(arange(F) * hop, [F, 1]) .+ arange(L)            # [F, L], in the signal
+    samples = Unsqueeze(samples, axis=-1)
+    added = ScatterND(zeros([total, N]), samples, Permute(frames, (1, 2, 0)), reduction=:add)
+    envelope = ScatterND(zeros([total]), samples, Expand(window .* window, [F, L]), reduction=:add)
+    y = (added[edge:edge + T] ./ Unsqueeze(envelope[edge:edge + T], axis=1))'
+}
+
+# --- graphs ---
+
+layer SegmentReduce(x: [S...], @dtype(:int64) index: [E]; size: int, axis: int = 0,
+                    reduction: enum(:add, :mean, :max, :min, :mul) = :add)
+    -> (y: [R...]) {
+    """
+    Combines the entries of `x` along `axis` that belong to the same segment, such as the messages
+    of the edges that enter a node: `y[i]` is the sum (or `reduction`) of all `x[e]` with
+    `index[e] == i` (`scatter` of PyTorch Geometric).
+
+    Args:
+        index: the segment of every entry, `0 .. size - 1` in any order.
+        size: the number of segments. One without entries gives 0, or 1 for `:mul`.
+    """
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    assert S[a] == E, "`index` needs one segment for every entry of `x` along `axis`"
+    let others = remove(S, a)
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., size, tail...]
+    entries = x
+    if a != 0 {
+        let to_front = for i in 0:len(S) {
+            yield ifelse(i == 0, a, ifelse(i <= a, i - 1, i))
+        }
+        entries = Permute(x, to_front)
+    }
+    at = Unsqueeze(index, axis=1)
+    if reduction == :max {
+        y = ScatterND(full([size, others...], -inf), at, entries, reduction=:max)
+        y = Where(y .== -inf, 0.0, y)
+    } else if reduction == :min {
+        y = ScatterND(full([size, others...], inf), at, entries, reduction=:min)
+        y = Where(y .== inf, 0.0, y)
+    } else if reduction == :mul {
+        y = ScatterND(ones([size, others...]), at, entries, reduction=:mul)
+    } else {
+        y = ScatterND(zeros([size, others...]), at, entries, reduction=:add)
+        if reduction == :mean {
+            count = ScatterND(zeros([size]), at, ones([E]), reduction=:add)
+            let ones_after = for d in others {
+                yield 1
+            }
+            y = y ./ Reshape(max(count, 1.0), [size, ones_after...])
+        }
+    }
+    if a != 0 {
+        let to_axis = for i in 0:len(S) {
+            yield ifelse(i == a, 0, ifelse(i < a, i + 1, i))
+        }
+        y = Permute(y, to_axis)
+    }
+}
+
+layer SegmentSoftmax(scores: [S...], @dtype(:int64) index: [E]; size: int, axis: int = 0)
+    -> (y: [S...]) {
+    """
+    Softmax over the entries of `scores` along `axis` that belong to the same segment, such as the
+    attention of a node over its incoming edges (GAT); arguments as for `SegmentReduce`.
+    """
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    assert S[a] == E, "`index` needs one segment for every entry of `scores` along `axis`"
+    peak = SegmentReduce(scores, index; size, axis, reduction=:max)
+    weight = exp(scores - Gather(peak, index; axis))
+    total = SegmentReduce(weight, index; size, axis)
+    y = weight ./ Gather(total, index; axis)
+}
+
+# --- time series ---
+
+layer SeriesDecomposition(x: [N, T, C]; window: int = 25)
+    -> (seasonal: [N, T, C], trend: [N, T, C]) {
+    """
+    Splits every channel of a series into its moving average over `window` steps, the trend, and
+    the rest, the seasonal part (Autoformer, DLinear). The first and the last step are repeated at
+    the ends, which keeps the length; an even window repeats the first one once more (FEDformer).
+    """
+    assert window >= 1, "`window` must be positive"
+    padded = Pad(x, pads=(0, window ÷ 2, 0, 0, (window - 1) ÷ 2, 0), mode=:edge)
+    trend = AvgPool(padded', kernel=window, stride=1)'
+    seasonal = x - trend
+}
+
+layer SeriesNorm(x: [S...]; axis: int = 1, eps: float = 1e-5,
+                 guard: enum(:inside, :add) = :inside)
+    -> (y: [S...], mean: [M...], std: [M...]) {
+    """
+    Scales every series to mean 0 and deviation 1 over the time dim `axis` and returns both (with
+    size 1 along `axis`), so the forecast can be scaled back: `forecast .* std .+ mean` (reversible
+    instance normalization, RevIN, without its learned scale and shift).
+
+    Args:
+        guard: keeps a constant series from dividing by 0: `:inside` divides by
+            `sqrt(variance + eps)`, `:add` by `sqrt(variance) + eps`.
+    """
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let M = [head..., 1, tail...]
+    mean = Mean(x, axes=a, keepdims=true)
+    centered = x .- mean
+    variance = Mean(centered .* centered, axes=a, keepdims=true)
+    if guard == :inside {
+        std = sqrt(variance + eps)
+    } else {
+        std = sqrt(variance) + eps
+    }
+    y = centered ./ std
 }
 
 # --- composite helpers ---
@@ -422,4 +1477,207 @@ op LSTM(x: [N, T, I], h0: [N, hidden] = nothing, c0: [N, hidden] = nothing;
 layer MLP(x: [B..., D]; hidden: int = 4D, act: layer = GELU) -> (y: [B..., D]) {
     """Two linear layers with an activation in between."""
     y = Linear(act(Linear(x, out=hidden)), out=D)
+}
+
+layer GatedMLP(x: [B..., D]; hidden: int, act: layer = SiLU, use_bias: bool = false)
+    -> (y: [B..., D]) {
+    """
+    Gated feed-forward of LLaMA, PaLM and T5 v1.1: `down_proj(act(gate_proj(x)) .* up_proj(x))`;
+    SwiGLU with the default `SiLU`, GeGLU with `GELU`.
+    """
+    let gate_proj = Linear(; out=hidden, use_bias=use_bias)
+    let up_proj = Linear(; out=hidden, use_bias=use_bias)
+    let down_proj = Linear(; out=D, use_bias=use_bias)
+    y = down_proj(act(gate_proj(x)) .* up_proj(x))
+}
+
+layer DeltaRule(q: [N, L, H, K], k: [N, L, H, K], v: [N, L, H, V], beta: [N, L, H],
+                decay: [N, L, H, G] = nothing)
+    -> (y: [N, L, H, V]) {
+    """
+    Delta rule linear recurrence of DeltaNet, Gated DeltaNet and Kimi Delta Attention, per head
+    with a state `M` of `K × V` from `M = 0`:
+    `M = exp(decay_t) M`, `M = M + k_t (beta_t (v_t - k_t' M))'`, `y_t = q_t' M`.
+
+    Without `decay` it is DeltaNet; a scalar decay per head (`G = 1`) gives Gated DeltaNet, one
+    per key channel (`G = K`) Kimi Delta Attention. Normalizing and scaling `q` and `k` is left
+    to the caller.
+
+    Args:
+        beta: the writing strength of every step, usually `sigmoid` of a projection.
+        decay: the log of the decay of the state, `<= 0`.
+    """
+    memory = zeros([N, H, K, V])
+    if isnothing(decay) {
+        y = scan (q_t, k_t, v_t, beta_t) in (q, k, v, beta), axis=1 {
+            key = Unsqueeze(k_t, axis=-1)                                  # [N, H, K, 1]
+            error = v_t - Sum(memory .* key, axes=-2)                      # [N, H, V]
+            memory = memory + key .* Unsqueeze(Unsqueeze(beta_t, axis=-1) .* error, axis=-2)
+            yield Sum(memory .* Unsqueeze(q_t, axis=-1), axes=-2)          # [N, H, V]
+        }
+    } else {
+        assert G == 1 || G == K, "`decay` needs one value per head or per key channel"
+        y = scan (q_t, k_t, v_t, beta_t, decay_t) in (q, k, v, beta, decay), axis=1 {
+            memory = Unsqueeze(exp(decay_t), axis=-1) .* memory
+            key = Unsqueeze(k_t, axis=-1)
+            error = v_t - Sum(memory .* key, axes=-2)
+            memory = memory + key .* Unsqueeze(Unsqueeze(beta_t, axis=-1) .* error, axis=-2)
+            yield Sum(memory .* Unsqueeze(q_t, axis=-1), axes=-2)
+        }
+    }
+}
+
+layer GatedLinearAttention(q: [N, L, H, K], k: [N, L, H, K], v: [N, L, H, V],
+                           decay: [N, L, H, G] = nothing)
+    -> (y: [N, L, H, V]) {
+    """
+    Gated linear attention as a recurrence, per head with a state `M` of `K × V` from `M = 0`:
+    `M = exp(decay_t) M + k_t v_t'`, `y_t = q_t' M`.
+
+    Without `decay` it is causal linear attention without normalizer; one decay per key channel
+    (`G = K`) is GLA, a fixed decay per head (`G = 1`) RetNet. Feature maps, scaling and output
+    gates are left to the caller.
+
+    Args:
+        decay: the log of the decay of the state, `<= 0`.
+    """
+    memory = zeros([N, H, K, V])
+    if isnothing(decay) {
+        y = scan (q_t, k_t, v_t) in (q, k, v), axis=1 {
+            memory = memory + Unsqueeze(k_t, axis=-1) .* Unsqueeze(v_t, axis=-2)
+            yield Sum(memory .* Unsqueeze(q_t, axis=-1), axes=-2)          # [N, H, V]
+        }
+    } else {
+        assert G == 1 || G == K, "`decay` needs one value per head or per key channel"
+        y = scan (q_t, k_t, v_t, decay_t) in (q, k, v, decay), axis=1 {
+            memory = Unsqueeze(exp(decay_t), axis=-1) .* memory
+            memory = memory + Unsqueeze(k_t, axis=-1) .* Unsqueeze(v_t, axis=-2)
+            yield Sum(memory .* Unsqueeze(q_t, axis=-1), axes=-2)
+        }
+    }
+}
+
+layer TimestepEmbedding(@dtype(:float32) t: [N]; dim: int, max_period: float = 10000.0,
+                        order: enum(:cos_sin, :sin_cos) = :cos_sin, shift: float = 0.0)
+    -> (y: [N, dim]) {
+    """
+    Sinusoidal embedding of diffusion timesteps: `cos(t f_i)` and `sin(t f_i)` with the
+    frequencies `f_i = max_period^(-i / (dim/2 - shift))`, `i = 0 .. dim/2 - 1`.
+
+    Args:
+        order: `:cos_sin` as DiT and Stable Diffusion, `:sin_cos` as DDPM.
+        shift: `1.0` as DDPM, `0.0` as DiT and Stable Diffusion.
+    """
+    y = SinusoidalPositions(t; dim, max_period, order, shift)
+}
+
+layer Modulation(c: [N, C]; dim: int, chunks: int) -> (y: [N, chunks, dim]) {
+    """
+    Adaptive layer norm (adaLN) modulation of DiT, SD3 and FLUX: `SiLU` and one `Linear` turn
+    the conditioning vector into `chunks` vectors of size `dim` (shift, scale, gate, ...).
+    adaLN-Zero initializes the `Linear` with zeros.
+    """
+    let linear = Linear(; out=chunks * dim)
+    y = Reshape(linear(SiLU(c)), [N, chunks, dim])
+}
+
+layer Modulate(x: [N, L, D], shift: [N, D], scale: [N, D]) -> (y: [N, L, D]) {
+    """`x .* (1 + scale) .+ shift` with one shift and scale per sample, the adaLN modulation."""
+    y = x .* Unsqueeze(1.0 + scale, axis=1) .+ Unsqueeze(shift, axis=1)
+}
+
+layer SelectiveScan(u: [N, L, D], delta: [N, L, D], A: [D, S], B: [N, L, S], C: [N, L, S];
+                    reverse: bool = false)
+    -> (y: [N, L, D]) {
+    """
+    Selective state space scan of Mamba: the discretized linear recurrence
+    `h_t = exp(delta_t A) h_t-1 + delta_t B_t u_t`, `y_t = C_t h_t` with a state of size `S` per
+    channel, from `h = 0`, whose step `delta`, input matrix `B` and output matrix `C` depend on
+    the input.
+
+    `A` is usually `-exp(A_log)`; Mamba-2's scalar `A` per head is `A` expanded to `[D, S]`.
+    The skip term `D u` and the gate are left to the caller.
+
+    Args:
+        reverse: scan from the last position to the first (backward direction).
+    """
+    h = zeros([N, D, S])
+    y = scan (u_t, delta_t, B_t, C_t) in (u, delta, B, C), axis=1, reverse=reverse {
+        step = Unsqueeze(delta_t, axis=-1)                             # [N, D, 1]
+        h = exp(step .* A) .* h + (step .* Unsqueeze(u_t, axis=-1)) .* Unsqueeze(B_t, axis=1)
+        yield Sum(h .* Unsqueeze(C_t, axis=1), axes=-1)                # [N, D]
+    }
+}
+
+layer MixtureOfExperts(x: [B..., D]; experts: int, k: int = 2, expert: layer = MLP,
+                       normalize: bool = true, gate: enum(:softmax, :sigmoid) = :softmax,
+                       scaling: float = 1.0, selection_bias: bool = false, groups: int = 1,
+                       top_groups: int = groups, shared: layer = nothing,
+                       shared_gate: bool = false, router_bias: bool = false)
+    -> (y: [B..., D]) {
+    """
+    Sparsely gated mixture of experts: a linear router scores the experts per entry, keeps the
+    `k` best gates and mixes the outputs of the experts with them.
+
+    Args:
+        expert: the expert layer; a template gives every expert its own weights.
+        normalize: rescale the kept gates to sum 1 (with `:softmax` the softmax over the top-k
+            router logits); else keep the scores.
+        gate: the scores of the router logits, `:softmax` (Switch, Mixtral) or `:sigmoid`
+            (DeepSeek-V3).
+        scaling: factor of the routed gates after `normalize` (DeepSeek's routed scaling).
+        selection_bias: add the state `correction_bias` to the scores for the choice of the
+            experts only, not to the gates (DeepSeek-V3's auxiliary-loss-free balancing).
+        groups: split the experts into `groups` groups and choose only among the `top_groups`
+            groups with the largest sums of their two best scores (DeepSeek-V3).
+        shared: the layer of the always-active shared experts, added to the routed output.
+        shared_gate: scale the shared output by `sigmoid` of a linear gate (Qwen-MoE).
+        router_bias: the router has a bias, which enters the choice and the gates (gpt-oss).
+    """
+    assert 1 <= k && k <= experts, "`k` must be between 1 and `experts`"
+    assert experts % groups == 0, "`groups` must divide `experts`"
+    assert 1 <= top_groups && top_groups <= groups, "`top_groups` must be between 1 and `groups`"
+    let router = Linear(; out=experts, use_bias=router_bias)
+    if gate == :softmax {
+        scores = Softmax(router(x), axis=-1)
+    } else {
+        scores = sigmoid(router(x))
+    }
+    choice = scores
+    if selection_bias {
+        state correction_bias: [experts]
+        choice = choice .+ correction_bias
+    }
+    if groups > 1 {
+        let size = experts / groups
+        assert size >= 2, "group-limited routing needs two experts per group"
+        (best, _) = TopK(Reshape(choice, [B..., groups, size]), k=2)
+        group_scores = Sum(best, axes=-1)                                 # [B..., groups]
+        (top_group, _) = TopK(group_scores, k=top_groups)
+        kept = group_scores .>= top_group[..., top_groups - 1:top_groups]
+        kept = Reshape(Expand(Unsqueeze(kept, axis=-1), [B..., groups, size]), [B..., experts])
+        choice = Where(kept, choice, -inf)
+    }
+    (top, _) = TopK(choice, k=k)
+    # gates of experts below the k-th largest choice become 0; ties with it are kept
+    gates = Where(choice .>= top[..., k - 1:k], scores, 0.0)
+    if normalize {
+        gates = gates ./ Unsqueeze(Sum(gates, axes=-1), axis=-1)
+    }
+    if scaling != 1.0 {
+        gates = gates * scaling
+    }
+    # every expert runs; a zero gate drops its output (dense dispatch)
+    y = zeros_like(x)
+    for expert_index in 0:experts {
+        y = y + gates[..., expert_index:expert_index + 1] .* expert(x)
+    }
+    if !isnothing(shared) {
+        shared_y = shared(x)
+        if shared_gate {
+            let shared_gate_proj = Linear(; out=1, use_bias=false)
+            shared_y = sigmoid(shared_gate_proj(x)) .* shared_y
+        }
+        y = y + shared_y
+    }
 }

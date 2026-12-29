@@ -51,9 +51,10 @@ fn options(variant: u64) -> ExportOptions {
 		dtypes: Vec::new(),
 		real_type: [DataType::FLOAT, DataType::FLOAT16, DataType::DOUBLE][(variant % 3) as usize],
 		functions: variant % 2 == 1,
-		custom_ops: variant % 5 != 0,
-		drop_dropout: variant % 7 == 0,
-		dim_names: if variant % 4 == 0 { DimNames::Generated } else { DimNames::Unnamed },
+		custom_ops: !variant.is_multiple_of(5),
+		drop_dropout: variant.is_multiple_of(7),
+		dim_names: if variant.is_multiple_of(4) { DimNames::Generated } else { DimNames::Unnamed },
+		external_data: (variant % 3 == 2).then(|| "m.onnx.data".to_owned()),
 	}
 }
 
@@ -156,6 +157,7 @@ fn exported_models() -> Vec<Vec<u8>> {
 			let options = ExportOptions::default();
 			if let Some(onnx) =
 				export(&program, &semantics, &graph, &mut map, &options, &mut diagnostics)
+					.map(|exported| exported.model)
 			{
 				models.push(sinnd_onnx::onnx::encode_model(&onnx));
 			}
@@ -243,7 +245,7 @@ fn random_imports_do_not_panic() {
 				}
 			}
 		}
-		import_quietly(&sinnd_onnx::onnx::encode_model(&model), round % 2 == 0);
+		import_quietly(&sinnd_onnx::onnx::encode_model(&model), round.is_multiple_of(2));
 	});
 }
 

@@ -1,0 +1,51 @@
+model DCNv2
+  doc "The second version: a whole matrix per cross layer, followed by the ReLU layers or next to them."
+  hparam categories = 26
+  hparam count = 13
+  hparam vocabulary = 1000000
+  hparam dim = 39
+  hparam layers = 2
+  hparam rank = 0
+  hparam widths = (768, 768)
+  hparam order = :stacked
+  input DCNv2/ids: [N, 26] @dtype(:int64)
+  input DCNv2/numbers: [N, 13]
+  layer DCNv2/InputLayer = InputLayer(ids=DCNv2/ids, numbers=DCNv2/numbers; vocabulary=1000000, dim=39) -> DCNv2/InputLayer/x0
+    param InputLayer/Embedding.weight -> DCNv2/InputLayer/Embedding/weight: [1000000, 39]
+    op DCNv2/InputLayer/Embedding = Embedding(tokens=DCNv2/ids; num=1000000, dim=39) params(weight=DCNv2/InputLayer/Embedding/weight) -> DCNv2/InputLayer/Embedding: [N, 26, 39]
+    rearrange DCNv2/InputLayer/Rearrange = DCNv2/InputLayer/Embedding [N=N, F=26, D=39] -> [N=N, (F=26, D=39)] -> DCNv2/InputLayer/Rearrange: [N, 1014]
+    op DCNv2/InputLayer/x0 = Concat(xs=DCNv2/InputLayer/Rearrange, xs=DCNv2/numbers; axis=1) -> DCNv2/InputLayer/x0: [N, 1027]
+  for DCNv2/for × 2
+    iteration DCNv2/for[0]
+      layer DCNv2/for[0]/MatrixCross = MatrixCross(x0=DCNv2/InputLayer/x0, x=DCNv2/InputLayer/x0; rank=0) -> DCNv2/for[0]/MatrixCross/y
+        param for[0]/MatrixCross/Linear.weight -> DCNv2/for[0]/MatrixCross/Linear/weight: [1027, 1027]
+        param for[0]/MatrixCross/Linear.bias -> DCNv2/for[0]/MatrixCross/Linear/bias: [1027]
+        op DCNv2/for[0]/MatrixCross/Linear = Linear(x=DCNv2/InputLayer/x0; out=1027, use_bias=true) params(weight=DCNv2/for[0]/MatrixCross/Linear/weight, bias=DCNv2/for[0]/MatrixCross/Linear/bias) -> DCNv2/for[0]/MatrixCross/Linear: [N, 1027]
+        op DCNv2/for[0]/MatrixCross/Mul = Mul ".*"(a=DCNv2/InputLayer/x0, b=DCNv2/for[0]/MatrixCross/Linear) -> DCNv2/for[0]/MatrixCross/Mul: [N, 1027]
+        op DCNv2/for[0]/MatrixCross/y = Add "+"(a=DCNv2/for[0]/MatrixCross/Mul, b=DCNv2/InputLayer/x0) -> DCNv2/for[0]/MatrixCross/y: [N, 1027]
+    iteration DCNv2/for[1]
+      layer DCNv2/for[1]/MatrixCross = MatrixCross(x0=DCNv2/InputLayer/x0, x=DCNv2/for[0]/MatrixCross/y; rank=0) -> DCNv2/for[1]/MatrixCross/y
+        param for[1]/MatrixCross/Linear.weight -> DCNv2/for[1]/MatrixCross/Linear/weight: [1027, 1027]
+        param for[1]/MatrixCross/Linear.bias -> DCNv2/for[1]/MatrixCross/Linear/bias: [1027]
+        op DCNv2/for[1]/MatrixCross/Linear = Linear(x=DCNv2/for[0]/MatrixCross/y; out=1027, use_bias=true) params(weight=DCNv2/for[1]/MatrixCross/Linear/weight, bias=DCNv2/for[1]/MatrixCross/Linear/bias) -> DCNv2/for[1]/MatrixCross/Linear: [N, 1027]
+        op DCNv2/for[1]/MatrixCross/Mul = Mul ".*"(a=DCNv2/InputLayer/x0, b=DCNv2/for[1]/MatrixCross/Linear) -> DCNv2/for[1]/MatrixCross/Mul: [N, 1027]
+        op DCNv2/for[1]/MatrixCross/y = Add "+"(a=DCNv2/for[1]/MatrixCross/Mul, b=DCNv2/for[0]/MatrixCross/y) -> DCNv2/for[1]/MatrixCross/y: [N, 1027]
+  layer DCNv2/DeepNetwork = DeepNetwork(x=DCNv2/for[1]/MatrixCross/y; widths=(768, 768), normalize=false) -> DCNv2/DeepNetwork/for[1]/h#2
+    for DCNv2/DeepNetwork/for × 2
+      iteration DCNv2/DeepNetwork/for[0]
+        param DeepNetwork/for[0]/h.weight -> DCNv2/DeepNetwork/for[0]/h/weight: [1027, 768]
+        param DeepNetwork/for[0]/h.bias -> DCNv2/DeepNetwork/for[0]/h/bias: [768]
+        op DCNv2/DeepNetwork/for[0]/h = Linear(x=DCNv2/for[1]/MatrixCross/y; out=768, use_bias=true) params(weight=DCNv2/DeepNetwork/for[0]/h/weight, bias=DCNv2/DeepNetwork/for[0]/h/bias) -> DCNv2/DeepNetwork/for[0]/h: [N, 768]
+        op DCNv2/DeepNetwork/for[0]/h#2 = ReLU(x=DCNv2/DeepNetwork/for[0]/h) -> DCNv2/DeepNetwork/for[0]/h#2: [N, 768]
+      iteration DCNv2/DeepNetwork/for[1]
+        param DeepNetwork/for[1]/h.weight -> DCNv2/DeepNetwork/for[1]/h/weight: [768, 768]
+        param DeepNetwork/for[1]/h.bias -> DCNv2/DeepNetwork/for[1]/h/bias: [768]
+        op DCNv2/DeepNetwork/for[1]/h = Linear(x=DCNv2/DeepNetwork/for[0]/h#2; out=768, use_bias=true) params(weight=DCNv2/DeepNetwork/for[1]/h/weight, bias=DCNv2/DeepNetwork/for[1]/h/bias) -> DCNv2/DeepNetwork/for[1]/h: [N, 768]
+        op DCNv2/DeepNetwork/for[1]/h#2 = ReLU(x=DCNv2/DeepNetwork/for[1]/h) -> DCNv2/DeepNetwork/for[1]/h#2: [N, 768]
+  layer DCNv2/Click = Click(x=DCNv2/DeepNetwork/for[1]/h#2) -> DCNv2/Click/probability
+    param Click/Linear.weight -> DCNv2/Click/Linear/weight: [768, 1]
+    param Click/Linear.bias -> DCNv2/Click/Linear/bias: [1]
+    op DCNv2/Click/Linear = Linear(x=DCNv2/DeepNetwork/for[1]/h#2; out=1, use_bias=true) params(weight=DCNv2/Click/Linear/weight, bias=DCNv2/Click/Linear/bias) -> DCNv2/Click/Linear: [N, 1]
+    op DCNv2/Click/sigmoid = sigmoid(x=DCNv2/Click/Linear) -> DCNv2/Click/sigmoid: [N, 1]
+    rearrange DCNv2/Click/probability = DCNv2/Click/sigmoid [N=N, 1] -> [N=N] -> DCNv2/Click/probability: [N]
+  output probability = DCNv2/Click/probability: [N]

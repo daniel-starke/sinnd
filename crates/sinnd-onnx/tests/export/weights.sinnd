@@ -17,3 +17,9 @@ model Weights(x: [N, 2H]; H: int = 2) -> (y: [N, H]) {
 model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
     y = Reshape(Concat(x, x, axis=0), [2N, T, D / 2, 2])[:, :, :, 0]
 }
+
+model SharedNorm(a: [N, 8], b: [N, 8]) -> (y: [N, 8]) {
+    """Both calls of a shared instance (spec §9.2) read its params; it imports back as one."""
+    let norm = LayerNorm(; eps=1e-6)
+    y = norm(a) + norm(b)
+}

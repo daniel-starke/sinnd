@@ -1,0 +1,53 @@
+model DeepFM
+  doc "\n    Predicts a click, here with the 39 fields of Criteo. `ids` names the feature of each field in one common\n    vocabulary, `values` its value: 1 for a category, else the number.\n    "
+  hparam fields = 39
+  hparam features = 1000000
+  hparam dim = 10
+  hparam widths = (400, 400, 400)
+  input DeepFM/ids: [N, 39] @dtype(:int64)
+  input DeepFM/values: [N, 39]
+  param Embedding.weight -> DeepFM/Embedding/weight: [1000000, 10]
+  op DeepFM/Embedding = Embedding(tokens=DeepFM/ids; num=1000000, dim=10) params(weight=DeepFM/Embedding/weight) -> DeepFM/Embedding: [N, 39, 10]
+  op DeepFM/Unsqueeze = Unsqueeze(x=DeepFM/values; axis=2) -> DeepFM/Unsqueeze: [N, 39, 1]
+  op DeepFM/vectors = Mul ".*"(a=DeepFM/Embedding, b=DeepFM/Unsqueeze) -> DeepFM/vectors: [N, 39, 10]
+  param Embedding#2.weight -> DeepFM/Embedding#2/weight: [1000000, 1]
+  op DeepFM/Embedding#2 = Embedding(tokens=DeepFM/ids; num=1000000, dim=1) params(weight=DeepFM/Embedding#2/weight) -> DeepFM/Embedding#2: [N, 39, 1]
+  rearrange DeepFM/Rearrange = DeepFM/Embedding#2 [N=N, F=39, 1] -> [N=N, F=39] -> DeepFM/Rearrange: [N, 39]
+  op DeepFM/weights = Mul ".*"(a=DeepFM/Rearrange, b=DeepFM/values) -> DeepFM/weights: [N, 39]
+  rearrange DeepFM/Rearrange#2 = DeepFM/vectors [N=N, F=39, D=10] -> [N=N, (F=39, D=10)] -> DeepFM/Rearrange#2: [N, 390]
+  layer DeepFM/DeepNetwork = DeepNetwork(x=DeepFM/Rearrange#2; widths=(400, 400, 400)) -> DeepFM/DeepNetwork/y
+    for DeepFM/DeepNetwork/for × 3
+      iteration DeepFM/DeepNetwork/for[0]
+        param DeepNetwork/for[0]/Linear.weight -> DeepFM/DeepNetwork/for[0]/Linear/weight: [390, 400]
+        param DeepNetwork/for[0]/Linear.bias -> DeepFM/DeepNetwork/for[0]/Linear/bias: [400]
+        op DeepFM/DeepNetwork/for[0]/Linear = Linear(x=DeepFM/Rearrange#2; out=400, use_bias=true) params(weight=DeepFM/DeepNetwork/for[0]/Linear/weight, bias=DeepFM/DeepNetwork/for[0]/Linear/bias) -> DeepFM/DeepNetwork/for[0]/Linear: [N, 400]
+        op DeepFM/DeepNetwork/for[0]/h = ReLU(x=DeepFM/DeepNetwork/for[0]/Linear) -> DeepFM/DeepNetwork/for[0]/h: [N, 400]
+      iteration DeepFM/DeepNetwork/for[1]
+        param DeepNetwork/for[1]/Linear.weight -> DeepFM/DeepNetwork/for[1]/Linear/weight: [400, 400]
+        param DeepNetwork/for[1]/Linear.bias -> DeepFM/DeepNetwork/for[1]/Linear/bias: [400]
+        op DeepFM/DeepNetwork/for[1]/Linear = Linear(x=DeepFM/DeepNetwork/for[0]/h; out=400, use_bias=true) params(weight=DeepFM/DeepNetwork/for[1]/Linear/weight, bias=DeepFM/DeepNetwork/for[1]/Linear/bias) -> DeepFM/DeepNetwork/for[1]/Linear: [N, 400]
+        op DeepFM/DeepNetwork/for[1]/h = ReLU(x=DeepFM/DeepNetwork/for[1]/Linear) -> DeepFM/DeepNetwork/for[1]/h: [N, 400]
+      iteration DeepFM/DeepNetwork/for[2]
+        param DeepNetwork/for[2]/Linear.weight -> DeepFM/DeepNetwork/for[2]/Linear/weight: [400, 400]
+        param DeepNetwork/for[2]/Linear.bias -> DeepFM/DeepNetwork/for[2]/Linear/bias: [400]
+        op DeepFM/DeepNetwork/for[2]/Linear = Linear(x=DeepFM/DeepNetwork/for[1]/h; out=400, use_bias=true) params(weight=DeepFM/DeepNetwork/for[2]/Linear/weight, bias=DeepFM/DeepNetwork/for[2]/Linear/bias) -> DeepFM/DeepNetwork/for[2]/Linear: [N, 400]
+        op DeepFM/DeepNetwork/for[2]/h = ReLU(x=DeepFM/DeepNetwork/for[2]/Linear) -> DeepFM/DeepNetwork/for[2]/h: [N, 400]
+    param DeepNetwork/Linear.weight -> DeepFM/DeepNetwork/Linear/weight: [400, 1]
+    param DeepNetwork/Linear.bias -> DeepFM/DeepNetwork/Linear/bias: [1]
+    op DeepFM/DeepNetwork/Linear = Linear(x=DeepFM/DeepNetwork/for[2]/h; out=1, use_bias=true) params(weight=DeepFM/DeepNetwork/Linear/weight, bias=DeepFM/DeepNetwork/Linear/bias) -> DeepFM/DeepNetwork/Linear: [N, 1]
+    rearrange DeepFM/DeepNetwork/y = DeepFM/DeepNetwork/Linear [N=N, 1] -> [N=N] -> DeepFM/DeepNetwork/y: [N]
+  layer DeepFM/FactorizationMachine = FactorizationMachine(vectors=DeepFM/vectors, weights=DeepFM/weights) -> DeepFM/FactorizationMachine/y
+    op DeepFM/FactorizationMachine/total = Sum(x=DeepFM/vectors; axes=(1,), keepdims=false) -> DeepFM/FactorizationMachine/total: [N, 10]
+    op DeepFM/FactorizationMachine/Mul = Mul ".*"(a=DeepFM/FactorizationMachine/total, b=DeepFM/FactorizationMachine/total) -> DeepFM/FactorizationMachine/Mul: [N, 10]
+    op DeepFM/FactorizationMachine/Mul#2 = Mul ".*"(a=DeepFM/vectors, b=DeepFM/vectors) -> DeepFM/FactorizationMachine/Mul#2: [N, 39, 10]
+    op DeepFM/FactorizationMachine/Sum = Sum(x=DeepFM/FactorizationMachine/Mul#2; axes=(1,), keepdims=false) -> DeepFM/FactorizationMachine/Sum: [N, 10]
+    op DeepFM/FactorizationMachine/Sub = Sub "-"(a=DeepFM/FactorizationMachine/Mul, b=DeepFM/FactorizationMachine/Sum) -> DeepFM/FactorizationMachine/Sub: [N, 10]
+    op DeepFM/FactorizationMachine/Sum#2 = Sum(x=DeepFM/FactorizationMachine/Sub; axes=(1,), keepdims=false) -> DeepFM/FactorizationMachine/Sum#2: [N]
+    const DeepFM/FactorizationMachine/Const = 0.5 -> DeepFM/FactorizationMachine/Const: []
+    op DeepFM/FactorizationMachine/pairs = Mul "*"(a=DeepFM/FactorizationMachine/Const, b=DeepFM/FactorizationMachine/Sum#2) -> DeepFM/FactorizationMachine/pairs: [N]
+    op DeepFM/FactorizationMachine/Sum#3 = Sum(x=DeepFM/weights; axes=(1,), keepdims=false) -> DeepFM/FactorizationMachine/Sum#3: [N]
+    op DeepFM/FactorizationMachine/y = Add "+"(a=DeepFM/FactorizationMachine/Sum#3, b=DeepFM/FactorizationMachine/pairs) -> DeepFM/FactorizationMachine/y: [N]
+  op DeepFM/logit = Add "+"(a=DeepFM/FactorizationMachine/y, b=DeepFM/DeepNetwork/y) -> DeepFM/logit: [N]
+  op DeepFM/probability = sigmoid(x=DeepFM/logit) -> DeepFM/probability: [N]
+  output probability = DeepFM/probability: [N]
+  output logit = DeepFM/logit: [N]

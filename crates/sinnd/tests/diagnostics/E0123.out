@@ -1,0 +1,4 @@
+E0123.sinnd:3:26: error[E0123]: the dim is 15, which 4 does not divide
+  |
+3 |     y = Rearrange(x, [N, (a, b), C], [N, a, b, C])
+  |                          ^^^^^^

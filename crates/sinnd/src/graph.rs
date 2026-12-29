@@ -11,6 +11,7 @@ pub mod dump;
 
 use crate::ast::ParamKind;
 use crate::modules::DefinitionId;
+use crate::rearrange::SizedDim;
 use crate::source::Span;
 use crate::statics::{ShapeValue, TensorIndex, Value};
 
@@ -99,15 +100,24 @@ pub enum NodeKind {
 		/// The hyper-parameters with their elaborated values, in declaration order.
 		hparams: Vec<(String, Value)>,
 		/// The other static names of the op body after its static statements: shape symbols and
-		/// `let` values, by name (for interop annotations, interop §2.2).
+		/// `let` values, by name (for interop annotations, interop §2.2, and `@dims`, spec §13).
 		statics: Vec<(String, Value)>,
 		/// The `param`s and `state`s of the instance, by name.
 		params: Vec<(String, ValueId)>,
 	},
 	/// Tensor indexing `x[...]` (spec §11).
 	Index { indices: Vec<TensorIndex> },
+	/// `Rearrange(x, from, to)` (spec §7.5): the patterns with the sizes of their axes.
+	Rearrange { from: Vec<SizedDim>, to: Vec<SizedDim> },
 	/// A layer call, a sub-graph whose children are the layer body.
-	Layer { definition: DefinitionId, instance: InstanceId, hparams: Vec<(String, Value)> },
+	Layer {
+		definition: DefinitionId,
+		instance: InstanceId,
+		hparams: Vec<(String, Value)>,
+		/// The other static names of the layer body, as for [`NodeKind::Op`]; empty for layer
+		/// nodes made by rewriting (spec §15.3).
+		statics: Vec<(String, Value)>,
+	},
 	/// A `for` loop; its children are the iterations.
 	For { count: usize },
 	/// One iteration of a `for` loop.

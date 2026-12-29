@@ -554,9 +554,9 @@ fn raw_values(data_type: DataType, raw: &[u8]) -> String {
 	hash.write(raw);
 	let hash = hash.finish();
 	fn words<const N: usize>(raw: &[u8]) -> Vec<[u8; N]> {
-		raw.chunks_exact(N).map(|chunk| chunk.try_into().unwrap_or([0; N])).collect()
+		raw.as_chunks().0.to_vec()
 	}
-	let fits = |size: usize| raw.len() % size == 0;
+	let fits = |size: usize| raw.len().is_multiple_of(size);
 	match data_type {
 		DataType::FLOAT | DataType::COMPLEX64 if fits(4) => {
 			values(&words::<4>(raw), |w| float_text(f32::from_le_bytes(*w)), hash)

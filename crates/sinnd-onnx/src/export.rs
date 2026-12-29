@@ -53,6 +53,18 @@ pub const CUSTOM_DOMAIN: &str = "sinnd.custom";
 /// Most bytes of an encoded model: protobuf messages cannot exceed 2 GiB.
 pub const MAX_MODEL_BYTES: usize = (1 << 31) - 1;
 
+/// Help of the 2 GiB errors.
+const EXTERNAL_DATA_HELP: &str =
+	"write the initializers to an external data file with `--external-data <file>`";
+
+/// An exported model.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Exported {
+	pub model: ModelProto,
+	/// The content of the external data file of [`ExportOptions::external_data`].
+	pub external_data: Option<Vec<u8>>,
+}
+
 /// Where parameters come from (interop §3.4).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Weights {
@@ -94,6 +106,9 @@ pub struct ExportOptions {
 	/// `Dropout` passes its input through instead of becoming a node.
 	pub drop_dropout: bool,
 	pub dim_names: DimNames,
+	/// Initializers of at least 1 KiB are written to this external data file, relative to the
+	/// directory of the model (interop §3.4).
+	pub external_data: Option<String>,
 }
 
 impl Default for ExportOptions {
@@ -108,6 +123,7 @@ impl Default for ExportOptions {
 			custom_ops: true,
 			drop_dropout: false,
 			dim_names: DimNames::Unnamed,
+			external_data: None,
 		}
 	}
 }
@@ -156,6 +172,8 @@ pub(crate) struct DimSource {
 	pub tensor: Emitted,
 	/// Negative: counted from the end.
 	pub axis: i64,
+	/// The number of open bodies where the tensor was made; it is gone when that body closes.
+	pub depth: usize,
 }
 
 /// The state of one export.
@@ -177,8 +195,12 @@ pub(crate) struct Exporter<'d> {
 	/// Domains other than the default one, with their versions.
 	pub domains: BTreeMap<String, i64>,
 	pub functions: Vec<crate::onnx::FunctionProto>,
-	/// The output types of the function body built last.
-	pub function_output_types: Vec<DataType>,
+	/// The body of a function is being built.
+	pub in_function: bool,
+	/// The output types of the function body built last, and whether their numbers are whole.
+	pub function_output_types: Vec<(DataType, Option<types::Whole>)>,
+	/// The ONNX names of the values known to be whole numbers (interop §2.3).
+	pub whole: BTreeMap<String, types::Whole>,
 	/// Model-level metadata: annotations of containers (interop §3.5).
 	pub metadata: Vec<StringStringEntryProto>,
 	/// The doc string and metadata of the IR node being lowered, for the nodes it gives.
@@ -188,7 +210,9 @@ pub(crate) struct Exporter<'d> {
 }
 
 /// Exports the elaborated model `graph` of `program` to ONNX. Errors and warnings go to
-/// `diagnostics`; the result is `None` after an error. The decomposition sources it uses are added
+/// `diagnostics`; the result is `None` after an error. With [`ExportOptions::external_data`] the
+/// large initializers are moved to the external data file of the result. The decomposition
+/// sources it uses are added
 /// to `map` on every call, so their diagnostics render; callers that export many models should
 /// pass a fresh copy of their map each time.
 ///
@@ -205,7 +229,7 @@ pub fn export(
 	map: &mut SourceMap,
 	options: &ExportOptions,
 	diagnostics: &mut Diagnostics,
-) -> Option<ModelProto> {
+) -> Option<Exported> {
 	let main = Rc::new(Unit { program: program.clone(), semantics: semantics.clone() });
 	let mut exporter = Exporter {
 		options,
@@ -221,23 +245,33 @@ pub fn export(
 		initializers: Vec::new(),
 		domains: BTreeMap::new(),
 		functions: Vec::new(),
+		in_function: false,
 		function_output_types: Vec::new(),
+		whole: BTreeMap::new(),
 		metadata: Vec::new(),
 		meta: emit::NodeMeta::default(),
 		dim_sources: BTreeMap::new(),
 	};
-	let model = exporter.model(main, graph).ok()?;
+	let mut model = exporter.model(main, graph).ok()?;
+	let external_data = options
+		.external_data
+		.as_deref()
+		.map(|location| crate::external::externalize(&mut model, location));
 	let size = crate::onnx::encode_model(&model).len();
 	if size > MAX_MODEL_BYTES {
 		let span = exporter.model_span(graph);
-		exporter.error(
+		let mut diagnostic = Diagnostic::new(
 			Code::ExportTooLarge,
 			span,
 			format!("the ONNX model has {size} bytes, more than protobuf allows (2 GiB)"),
 		);
+		if external_data.is_none() {
+			diagnostic = diagnostic.with_help(EXTERNAL_DATA_HELP);
+		}
+		exporter.report(diagnostic);
 		return None;
 	}
-	Some(model)
+	Some(Exported { model, external_data })
 }
 
 impl Exporter<'_> {
@@ -281,13 +315,15 @@ impl Exporter<'_> {
 		let roots = graph.roots.clone();
 		self.lower_nodes(&mut cx, &roots)?;
 		let outputs = self.model_outputs(&mut cx)?;
-		let body = self.bodies.pop().unwrap_or_default();
+		let mut body = self.bodies.pop().unwrap_or_default();
+		let value_info = body.value_info(&outputs);
 		let main_graph = GraphProto {
 			node: body.nodes,
 			name: graph.name.clone(),
 			initializer: std::mem::take(&mut self.initializers),
 			doc_string: graph.doc.clone().unwrap_or_default(),
 			input: std::mem::take(&mut self.graph_inputs),
+			value_info,
 			output: outputs,
 			..GraphProto::default()
 		};
@@ -403,17 +439,20 @@ impl Exporter<'_> {
 			};
 			let is_state = *kind == sinnd::ast::ParamKind::State;
 			let as_input = self.options.weights == Weights::Inputs && !is_state;
-			if !as_input {
-				// checked before the data is generated
+			// checked before the data is generated; external data has no limit (interop §3.4)
+			if !as_input && self.options.external_data.is_none() {
 				let count = dims.iter().fold(1u128, |count, &d| count.saturating_mul(d as u128));
 				bytes = bytes.saturating_add(count.saturating_mul(width));
 				if bytes > MAX_MODEL_BYTES as u128 {
-					return Err(self.error(
-						Code::ExportTooLarge,
-						node.span,
-						format!(
-							"the initializers reach `{member_path}` with more than 2 GiB, more than protobuf allows"
-						),
+					return Err(self.report(
+						Diagnostic::new(
+							Code::ExportTooLarge,
+							node.span,
+							format!(
+								"the initializers reach `{member_path}` with more than 2 GiB, more than protobuf allows"
+							),
+						)
+						.with_help(EXTERNAL_DATA_HELP),
 					));
 				}
 			}

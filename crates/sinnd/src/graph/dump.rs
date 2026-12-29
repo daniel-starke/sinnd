@@ -223,7 +223,19 @@ impl Dumper<'_> {
 				};
 				format!("index {id} = {input}[{}]{}", indices.join(", "), self.outputs(node))
 			}
-			NodeKind::Layer { definition, instance, hparams } => {
+			NodeKind::Rearrange { from, to } => {
+				let input = match node.inputs.first().and_then(|input| input.value) {
+					Some(value) => self.value_name(value),
+					None => "?".to_owned(),
+				};
+				format!(
+					"rearrange {id} = {input} {} -> {}{}",
+					crate::rearrange::display_pattern(from),
+					crate::rearrange::display_pattern(to),
+					self.outputs(node)
+				)
+			}
+			NodeKind::Layer { definition, instance, hparams, .. } => {
 				let mut text = format!("layer {id} = {}", self.definition_name(*definition));
 				text.push_str(&self.arguments(&node.inputs, hparams));
 				if let Some(instance) = self.graph.instance(*instance)

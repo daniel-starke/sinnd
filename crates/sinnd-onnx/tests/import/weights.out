@@ -45,6 +45,26 @@ model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
     y = Reshape(y, shape=[2N, T, D / 2, 2])
     y = y[:, :, :, 0]
 }
+##### SharedNorm: import
+import std.nn
+
+model SharedNorm(a: [N, 8], b: [N, 8]) -> (y: [N, 8]) {
+    """Both calls of a shared instance (spec §9.2) read its params; it imports back as one."""
+    let norm = LayerNorm(; eps=1e-6)
+    norm_2 = norm(a)
+    norm_3 = norm(b)
+    y = norm_2 + norm_3
+}
+##### SharedNorm: import --raise
+import std.nn
+
+model SharedNorm(a: [N, 8], b: [N, 8]) -> (y: [N, 8]) {
+    """Both calls of a shared instance (spec §9.2) read its params; it imports back as one."""
+    let norm = LayerNorm(; eps=1e-6)
+    norm_2 = norm(a)
+    norm_3 = norm(b)
+    y = norm_2 + norm_3
+}
 ##### Weights (options: --weights random --dim-names generated --drop-dropout): import
 Weights (options: --weights random --dim-names generated --drop-dropout).onnx: warning[W0008]: the model metadata `sinnd.label:Weights/@cluster` and 1 more names no item of the imported model; dropped
 import std.nn
@@ -95,4 +115,24 @@ model Dims(x: [N, T, D]) -> (y: [2N, T, D / 2]) {
     y = Concat(x, x, axis=0)
     y = Reshape(y, shape=[2N, T, D / 2, 2])
     y = y[:, :, :, 0]
+}
+##### SharedNorm (options: --weights random --dim-names generated --drop-dropout): import
+import std.nn
+
+model SharedNorm(a: [N, 8], b: [N, 8]) -> (y: [N, 8]) {
+    """Both calls of a shared instance (spec §9.2) read its params; it imports back as one."""
+    let norm = LayerNorm(; eps=1e-6)
+    norm_2 = norm(a)
+    norm_3 = norm(b)
+    y = norm_2 + norm_3
+}
+##### SharedNorm (options: --weights random --dim-names generated --drop-dropout): import --raise
+import std.nn
+
+model SharedNorm(a: [N, 8], b: [N, 8]) -> (y: [N, 8]) {
+    """Both calls of a shared instance (spec §9.2) read its params; it imports back as one."""
+    let norm = LayerNorm(; eps=1e-6)
+    norm_2 = norm(a)
+    norm_3 = norm(b)
+    y = norm_2 + norm_3
 }

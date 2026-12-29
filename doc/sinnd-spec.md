@@ -1,6 +1,6 @@
 # SiNND — Simple Neural Network Definition
 
-**Status:** Version 1.0.0 (2026-11-30)  
+**Status:** Version 1.2.0 (2026-12-24)  
 **File extension:** `.sinnd` (UTF-8)
 
 ---
@@ -181,8 +181,8 @@ reference each other regardless of order.
 
 ```sinnd syntax
 import std.nn                          # all public names of std.nn
-import std.nn: Conv2d, BatchNorm       # selected names only
-import std.nn as nn                    # qualified access only: nn.Conv2d
+import std.nn: Conv, BatchNorm       # selected names only
+import std.nn as nn                    # qualified access only: nn.Conv
 import "blocks.sinnd"                  # local file, relative to this file
 import "vision/vit.sinnd": PatchEmbed
 ```
@@ -326,15 +326,20 @@ Output shape symbols that are not bound by inputs or hyper-parameters may be
 defined by `let` in the body:
 
 ```sinnd
-op Conv2d(x: [N, C, H, W];
-          out: int, kernel: (int, int), stride: (int, int) = 1,
-          pad: (int, int) = 0, dilation: (int, int) = 1,
-          groups: int = 1, use_bias: bool = true)
-    -> (y: [N, out, Ho, Wo]) {
-    """2-D convolution over NCHW input."""
-    let Ho = (H + 2 * pad[0] - dilation[0] * (kernel[0] - 1) - 1) ÷ stride[0] + 1
-    let Wo = (W + 2 * pad[1] - dilation[1] * (kernel[1] - 1) - 1) ÷ stride[1] + 1
-    param weight: [out, C / groups, kernel[0], kernel[1]]
+op Conv(x: [N, C, S...];
+        out: int, kernel: (int...), stride: (int...) = 1, pad: (int...) = 0,
+        dilation: (int...) = 1, groups: int = 1, use_bias: bool = true)
+    -> (y: [N, out, R...]) {
+    """Convolution over `[N, C, spatial...]` input with any number of spatial dims."""
+    let r = len(S)
+    let k = spread(kernel, r)
+    let s = spread(stride, r)
+    let d = spread(dilation, r)
+    let p = spread(pad, 2 * r)
+    let R = for i in 0:r {
+        yield (S[i] + p[i] + p[i + r] - d[i] * (k[i] - 1) - 1) ÷ s[i] + 1
+    }
+    param weight: [out, C / groups, k...]
     if use_bias {
         param bias: [out]
     }
@@ -442,7 +447,7 @@ A name may be bound repeatedly. Each `=` creates a new graph value, and later
 uses refer to the latest binding:
 
 ```sinnd fragment
-x = Conv2d(img, out=64, kernel=3, pad=1)
+x = Conv(img, out=64, kernel=3, pad=1)
 x = BatchNorm(x)
 x = ReLU(x)
 ```
@@ -468,12 +473,15 @@ Static expressions support integer/float arithmetic (`+ - * / ÷ % ^`),
 comparisons, `&& || !`, tuple indexing, and these functions:
 
 `min`, `max`, `abs`, `sqrt` (= `√`), `exp`, `log`, `sin`, `cos`, `tanh`,
-`sigmoid`, `div` (= `÷`, floor), `cdiv` (ceiling division), `len` (tuple
-length), `size(x, axis)` (dimension of a tensor, possibly symbolic, `_` if
-unknown), `isnothing`, `ifelse(cond, a, b)`, `zip`, `enumerate`.
+`sigmoid`, `atan`, `atan2(y, x)`, `sign` (-1, 0 or 1, of the type of its argument), `floor`,
+`ceil` and `round` (float rounded down, up or to the nearest `int`, halves to the even one; an
+error if it does not fit, `_` if the float is symbolic or unknown), `div` (= `÷`, floor), `cdiv`
+(ceiling division), `len` (tuple length), `size(x, axis)` (dimension of a tensor, possibly
+symbolic, `_` if unknown), `isnothing`, `ifelse(cond, a, b)`, `zip`, `enumerate`.
 
 **Dispatch by argument kind.** The lower-case math functions (`abs sqrt exp
-log sin cos tanh sigmoid min max`) also exist as tensor ops in `std.core`.
+log sin cos tanh sigmoid atan atan2 floor ceil round sign min max`) also exist as tensor ops in
+`std.core`.
 Applied to static scalars, they compute a static result. Applied to tensors,
 they create an op node. CamelCase reductions (`Sum`, `Max`, ...) are
 tensor-only. `sum` and `prod` on tuples or shapes are static-only.
@@ -483,8 +491,14 @@ elements), `known(s)` (the shape `s` without its `_` dims), `fill(s, v)`
 (`s` with its single `_` replaced by `v`, or `s` itself if it has no `_`),
 `broadcast(s, t, ...)` (the broadcast of shapes, see below), `dims(x)` (the
 shape of a tensor `x` with its symbolic and `_` dims, or of an `array` value),
-and `remove(s, axes)` (`s` without the dims at the indices `axes`, an `int` or
-a tuple; negative indices count from the end). Shape values can be indexed
+`remove(s, axes)` (`s` without the dims at the indices `axes`, an `int` or
+a tuple; negative indices count from the end) and `spread(t, n)` (the tuple `t`
+brought to length `n`: a scalar or a tuple of one value is repeated `n` times,
+a tuple of `n / 2` values twice, a tuple of `n` values is kept; any other
+length is an error). `spread` gives the per-dim hyper-parameters of ops with
+any number of spatial dims: `kernel=3` of a 2-D `Conv` is
+`spread((3,), 2) == (3, 3)`, and `spread(pad, 4)` turns one padding, one per
+dim or the begins followed by the ends into the four ONNX `pads`. Shape values can be indexed
 (`S[0]`), sliced (`S[1:end]`) and splatted into shape literals (`[S..., D]`).
 A static tuple of dims, such as the result of a `for` loop that yields dims,
 can be splatted the same way.
@@ -498,9 +512,10 @@ any dim against `_`, give `_` (accepted as in §7.3).
 `inf` is the predefined static float infinity (`-inf` is minus infinity).
 Static float arithmetic follows IEEE 754.
 
-The functions above that are no `std.core` ops, and `inf`, are builtins. They
-rank like the names of `std.core` (§4): local values, definitions and explicit
-imports shadow them, and tools warn about a definition or import that does.
+The functions above that are no `std.core` ops, and `inf`, are builtins, and
+so is the op `Rearrange` (§7.5). They rank like the names of `std.core` (§4):
+local values, definitions and explicit imports shadow them, and tools warn
+about a definition or import that does.
 
 In static integer expressions, `/` must divide exactly (otherwise it is an
 error). Use `÷` for floor division. `%` is the floored remainder with the sign
@@ -520,8 +535,22 @@ let sobel = ((1, 0, -1), (2, 0, -2), (1, 0, -1))
 k = const(sobel)                        # k: [3, 3]
 ```
 
+`arange` gives the integers below its argument, or floats if any argument is
+a float: float positions are `arange(T, step=1.0)`.
+
 Larger tables (e.g. lookup tables, fixed positional encodings) should be a
 `state` with an `@init` hint or a docstring.
+
+Random tensors come from `random_uniform` and `random_normal` (shape given)
+or `random_uniform_like` and `random_normal_like` (shape of a tensor). They
+are run-time values: every run draws new values, unless a `seed` is given,
+which is passed on to the runtime. Tools never evaluate them, so their output
+stays deterministic (e.g. random masking in MAE):
+
+```sinnd fragment
+noise = random_uniform_like(zeros([N, 196]))
+(_, order) = TopK(noise, k=49, largest=false)     # order: [N, 49], 49 random tokens
+```
 
 ---
 
@@ -580,6 +609,11 @@ After elaboration, a shape symbol is either **concrete** (an integer) or
   (`zeros([N, H])`, `Reshape(x, [N, T, heads, Dh])`, slicing `pos[0:T, :]`).
   Implementations obtain them at runtime from the shape of the tensor that
   bound them (like ONNX `Shape`). Charts show them symbolically.
+- Static floats computed from symbolic dims (`2.0 / (W - 1)`, `1 / √T`)
+  stay symbolic too: they are known at run time and may be scalar operands
+  of tensor ops (`x * (2.0 / (W - 1))`), which implementations compute at
+  run time from the dims. Comparisons of them cannot be decided, and the
+  contexts below that need concrete values reject them like symbolic dims.
 - Static control and checks need **concrete** values: a static `if`
   condition, `for` ranges, `assert` conditions (§12.9), and shapes of
   `param`/`state`. If one of these depends on
@@ -587,6 +621,71 @@ After elaboration, a shape symbol is either **concrete** (an integer) or
   accepted with a warning.
 - `_` remains distinct: it marks a dimension that is not known even
   symbolically (e.g. data-dependent sizes).
+- After elaboration, every `_` dim of a tensor that an op produces (and of a
+  shape declaration, and one that `size(x, axis)` reads from a tensor of
+  unknown rank) is a **run-time dim** of that tensor: equal only to itself,
+  it can be used as a value like a symbolic dim (`let M = size(idx, 0)`,
+  `arange(M)`, `zeros([M, C])`, `(M + K - 1) ÷ K`), and implementations
+  obtain it at run time from the shape of that tensor. Run-time dims and
+  values computed from them are still shown as `_`, and the contexts below
+  that need concrete values reject them like symbolic dims.
+- Shape symbols and run-time dims are never negative, so comparisons such as
+  `max(M, 1) >= 1` can be decided and `max(T, 0)` is `T`. Symbolic
+  hyper-parameters of the definition view may be negative.
+- In the definition view (§2), a dim written as an expression whose value is
+  not known there (e.g. an element of a variable-length tuple
+  hyper-parameter) is an opaque symbol named by the expression, not `_`. So
+  `Reshape(x, [N, size[0], size[1]])` checks, while `Reshape(x, [_, _])`
+  stays an error.
+
+### 7.5 Rearranging axes
+
+`Rearrange(x, from, to)` reorders, splits and merges the axes of a tensor. Its
+two patterns are shape literals that name the axes: `from` describes `x`, `to`
+the result.
+
+```sinnd
+import std.nn
+
+layer WindowAttention(x: [N, H, W, C]; heads: int, window: int) -> (y: [N, H, W, C]) {
+    """Self-attention inside each `window` x `window` window of the map."""
+    let M1 = window
+    let M2 = window
+    t = Rearrange(x, [N, (Gh, M1), (Gw, M2), C], [(N, Gh, Gw), (M1, M2), C])
+    t = MultiHeadAttention(t, heads=heads)                 # [N Gh Gw, window^2, C]
+    y = Rearrange(t, [(N, Gh, Gw), (M1, M2), C], [N, (Gh, M1), (Gw, M2), C])
+}
+```
+
+A pattern dim is one of:
+
+| Dim           | Meaning                                                                     |
+|---------------|-----------------------------------------------------------------------------|
+| `a`           | an axis named `a`                                                           |
+| `(a, b, ...)` | one dim made of the axes, the first one outermost (row-major); `(a)` is `a` |
+| `1`, `()`     | a dim of size 1 without an axis                                             |
+| `B...`        | any number of dims, kept together in their order; at most one per pattern   |
+
+- Every name appears at most once in a pattern: `[N, M, M]` is an error. Axes
+  that must have the same size get names of their own and an `assert`.
+- `to` names exactly the axes and the splat of `from`. Only dims of size 1
+  (`1`, `()`) may be added or dropped.
+- A name of `from` that is bound already (a shape symbol, hyper-parameter or
+  `let` value of the definition) names the axis and checks its size (§7.3).
+  A name that is not bound yet is **bound by the call**, as a shape symbol of
+  the definition (§7.2): `Gh` above is `H / window`. A splat binds a `shape`
+  value. The names are visible after the call like the names of a `let` at its
+  place, so the second `Rearrange` above checks the sizes against the first.
+- A group of `from` may have at most one axis of unknown size; it is solved by
+  exact division (§6.4). With `[N, (Gh, M1), ...]`, `M1` must be bound before.
+- The rank of `x` must equal the number of dims of `from`, or exceed it with a
+  splat.
+
+`Rearrange` is one op node (§15.1), named like an op call. The patterns are
+static arguments; with sizes, they are its hyper-parameters in charts.
+Exporters write it as a reshape to the axes of `from`, a transpose to their
+order in `to` and a reshape to the dims of `to`, leaving out the steps that
+change nothing.
 
 ---
 
@@ -691,21 +790,24 @@ symbol as the node label. Scalars in tensor expressions become constant inputs.
 ### 9.1 Call syntax
 
 ```sinnd fragment
-y = Conv2d(x, out=64, kernel=3)            # tensor args, then name=value
-y = Conv2d(x; out=64, kernel=3)            # ';' after tensor args is optional
-y = Reshape(x, [N, T, heads, Dh])          # positional hyper-parameter
-y = Concat(a, b, c, axis=1)                # variadic input
-y = Concat(feats..., axis=1)               # splat a tuple of tensors
-y = Attention(x, mask=m, heads=8)          # tensor inputs may be passed by name
-h = zeros([N, H])                          # op without tensor inputs: applied
+y = Conv(x, out=64, kernel=3)            # tensor args, then name=value
+y = Conv(x; out=64, kernel=3)            # ';' after tensor args is optional
+y = Reshape(x, [N, T, heads, Dh])        # positional hyper-parameter
+y = Concat(a, b, c, axis=1)              # variadic input
+y = Concat(feats..., axis=1)             # splat a tuple of tensors
+y = Attention(x, mask=m, heads=8)        # tensor inputs may be passed by name
+y = Conv(x; out, kernel=3)               # after ';': `out` is `out=out`
+h = zeros([N, H])                        # op without tensor inputs: applied
 ```
 
 - Positional arguments come before named arguments. They bind first to the
   tensor inputs in order, then to the hyper-parameters in declaration order. A variadic input takes all remaining
   positional tensor arguments, so hyper-parameters after it must be named.
   Optional tensor inputs are best passed by name.
-- Named arguments bind to tensor inputs or hyper-parameters by name. A
-  keyword directly followed by `=` is an argument name as well. It can only
+- Named arguments bind to tensor inputs or hyper-parameters by name. After
+  the `;`, a bare name `n` is short for `n=n`, so a value is passed on under
+  its own name: `Block(x; heads, window, shift=0)`. A keyword directly
+  followed by `=` is an argument name as well. It can only
   match in annotations, e.g. the ONNX attribute in `@onnx_attr(group=groups)`,
   since inputs and hyper-parameters cannot be named like keywords.
 - A call whose argument list **starts with `;`** produces a layer value
@@ -723,7 +825,7 @@ h = zeros([N, H])                          # op without tensor inputs: applied
 ### 9.2 Fresh instances vs. shared instances
 
 - **A direct call creates a fresh instance** with its own parameters:
-  `Conv2d(x, out=64, kernel=3)`.
+  `Conv(x, out=64, kernel=3)`.
 - **`let` binds a named instance.** Every call through that name shares the
   same parameters:
 
@@ -740,9 +842,14 @@ c = Encoder(x3, dim=256)       # separate weights
 - **Shape binding of shared instances.** Hyper-parameter defaults and
   parameter shapes that depend on input shape symbols are resolved at the
   **first application** of the instance. Every later application must unify
-  with the symbols bound then. A concrete mismatch is an error, and an
-  undecidable one is accepted with a warning (§7.3). One instance always has
-  one set of parameter shapes.
+  with the hyper-parameters and with the symbols that the shapes of its
+  `param`s and `state`s (directly or through `let`s) and its static `if`
+  conditions depend on, as bound then; its other shape symbols bind anew, so
+  one convolutional head can serve feature maps of different sizes. A
+  concrete mismatch is an error, and an undecidable one is accepted with a
+  warning (§7.3). One instance always has one set of parameter shapes: a
+  later application that would give a parameter of a call in its body
+  another shape is an error when elaborating.
 - Parameters and state of a `let`-bound instance can be accessed by member
   syntax, which enables weight tying. A member path may pass through nested
   `let`-bound instances inside layer bodies, and through elements of
@@ -998,8 +1105,8 @@ tokens = while !All(done), max=max_len, axis=1 {
 
 ```sinnd fragment
 group "Stem" {
-    x = Conv2d(img, out=64, kernel=7, stride=2, pad=3)
-    x = MaxPool2d(x, kernel=3, stride=2, pad=1)
+    x = Conv(img, out=64, kernel=7, stride=2, pad=3)
+    x = MaxPool(x, kernel=3, stride=2, pad=1)
 }
 ```
 
@@ -1052,7 +1159,7 @@ model LM(@dtype(:int64) tokens: [N, T]) -> (logits) { ... }
   know.
 - **Target.** An annotation on a statement that creates a single node applies
   to that node. If the statement creates several nodes (e.g.
-  `@label("downsample") skip = BatchNorm(Conv2d(x, ...))`), they form an
+  `@label("downsample") skip = BatchNorm(Conv(x, ...))`), they form an
   anonymous cluster, like a `group`, and the annotation applies to that
   cluster. `@hidden` hides all nodes of the statement.
 
@@ -1066,9 +1173,10 @@ Standard annotations:
 | `@collapsed` / `@expanded`                   | layer, group, loop                 | default chart state                                                                                                                                                                                                              |
 | `@unroll`                                    | `for`                              | draw iterations individually in elaborated charts                                                                                                                                                                                |
 | `@repeat(n)`                                 | op, layer                          | the definition computes `n` parallel copies of the same function (e.g. attention heads). `n` is a static expression over the hyper-parameters and shape symbols, evaluated per call; charts label the call `× n` unless `n` is 1 |
+| `@dims(n)`                                   | op, layer                          | the number of dims the call works on, for definitions generic over it (`@dims(len(S))` on `Conv`); evaluated like the `n` of `@repeat`. Charts append `<n>d` to the label of the call (`Conv2d`), or `?d` where `n` is not known |
 | `@hidden`                                    | statement, param                   | omit from charts (e.g. reshape plumbing)                                                                                                                                                                                         |
 | `@init(...)`                                 | param, state                       | initialization hint, not standardized                                                                                                                                                                                            |
-| `@dtype(s)`                                  | model input                        | element type hint for exporters (e.g. `:int64`). Not checked, and tool settings override it. See `doc/sinnd-interop.md` §2.3                                                                                                     |
+| `@dtype(s)`                                  | model input, layer input           | element type hint for exporters (e.g. `:int64`). Not checked, and tool settings override it. See `doc/sinnd-interop.md` §2.3                                                                                                     |
 | `@onnx_name(s)` / `@onnx_name(param=s, ...)` | model input, param, state, op call | the ONNX name of a model input, `param` or `state`, or of the params of an op call (named arguments). Written by importers, used by exporters instead of the member path. See `doc/sinnd-interop.md` §3.5                        |
 | `@rewrite`                                   | layer                              | marks a rewrite rule: tools given its file show every subgraph that computes the same as the layer body as a call of the layer (§15.3)                                                                                           |
 
@@ -1151,7 +1259,7 @@ body has the model name as id.
   keeps counting in its body. The nodes of an annotated statement that form a
   cluster (§13) keep their ids; the cluster is `@cluster`.
 - A `param` or `state` of a layer body is named like a binding. Those of an op
-  call are named after the node and the parameter (`ResNet18/Stem/Conv2d/weight`);
+  call are named after the node and the parameter (`ResNet18/Stem/Conv/weight`);
   those of a `let`-bound op instance after the instance (`GPT/embed/weight`).
 
 ### 15.2 Skeleton export
@@ -1170,8 +1278,8 @@ body has the model name as id.
 Illustration (PyTorch-flavored target):
 
 ```sinnd
-op DeformConv2d(x: [N, C, H, W], offset: [N, 2 * kernel * kernel, H, W];
-                out: int, kernel: int = 3)
+op DeformConv(x: [N, C, H, W], offset: [N, 2 * kernel * kernel, H, W];
+              out: int, kernel: int = 3)
     -> (y: [N, out, H, W]) {
     """Deformable convolution v2 (stride 1, same padding)."""
     param weight: [out, C, kernel, kernel]
@@ -1180,7 +1288,7 @@ op DeformConv2d(x: [N, C, H, W], offset: [N, 2 * kernel * kernel, H, W];
 ```
 
 ```python
-class DeformConv2d(Module):
+class DeformConv(Module):
     """Deformable convolution v2 (stride 1, same padding)."""
 
     def __init__(self, C: int, *, out: int, kernel: int = 3):
@@ -1235,9 +1343,9 @@ layer Dense(x: [B..., I]; out: int, use_bias: bool = true) -> (y: [B..., out]) {
   only the rule outputs leave it, and they are read only after its last node.
   The `param`s and `state`s of the match are read by it alone. Tensors that
   other nodes share therefore stay visible.
-- **Restrictions.** A rule body consists of single-target assignments,
-  shape assertions, `param`, `state`, `let`, `assert`, static `if` and
-  docstrings, and the rule has no variadic inputs or outputs. Other constructs are errors, as is
+- **Restrictions.** A rule body consists of single-target assignments, shape
+  assertions, `param`, `state`, `let`, `assert`, static `if` and docstrings, and
+  the rule has no variadic inputs or outputs. Other constructs are errors, as is
   `@rewrite` on an `op` or `model`.
 - **Replacement.** A match becomes a layer node of the rule in the place of
   its last node. Its inputs are the rule inputs, its outputs the rule
@@ -1266,12 +1374,12 @@ import std.nn
 layer BasicBlock(x: [N, C, H, W]; out: int, stride: int = 1)
     -> (y: [N, out, H / stride, W / stride]) {
     """Two 3x3 convolutions with an identity or projection shortcut."""
-    h = ReLU(BatchNorm(Conv2d(x, out=out, kernel=3, stride=stride, pad=1)))
-    h = BatchNorm(Conv2d(h, out=out, kernel=3, pad=1))
+    h = ReLU(BatchNorm(Conv(x, out=out, kernel=3, stride=stride, pad=1)))
+    h = BatchNorm(Conv(h, out=out, kernel=3, pad=1))
     skip = x
     if stride != 1 || out != C {
         @label("downsample")
-        skip = BatchNorm(Conv2d(x, out=out, kernel=1, stride=stride))
+        skip = BatchNorm(Conv(x, out=out, kernel=1, stride=stride))
     }
     y = ReLU(h + skip)
 }
@@ -1279,14 +1387,14 @@ layer BasicBlock(x: [N, C, H, W]; out: int, stride: int = 1)
 model ResNet18(img: [N, 3, 224, 224]; classes: int = 1000) -> (logits: [N, classes]) {
     """ResNet-18 image classifier."""
     @collapsed group "Stem" {
-        x = ReLU(BatchNorm(Conv2d(img, out=64, kernel=7, stride=2, pad=3)))
-        x = MaxPool2d(x, kernel=3, stride=2, pad=1)
+        x = ReLU(BatchNorm(Conv(img, out=64, kernel=7, stride=2, pad=3)))
+        x = MaxPool(x, kernel=3, stride=2, pad=1)
     }
     for (width, stride) in zip((64, 128, 256, 512), (1, 2, 2, 2)) {
         x = BasicBlock(x, out=width, stride=stride)
         x = BasicBlock(x, out=width)
     }
-    x = GlobalAvgPool2d(x)          # [N, 512]
+    x = GlobalAvgPool(x)          # [N, 512]
     logits = Linear(x, out=classes)
 }
 ```
@@ -1301,15 +1409,15 @@ layer Attention(x: [N, T, D]; heads: int, causal: bool = false) -> (y: [N, T, D]
     """Multi-head scaled dot-product self-attention."""
     assert D % heads == 0, "heads must divide D"
     let Dh = D / heads
-    q = Permute(Reshape(Linear(x, out=D), [N, T, heads, Dh]), (0, 2, 1, 3))  # [N, h, T, Dh]
-    k = Permute(Reshape(Linear(x, out=D), [N, T, heads, Dh]), (0, 2, 1, 3))
-    v = Permute(Reshape(Linear(x, out=D), [N, T, heads, Dh]), (0, 2, 1, 3))
+    q = Rearrange(Linear(x, out=D), [N, T, (heads, Dh)], [N, heads, T, Dh])
+    k = Rearrange(Linear(x, out=D), [N, T, (heads, Dh)], [N, heads, T, Dh])
+    v = Rearrange(Linear(x, out=D), [N, T, (heads, Dh)], [N, heads, T, Dh])
     s = q * k' / √Dh                                   # [N, h, T, T]
     if causal {
         s = s .+ CausalMask(T)                         # [T, T], broadcast
     }
     a = Softmax(s, axis=-1) * v                        # [N, h, T, Dh]
-    y = Linear(Reshape(Permute(a, (0, 2, 1, 3)), [N, T, D]), out=D)
+    y = Linear(Rearrange(a, [N, heads, T, Dh], [N, T, (heads, Dh)]), out=D)
 }
 
 layer Block(x: [N, T, D]; heads: int, causal: bool = false, act: layer = GELU)
@@ -1423,14 +1531,14 @@ layer FPN(x: [N, C, H, W]; widths: (int...) = (64, 128, 256, 512), out: int = 25
         yield x
     }
     outs = for f in feats {
-        yield Resize(Conv2d(f, out=out, kernel=1), size=(H / 4, W / 4))
+        yield Resize(Conv(f, out=out, kernel=1), size=(H / 4, W / 4))
     }
     p = Concat(outs..., axis=1)
 }
 
 layer DownStage(x: [N, C, H, W]; out: int) -> (y: [N, out, H / 2, W / 2]) {
     """Halves the resolution with a strided 3x3 convolution."""
-    y = ReLU(BatchNorm(Conv2d(x, out=out, kernel=3, stride=2, pad=1)))
+    y = ReLU(BatchNorm(Conv(x, out=out, kernel=3, stride=2, pad=1)))
 }
 ```
 
@@ -1492,10 +1600,11 @@ postfix     = primary { "(" [ args ] ")" | "[" indices "]" | "." IDENT | "'" } ;
 primary     = NUMBER | STRING | SYMBOL | "true" | "false" | "nothing" | "end"
             | IDENT | "(" expr ")" | tuple | shape ;
 tuple       = "(" [ expr "," [ expr { "," expr } ] ] ")" ;
-args        = arg { "," arg } [ ";" [ kwarg { "," kwarg } ] ]
-            | ";" [ kwarg { "," kwarg } ] ;
+args        = arg { "," arg } [ ";" [ named { "," named } ] ]
+            | ";" [ named { "," named } ] ;
 arg         = expr [ "..." ] | kwarg ;
 kwarg       = ( IDENT | KEYWORD ) "=" expr ;
+named       = kwarg | IDENT ;                  (* IDENT: short for IDENT "=" IDENT *)
 indices     = index { "," index } ;
 index       = expr | ":" | "..." | expr ":" expr [ ":" expr ] ;
 ```
@@ -1509,29 +1618,49 @@ declarations, plus a few `layer`s such as `MLP` and `MultiHeadAttention`. The
 spec only fixes the module names and the core list below. Signatures and
 semantics are defined in the stdlib files. The decompositions that exporters
 use (`doc/sinnd-interop.md` §4.4) are layers in `std/decomp/`; they cannot be
-imported.
+imported. The op `Rearrange` (§7.5) is a builtin, like the static functions
+of §6.4, and no definition of a module.
 
 **`std.core`** (implicitly imported)
 - Operator ops: `Add Sub Mul Div Pow Neg MatMul Transpose Equal NotEqual Less
   LessEqual Greater GreaterEqual Not And Or`
+- Integer arithmetic and bits: `FloorDiv Mod BitwiseAnd BitwiseOr BitwiseXor
+  BitwiseNot BitShift`
 - Elementwise math (lower-case, also usable on static scalars, §6.4):
-  `exp log sqrt abs sin cos tanh sigmoid min max`, and the tensor-only `Erf`
+  `exp log sqrt abs sin cos tanh sigmoid atan atan2 floor ceil round sign min max`, and the
+  tensor-only `Erf`
 - Constructors: `zeros ones full arange zeros_like ones_like const`
+- Random: `random_uniform random_normal random_uniform_like random_normal_like`
 - Shape and indexing: `Reshape Permute Flatten Squeeze Unsqueeze Expand Concat
-  Stack Split Slice Gather Shape Where Trilu`
-- Reductions: `Sum Mean Max Min ArgMax ArgMin All Any`
+  Stack Split Slice Gather GatherElements ScatterND Shape Where Trilu`
+- Reductions and selection: `Sum Mean Max Min CumSum ArgMax ArgMin TopK ArgSort Unique All
+  Any`
+- Linear algebra: `Det Inverse`
 - Misc: `Identity`
 
 **`std.nn`**
 - Linear and embedding: `Linear Embedding`
-- Convolution and pooling: `Conv1d Conv2d Conv3d ConvTranspose2d MaxPool2d
-  AvgPool2d GlobalAvgPool2d Pad Resize`
-- Normalization: `BatchNorm LayerNorm GroupNorm RMSNorm`
-- Activations: `ReLU LeakyReLU GELU SiLU Sigmoid Tanh Softmax LogSoftmax`
+- Convolution and pooling (any number of spatial dims): `Conv ConvTranspose Convolve
+  ConvolveTranspose DeformConv MaxPool MaxPoolIndexed MaxUnpool AvgPool GlobalAvgPool Resize
+  GridSample`
+- Image and voxel helpers: `Pad VoxelNeighbors SubmanifoldConv3d PatchEmbed PixelShuffle
+  PixelUnshuffle`
+- Detection: `RoiPool RoiAlign NonMaxSuppression`
+- Normalization: `BatchNorm LayerNorm GroupNorm InstanceNorm RMSNorm LocalResponseNorm
+  L2Normalize`
+- Activations: `ReLU LeakyReLU ELU PReLU GELU QuickGELU SiLU Sigmoid HardSigmoid HardSwish
+  Softplus Mish Tanh Softmax LogSoftmax`
 - Regularization: `Dropout`
-- Attention: `MultiHeadAttention ScaledDotProductAttention CausalMask`
+- Attention: `MultiHeadAttention ScaledDotProductAttention CausalMask AlibiBias
+  RotaryEmbedding RotaryCache SinusoidalPositions RelativePositionBuckets
+  RelativePositionBias RelativeShift MultiScaleDeformableAttention`
 - Recurrent: `RNNCell GRUCell LSTMCell RNN GRU LSTM`
-- Composite helpers: `MLP`
+- Fourier transforms: `DFT RFFT IRFFT STFT ISTFT`
+- State space and linear recurrences: `SelectiveScan DeltaRule GatedLinearAttention`
+- Diffusion: `TimestepEmbedding Modulation Modulate`
+- Graphs: `SegmentReduce SegmentSoftmax`
+- Time series: `SeriesDecomposition SeriesNorm`
+- Composite helpers: `MLP GatedMLP MixtureOfExperts`
 
 ---
 
@@ -1613,6 +1742,8 @@ imported.
 | Stable ids                       | Layer calls by callee, op nodes by binding target or op name, numbered per body; numbered `for`/`scan`/`while`/`cond` segments (§15.1) |
 | ONNX names of imports            | `@onnx_name` keeps the names of graph inputs and weights that member paths cannot reproduce (§13)                                      |
 | Rewriting for inspection         | `@rewrite` layers are patterns and replacements; matches become collapsed layer nodes (§15.3)                                          |
+| Rearranging axes                 | Builtin `Rearrange(x, from, to)` with shape patterns; unbound names of `from` bind, a repeated name is an error (§7.5)                 |
+| Passing a value under its name   | A bare name after `;` in a call is short for `name=name` (§9.1)                                                                        |
 
 ### C.2 Open questions
 

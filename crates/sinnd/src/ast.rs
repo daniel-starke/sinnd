@@ -208,8 +208,8 @@ pub struct Args {
 pub enum Arg {
 	/// A positional argument, possibly a splat `xs...`.
 	Positional(Expr),
-	/// `name=value`
-	Named { name: Ident, value: Expr },
+	/// `name=value`, or `name` after the `;`, short for `name=name` (spec §9.1).
+	Named { name: Ident, value: Expr, punned: bool },
 }
 
 /// An expression.
@@ -622,7 +622,7 @@ impl Arg {
 	pub fn span(&self) -> Span {
 		match self {
 			Arg::Positional(expr) => expr.span,
-			Arg::Named { name, value } => name.span.to(value.span),
+			Arg::Named { name, value, .. } => name.span.to(value.span),
 		}
 	}
 }
@@ -651,9 +651,88 @@ impl Definition {
 	}
 }
 
+/// Calls `f` for an expression and all its subexpressions, outer ones first.
+pub fn for_each_expr(expr: &Expr, f: &mut impl FnMut(&Expr)) {
+	f(expr);
+	let mut visit = |inner: &Expr| for_each_expr(inner, f);
+	match &expr.kind {
+		ExprKind::Paren(inner) | ExprKind::Transpose(inner) | ExprKind::Splat(inner) => {
+			visit(inner)
+		}
+		ExprKind::Unary { operand, .. } => visit(operand),
+		ExprKind::Binary { lhs, rhs, .. } => {
+			visit(lhs);
+			visit(rhs);
+		}
+		ExprKind::Juxtapose { coefficient, operand } => {
+			visit(coefficient);
+			visit(operand);
+		}
+		ExprKind::Range { start, step, stop } => {
+			visit(start);
+			if let Some(step) = step {
+				visit(step);
+			}
+			visit(stop);
+		}
+		ExprKind::Tuple(items) => items.iter().for_each(visit),
+		ExprKind::Call { callee, args } => {
+			visit(callee);
+			for arg in &args.items {
+				match arg {
+					Arg::Positional(expr) => visit(expr),
+					Arg::Named { value, .. } => visit(value),
+				}
+			}
+		}
+		ExprKind::Index { base, indices } => {
+			visit(base);
+			for index in indices {
+				if let Index::Expr(expr) = index {
+					visit(expr);
+				}
+			}
+		}
+		ExprKind::Member { base, .. } => visit(base),
+		ExprKind::Shape(shape) => {
+			for dim in &shape.dims {
+				if let Dim::Expr(expr) = dim {
+					visit(expr);
+				}
+			}
+		}
+		ExprKind::Name(_)
+		| ExprKind::Int(_)
+		| ExprKind::Float(_)
+		| ExprKind::Str(_)
+		| ExprKind::Symbol(_)
+		| ExprKind::Bool(_)
+		| ExprKind::Nothing
+		| ExprKind::End => {}
+	}
+}
+
 /// Collects the names an expression uses.
 pub fn collect_names(expr: &Expr, names: &mut Vec<String>) {
-	let mut visit = |expr: &Expr| collect_names(expr, names);
+	collect_names_of(expr, names, false);
+}
+
+/// Like [`collect_names`], but leaves out a name used only for its length, as in `len(S)`: the
+/// value then depends on the rank of `S`, not on its dims.
+pub fn collect_value_names(expr: &Expr, names: &mut Vec<String>) {
+	collect_names_of(expr, names, true);
+}
+
+fn collect_names_of(expr: &Expr, names: &mut Vec<String>, skip_lengths: bool) {
+	if skip_lengths
+		&& let ExprKind::Call { callee, args } = &expr.kind
+		&& matches!(&callee.kind, ExprKind::Name(name) if name == "len")
+		&& let [Arg::Positional(argument)] = args.items.as_slice()
+		&& matches!(argument.kind, ExprKind::Name(_))
+	{
+		return;
+	}
+	let mut visit = |expr: &Expr| collect_names_of(expr, names, skip_lengths);
 	match &expr.kind {
 		ExprKind::Name(name) => names.push(name.clone()),
 		ExprKind::Paren(inner) | ExprKind::Transpose(inner) | ExprKind::Splat(inner) => {

@@ -14,6 +14,7 @@ pub mod interop;
 pub mod lexer;
 pub mod modules;
 pub mod parser;
+pub mod rearrange;
 pub mod rewrite;
 pub mod semantics;
 pub mod shapes;

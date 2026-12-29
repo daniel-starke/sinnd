@@ -1,7 +1,7 @@
 === Arithmetic
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Arithmetic (
     a: float[N, 4]
@@ -57,10 +57,433 @@ graph Arithmetic (
     [Arithmetic/v] v = Add(Arithmetic/Add#7, Arithmetic/sqrt#2)
     [Arithmetic/w] w = Identity(a)
 }
+=== Angles
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Angles (
+    a: float[N, 4]
+    b: float[N, 4]
+) => (
+    t: float[N, 4]
+    u: float[N, 4]
+    v: float[N, 4]
+) {
+    [Angles/t] t = Atan(a)
+    [Angles/u/Div] Angles/u/Div = Div(a, b)
+    [Angles/u/q] Angles/u/q = Atan(Angles/u/Div)
+    ["~const"] "~const" = Constant<value: float[] {0.0}>()
+    [Angles/u/Less] Angles/u/Less = Less(a, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {-3.1415927}>()
+    ["~const~3"] "~const~3" = Constant<value: float[] {3.1415927}>()
+    [Angles/u/Where] Angles/u/Where = Where(Angles/u/Less, "~const~2", "~const~3")
+    [Angles/u/turned] Angles/u/turned = Add(Angles/u/q, Angles/u/Where)
+    [Angles/u/Less#2] Angles/u/Less#2 = Less(b, "~const")
+    [Angles/u/Equal] Angles/u/Equal = Equal(b, "~const")
+    [Angles/u/Equal#2] Angles/u/Equal#2 = Equal(a, "~const")
+    [Angles/u/And] Angles/u/And = And(Angles/u/Equal, Angles/u/Equal#2)
+    [Angles/u/Where#2] Angles/u/Where#2 = Where(Angles/u/And, "~const", Angles/u/q)
+    [Angles/u/z] u = Where(Angles/u/Less#2, Angles/u/turned, Angles/u/Where#2)
+    ["~const~4"] "~const~4" = Constant<value: float[] {2.0}>()
+    [Angles/atan2/Div] Angles/atan2/Div = Div(a, "~const~4")
+    [Angles/atan2/q] Angles/atan2/q = Atan(Angles/atan2/Div)
+    [Angles/atan2/Less] Angles/atan2/Less = Less(a, "~const")
+    [Angles/atan2/Where] Angles/atan2/Where = Where(Angles/atan2/Less, "~const~2", "~const~3")
+    [Angles/atan2/turned] Angles/atan2/turned = Add(Angles/atan2/q, Angles/atan2/Where)
+    [Angles/atan2/Less#2] Angles/atan2/Less#2 = Less("~const~4", "~const")
+    [Angles/atan2/Equal] Angles/atan2/Equal = Equal("~const~4", "~const")
+    [Angles/atan2/Equal#2] Angles/atan2/Equal#2 = Equal(a, "~const")
+    [Angles/atan2/And] Angles/atan2/And = And(Angles/atan2/Equal, Angles/atan2/Equal#2)
+    [Angles/atan2/Where#2] Angles/atan2/Where#2 = Where(Angles/atan2/And, "~const", Angles/atan2/q)
+    [Angles/atan2/z] Angles/atan2/z = Where(Angles/atan2/Less#2, Angles/atan2/turned, Angles/atan2/Where#2)
+    ["~const~5"] "~const~5" = Constant<value: float[] {2.3561945}>()
+    [Angles/v] v = Mul(Angles/atan2/z, "~const~5")
+}
+=== Rounding
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Rounding (
+    a: float[N, 4]
+    k: int64[N, 4]
+) => (
+    f: float[N, 4]
+    c: float[N, 4]
+    r: float[N, 4]
+    s: float[N, 4]
+    t: int64[N, 4]
+) {
+    [Rounding/f] f = Floor(a)
+    [Rounding/ceil] Rounding/ceil = Ceil(a)
+    ["~const"] "~const" = Constant<value: float[] {3.0}>()
+    [Rounding/c] c = Add(Rounding/ceil, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {0.5}>()
+    [Rounding/Div] Rounding/Div = Div(a, "~const~2")
+    [Rounding/round] Rounding/round = Round(Rounding/Div)
+    ["~const~3"] "~const~3" = Constant<value: float[] {2.0}>()
+    [Rounding/r] r = Mul(Rounding/round, "~const~3")
+    [Rounding/sign] Rounding/sign = Sign(a)
+    ["~const~4"] "~const~4" = Constant<value: float[] {-1.0}>()
+    [Rounding/s] s = Mul(Rounding/sign, "~const~4")
+    [Rounding/t] t = Sign(k)
+}
+=== LinearAlgebra
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph LinearAlgebra (
+    m: float[N, 3, 3]
+    w: float[4, 4]
+) => (
+    d: float[N]
+    i: float[N, 3, 3]
+    j: float[4, 4]
+) {
+    [LinearAlgebra/d] d = Det(m)
+    ["~const"] "~const" = Constant<value: int64[] {0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[] {3}>()
+    ["~const~3"] "~const~3" = Constant<value: int64[] {1}>()
+    [LinearAlgebra/i/rows] LinearAlgebra/i/rows = Range("~const", "~const~2", "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[2] {3, 1}>()
+    [LinearAlgebra/i/Reshape] LinearAlgebra/i/Reshape = Reshape(LinearAlgebra/i/rows, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {1, 3}>()
+    [LinearAlgebra/i/Reshape#2] LinearAlgebra/i/Reshape#2 = Reshape(LinearAlgebra/i/rows, "~const~5")
+    [LinearAlgebra/i/Equal] LinearAlgebra/i/Equal = Equal(LinearAlgebra/i/Reshape, LinearAlgebra/i/Reshape#2)
+    ["~const~6"] "~const~6" = Constant<value: float[] {1.0}>()
+    ["~const~7"] "~const~7" = Constant<value: float[] {0.0}>()
+    [LinearAlgebra/i/identity] LinearAlgebra/i/identity = Where(LinearAlgebra/i/Equal, "~const~6", "~const~7")
+    ["m~shape"] "m~shape" = Shape(m)
+    ["~const~8"] "~const~8" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("m~shape", "~const~8")
+    ["~const~9"] "~const~9" = Constant<value: int64[2] {3, 3}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~9")
+    [LinearAlgebra/i/Expand] LinearAlgebra/i/Expand = Expand(LinearAlgebra/i/identity, "~dims")
+    [LinearAlgebra/i/a] LinearAlgebra/i/a = Concat<axis: -1>(m, LinearAlgebra/i/Expand)
+    [LinearAlgebra/i/for[0]/Equal] LinearAlgebra/i/for[0]/Equal = Equal(LinearAlgebra/i/rows, "~const")
+    [LinearAlgebra/i/for[0]/unit] LinearAlgebra/i/for[0]/unit = Where(LinearAlgebra/i/for[0]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[0]/GreaterEqual] LinearAlgebra/i/for[0]/GreaterEqual = GreaterOrEqual(LinearAlgebra/i/rows, "~const")
+    ["~const~10"] "~const~10" = Constant<value: int64[1] {1}>()
+    ["~const~11"] "~const~11" = Constant<value: int64[1] {-1}>()
+    [LinearAlgebra/i/for[0]/Index] "LinearAlgebra/i/for[0]/Index~slice" = Slice(LinearAlgebra/i/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/i/for[0]/Index~squeeze"] LinearAlgebra/i/for[0]/Index = Squeeze("LinearAlgebra/i/for[0]/Index~slice", "~const~11")
+    [LinearAlgebra/i/for[0]/abs] LinearAlgebra/i/for[0]/abs = Abs(LinearAlgebra/i/for[0]/Index)
+    ["~const~12"] "~const~12" = Constant<value: float[] {-1.0}>()
+    [LinearAlgebra/i/for[0]/candidates] LinearAlgebra/i/for[0]/candidates = Where(LinearAlgebra/i/for[0]/GreaterEqual, LinearAlgebra/i/for[0]/abs, "~const~12")
+    [LinearAlgebra/i/for[0]/ArgMax] LinearAlgebra/i/for[0]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/i/for[0]/candidates)
+    [LinearAlgebra/i/for[0]/Equal#2] LinearAlgebra/i/for[0]/Equal#2 = Equal(LinearAlgebra/i/rows, LinearAlgebra/i/for[0]/ArgMax)
+    [LinearAlgebra/i/for[0]/chosen] LinearAlgebra/i/for[0]/chosen = Where(LinearAlgebra/i/for[0]/Equal#2, "~const~6", "~const~7")
+    ["~const~13"] "~const~13" = Constant<value: int64[1] {-2}>()
+    [LinearAlgebra/i/for[0]/Unsqueeze] LinearAlgebra/i/for[0]/Unsqueeze = Unsqueeze(LinearAlgebra/i/for[0]/chosen, "~const~13")
+    [LinearAlgebra/i/for[0]/pivot_row] LinearAlgebra/i/for[0]/pivot_row = MatMul(LinearAlgebra/i/for[0]/Unsqueeze, LinearAlgebra/i/a)
+    [LinearAlgebra/i/for[0]/Sub] LinearAlgebra/i/for[0]/Sub = Sub(LinearAlgebra/i/for[0]/unit, LinearAlgebra/i/for[0]/chosen)
+    [LinearAlgebra/i/for[0]/Unsqueeze#2] LinearAlgebra/i/for[0]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/i/for[0]/Sub, "~const~11")
+    [LinearAlgebra/i/for[0]/Index#2] LinearAlgebra/i/for[0]/Index#2 = Slice(LinearAlgebra/i/a, "~const~8", "~const~10", "~const~13")
+    [LinearAlgebra/i/for[0]/Sub#2] LinearAlgebra/i/for[0]/Sub#2 = Sub(LinearAlgebra/i/for[0]/pivot_row, LinearAlgebra/i/for[0]/Index#2)
+    [LinearAlgebra/i/for[0]/Mul] LinearAlgebra/i/for[0]/Mul = Mul(LinearAlgebra/i/for[0]/Unsqueeze#2, LinearAlgebra/i/for[0]/Sub#2)
+    [LinearAlgebra/i/for[0]/a] LinearAlgebra/i/for[0]/a = Add(LinearAlgebra/i/a, LinearAlgebra/i/for[0]/Mul)
+    [LinearAlgebra/i/for[0]/Index#3] LinearAlgebra/i/for[0]/Index#3 = Slice(LinearAlgebra/i/for[0]/a, "~const~8", "~const~10", "~const~13")
+    ["~const~14"] "~const~14" = Constant<value: int64[2] {0, 0}>()
+    ["~const~15"] "~const~15" = Constant<value: int64[2] {1, 1}>()
+    ["~const~16"] "~const~16" = Constant<value: int64[2] {-2, -1}>()
+    [LinearAlgebra/i/for[0]/Index#4] LinearAlgebra/i/for[0]/Index#4 = Slice(LinearAlgebra/i/for[0]/a, "~const~14", "~const~15", "~const~16")
+    [LinearAlgebra/i/for[0]/row] LinearAlgebra/i/for[0]/row = Div(LinearAlgebra/i/for[0]/Index#3, LinearAlgebra/i/for[0]/Index#4)
+    [LinearAlgebra/i/for[0]/Index#5] "LinearAlgebra/i/for[0]/Index#5~slice" = Slice(LinearAlgebra/i/for[0]/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/i/for[0]/Index#5~squeeze"] LinearAlgebra/i/for[0]/Index#5 = Squeeze("LinearAlgebra/i/for[0]/Index#5~slice", "~const~11")
+    [LinearAlgebra/i/for[0]/Sub#3] LinearAlgebra/i/for[0]/Sub#3 = Sub(LinearAlgebra/i/for[0]/Index#5, LinearAlgebra/i/for[0]/unit)
+    [LinearAlgebra/i/for[0]/Unsqueeze#3] LinearAlgebra/i/for[0]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/i/for[0]/Sub#3, "~const~11")
+    [LinearAlgebra/i/for[0]/Mul#2] LinearAlgebra/i/for[0]/Mul#2 = Mul(LinearAlgebra/i/for[0]/Unsqueeze#3, LinearAlgebra/i/for[0]/row)
+    [LinearAlgebra/i/for[0]/a#2] LinearAlgebra/i/for[0]/a#2 = Sub(LinearAlgebra/i/for[0]/a, LinearAlgebra/i/for[0]/Mul#2)
+    [LinearAlgebra/i/for[1]/Equal] LinearAlgebra/i/for[1]/Equal = Equal(LinearAlgebra/i/rows, "~const~3")
+    [LinearAlgebra/i/for[1]/unit] LinearAlgebra/i/for[1]/unit = Where(LinearAlgebra/i/for[1]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[1]/GreaterEqual] LinearAlgebra/i/for[1]/GreaterEqual = GreaterOrEqual(LinearAlgebra/i/rows, "~const~3")
+    ["~const~17"] "~const~17" = Constant<value: int64[1] {2}>()
+    [LinearAlgebra/i/for[1]/Index] "LinearAlgebra/i/for[1]/Index~slice" = Slice(LinearAlgebra/i/for[0]/a#2, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/i/for[1]/Index~squeeze"] LinearAlgebra/i/for[1]/Index = Squeeze("LinearAlgebra/i/for[1]/Index~slice", "~const~11")
+    [LinearAlgebra/i/for[1]/abs] LinearAlgebra/i/for[1]/abs = Abs(LinearAlgebra/i/for[1]/Index)
+    [LinearAlgebra/i/for[1]/candidates] LinearAlgebra/i/for[1]/candidates = Where(LinearAlgebra/i/for[1]/GreaterEqual, LinearAlgebra/i/for[1]/abs, "~const~12")
+    [LinearAlgebra/i/for[1]/ArgMax] LinearAlgebra/i/for[1]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/i/for[1]/candidates)
+    [LinearAlgebra/i/for[1]/Equal#2] LinearAlgebra/i/for[1]/Equal#2 = Equal(LinearAlgebra/i/rows, LinearAlgebra/i/for[1]/ArgMax)
+    [LinearAlgebra/i/for[1]/chosen] LinearAlgebra/i/for[1]/chosen = Where(LinearAlgebra/i/for[1]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[1]/Unsqueeze] LinearAlgebra/i/for[1]/Unsqueeze = Unsqueeze(LinearAlgebra/i/for[1]/chosen, "~const~13")
+    [LinearAlgebra/i/for[1]/pivot_row] LinearAlgebra/i/for[1]/pivot_row = MatMul(LinearAlgebra/i/for[1]/Unsqueeze, LinearAlgebra/i/for[0]/a#2)
+    [LinearAlgebra/i/for[1]/Sub] LinearAlgebra/i/for[1]/Sub = Sub(LinearAlgebra/i/for[1]/unit, LinearAlgebra/i/for[1]/chosen)
+    [LinearAlgebra/i/for[1]/Unsqueeze#2] LinearAlgebra/i/for[1]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/i/for[1]/Sub, "~const~11")
+    [LinearAlgebra/i/for[1]/Index#2] LinearAlgebra/i/for[1]/Index#2 = Slice(LinearAlgebra/i/for[0]/a#2, "~const~10", "~const~17", "~const~13")
+    [LinearAlgebra/i/for[1]/Sub#2] LinearAlgebra/i/for[1]/Sub#2 = Sub(LinearAlgebra/i/for[1]/pivot_row, LinearAlgebra/i/for[1]/Index#2)
+    [LinearAlgebra/i/for[1]/Mul] LinearAlgebra/i/for[1]/Mul = Mul(LinearAlgebra/i/for[1]/Unsqueeze#2, LinearAlgebra/i/for[1]/Sub#2)
+    [LinearAlgebra/i/for[1]/a] LinearAlgebra/i/for[1]/a = Add(LinearAlgebra/i/for[0]/a#2, LinearAlgebra/i/for[1]/Mul)
+    [LinearAlgebra/i/for[1]/Index#3] LinearAlgebra/i/for[1]/Index#3 = Slice(LinearAlgebra/i/for[1]/a, "~const~10", "~const~17", "~const~13")
+    ["~const~18"] "~const~18" = Constant<value: int64[2] {2, 2}>()
+    [LinearAlgebra/i/for[1]/Index#4] LinearAlgebra/i/for[1]/Index#4 = Slice(LinearAlgebra/i/for[1]/a, "~const~15", "~const~18", "~const~16")
+    [LinearAlgebra/i/for[1]/row] LinearAlgebra/i/for[1]/row = Div(LinearAlgebra/i/for[1]/Index#3, LinearAlgebra/i/for[1]/Index#4)
+    [LinearAlgebra/i/for[1]/Index#5] "LinearAlgebra/i/for[1]/Index#5~slice" = Slice(LinearAlgebra/i/for[1]/a, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/i/for[1]/Index#5~squeeze"] LinearAlgebra/i/for[1]/Index#5 = Squeeze("LinearAlgebra/i/for[1]/Index#5~slice", "~const~11")
+    [LinearAlgebra/i/for[1]/Sub#3] LinearAlgebra/i/for[1]/Sub#3 = Sub(LinearAlgebra/i/for[1]/Index#5, LinearAlgebra/i/for[1]/unit)
+    [LinearAlgebra/i/for[1]/Unsqueeze#3] LinearAlgebra/i/for[1]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/i/for[1]/Sub#3, "~const~11")
+    [LinearAlgebra/i/for[1]/Mul#2] LinearAlgebra/i/for[1]/Mul#2 = Mul(LinearAlgebra/i/for[1]/Unsqueeze#3, LinearAlgebra/i/for[1]/row)
+    [LinearAlgebra/i/for[1]/a#2] LinearAlgebra/i/for[1]/a#2 = Sub(LinearAlgebra/i/for[1]/a, LinearAlgebra/i/for[1]/Mul#2)
+    ["~const~19"] "~const~19" = Constant<value: int64[] {2}>()
+    [LinearAlgebra/i/for[2]/Equal] LinearAlgebra/i/for[2]/Equal = Equal(LinearAlgebra/i/rows, "~const~19")
+    [LinearAlgebra/i/for[2]/unit] LinearAlgebra/i/for[2]/unit = Where(LinearAlgebra/i/for[2]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[2]/GreaterEqual] LinearAlgebra/i/for[2]/GreaterEqual = GreaterOrEqual(LinearAlgebra/i/rows, "~const~19")
+    ["~const~20"] "~const~20" = Constant<value: int64[1] {3}>()
+    [LinearAlgebra/i/for[2]/Index] "LinearAlgebra/i/for[2]/Index~slice" = Slice(LinearAlgebra/i/for[1]/a#2, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/i/for[2]/Index~squeeze"] LinearAlgebra/i/for[2]/Index = Squeeze("LinearAlgebra/i/for[2]/Index~slice", "~const~11")
+    [LinearAlgebra/i/for[2]/abs] LinearAlgebra/i/for[2]/abs = Abs(LinearAlgebra/i/for[2]/Index)
+    [LinearAlgebra/i/for[2]/candidates] LinearAlgebra/i/for[2]/candidates = Where(LinearAlgebra/i/for[2]/GreaterEqual, LinearAlgebra/i/for[2]/abs, "~const~12")
+    [LinearAlgebra/i/for[2]/ArgMax] LinearAlgebra/i/for[2]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/i/for[2]/candidates)
+    [LinearAlgebra/i/for[2]/Equal#2] LinearAlgebra/i/for[2]/Equal#2 = Equal(LinearAlgebra/i/rows, LinearAlgebra/i/for[2]/ArgMax)
+    [LinearAlgebra/i/for[2]/chosen] LinearAlgebra/i/for[2]/chosen = Where(LinearAlgebra/i/for[2]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[2]/Unsqueeze] LinearAlgebra/i/for[2]/Unsqueeze = Unsqueeze(LinearAlgebra/i/for[2]/chosen, "~const~13")
+    [LinearAlgebra/i/for[2]/pivot_row] LinearAlgebra/i/for[2]/pivot_row = MatMul(LinearAlgebra/i/for[2]/Unsqueeze, LinearAlgebra/i/for[1]/a#2)
+    [LinearAlgebra/i/for[2]/Sub] LinearAlgebra/i/for[2]/Sub = Sub(LinearAlgebra/i/for[2]/unit, LinearAlgebra/i/for[2]/chosen)
+    [LinearAlgebra/i/for[2]/Unsqueeze#2] LinearAlgebra/i/for[2]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/i/for[2]/Sub, "~const~11")
+    [LinearAlgebra/i/for[2]/Index#2] LinearAlgebra/i/for[2]/Index#2 = Slice(LinearAlgebra/i/for[1]/a#2, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/i/for[2]/Sub#2] LinearAlgebra/i/for[2]/Sub#2 = Sub(LinearAlgebra/i/for[2]/pivot_row, LinearAlgebra/i/for[2]/Index#2)
+    [LinearAlgebra/i/for[2]/Mul] LinearAlgebra/i/for[2]/Mul = Mul(LinearAlgebra/i/for[2]/Unsqueeze#2, LinearAlgebra/i/for[2]/Sub#2)
+    [LinearAlgebra/i/for[2]/a] LinearAlgebra/i/for[2]/a = Add(LinearAlgebra/i/for[1]/a#2, LinearAlgebra/i/for[2]/Mul)
+    [LinearAlgebra/i/for[2]/Index#3] LinearAlgebra/i/for[2]/Index#3 = Slice(LinearAlgebra/i/for[2]/a, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/i/for[2]/Index#4] LinearAlgebra/i/for[2]/Index#4 = Slice(LinearAlgebra/i/for[2]/a, "~const~18", "~const~9", "~const~16")
+    [LinearAlgebra/i/for[2]/row] LinearAlgebra/i/for[2]/row = Div(LinearAlgebra/i/for[2]/Index#3, LinearAlgebra/i/for[2]/Index#4)
+    [LinearAlgebra/i/for[2]/Index#5] "LinearAlgebra/i/for[2]/Index#5~slice" = Slice(LinearAlgebra/i/for[2]/a, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/i/for[2]/Index#5~squeeze"] LinearAlgebra/i/for[2]/Index#5 = Squeeze("LinearAlgebra/i/for[2]/Index#5~slice", "~const~11")
+    [LinearAlgebra/i/for[2]/Sub#3] LinearAlgebra/i/for[2]/Sub#3 = Sub(LinearAlgebra/i/for[2]/Index#5, LinearAlgebra/i/for[2]/unit)
+    [LinearAlgebra/i/for[2]/Unsqueeze#3] LinearAlgebra/i/for[2]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/i/for[2]/Sub#3, "~const~11")
+    [LinearAlgebra/i/for[2]/Mul#2] LinearAlgebra/i/for[2]/Mul#2 = Mul(LinearAlgebra/i/for[2]/Unsqueeze#3, LinearAlgebra/i/for[2]/row)
+    [LinearAlgebra/i/for[2]/a#2] LinearAlgebra/i/for[2]/a#2 = Sub(LinearAlgebra/i/for[2]/a, LinearAlgebra/i/for[2]/Mul#2)
+    ["~const~21"] "~const~21" = Constant<value: int64[1] {6}>()
+    [LinearAlgebra/i/y] i = Slice(LinearAlgebra/i/for[2]/a#2, "~const~20", "~const~21", "~const~11")
+    ["~const~22"] "~const~22" = Constant<value: int64[] {4}>()
+    [LinearAlgebra/j/rows] LinearAlgebra/j/rows = Range("~const", "~const~22", "~const~3")
+    ["~const~23"] "~const~23" = Constant<value: int64[2] {4, 1}>()
+    [LinearAlgebra/j/Reshape] LinearAlgebra/j/Reshape = Reshape(LinearAlgebra/j/rows, "~const~23")
+    ["~const~24"] "~const~24" = Constant<value: int64[2] {1, 4}>()
+    [LinearAlgebra/j/Reshape#2] LinearAlgebra/j/Reshape#2 = Reshape(LinearAlgebra/j/rows, "~const~24")
+    [LinearAlgebra/j/Equal] LinearAlgebra/j/Equal = Equal(LinearAlgebra/j/Reshape, LinearAlgebra/j/Reshape#2)
+    [LinearAlgebra/j/identity] LinearAlgebra/j/identity = Where(LinearAlgebra/j/Equal, "~const~6", "~const~7")
+    ["~const~25"] "~const~25" = Constant<value: int64[2] {4, 4}>()
+    [LinearAlgebra/j/Expand] LinearAlgebra/j/Expand = Expand(LinearAlgebra/j/identity, "~const~25")
+    [LinearAlgebra/j/a] LinearAlgebra/j/a = Concat<axis: -1>(w, LinearAlgebra/j/Expand)
+    [LinearAlgebra/j/for[0]/Equal] LinearAlgebra/j/for[0]/Equal = Equal(LinearAlgebra/j/rows, "~const")
+    [LinearAlgebra/j/for[0]/unit] LinearAlgebra/j/for[0]/unit = Where(LinearAlgebra/j/for[0]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[0]/GreaterEqual] LinearAlgebra/j/for[0]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const")
+    [LinearAlgebra/j/for[0]/Index] "LinearAlgebra/j/for[0]/Index~slice" = Slice(LinearAlgebra/j/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/j/for[0]/Index~squeeze"] LinearAlgebra/j/for[0]/Index = Squeeze("LinearAlgebra/j/for[0]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[0]/abs] LinearAlgebra/j/for[0]/abs = Abs(LinearAlgebra/j/for[0]/Index)
+    [LinearAlgebra/j/for[0]/candidates] LinearAlgebra/j/for[0]/candidates = Where(LinearAlgebra/j/for[0]/GreaterEqual, LinearAlgebra/j/for[0]/abs, "~const~12")
+    [LinearAlgebra/j/for[0]/ArgMax] LinearAlgebra/j/for[0]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[0]/candidates)
+    [LinearAlgebra/j/for[0]/Equal#2] LinearAlgebra/j/for[0]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[0]/ArgMax)
+    [LinearAlgebra/j/for[0]/chosen] LinearAlgebra/j/for[0]/chosen = Where(LinearAlgebra/j/for[0]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[0]/Unsqueeze] LinearAlgebra/j/for[0]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[0]/chosen, "~const~13")
+    [LinearAlgebra/j/for[0]/pivot_row] LinearAlgebra/j/for[0]/pivot_row = MatMul(LinearAlgebra/j/for[0]/Unsqueeze, LinearAlgebra/j/a)
+    [LinearAlgebra/j/for[0]/Sub] LinearAlgebra/j/for[0]/Sub = Sub(LinearAlgebra/j/for[0]/unit, LinearAlgebra/j/for[0]/chosen)
+    [LinearAlgebra/j/for[0]/Unsqueeze#2] LinearAlgebra/j/for[0]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[0]/Sub, "~const~11")
+    [LinearAlgebra/j/for[0]/Index#2] LinearAlgebra/j/for[0]/Index#2 = Slice(LinearAlgebra/j/a, "~const~8", "~const~10", "~const~13")
+    [LinearAlgebra/j/for[0]/Sub#2] LinearAlgebra/j/for[0]/Sub#2 = Sub(LinearAlgebra/j/for[0]/pivot_row, LinearAlgebra/j/for[0]/Index#2)
+    [LinearAlgebra/j/for[0]/Mul] LinearAlgebra/j/for[0]/Mul = Mul(LinearAlgebra/j/for[0]/Unsqueeze#2, LinearAlgebra/j/for[0]/Sub#2)
+    [LinearAlgebra/j/for[0]/a] LinearAlgebra/j/for[0]/a = Add(LinearAlgebra/j/a, LinearAlgebra/j/for[0]/Mul)
+    [LinearAlgebra/j/for[0]/Index#3] LinearAlgebra/j/for[0]/Index#3 = Slice(LinearAlgebra/j/for[0]/a, "~const~8", "~const~10", "~const~13")
+    [LinearAlgebra/j/for[0]/Index#4] LinearAlgebra/j/for[0]/Index#4 = Slice(LinearAlgebra/j/for[0]/a, "~const~14", "~const~15", "~const~16")
+    [LinearAlgebra/j/for[0]/row] LinearAlgebra/j/for[0]/row = Div(LinearAlgebra/j/for[0]/Index#3, LinearAlgebra/j/for[0]/Index#4)
+    [LinearAlgebra/j/for[0]/Index#5] "LinearAlgebra/j/for[0]/Index#5~slice" = Slice(LinearAlgebra/j/for[0]/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/j/for[0]/Index#5~squeeze"] LinearAlgebra/j/for[0]/Index#5 = Squeeze("LinearAlgebra/j/for[0]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[0]/Sub#3] LinearAlgebra/j/for[0]/Sub#3 = Sub(LinearAlgebra/j/for[0]/Index#5, LinearAlgebra/j/for[0]/unit)
+    [LinearAlgebra/j/for[0]/Unsqueeze#3] LinearAlgebra/j/for[0]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[0]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[0]/Mul#2] LinearAlgebra/j/for[0]/Mul#2 = Mul(LinearAlgebra/j/for[0]/Unsqueeze#3, LinearAlgebra/j/for[0]/row)
+    [LinearAlgebra/j/for[0]/a#2] LinearAlgebra/j/for[0]/a#2 = Sub(LinearAlgebra/j/for[0]/a, LinearAlgebra/j/for[0]/Mul#2)
+    [LinearAlgebra/j/for[1]/Equal] LinearAlgebra/j/for[1]/Equal = Equal(LinearAlgebra/j/rows, "~const~3")
+    [LinearAlgebra/j/for[1]/unit] LinearAlgebra/j/for[1]/unit = Where(LinearAlgebra/j/for[1]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[1]/GreaterEqual] LinearAlgebra/j/for[1]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const~3")
+    [LinearAlgebra/j/for[1]/Index] "LinearAlgebra/j/for[1]/Index~slice" = Slice(LinearAlgebra/j/for[0]/a#2, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/j/for[1]/Index~squeeze"] LinearAlgebra/j/for[1]/Index = Squeeze("LinearAlgebra/j/for[1]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[1]/abs] LinearAlgebra/j/for[1]/abs = Abs(LinearAlgebra/j/for[1]/Index)
+    [LinearAlgebra/j/for[1]/candidates] LinearAlgebra/j/for[1]/candidates = Where(LinearAlgebra/j/for[1]/GreaterEqual, LinearAlgebra/j/for[1]/abs, "~const~12")
+    [LinearAlgebra/j/for[1]/ArgMax] LinearAlgebra/j/for[1]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[1]/candidates)
+    [LinearAlgebra/j/for[1]/Equal#2] LinearAlgebra/j/for[1]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[1]/ArgMax)
+    [LinearAlgebra/j/for[1]/chosen] LinearAlgebra/j/for[1]/chosen = Where(LinearAlgebra/j/for[1]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[1]/Unsqueeze] LinearAlgebra/j/for[1]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[1]/chosen, "~const~13")
+    [LinearAlgebra/j/for[1]/pivot_row] LinearAlgebra/j/for[1]/pivot_row = MatMul(LinearAlgebra/j/for[1]/Unsqueeze, LinearAlgebra/j/for[0]/a#2)
+    [LinearAlgebra/j/for[1]/Sub] LinearAlgebra/j/for[1]/Sub = Sub(LinearAlgebra/j/for[1]/unit, LinearAlgebra/j/for[1]/chosen)
+    [LinearAlgebra/j/for[1]/Unsqueeze#2] LinearAlgebra/j/for[1]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[1]/Sub, "~const~11")
+    [LinearAlgebra/j/for[1]/Index#2] LinearAlgebra/j/for[1]/Index#2 = Slice(LinearAlgebra/j/for[0]/a#2, "~const~10", "~const~17", "~const~13")
+    [LinearAlgebra/j/for[1]/Sub#2] LinearAlgebra/j/for[1]/Sub#2 = Sub(LinearAlgebra/j/for[1]/pivot_row, LinearAlgebra/j/for[1]/Index#2)
+    [LinearAlgebra/j/for[1]/Mul] LinearAlgebra/j/for[1]/Mul = Mul(LinearAlgebra/j/for[1]/Unsqueeze#2, LinearAlgebra/j/for[1]/Sub#2)
+    [LinearAlgebra/j/for[1]/a] LinearAlgebra/j/for[1]/a = Add(LinearAlgebra/j/for[0]/a#2, LinearAlgebra/j/for[1]/Mul)
+    [LinearAlgebra/j/for[1]/Index#3] LinearAlgebra/j/for[1]/Index#3 = Slice(LinearAlgebra/j/for[1]/a, "~const~10", "~const~17", "~const~13")
+    [LinearAlgebra/j/for[1]/Index#4] LinearAlgebra/j/for[1]/Index#4 = Slice(LinearAlgebra/j/for[1]/a, "~const~15", "~const~18", "~const~16")
+    [LinearAlgebra/j/for[1]/row] LinearAlgebra/j/for[1]/row = Div(LinearAlgebra/j/for[1]/Index#3, LinearAlgebra/j/for[1]/Index#4)
+    [LinearAlgebra/j/for[1]/Index#5] "LinearAlgebra/j/for[1]/Index#5~slice" = Slice(LinearAlgebra/j/for[1]/a, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/j/for[1]/Index#5~squeeze"] LinearAlgebra/j/for[1]/Index#5 = Squeeze("LinearAlgebra/j/for[1]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[1]/Sub#3] LinearAlgebra/j/for[1]/Sub#3 = Sub(LinearAlgebra/j/for[1]/Index#5, LinearAlgebra/j/for[1]/unit)
+    [LinearAlgebra/j/for[1]/Unsqueeze#3] LinearAlgebra/j/for[1]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[1]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[1]/Mul#2] LinearAlgebra/j/for[1]/Mul#2 = Mul(LinearAlgebra/j/for[1]/Unsqueeze#3, LinearAlgebra/j/for[1]/row)
+    [LinearAlgebra/j/for[1]/a#2] LinearAlgebra/j/for[1]/a#2 = Sub(LinearAlgebra/j/for[1]/a, LinearAlgebra/j/for[1]/Mul#2)
+    [LinearAlgebra/j/for[2]/Equal] LinearAlgebra/j/for[2]/Equal = Equal(LinearAlgebra/j/rows, "~const~19")
+    [LinearAlgebra/j/for[2]/unit] LinearAlgebra/j/for[2]/unit = Where(LinearAlgebra/j/for[2]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[2]/GreaterEqual] LinearAlgebra/j/for[2]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const~19")
+    [LinearAlgebra/j/for[2]/Index] "LinearAlgebra/j/for[2]/Index~slice" = Slice(LinearAlgebra/j/for[1]/a#2, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/j/for[2]/Index~squeeze"] LinearAlgebra/j/for[2]/Index = Squeeze("LinearAlgebra/j/for[2]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[2]/abs] LinearAlgebra/j/for[2]/abs = Abs(LinearAlgebra/j/for[2]/Index)
+    [LinearAlgebra/j/for[2]/candidates] LinearAlgebra/j/for[2]/candidates = Where(LinearAlgebra/j/for[2]/GreaterEqual, LinearAlgebra/j/for[2]/abs, "~const~12")
+    [LinearAlgebra/j/for[2]/ArgMax] LinearAlgebra/j/for[2]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[2]/candidates)
+    [LinearAlgebra/j/for[2]/Equal#2] LinearAlgebra/j/for[2]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[2]/ArgMax)
+    [LinearAlgebra/j/for[2]/chosen] LinearAlgebra/j/for[2]/chosen = Where(LinearAlgebra/j/for[2]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[2]/Unsqueeze] LinearAlgebra/j/for[2]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[2]/chosen, "~const~13")
+    [LinearAlgebra/j/for[2]/pivot_row] LinearAlgebra/j/for[2]/pivot_row = MatMul(LinearAlgebra/j/for[2]/Unsqueeze, LinearAlgebra/j/for[1]/a#2)
+    [LinearAlgebra/j/for[2]/Sub] LinearAlgebra/j/for[2]/Sub = Sub(LinearAlgebra/j/for[2]/unit, LinearAlgebra/j/for[2]/chosen)
+    [LinearAlgebra/j/for[2]/Unsqueeze#2] LinearAlgebra/j/for[2]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[2]/Sub, "~const~11")
+    [LinearAlgebra/j/for[2]/Index#2] LinearAlgebra/j/for[2]/Index#2 = Slice(LinearAlgebra/j/for[1]/a#2, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/j/for[2]/Sub#2] LinearAlgebra/j/for[2]/Sub#2 = Sub(LinearAlgebra/j/for[2]/pivot_row, LinearAlgebra/j/for[2]/Index#2)
+    [LinearAlgebra/j/for[2]/Mul] LinearAlgebra/j/for[2]/Mul = Mul(LinearAlgebra/j/for[2]/Unsqueeze#2, LinearAlgebra/j/for[2]/Sub#2)
+    [LinearAlgebra/j/for[2]/a] LinearAlgebra/j/for[2]/a = Add(LinearAlgebra/j/for[1]/a#2, LinearAlgebra/j/for[2]/Mul)
+    [LinearAlgebra/j/for[2]/Index#3] LinearAlgebra/j/for[2]/Index#3 = Slice(LinearAlgebra/j/for[2]/a, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/j/for[2]/Index#4] LinearAlgebra/j/for[2]/Index#4 = Slice(LinearAlgebra/j/for[2]/a, "~const~18", "~const~9", "~const~16")
+    [LinearAlgebra/j/for[2]/row] LinearAlgebra/j/for[2]/row = Div(LinearAlgebra/j/for[2]/Index#3, LinearAlgebra/j/for[2]/Index#4)
+    [LinearAlgebra/j/for[2]/Index#5] "LinearAlgebra/j/for[2]/Index#5~slice" = Slice(LinearAlgebra/j/for[2]/a, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/j/for[2]/Index#5~squeeze"] LinearAlgebra/j/for[2]/Index#5 = Squeeze("LinearAlgebra/j/for[2]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[2]/Sub#3] LinearAlgebra/j/for[2]/Sub#3 = Sub(LinearAlgebra/j/for[2]/Index#5, LinearAlgebra/j/for[2]/unit)
+    [LinearAlgebra/j/for[2]/Unsqueeze#3] LinearAlgebra/j/for[2]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[2]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[2]/Mul#2] LinearAlgebra/j/for[2]/Mul#2 = Mul(LinearAlgebra/j/for[2]/Unsqueeze#3, LinearAlgebra/j/for[2]/row)
+    [LinearAlgebra/j/for[2]/a#2] LinearAlgebra/j/for[2]/a#2 = Sub(LinearAlgebra/j/for[2]/a, LinearAlgebra/j/for[2]/Mul#2)
+    [LinearAlgebra/j/for[3]/Equal] LinearAlgebra/j/for[3]/Equal = Equal(LinearAlgebra/j/rows, "~const~2")
+    [LinearAlgebra/j/for[3]/unit] LinearAlgebra/j/for[3]/unit = Where(LinearAlgebra/j/for[3]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[3]/GreaterEqual] LinearAlgebra/j/for[3]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const~2")
+    ["~const~26"] "~const~26" = Constant<value: int64[1] {4}>()
+    [LinearAlgebra/j/for[3]/Index] "LinearAlgebra/j/for[3]/Index~slice" = Slice(LinearAlgebra/j/for[2]/a#2, "~const~20", "~const~26", "~const~11")
+    ["LinearAlgebra/j/for[3]/Index~squeeze"] LinearAlgebra/j/for[3]/Index = Squeeze("LinearAlgebra/j/for[3]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[3]/abs] LinearAlgebra/j/for[3]/abs = Abs(LinearAlgebra/j/for[3]/Index)
+    [LinearAlgebra/j/for[3]/candidates] LinearAlgebra/j/for[3]/candidates = Where(LinearAlgebra/j/for[3]/GreaterEqual, LinearAlgebra/j/for[3]/abs, "~const~12")
+    [LinearAlgebra/j/for[3]/ArgMax] LinearAlgebra/j/for[3]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[3]/candidates)
+    [LinearAlgebra/j/for[3]/Equal#2] LinearAlgebra/j/for[3]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[3]/ArgMax)
+    [LinearAlgebra/j/for[3]/chosen] LinearAlgebra/j/for[3]/chosen = Where(LinearAlgebra/j/for[3]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[3]/Unsqueeze] LinearAlgebra/j/for[3]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[3]/chosen, "~const~13")
+    [LinearAlgebra/j/for[3]/pivot_row] LinearAlgebra/j/for[3]/pivot_row = MatMul(LinearAlgebra/j/for[3]/Unsqueeze, LinearAlgebra/j/for[2]/a#2)
+    [LinearAlgebra/j/for[3]/Sub] LinearAlgebra/j/for[3]/Sub = Sub(LinearAlgebra/j/for[3]/unit, LinearAlgebra/j/for[3]/chosen)
+    [LinearAlgebra/j/for[3]/Unsqueeze#2] LinearAlgebra/j/for[3]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[3]/Sub, "~const~11")
+    [LinearAlgebra/j/for[3]/Index#2] LinearAlgebra/j/for[3]/Index#2 = Slice(LinearAlgebra/j/for[2]/a#2, "~const~20", "~const~26", "~const~13")
+    [LinearAlgebra/j/for[3]/Sub#2] LinearAlgebra/j/for[3]/Sub#2 = Sub(LinearAlgebra/j/for[3]/pivot_row, LinearAlgebra/j/for[3]/Index#2)
+    [LinearAlgebra/j/for[3]/Mul] LinearAlgebra/j/for[3]/Mul = Mul(LinearAlgebra/j/for[3]/Unsqueeze#2, LinearAlgebra/j/for[3]/Sub#2)
+    [LinearAlgebra/j/for[3]/a] LinearAlgebra/j/for[3]/a = Add(LinearAlgebra/j/for[2]/a#2, LinearAlgebra/j/for[3]/Mul)
+    [LinearAlgebra/j/for[3]/Index#3] LinearAlgebra/j/for[3]/Index#3 = Slice(LinearAlgebra/j/for[3]/a, "~const~20", "~const~26", "~const~13")
+    [LinearAlgebra/j/for[3]/Index#4] LinearAlgebra/j/for[3]/Index#4 = Slice(LinearAlgebra/j/for[3]/a, "~const~9", "~const~25", "~const~16")
+    [LinearAlgebra/j/for[3]/row] LinearAlgebra/j/for[3]/row = Div(LinearAlgebra/j/for[3]/Index#3, LinearAlgebra/j/for[3]/Index#4)
+    [LinearAlgebra/j/for[3]/Index#5] "LinearAlgebra/j/for[3]/Index#5~slice" = Slice(LinearAlgebra/j/for[3]/a, "~const~20", "~const~26", "~const~11")
+    ["LinearAlgebra/j/for[3]/Index#5~squeeze"] LinearAlgebra/j/for[3]/Index#5 = Squeeze("LinearAlgebra/j/for[3]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[3]/Sub#3] LinearAlgebra/j/for[3]/Sub#3 = Sub(LinearAlgebra/j/for[3]/Index#5, LinearAlgebra/j/for[3]/unit)
+    [LinearAlgebra/j/for[3]/Unsqueeze#3] LinearAlgebra/j/for[3]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[3]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[3]/Mul#2] LinearAlgebra/j/for[3]/Mul#2 = Mul(LinearAlgebra/j/for[3]/Unsqueeze#3, LinearAlgebra/j/for[3]/row)
+    [LinearAlgebra/j/for[3]/a#2] LinearAlgebra/j/for[3]/a#2 = Sub(LinearAlgebra/j/for[3]/a, LinearAlgebra/j/for[3]/Mul#2)
+    ["~const~27"] "~const~27" = Constant<value: int64[1] {8}>()
+    [LinearAlgebra/j/y] j = Slice(LinearAlgebra/j/for[3]/a#2, "~const~26", "~const~27", "~const~11")
+}
+=== SymbolicFloats
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph SymbolicFloats (
+    x: float[N, W]
+) => (
+    y: float[N, W]
+    z: float[N, W]
+) {
+    ["~const"] "~const" = Constant<value: float[] {2.0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {-1}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    ["~W"] "~W" = Gather("x~shape", "~const~3")
+    ["~dim_add"] "~dim_add" = Add("~const~2", "~W")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {0}>()
+    ["~dim_add~scalar"] "~dim_add~scalar" = Squeeze("~dim_add", "~const~4")
+    ["~dim_add~scalar~cast"] "~dim_add~scalar~cast" = Cast<to: 1>("~dim_add~scalar")
+    ["~float_div"] "~float_div" = Div("~const", "~dim_add~scalar~cast")
+    [SymbolicFloats/Mul] SymbolicFloats/Mul = Mul(x, "~float_div")
+    ["~N"] "~N" = Gather("x~shape", "~const~4")
+    ["~N~scalar"] "~N~scalar" = Squeeze("~N", "~const~4")
+    ["~N~scalar~cast"] "~N~scalar~cast" = Cast<to: 1>("~N~scalar")
+    ["~float_sqrt"] "~float_sqrt" = Sqrt("~N~scalar~cast")
+    [SymbolicFloats/Add] SymbolicFloats/Add = Add(SymbolicFloats/Mul, "~float_sqrt")
+    ["~W~scalar"] "~W~scalar" = Squeeze("~W", "~const~4")
+    ["~W~scalar~cast"] "~W~scalar~cast" = Cast<to: 1>("~W~scalar")
+    ["~float_div~2"] "~float_div~2" = Div("~W~scalar~cast", "~const")
+    ["~float_floor"] "~float_floor" = Floor("~float_div~2")
+    [SymbolicFloats/Sub] SymbolicFloats/Sub = Sub(SymbolicFloats/Add, "~float_floor")
+    ["~const~5"] "~const~5" = Constant<value: float[] {1.5}>()
+    ["~float_div~3"] "~float_div~3" = Div("~W~scalar~cast", "~const~5")
+    ["~float_floor~2"] "~float_floor~2" = Floor("~float_div~3")
+    ["~float_mul"] "~float_mul" = Mul("~const~5", "~float_floor~2")
+    ["~float_sub"] "~float_sub" = Sub("~W~scalar~cast", "~float_mul")
+    [SymbolicFloats/y] y = Add(SymbolicFloats/Sub, "~float_sub")
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.5}>()
+    ["~float_max"] "~float_max" = Max("~W~scalar~cast", "~const~6")
+    [SymbolicFloats/Pow] SymbolicFloats/Pow = Pow(x, "~float_max")
+    ["~const~7"] "~const~7" = Constant<value: float[] {0.5}>()
+    ["~float_pow"] "~float_pow" = Pow("~N~scalar~cast", "~const~7")
+    ["~float_neg"] "~float_neg" = Neg("~float_pow")
+    [SymbolicFloats/z] z = Sub(SymbolicFloats/Pow, "~float_neg")
+}
+=== RoundedDims
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RoundedDims (
+    x: float[N, T, 4]
+) => (
+    y: float[N, ?, 4]
+    z: float[?]
+    r: float[?, N]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {2}>()
+    ["~dim_mod"] "~dim_mod" = Mod("~T", "~const~3")
+    ["~dim_sub"] "~dim_sub" = Sub("~T", "~dim_mod")
+    ["~dim_div"] "~dim_div" = Div("~dim_sub", "~const~3")
+    [RoundedDims/Index] RoundedDims/Index = Slice(x, "~const", "~dim_div", "~const~2")
+    ["~dim_add"] "~dim_add" = Add("~const~2", "~T")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {3}>()
+    ["~dim_mod~2"] "~dim_mod~2" = Mod("~dim_add", "~const~4")
+    ["~dim_sub~2"] "~dim_sub~2" = Sub("~dim_add", "~dim_mod~2")
+    ["~dim_div~2"] "~dim_div~2" = Div("~dim_sub~2", "~const~4")
+    ["~dim_add~2"] "~dim_add~2" = Add("~const~2", "~dim_div~2")
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {1, 4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~dim_add~2", "~const~5")
+    [RoundedDims/zeros] RoundedDims/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    [RoundedDims/Index#2] RoundedDims/Index#2 = Slice(RoundedDims/zeros, "~const", "~const~2", "~const")
+    [RoundedDims/y] y = Add(RoundedDims/Index, RoundedDims/Index#2)
+    ["~const~6"] "~const~6" = Constant<value: float[] {0.0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~dim_add~3"] "~dim_add~3" = Add("~N", "~T")
+    ["~dim_neg"] "~dim_neg" = Neg("~dim_add~3")
+    ["~dim_mod~3"] "~dim_mod~3" = Mod("~dim_neg", "~const~3")
+    ["~dim_sub~3"] "~dim_sub~3" = Sub("~dim_neg", "~dim_mod~3")
+    ["~dim_div~3"] "~dim_div~3" = Div("~dim_sub~3", "~const~3")
+    ["~dim_neg~2"] "~dim_neg~2" = Neg("~dim_div~3")
+    ["~dim_neg~3"] "~dim_neg~3" = Neg("~T")
+    ["~dim_mod~4"] "~dim_mod~4" = Mod("~dim_neg~3", "~const~4")
+    ["~dim_sub~4"] "~dim_sub~4" = Sub("~dim_neg~3", "~dim_mod~4")
+    ["~dim_div~4"] "~dim_div~4" = Div("~dim_sub~4", "~const~4")
+    ["~dim_neg~4"] "~dim_neg~4" = Neg("~dim_div~4")
+    ["~dim_add~4"] "~dim_add~4" = Add("~dim_neg~2", "~dim_neg~4")
+    ["~dim_add~4~scalar"] "~dim_add~4~scalar" = Squeeze("~dim_add~4", "~const")
+    ["~dim_add~4~scalar~cast"] "~dim_add~4~scalar~cast" = Cast<to: 1>("~dim_add~4~scalar")
+    ["~const~7"] "~const~7" = Constant<value: float[] {1.0}>()
+    [RoundedDims/z] z = Range("~const~6", "~dim_add~4~scalar~cast", "~const~7")
+    ["~dim_mod~5"] "~dim_mod~5" = Mod("~T", "~const~4")
+    ["~dim_add~5"] "~dim_add~5" = Add("~const~2", "~dim_mod~5")
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~dim_add~5", "~N")
+    [RoundedDims/r] r = ConstantOfShape<value: float[1] {0.0}>("~dims~2")
+}
 === Logic
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Logic (
     a: float[N, 4]
@@ -93,7 +516,7 @@ graph Logic (
 === Shapes
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Shapes (
     x: float[N, 4, 6]
@@ -144,7 +567,7 @@ graph Shapes (
 === Indexing
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Indexing (
     x: float[N, T, 6]
@@ -179,7 +602,7 @@ graph Indexing (
 === Reductions
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Reductions (
     x: float[N, 4, 6]
@@ -216,10 +639,98 @@ graph Reductions (
     [Reductions/every/y] "every~reduced" = ReduceMin<keepdims: 0>("Reductions/Greater#2~cast")
     ["every~cast"] every = Cast<to: 9>("every~reduced")
 }
+=== KeptDims
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph KeptDims (
+    x: float[N, 4, 6]
+    flags: float[N, 4]
+) => (
+    s: float[N, 1, 1]
+    m: float[N, 4, 1]
+    mx: float[1, 1, 1]
+    mn: float[1, 4, 1]
+    every: bool[1, 1]
+    any: bool[N, 1]
+) {
+    ["~const"] "~const" = Constant<value: int64[2] {1, 2}>()
+    [KeptDims/s] s = ReduceSum<keepdims: 1>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {-1}>()
+    [KeptDims/m] m = ReduceMean<keepdims: 1>(x, "~const~2")
+    [KeptDims/mx] mx = ReduceMax<keepdims: 1>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {0, -1}>()
+    [KeptDims/mn] mn = ReduceMin<keepdims: 1>(x, "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: float[] {0.5}>()
+    [KeptDims/Greater] KeptDims/Greater = Greater(flags, "~const~4")
+    ["KeptDims/Greater~cast"] "KeptDims/Greater~cast" = Cast<to: 1>(KeptDims/Greater)
+    [KeptDims/every/y] "every~reduced" = ReduceMin<keepdims: 1>("KeptDims/Greater~cast")
+    ["every~cast"] every = Cast<to: 9>("every~reduced")
+    [KeptDims/Greater#2] KeptDims/Greater#2 = Greater(flags, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {1}>()
+    ["KeptDims/Greater#2~cast"] "KeptDims/Greater#2~cast" = Cast<to: 1>(KeptDims/Greater#2)
+    [KeptDims/any/y] "any~reduced" = ReduceMax<keepdims: 1>("KeptDims/Greater#2~cast", "~const~5")
+    ["any~cast"] any = Cast<to: 9>("any~reduced")
+}
+=== Rearranging
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Rearranging (
+    x: float[N, 12, 6, 10]
+) => (
+    w: float[N, 12, 6, 10]
+    t: float[N, 6, 10, 12]
+    s: float[N, 1, 60, 12]
+    u: float[2, N, 12, 6, 5]
+    o: float[N, 60, 12]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[5] {4, 3, 3, 2, 10}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Rearranging/w] "w~split" = Reshape(x, "~dims")
+    ["Rearranging/w~transpose"] "w~transpose" = Transpose<perm: [0, 1, 3, 2, 4, 5]>("w~split")
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {12, 6, 10}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~3")
+    ["Rearranging/w~merge"] w = Reshape("w~transpose", "~dims~2")
+    [Rearranging/t] t = Transpose<perm: [0, 2, 3, 1]>(x)
+    ["~const~4"] "~const~4" = Constant<value: int64[3] {1, 60, 12}>()
+    ["~dims~3"] "~dims~3" = Concat<axis: 0>("~N", "~const~4")
+    [Rearranging/s] s = Reshape(t, "~dims~3")
+    ["~const~5"] "~const~5" = Constant<value: int64[4] {12, 6, 5, 2}>()
+    ["~dims~4"] "~dims~4" = Concat<axis: 0>("~N", "~const~5")
+    [Rearranging/u] "u~split" = Reshape(x, "~dims~4")
+    ["Rearranging/u~transpose"] u = Transpose<perm: [4, 0, 1, 2, 3]>("u~split")
+    ["~const~6"] "~const~6" = Constant<value: int64[2] {60, 12}>()
+    ["~dims~5"] "~dims~5" = Concat<axis: 0>("~N", "~const~6")
+    [Rearranging/o] o = Reshape(s, "~dims~5")
+}
+=== Selection
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Selection (
+    x: float[N, 4, 6]
+) => (
+    top: float[N, 4, 2]
+    picked: int64[N, 4, 2]
+    low: float[N, 3, 6]
+    at: int64[N, 3, 6]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {2}>()
+    [Selection/TopK] top, picked = TopK<axis: -1, largest: 1, sorted: 1>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {3}>()
+    [Selection/TopK#2] low, at = TopK<axis: 1, largest: 0, sorted: 1>(x, "~const~2")
+}
 === Constructors
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Constructors (
     x: float[N, 3]
@@ -256,10 +767,185 @@ graph Constructors (
     ["~const~7"] "~const~7" = Constant<value: float[] {1.0}>()
     [Constructors/n] n = Add(Constructors/Mul, "~const~7")
 }
+=== Ranges
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Ranges (
+    x: float[N, T]
+    w: float[N, 3]
+) => (
+    a: float[T]
+    b: float[N, 3]
+    c: int64[?]
+    d: int64[T]
+    e: float[4]
+    f: float[N, T]
+) {
+    ["~const"] "~const" = Constant<value: float[] {0.0}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {0}>()
+    ["~T~scalar"] "~T~scalar" = Squeeze("~T", "~const~3")
+    ["~T~scalar~cast"] "~T~scalar~cast" = Cast<to: 1>("~T~scalar")
+    ["~const~4"] "~const~4" = Constant<value: float[] {1.0}>()
+    [Ranges/arange] Ranges/arange = Range("~const", "~T~scalar~cast", "~const~4")
+    ["~T~scalar~2"] "~T~scalar~2" = Squeeze("~T", "~const~3")
+    ["~T~scalar~2~cast"] "~T~scalar~2~cast" = Cast<to: 1>("~T~scalar~2")
+    [Ranges/a] a = Div(Ranges/arange, "~T~scalar~2~cast")
+    ["~const~5"] "~const~5" = Constant<value: float[] {6.0}>()
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.0}>()
+    [Ranges/arange#2] Ranges/arange#2 = Range("~const~4", "~const~5", "~const~6")
+    ["~const~7"] "~const~7" = Constant<value: float[] {4.0}>()
+    [Ranges/Div] Ranges/Div = Div(Ranges/arange#2, "~const~7")
+    [Ranges/b] b = Mul(w, Ranges/Div)
+    ["~const~8"] "~const~8" = Constant<value: int64[] {0}>()
+    ["~T~scalar~3"] "~T~scalar~3" = Squeeze("~T", "~const~3")
+    ["~const~9"] "~const~9" = Constant<value: int64[] {2}>()
+    [Ranges/c] c = Range("~const~8", "~T~scalar~3", "~const~9")
+    ["~const~10"] "~const~10" = Constant<value: int64[1] {-1}>()
+    ["~dim_add"] "~dim_add" = Add("~const~10", "~T")
+    ["~dim_add~scalar"] "~dim_add~scalar" = Squeeze("~dim_add", "~const~3")
+    ["~const~11"] "~const~11" = Constant<value: int64[] {-1}>()
+    [Ranges/d] d = Range("~dim_add~scalar", "~const~11", "~const~11")
+    ["~const~12"] "~const~12" = Constant<value: float[] {-0.5}>()
+    [Ranges/e] e = Range("~const~6", "~const", "~const~12")
+    [Ranges/Greater] Ranges/Greater = Greater(x, "~const")
+    ["~const~13"] "~const~13" = Constant<value: float[] {0.5}>()
+    [Ranges/f] f = Where(Ranges/Greater, "~const~4", "~const~13")
+}
+=== RoundedIndices
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RoundedIndices (
+    x: float[N, 8]
+    t: float[K]
+) => (
+    a: float[N, K]
+    b: float[N, 1, K]
+    c: float[N, 1]
+    d: float[N, 8]
+) {
+    [RoundedIndices/floor] RoundedIndices/floor = Floor(t)
+    ["RoundedIndices/floor~cast"] "RoundedIndices/floor~cast" = Cast<to: 7>(RoundedIndices/floor)
+    [RoundedIndices/a] a = Gather<axis: 1>(x, "RoundedIndices/floor~cast")
+    [RoundedIndices/ceil] RoundedIndices/ceil = Ceil(t)
+    ["~const"] "~const" = Constant<value: float[] {1.0}>()
+    [RoundedIndices/Sub] RoundedIndices/Sub = Sub(RoundedIndices/ceil, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {0.0}>()
+    [RoundedIndices/max] RoundedIndices/max = Max(RoundedIndices/Sub, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: float[] {7.0}>()
+    [RoundedIndices/min] RoundedIndices/min = Min(RoundedIndices/max, "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {1}>()
+    ["t~shape"] "t~shape" = Shape(t)
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {0}>()
+    ["~K"] "~K" = Gather("t~shape", "~const~5")
+    ["~dims"] "~dims" = Concat<axis: 0>("~const~4", "~K")
+    [RoundedIndices/Reshape] RoundedIndices/Reshape = Reshape(RoundedIndices/min, "~dims")
+    ["RoundedIndices/Reshape~cast"] "RoundedIndices/Reshape~cast" = Cast<to: 7>(RoundedIndices/Reshape)
+    [RoundedIndices/b] b = Gather<axis: 1>(x, "RoundedIndices/Reshape~cast")
+    [RoundedIndices/round] RoundedIndices/round = Round(t)
+    ["~K~scalar"] "~K~scalar" = Squeeze("~K", "~const~5")
+    ["~K~scalar~cast"] "~K~scalar~cast" = Cast<to: 1>("~K~scalar")
+    [RoundedIndices/arange] RoundedIndices/arange = Range("~const~2", "~K~scalar~cast", "~const")
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.0}>()
+    [RoundedIndices/Mul] RoundedIndices/Mul = Mul(RoundedIndices/arange, "~const~6")
+    [RoundedIndices/Add] RoundedIndices/Add = Add(RoundedIndices/round, RoundedIndices/Mul)
+    [RoundedIndices/Index] RoundedIndices/Index = Slice(RoundedIndices/Add, "~const~5", "~const~4", "~const~5")
+    ["RoundedIndices/Index~cast"] "RoundedIndices/Index~cast" = Cast<to: 7>(RoundedIndices/Index)
+    [RoundedIndices/c] c = Gather<axis: 1>(x, "RoundedIndices/Index~cast")
+    [RoundedIndices/round#2] RoundedIndices/round#2 = Round(t)
+    [RoundedIndices/zeros] RoundedIndices/zeros = ConstantOfShape<value: float[1] {0.0}>("~K")
+    [RoundedIndices/Stack/for[0]/Unsqueeze] RoundedIndices/Stack/for[0]/Unsqueeze = Unsqueeze(RoundedIndices/round#2, "~const~4")
+    [RoundedIndices/Stack/for[1]/Unsqueeze] RoundedIndices/Stack/for[1]/Unsqueeze = Unsqueeze(RoundedIndices/zeros, "~const~4")
+    [RoundedIndices/Stack/y] RoundedIndices/Stack/y = Concat<axis: 1>(RoundedIndices/Stack/for[0]/Unsqueeze, RoundedIndices/Stack/for[1]/Unsqueeze)
+    ["RoundedIndices/Stack/y~cast"] "RoundedIndices/Stack/y~cast" = Cast<to: 7>(RoundedIndices/Stack/y)
+    [RoundedIndices/d] d = ScatterND<reduction: "none">(x, "RoundedIndices/Stack/y~cast", t)
+}
+=== IndexConstants
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph IndexConstants (
+    x: float[4, 3]
+    key: int64[K]
+) => (
+    direct: float[2, 3]
+    through: float[2, 3]
+    looked_up: float[K, 3]
+    both: float[K]
+) {
+    [IndexConstants/rows] IndexConstants/rows = Constant<value: int64[2] {2, 0}>()
+    [IndexConstants/direct] direct = Gather<axis: 0>(x, IndexConstants/rows)
+    [IndexConstants/PickRows/y] through = Gather<axis: 0>(x, IndexConstants/rows)
+    [IndexConstants/table] IndexConstants/table = Constant<value: int64[6] {3, 0, 2, 1, 1, 0}>()
+    ["~const"] "~const" = Constant<value: int64[2] {2, 3}>()
+    [IndexConstants/Reshape] IndexConstants/Reshape = Reshape(IndexConstants/table, "~const")
+    [IndexConstants/Permute] IndexConstants/Permute = Transpose<perm: [1, 0]>(IndexConstants/Reshape)
+    [IndexConstants/Gather] IndexConstants/Gather = Gather<axis: 0>(IndexConstants/Permute, key)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {2}>()
+    [IndexConstants/Index] "IndexConstants/Index~slice" = Slice(IndexConstants/Gather, "~const~2", "~const~3", "~const~2")
+    ["IndexConstants/Index~squeeze"] IndexConstants/Index = Squeeze("IndexConstants/Index~slice", "~const~2")
+    [IndexConstants/looked_up] looked_up = Gather<axis: 0>(x, IndexConstants/Index)
+    [IndexConstants/numbers] IndexConstants/numbers = Constant<value: float[3] {1.0, 2.0, 0.0}>()
+    [IndexConstants/Gather#2] IndexConstants/Gather#2 = Gather<axis: 0>(IndexConstants/numbers, key)
+    ["~const~4"] "~const~4" = Constant<value: int64[2] {0, 1}>()
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {1, 2}>()
+    [IndexConstants/Index#2] "IndexConstants/Index#2~slice" = Slice(x, "~const~4", "~const~5", "~const~4")
+    ["IndexConstants/Index#2~squeeze"] IndexConstants/Index#2 = Squeeze("IndexConstants/Index#2~slice", "~const~2")
+    [IndexConstants/both] both = Mul(IndexConstants/Gather#2, IndexConstants/Index#2)
+}
+=== PickedElements
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph PickedElements (
+    x: float[N, 4, 6]
+    rows: int64[K, 4, 6]
+) => (
+    first: float[K, 4, 6]
+    best: float[N, 4, 2]
+    order: float[N, 4, 6]
+) {
+    [PickedElements/first] first = GatherElements<axis: 0>(x, rows)
+    ["~const"] "~const" = Constant<value: int64[1] {2}>()
+    [PickedElements/TopK] PickedElements/TopK:values, PickedElements/TopK:indices = TopK<axis: -1, largest: 1, sorted: 1>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {2.0}>()
+    [PickedElements/Pow] PickedElements/Pow = Pow(x, "~const~2")
+    [PickedElements/best] best = GatherElements<axis: -1>(PickedElements/Pow, PickedElements/TopK:indices)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {4}>()
+    [PickedElements/ArgSort/TopK] PickedElements/ArgSort/TopK:values, PickedElements/ArgSort/TopK:indices = TopK<axis: 1, largest: 0, sorted: 1>(x, "~const~3")
+    [PickedElements/order] order = GatherElements<axis: 1>(x, PickedElements/ArgSort/TopK:indices)
+}
+=== Scatter
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Scatter (
+    canvas: float[6, 4]
+    cells: int64[P, 1]
+    features: float[P, 4]
+) => (
+    y: float[6, 4]
+    s: float[6, 4]
+) {
+    [Scatter/y] y = ScatterND<reduction: "none">(canvas, cells, features)
+    [Scatter/const] Scatter/const = Constant<value: int64[2, 2] {0, 1, 2, 3}>()
+    [Scatter/const#2] Scatter/const#2 = Constant<value: float[2] {1.0, 2.0}>()
+    [Scatter/s] s = ScatterND<reduction: "add">(canvas, Scatter/const, Scatter/const#2)
+}
 === Slicing
 ir_version: 11, opset_import: ["": 23]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Slicing (
     x: float[N, 8]
@@ -269,13 +955,148 @@ graph Slicing (
     y: float[N, ?]
 ) {
     [Slicing/y] y = Slice(x, starts, ends)
+}
+=== Noise
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Noise (
+    x: float[N, 3, 4]
+) => (
+    u: float[2, 3]
+    n: float[2, 3]
+    ul: float[N, 3, 4]
+    nl: float[N, 3, 4]
+) {
+    [Noise/u] u = RandomUniform<shape: [2, 3], low: -1.0, high: 1.0, seed: 7.0>()
+    [Noise/n] n = RandomNormal<shape: [2, 3], mean: 0.0, scale: 1.0>()
+    [Noise/ul] ul = RandomUniformLike<low: 0.0, high: 1.0>(x)
+    [Noise/nl] nl = RandomNormalLike<mean: 1.0, scale: 0.5, seed: 3.0>(x)
+}
+=== RuntimeDims
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RuntimeDims (
+    x: float[N, 8]
+    starts: int64[1]
+    ends: int64[1]
+) => (
+    y: int64[1, ?]
+    z: float[?, 2]
+) {
+    doc_string: "spec §7.4: dims `_` of op outputs are computed at run time (interop §3.3)."
+    [RuntimeDims/const] RuntimeDims/const = Constant<value: int64[1] {1}>()
+    [RuntimeDims/part] RuntimeDims/part = Slice(x, starts, ends, RuntimeDims/const)
+    ["~const"] "~const" = Constant<value: int64[] {0}>()
+    ["RuntimeDims/part~shape"] "RuntimeDims/part~shape" = Shape(RuntimeDims/part)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["RuntimeDims/part~dim1"] "RuntimeDims/part~dim1" = Gather("RuntimeDims/part~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {0}>()
+    ["RuntimeDims/part~dim1~scalar"] "RuntimeDims/part~dim1~scalar" = Squeeze("RuntimeDims/part~dim1", "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[] {1}>()
+    [RuntimeDims/arange] RuntimeDims/arange = Range("~const", "RuntimeDims/part~dim1~scalar", "~const~4")
+    ["~dims"] "~dims" = Concat<axis: 0>("~const~2", "RuntimeDims/part~dim1")
+    [RuntimeDims/y] y = Reshape(RuntimeDims/arange, "~dims")
+    ["~dim_add"] "~dim_add" = Add("~const~2", "RuntimeDims/part~dim1")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {2}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~dim_add", "~const~5")
+    [RuntimeDims/z] z = ConstantOfShape<value: float[1] {0.0}>("~dims~2")
+}
+=== IntegerOps
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph IntegerOps (
+    a: int64[N, 4]
+    b: int64[4]
+) => (
+    q: int64[N, 4]
+    r: int64[N, 4]
+    both: int64[N, 4]
+    any: int64[N, 4]
+    one: int64[N, 4]
+    flipped: int64[N, 4]
+    up: int64[N, 4]
+    down: int64[N, 4]
+) {
+    [IntegerOps/q/Mod] IntegerOps/q/Mod = Mod(a, b)
+    [IntegerOps/q/Sub] IntegerOps/q/Sub = Sub(a, IntegerOps/q/Mod)
+    [IntegerOps/q/y] q = Div(IntegerOps/q/Sub, b)
+    [IntegerOps/r] r = Mod(a, b)
+    [IntegerOps/both] both = BitwiseAnd(a, b)
+    ["~const"] "~const" = Constant<value: int64[] {255}>()
+    [IntegerOps/any] any = BitwiseOr(a, "~const")
+    [IntegerOps/one] one = BitwiseXor(a, b)
+    [IntegerOps/flipped] flipped = BitwiseNot(a)
+    ["~const~2"] "~const~2" = Constant<value: int64[] {2}>()
+    [IntegerOps/up/factor] IntegerOps/up/factor = Pow("~const~2", b)
+    [IntegerOps/up/y] up = Mul(a, IntegerOps/up/factor)
+    ["~const~3"] "~const~3" = Constant<value: int64[] {3}>()
+    [IntegerOps/down/factor] IntegerOps/down/factor = Pow("~const~2", "~const~3")
+    [IntegerOps/down/FloorDiv/Mod] IntegerOps/down/FloorDiv/Mod = Mod(a, IntegerOps/down/factor)
+    [IntegerOps/down/FloorDiv/Sub] IntegerOps/down/FloorDiv/Sub = Sub(a, IntegerOps/down/FloorDiv/Mod)
+    [IntegerOps/down/FloorDiv/y] down = Div(IntegerOps/down/FloorDiv/Sub, IntegerOps/down/factor)
+}
+=== Sorting
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Sorting (
+    codes: int64[P]
+) => (
+    order: int64[?]
+    down: int64[1, ?]
+    values: int64[?]
+    first: int64[?]
+    inverse: int64[P]
+    counts: int64[?]
+    sums: int64[?]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {1}>()
+    ["codes~shape"] "codes~shape" = Shape(codes)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {0}>()
+    ["~P"] "~P" = Gather("codes~shape", "~const~2")
+    ["~dim_max"] "~dim_max" = Max("~const", "~P")
+    [Sorting/order/TopK] Sorting/order/TopK:values, order = TopK<axis: -1, largest: 0, sorted: 1>(codes, "~dim_max")
+    ["~dims"] "~dims" = Concat<axis: 0>("~const", "~P")
+    [Sorting/Reshape] Sorting/Reshape = Reshape(codes, "~dims")
+    [Sorting/down/TopK] Sorting/down/TopK:values, down = TopK<axis: 1, largest: 1, sorted: 1>(Sorting/Reshape, "~dim_max")
+    [Sorting/Unique] values, first, inverse, counts = Unique<sorted: 1>(codes)
+    ["values~shape"] "values~shape" = Shape(values)
+    [Sorting/zeros_like] Sorting/zeros_like = ConstantOfShape<value: int64[1] {0}>("values~shape")
+    [Sorting/Unsqueeze] Sorting/Unsqueeze = Unsqueeze(inverse, "~const")
+    [Sorting/sums] sums = ScatterND<reduction: "add">(Sorting/zeros_like, Sorting/Unsqueeze, codes)
+}
+=== RunningSum
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RunningSum (
+    x: float[N, 5]
+) => (
+    y: float[N, 5]
+    e: float[N, 5]
+    r: float[N, 5]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {1}>()
+    [RunningSum/y] y = CumSum<exclusive: 0, reverse: 0>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {0}>()
+    [RunningSum/e] e = CumSum<exclusive: 1, reverse: 0>(x, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {-1}>()
+    [RunningSum/r] r = CumSum<exclusive: 0, reverse: 1>(x, "~const~3")
 }
 
 ##### options: --opset 18
 === Arithmetic
 ir_version: 8, opset_import: ["": 18]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Arithmetic (
     a: float[N, 4]
@@ -331,10 +1152,433 @@ graph Arithmetic (
     [Arithmetic/v] v = Add(Arithmetic/Add#7, Arithmetic/sqrt#2)
     [Arithmetic/w] w = Identity(a)
 }
+=== Angles
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Angles (
+    a: float[N, 4]
+    b: float[N, 4]
+) => (
+    t: float[N, 4]
+    u: float[N, 4]
+    v: float[N, 4]
+) {
+    [Angles/t] t = Atan(a)
+    [Angles/u/Div] Angles/u/Div = Div(a, b)
+    [Angles/u/q] Angles/u/q = Atan(Angles/u/Div)
+    ["~const"] "~const" = Constant<value: float[] {0.0}>()
+    [Angles/u/Less] Angles/u/Less = Less(a, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {-3.1415927}>()
+    ["~const~3"] "~const~3" = Constant<value: float[] {3.1415927}>()
+    [Angles/u/Where] Angles/u/Where = Where(Angles/u/Less, "~const~2", "~const~3")
+    [Angles/u/turned] Angles/u/turned = Add(Angles/u/q, Angles/u/Where)
+    [Angles/u/Less#2] Angles/u/Less#2 = Less(b, "~const")
+    [Angles/u/Equal] Angles/u/Equal = Equal(b, "~const")
+    [Angles/u/Equal#2] Angles/u/Equal#2 = Equal(a, "~const")
+    [Angles/u/And] Angles/u/And = And(Angles/u/Equal, Angles/u/Equal#2)
+    [Angles/u/Where#2] Angles/u/Where#2 = Where(Angles/u/And, "~const", Angles/u/q)
+    [Angles/u/z] u = Where(Angles/u/Less#2, Angles/u/turned, Angles/u/Where#2)
+    ["~const~4"] "~const~4" = Constant<value: float[] {2.0}>()
+    [Angles/atan2/Div] Angles/atan2/Div = Div(a, "~const~4")
+    [Angles/atan2/q] Angles/atan2/q = Atan(Angles/atan2/Div)
+    [Angles/atan2/Less] Angles/atan2/Less = Less(a, "~const")
+    [Angles/atan2/Where] Angles/atan2/Where = Where(Angles/atan2/Less, "~const~2", "~const~3")
+    [Angles/atan2/turned] Angles/atan2/turned = Add(Angles/atan2/q, Angles/atan2/Where)
+    [Angles/atan2/Less#2] Angles/atan2/Less#2 = Less("~const~4", "~const")
+    [Angles/atan2/Equal] Angles/atan2/Equal = Equal("~const~4", "~const")
+    [Angles/atan2/Equal#2] Angles/atan2/Equal#2 = Equal(a, "~const")
+    [Angles/atan2/And] Angles/atan2/And = And(Angles/atan2/Equal, Angles/atan2/Equal#2)
+    [Angles/atan2/Where#2] Angles/atan2/Where#2 = Where(Angles/atan2/And, "~const", Angles/atan2/q)
+    [Angles/atan2/z] Angles/atan2/z = Where(Angles/atan2/Less#2, Angles/atan2/turned, Angles/atan2/Where#2)
+    ["~const~5"] "~const~5" = Constant<value: float[] {2.3561945}>()
+    [Angles/v] v = Mul(Angles/atan2/z, "~const~5")
+}
+=== Rounding
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Rounding (
+    a: float[N, 4]
+    k: int64[N, 4]
+) => (
+    f: float[N, 4]
+    c: float[N, 4]
+    r: float[N, 4]
+    s: float[N, 4]
+    t: int64[N, 4]
+) {
+    [Rounding/f] f = Floor(a)
+    [Rounding/ceil] Rounding/ceil = Ceil(a)
+    ["~const"] "~const" = Constant<value: float[] {3.0}>()
+    [Rounding/c] c = Add(Rounding/ceil, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {0.5}>()
+    [Rounding/Div] Rounding/Div = Div(a, "~const~2")
+    [Rounding/round] Rounding/round = Round(Rounding/Div)
+    ["~const~3"] "~const~3" = Constant<value: float[] {2.0}>()
+    [Rounding/r] r = Mul(Rounding/round, "~const~3")
+    [Rounding/sign] Rounding/sign = Sign(a)
+    ["~const~4"] "~const~4" = Constant<value: float[] {-1.0}>()
+    [Rounding/s] s = Mul(Rounding/sign, "~const~4")
+    [Rounding/t] t = Sign(k)
+}
+=== LinearAlgebra
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph LinearAlgebra (
+    m: float[N, 3, 3]
+    w: float[4, 4]
+) => (
+    d: float[N]
+    i: float[N, 3, 3]
+    j: float[4, 4]
+) {
+    [LinearAlgebra/d] d = Det(m)
+    ["~const"] "~const" = Constant<value: int64[] {0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[] {3}>()
+    ["~const~3"] "~const~3" = Constant<value: int64[] {1}>()
+    [LinearAlgebra/i/rows] LinearAlgebra/i/rows = Range("~const", "~const~2", "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[2] {3, 1}>()
+    [LinearAlgebra/i/Reshape] LinearAlgebra/i/Reshape = Reshape(LinearAlgebra/i/rows, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {1, 3}>()
+    [LinearAlgebra/i/Reshape#2] LinearAlgebra/i/Reshape#2 = Reshape(LinearAlgebra/i/rows, "~const~5")
+    [LinearAlgebra/i/Equal] LinearAlgebra/i/Equal = Equal(LinearAlgebra/i/Reshape, LinearAlgebra/i/Reshape#2)
+    ["~const~6"] "~const~6" = Constant<value: float[] {1.0}>()
+    ["~const~7"] "~const~7" = Constant<value: float[] {0.0}>()
+    [LinearAlgebra/i/identity] LinearAlgebra/i/identity = Where(LinearAlgebra/i/Equal, "~const~6", "~const~7")
+    ["m~shape"] "m~shape" = Shape(m)
+    ["~const~8"] "~const~8" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("m~shape", "~const~8")
+    ["~const~9"] "~const~9" = Constant<value: int64[2] {3, 3}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~9")
+    [LinearAlgebra/i/Expand] LinearAlgebra/i/Expand = Expand(LinearAlgebra/i/identity, "~dims")
+    [LinearAlgebra/i/a] LinearAlgebra/i/a = Concat<axis: -1>(m, LinearAlgebra/i/Expand)
+    [LinearAlgebra/i/for[0]/Equal] LinearAlgebra/i/for[0]/Equal = Equal(LinearAlgebra/i/rows, "~const")
+    [LinearAlgebra/i/for[0]/unit] LinearAlgebra/i/for[0]/unit = Where(LinearAlgebra/i/for[0]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[0]/GreaterEqual] LinearAlgebra/i/for[0]/GreaterEqual = GreaterOrEqual(LinearAlgebra/i/rows, "~const")
+    ["~const~10"] "~const~10" = Constant<value: int64[1] {1}>()
+    ["~const~11"] "~const~11" = Constant<value: int64[1] {-1}>()
+    [LinearAlgebra/i/for[0]/Index] "LinearAlgebra/i/for[0]/Index~slice" = Slice(LinearAlgebra/i/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/i/for[0]/Index~squeeze"] LinearAlgebra/i/for[0]/Index = Squeeze("LinearAlgebra/i/for[0]/Index~slice", "~const~11")
+    [LinearAlgebra/i/for[0]/abs] LinearAlgebra/i/for[0]/abs = Abs(LinearAlgebra/i/for[0]/Index)
+    ["~const~12"] "~const~12" = Constant<value: float[] {-1.0}>()
+    [LinearAlgebra/i/for[0]/candidates] LinearAlgebra/i/for[0]/candidates = Where(LinearAlgebra/i/for[0]/GreaterEqual, LinearAlgebra/i/for[0]/abs, "~const~12")
+    [LinearAlgebra/i/for[0]/ArgMax] LinearAlgebra/i/for[0]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/i/for[0]/candidates)
+    [LinearAlgebra/i/for[0]/Equal#2] LinearAlgebra/i/for[0]/Equal#2 = Equal(LinearAlgebra/i/rows, LinearAlgebra/i/for[0]/ArgMax)
+    [LinearAlgebra/i/for[0]/chosen] LinearAlgebra/i/for[0]/chosen = Where(LinearAlgebra/i/for[0]/Equal#2, "~const~6", "~const~7")
+    ["~const~13"] "~const~13" = Constant<value: int64[1] {-2}>()
+    [LinearAlgebra/i/for[0]/Unsqueeze] LinearAlgebra/i/for[0]/Unsqueeze = Unsqueeze(LinearAlgebra/i/for[0]/chosen, "~const~13")
+    [LinearAlgebra/i/for[0]/pivot_row] LinearAlgebra/i/for[0]/pivot_row = MatMul(LinearAlgebra/i/for[0]/Unsqueeze, LinearAlgebra/i/a)
+    [LinearAlgebra/i/for[0]/Sub] LinearAlgebra/i/for[0]/Sub = Sub(LinearAlgebra/i/for[0]/unit, LinearAlgebra/i/for[0]/chosen)
+    [LinearAlgebra/i/for[0]/Unsqueeze#2] LinearAlgebra/i/for[0]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/i/for[0]/Sub, "~const~11")
+    [LinearAlgebra/i/for[0]/Index#2] LinearAlgebra/i/for[0]/Index#2 = Slice(LinearAlgebra/i/a, "~const~8", "~const~10", "~const~13")
+    [LinearAlgebra/i/for[0]/Sub#2] LinearAlgebra/i/for[0]/Sub#2 = Sub(LinearAlgebra/i/for[0]/pivot_row, LinearAlgebra/i/for[0]/Index#2)
+    [LinearAlgebra/i/for[0]/Mul] LinearAlgebra/i/for[0]/Mul = Mul(LinearAlgebra/i/for[0]/Unsqueeze#2, LinearAlgebra/i/for[0]/Sub#2)
+    [LinearAlgebra/i/for[0]/a] LinearAlgebra/i/for[0]/a = Add(LinearAlgebra/i/a, LinearAlgebra/i/for[0]/Mul)
+    [LinearAlgebra/i/for[0]/Index#3] LinearAlgebra/i/for[0]/Index#3 = Slice(LinearAlgebra/i/for[0]/a, "~const~8", "~const~10", "~const~13")
+    ["~const~14"] "~const~14" = Constant<value: int64[2] {0, 0}>()
+    ["~const~15"] "~const~15" = Constant<value: int64[2] {1, 1}>()
+    ["~const~16"] "~const~16" = Constant<value: int64[2] {-2, -1}>()
+    [LinearAlgebra/i/for[0]/Index#4] LinearAlgebra/i/for[0]/Index#4 = Slice(LinearAlgebra/i/for[0]/a, "~const~14", "~const~15", "~const~16")
+    [LinearAlgebra/i/for[0]/row] LinearAlgebra/i/for[0]/row = Div(LinearAlgebra/i/for[0]/Index#3, LinearAlgebra/i/for[0]/Index#4)
+    [LinearAlgebra/i/for[0]/Index#5] "LinearAlgebra/i/for[0]/Index#5~slice" = Slice(LinearAlgebra/i/for[0]/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/i/for[0]/Index#5~squeeze"] LinearAlgebra/i/for[0]/Index#5 = Squeeze("LinearAlgebra/i/for[0]/Index#5~slice", "~const~11")
+    [LinearAlgebra/i/for[0]/Sub#3] LinearAlgebra/i/for[0]/Sub#3 = Sub(LinearAlgebra/i/for[0]/Index#5, LinearAlgebra/i/for[0]/unit)
+    [LinearAlgebra/i/for[0]/Unsqueeze#3] LinearAlgebra/i/for[0]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/i/for[0]/Sub#3, "~const~11")
+    [LinearAlgebra/i/for[0]/Mul#2] LinearAlgebra/i/for[0]/Mul#2 = Mul(LinearAlgebra/i/for[0]/Unsqueeze#3, LinearAlgebra/i/for[0]/row)
+    [LinearAlgebra/i/for[0]/a#2] LinearAlgebra/i/for[0]/a#2 = Sub(LinearAlgebra/i/for[0]/a, LinearAlgebra/i/for[0]/Mul#2)
+    [LinearAlgebra/i/for[1]/Equal] LinearAlgebra/i/for[1]/Equal = Equal(LinearAlgebra/i/rows, "~const~3")
+    [LinearAlgebra/i/for[1]/unit] LinearAlgebra/i/for[1]/unit = Where(LinearAlgebra/i/for[1]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[1]/GreaterEqual] LinearAlgebra/i/for[1]/GreaterEqual = GreaterOrEqual(LinearAlgebra/i/rows, "~const~3")
+    ["~const~17"] "~const~17" = Constant<value: int64[1] {2}>()
+    [LinearAlgebra/i/for[1]/Index] "LinearAlgebra/i/for[1]/Index~slice" = Slice(LinearAlgebra/i/for[0]/a#2, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/i/for[1]/Index~squeeze"] LinearAlgebra/i/for[1]/Index = Squeeze("LinearAlgebra/i/for[1]/Index~slice", "~const~11")
+    [LinearAlgebra/i/for[1]/abs] LinearAlgebra/i/for[1]/abs = Abs(LinearAlgebra/i/for[1]/Index)
+    [LinearAlgebra/i/for[1]/candidates] LinearAlgebra/i/for[1]/candidates = Where(LinearAlgebra/i/for[1]/GreaterEqual, LinearAlgebra/i/for[1]/abs, "~const~12")
+    [LinearAlgebra/i/for[1]/ArgMax] LinearAlgebra/i/for[1]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/i/for[1]/candidates)
+    [LinearAlgebra/i/for[1]/Equal#2] LinearAlgebra/i/for[1]/Equal#2 = Equal(LinearAlgebra/i/rows, LinearAlgebra/i/for[1]/ArgMax)
+    [LinearAlgebra/i/for[1]/chosen] LinearAlgebra/i/for[1]/chosen = Where(LinearAlgebra/i/for[1]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[1]/Unsqueeze] LinearAlgebra/i/for[1]/Unsqueeze = Unsqueeze(LinearAlgebra/i/for[1]/chosen, "~const~13")
+    [LinearAlgebra/i/for[1]/pivot_row] LinearAlgebra/i/for[1]/pivot_row = MatMul(LinearAlgebra/i/for[1]/Unsqueeze, LinearAlgebra/i/for[0]/a#2)
+    [LinearAlgebra/i/for[1]/Sub] LinearAlgebra/i/for[1]/Sub = Sub(LinearAlgebra/i/for[1]/unit, LinearAlgebra/i/for[1]/chosen)
+    [LinearAlgebra/i/for[1]/Unsqueeze#2] LinearAlgebra/i/for[1]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/i/for[1]/Sub, "~const~11")
+    [LinearAlgebra/i/for[1]/Index#2] LinearAlgebra/i/for[1]/Index#2 = Slice(LinearAlgebra/i/for[0]/a#2, "~const~10", "~const~17", "~const~13")
+    [LinearAlgebra/i/for[1]/Sub#2] LinearAlgebra/i/for[1]/Sub#2 = Sub(LinearAlgebra/i/for[1]/pivot_row, LinearAlgebra/i/for[1]/Index#2)
+    [LinearAlgebra/i/for[1]/Mul] LinearAlgebra/i/for[1]/Mul = Mul(LinearAlgebra/i/for[1]/Unsqueeze#2, LinearAlgebra/i/for[1]/Sub#2)
+    [LinearAlgebra/i/for[1]/a] LinearAlgebra/i/for[1]/a = Add(LinearAlgebra/i/for[0]/a#2, LinearAlgebra/i/for[1]/Mul)
+    [LinearAlgebra/i/for[1]/Index#3] LinearAlgebra/i/for[1]/Index#3 = Slice(LinearAlgebra/i/for[1]/a, "~const~10", "~const~17", "~const~13")
+    ["~const~18"] "~const~18" = Constant<value: int64[2] {2, 2}>()
+    [LinearAlgebra/i/for[1]/Index#4] LinearAlgebra/i/for[1]/Index#4 = Slice(LinearAlgebra/i/for[1]/a, "~const~15", "~const~18", "~const~16")
+    [LinearAlgebra/i/for[1]/row] LinearAlgebra/i/for[1]/row = Div(LinearAlgebra/i/for[1]/Index#3, LinearAlgebra/i/for[1]/Index#4)
+    [LinearAlgebra/i/for[1]/Index#5] "LinearAlgebra/i/for[1]/Index#5~slice" = Slice(LinearAlgebra/i/for[1]/a, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/i/for[1]/Index#5~squeeze"] LinearAlgebra/i/for[1]/Index#5 = Squeeze("LinearAlgebra/i/for[1]/Index#5~slice", "~const~11")
+    [LinearAlgebra/i/for[1]/Sub#3] LinearAlgebra/i/for[1]/Sub#3 = Sub(LinearAlgebra/i/for[1]/Index#5, LinearAlgebra/i/for[1]/unit)
+    [LinearAlgebra/i/for[1]/Unsqueeze#3] LinearAlgebra/i/for[1]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/i/for[1]/Sub#3, "~const~11")
+    [LinearAlgebra/i/for[1]/Mul#2] LinearAlgebra/i/for[1]/Mul#2 = Mul(LinearAlgebra/i/for[1]/Unsqueeze#3, LinearAlgebra/i/for[1]/row)
+    [LinearAlgebra/i/for[1]/a#2] LinearAlgebra/i/for[1]/a#2 = Sub(LinearAlgebra/i/for[1]/a, LinearAlgebra/i/for[1]/Mul#2)
+    ["~const~19"] "~const~19" = Constant<value: int64[] {2}>()
+    [LinearAlgebra/i/for[2]/Equal] LinearAlgebra/i/for[2]/Equal = Equal(LinearAlgebra/i/rows, "~const~19")
+    [LinearAlgebra/i/for[2]/unit] LinearAlgebra/i/for[2]/unit = Where(LinearAlgebra/i/for[2]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[2]/GreaterEqual] LinearAlgebra/i/for[2]/GreaterEqual = GreaterOrEqual(LinearAlgebra/i/rows, "~const~19")
+    ["~const~20"] "~const~20" = Constant<value: int64[1] {3}>()
+    [LinearAlgebra/i/for[2]/Index] "LinearAlgebra/i/for[2]/Index~slice" = Slice(LinearAlgebra/i/for[1]/a#2, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/i/for[2]/Index~squeeze"] LinearAlgebra/i/for[2]/Index = Squeeze("LinearAlgebra/i/for[2]/Index~slice", "~const~11")
+    [LinearAlgebra/i/for[2]/abs] LinearAlgebra/i/for[2]/abs = Abs(LinearAlgebra/i/for[2]/Index)
+    [LinearAlgebra/i/for[2]/candidates] LinearAlgebra/i/for[2]/candidates = Where(LinearAlgebra/i/for[2]/GreaterEqual, LinearAlgebra/i/for[2]/abs, "~const~12")
+    [LinearAlgebra/i/for[2]/ArgMax] LinearAlgebra/i/for[2]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/i/for[2]/candidates)
+    [LinearAlgebra/i/for[2]/Equal#2] LinearAlgebra/i/for[2]/Equal#2 = Equal(LinearAlgebra/i/rows, LinearAlgebra/i/for[2]/ArgMax)
+    [LinearAlgebra/i/for[2]/chosen] LinearAlgebra/i/for[2]/chosen = Where(LinearAlgebra/i/for[2]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/i/for[2]/Unsqueeze] LinearAlgebra/i/for[2]/Unsqueeze = Unsqueeze(LinearAlgebra/i/for[2]/chosen, "~const~13")
+    [LinearAlgebra/i/for[2]/pivot_row] LinearAlgebra/i/for[2]/pivot_row = MatMul(LinearAlgebra/i/for[2]/Unsqueeze, LinearAlgebra/i/for[1]/a#2)
+    [LinearAlgebra/i/for[2]/Sub] LinearAlgebra/i/for[2]/Sub = Sub(LinearAlgebra/i/for[2]/unit, LinearAlgebra/i/for[2]/chosen)
+    [LinearAlgebra/i/for[2]/Unsqueeze#2] LinearAlgebra/i/for[2]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/i/for[2]/Sub, "~const~11")
+    [LinearAlgebra/i/for[2]/Index#2] LinearAlgebra/i/for[2]/Index#2 = Slice(LinearAlgebra/i/for[1]/a#2, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/i/for[2]/Sub#2] LinearAlgebra/i/for[2]/Sub#2 = Sub(LinearAlgebra/i/for[2]/pivot_row, LinearAlgebra/i/for[2]/Index#2)
+    [LinearAlgebra/i/for[2]/Mul] LinearAlgebra/i/for[2]/Mul = Mul(LinearAlgebra/i/for[2]/Unsqueeze#2, LinearAlgebra/i/for[2]/Sub#2)
+    [LinearAlgebra/i/for[2]/a] LinearAlgebra/i/for[2]/a = Add(LinearAlgebra/i/for[1]/a#2, LinearAlgebra/i/for[2]/Mul)
+    [LinearAlgebra/i/for[2]/Index#3] LinearAlgebra/i/for[2]/Index#3 = Slice(LinearAlgebra/i/for[2]/a, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/i/for[2]/Index#4] LinearAlgebra/i/for[2]/Index#4 = Slice(LinearAlgebra/i/for[2]/a, "~const~18", "~const~9", "~const~16")
+    [LinearAlgebra/i/for[2]/row] LinearAlgebra/i/for[2]/row = Div(LinearAlgebra/i/for[2]/Index#3, LinearAlgebra/i/for[2]/Index#4)
+    [LinearAlgebra/i/for[2]/Index#5] "LinearAlgebra/i/for[2]/Index#5~slice" = Slice(LinearAlgebra/i/for[2]/a, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/i/for[2]/Index#5~squeeze"] LinearAlgebra/i/for[2]/Index#5 = Squeeze("LinearAlgebra/i/for[2]/Index#5~slice", "~const~11")
+    [LinearAlgebra/i/for[2]/Sub#3] LinearAlgebra/i/for[2]/Sub#3 = Sub(LinearAlgebra/i/for[2]/Index#5, LinearAlgebra/i/for[2]/unit)
+    [LinearAlgebra/i/for[2]/Unsqueeze#3] LinearAlgebra/i/for[2]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/i/for[2]/Sub#3, "~const~11")
+    [LinearAlgebra/i/for[2]/Mul#2] LinearAlgebra/i/for[2]/Mul#2 = Mul(LinearAlgebra/i/for[2]/Unsqueeze#3, LinearAlgebra/i/for[2]/row)
+    [LinearAlgebra/i/for[2]/a#2] LinearAlgebra/i/for[2]/a#2 = Sub(LinearAlgebra/i/for[2]/a, LinearAlgebra/i/for[2]/Mul#2)
+    ["~const~21"] "~const~21" = Constant<value: int64[1] {6}>()
+    [LinearAlgebra/i/y] i = Slice(LinearAlgebra/i/for[2]/a#2, "~const~20", "~const~21", "~const~11")
+    ["~const~22"] "~const~22" = Constant<value: int64[] {4}>()
+    [LinearAlgebra/j/rows] LinearAlgebra/j/rows = Range("~const", "~const~22", "~const~3")
+    ["~const~23"] "~const~23" = Constant<value: int64[2] {4, 1}>()
+    [LinearAlgebra/j/Reshape] LinearAlgebra/j/Reshape = Reshape(LinearAlgebra/j/rows, "~const~23")
+    ["~const~24"] "~const~24" = Constant<value: int64[2] {1, 4}>()
+    [LinearAlgebra/j/Reshape#2] LinearAlgebra/j/Reshape#2 = Reshape(LinearAlgebra/j/rows, "~const~24")
+    [LinearAlgebra/j/Equal] LinearAlgebra/j/Equal = Equal(LinearAlgebra/j/Reshape, LinearAlgebra/j/Reshape#2)
+    [LinearAlgebra/j/identity] LinearAlgebra/j/identity = Where(LinearAlgebra/j/Equal, "~const~6", "~const~7")
+    ["~const~25"] "~const~25" = Constant<value: int64[2] {4, 4}>()
+    [LinearAlgebra/j/Expand] LinearAlgebra/j/Expand = Expand(LinearAlgebra/j/identity, "~const~25")
+    [LinearAlgebra/j/a] LinearAlgebra/j/a = Concat<axis: -1>(w, LinearAlgebra/j/Expand)
+    [LinearAlgebra/j/for[0]/Equal] LinearAlgebra/j/for[0]/Equal = Equal(LinearAlgebra/j/rows, "~const")
+    [LinearAlgebra/j/for[0]/unit] LinearAlgebra/j/for[0]/unit = Where(LinearAlgebra/j/for[0]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[0]/GreaterEqual] LinearAlgebra/j/for[0]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const")
+    [LinearAlgebra/j/for[0]/Index] "LinearAlgebra/j/for[0]/Index~slice" = Slice(LinearAlgebra/j/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/j/for[0]/Index~squeeze"] LinearAlgebra/j/for[0]/Index = Squeeze("LinearAlgebra/j/for[0]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[0]/abs] LinearAlgebra/j/for[0]/abs = Abs(LinearAlgebra/j/for[0]/Index)
+    [LinearAlgebra/j/for[0]/candidates] LinearAlgebra/j/for[0]/candidates = Where(LinearAlgebra/j/for[0]/GreaterEqual, LinearAlgebra/j/for[0]/abs, "~const~12")
+    [LinearAlgebra/j/for[0]/ArgMax] LinearAlgebra/j/for[0]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[0]/candidates)
+    [LinearAlgebra/j/for[0]/Equal#2] LinearAlgebra/j/for[0]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[0]/ArgMax)
+    [LinearAlgebra/j/for[0]/chosen] LinearAlgebra/j/for[0]/chosen = Where(LinearAlgebra/j/for[0]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[0]/Unsqueeze] LinearAlgebra/j/for[0]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[0]/chosen, "~const~13")
+    [LinearAlgebra/j/for[0]/pivot_row] LinearAlgebra/j/for[0]/pivot_row = MatMul(LinearAlgebra/j/for[0]/Unsqueeze, LinearAlgebra/j/a)
+    [LinearAlgebra/j/for[0]/Sub] LinearAlgebra/j/for[0]/Sub = Sub(LinearAlgebra/j/for[0]/unit, LinearAlgebra/j/for[0]/chosen)
+    [LinearAlgebra/j/for[0]/Unsqueeze#2] LinearAlgebra/j/for[0]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[0]/Sub, "~const~11")
+    [LinearAlgebra/j/for[0]/Index#2] LinearAlgebra/j/for[0]/Index#2 = Slice(LinearAlgebra/j/a, "~const~8", "~const~10", "~const~13")
+    [LinearAlgebra/j/for[0]/Sub#2] LinearAlgebra/j/for[0]/Sub#2 = Sub(LinearAlgebra/j/for[0]/pivot_row, LinearAlgebra/j/for[0]/Index#2)
+    [LinearAlgebra/j/for[0]/Mul] LinearAlgebra/j/for[0]/Mul = Mul(LinearAlgebra/j/for[0]/Unsqueeze#2, LinearAlgebra/j/for[0]/Sub#2)
+    [LinearAlgebra/j/for[0]/a] LinearAlgebra/j/for[0]/a = Add(LinearAlgebra/j/a, LinearAlgebra/j/for[0]/Mul)
+    [LinearAlgebra/j/for[0]/Index#3] LinearAlgebra/j/for[0]/Index#3 = Slice(LinearAlgebra/j/for[0]/a, "~const~8", "~const~10", "~const~13")
+    [LinearAlgebra/j/for[0]/Index#4] LinearAlgebra/j/for[0]/Index#4 = Slice(LinearAlgebra/j/for[0]/a, "~const~14", "~const~15", "~const~16")
+    [LinearAlgebra/j/for[0]/row] LinearAlgebra/j/for[0]/row = Div(LinearAlgebra/j/for[0]/Index#3, LinearAlgebra/j/for[0]/Index#4)
+    [LinearAlgebra/j/for[0]/Index#5] "LinearAlgebra/j/for[0]/Index#5~slice" = Slice(LinearAlgebra/j/for[0]/a, "~const~8", "~const~10", "~const~11")
+    ["LinearAlgebra/j/for[0]/Index#5~squeeze"] LinearAlgebra/j/for[0]/Index#5 = Squeeze("LinearAlgebra/j/for[0]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[0]/Sub#3] LinearAlgebra/j/for[0]/Sub#3 = Sub(LinearAlgebra/j/for[0]/Index#5, LinearAlgebra/j/for[0]/unit)
+    [LinearAlgebra/j/for[0]/Unsqueeze#3] LinearAlgebra/j/for[0]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[0]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[0]/Mul#2] LinearAlgebra/j/for[0]/Mul#2 = Mul(LinearAlgebra/j/for[0]/Unsqueeze#3, LinearAlgebra/j/for[0]/row)
+    [LinearAlgebra/j/for[0]/a#2] LinearAlgebra/j/for[0]/a#2 = Sub(LinearAlgebra/j/for[0]/a, LinearAlgebra/j/for[0]/Mul#2)
+    [LinearAlgebra/j/for[1]/Equal] LinearAlgebra/j/for[1]/Equal = Equal(LinearAlgebra/j/rows, "~const~3")
+    [LinearAlgebra/j/for[1]/unit] LinearAlgebra/j/for[1]/unit = Where(LinearAlgebra/j/for[1]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[1]/GreaterEqual] LinearAlgebra/j/for[1]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const~3")
+    [LinearAlgebra/j/for[1]/Index] "LinearAlgebra/j/for[1]/Index~slice" = Slice(LinearAlgebra/j/for[0]/a#2, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/j/for[1]/Index~squeeze"] LinearAlgebra/j/for[1]/Index = Squeeze("LinearAlgebra/j/for[1]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[1]/abs] LinearAlgebra/j/for[1]/abs = Abs(LinearAlgebra/j/for[1]/Index)
+    [LinearAlgebra/j/for[1]/candidates] LinearAlgebra/j/for[1]/candidates = Where(LinearAlgebra/j/for[1]/GreaterEqual, LinearAlgebra/j/for[1]/abs, "~const~12")
+    [LinearAlgebra/j/for[1]/ArgMax] LinearAlgebra/j/for[1]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[1]/candidates)
+    [LinearAlgebra/j/for[1]/Equal#2] LinearAlgebra/j/for[1]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[1]/ArgMax)
+    [LinearAlgebra/j/for[1]/chosen] LinearAlgebra/j/for[1]/chosen = Where(LinearAlgebra/j/for[1]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[1]/Unsqueeze] LinearAlgebra/j/for[1]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[1]/chosen, "~const~13")
+    [LinearAlgebra/j/for[1]/pivot_row] LinearAlgebra/j/for[1]/pivot_row = MatMul(LinearAlgebra/j/for[1]/Unsqueeze, LinearAlgebra/j/for[0]/a#2)
+    [LinearAlgebra/j/for[1]/Sub] LinearAlgebra/j/for[1]/Sub = Sub(LinearAlgebra/j/for[1]/unit, LinearAlgebra/j/for[1]/chosen)
+    [LinearAlgebra/j/for[1]/Unsqueeze#2] LinearAlgebra/j/for[1]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[1]/Sub, "~const~11")
+    [LinearAlgebra/j/for[1]/Index#2] LinearAlgebra/j/for[1]/Index#2 = Slice(LinearAlgebra/j/for[0]/a#2, "~const~10", "~const~17", "~const~13")
+    [LinearAlgebra/j/for[1]/Sub#2] LinearAlgebra/j/for[1]/Sub#2 = Sub(LinearAlgebra/j/for[1]/pivot_row, LinearAlgebra/j/for[1]/Index#2)
+    [LinearAlgebra/j/for[1]/Mul] LinearAlgebra/j/for[1]/Mul = Mul(LinearAlgebra/j/for[1]/Unsqueeze#2, LinearAlgebra/j/for[1]/Sub#2)
+    [LinearAlgebra/j/for[1]/a] LinearAlgebra/j/for[1]/a = Add(LinearAlgebra/j/for[0]/a#2, LinearAlgebra/j/for[1]/Mul)
+    [LinearAlgebra/j/for[1]/Index#3] LinearAlgebra/j/for[1]/Index#3 = Slice(LinearAlgebra/j/for[1]/a, "~const~10", "~const~17", "~const~13")
+    [LinearAlgebra/j/for[1]/Index#4] LinearAlgebra/j/for[1]/Index#4 = Slice(LinearAlgebra/j/for[1]/a, "~const~15", "~const~18", "~const~16")
+    [LinearAlgebra/j/for[1]/row] LinearAlgebra/j/for[1]/row = Div(LinearAlgebra/j/for[1]/Index#3, LinearAlgebra/j/for[1]/Index#4)
+    [LinearAlgebra/j/for[1]/Index#5] "LinearAlgebra/j/for[1]/Index#5~slice" = Slice(LinearAlgebra/j/for[1]/a, "~const~10", "~const~17", "~const~11")
+    ["LinearAlgebra/j/for[1]/Index#5~squeeze"] LinearAlgebra/j/for[1]/Index#5 = Squeeze("LinearAlgebra/j/for[1]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[1]/Sub#3] LinearAlgebra/j/for[1]/Sub#3 = Sub(LinearAlgebra/j/for[1]/Index#5, LinearAlgebra/j/for[1]/unit)
+    [LinearAlgebra/j/for[1]/Unsqueeze#3] LinearAlgebra/j/for[1]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[1]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[1]/Mul#2] LinearAlgebra/j/for[1]/Mul#2 = Mul(LinearAlgebra/j/for[1]/Unsqueeze#3, LinearAlgebra/j/for[1]/row)
+    [LinearAlgebra/j/for[1]/a#2] LinearAlgebra/j/for[1]/a#2 = Sub(LinearAlgebra/j/for[1]/a, LinearAlgebra/j/for[1]/Mul#2)
+    [LinearAlgebra/j/for[2]/Equal] LinearAlgebra/j/for[2]/Equal = Equal(LinearAlgebra/j/rows, "~const~19")
+    [LinearAlgebra/j/for[2]/unit] LinearAlgebra/j/for[2]/unit = Where(LinearAlgebra/j/for[2]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[2]/GreaterEqual] LinearAlgebra/j/for[2]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const~19")
+    [LinearAlgebra/j/for[2]/Index] "LinearAlgebra/j/for[2]/Index~slice" = Slice(LinearAlgebra/j/for[1]/a#2, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/j/for[2]/Index~squeeze"] LinearAlgebra/j/for[2]/Index = Squeeze("LinearAlgebra/j/for[2]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[2]/abs] LinearAlgebra/j/for[2]/abs = Abs(LinearAlgebra/j/for[2]/Index)
+    [LinearAlgebra/j/for[2]/candidates] LinearAlgebra/j/for[2]/candidates = Where(LinearAlgebra/j/for[2]/GreaterEqual, LinearAlgebra/j/for[2]/abs, "~const~12")
+    [LinearAlgebra/j/for[2]/ArgMax] LinearAlgebra/j/for[2]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[2]/candidates)
+    [LinearAlgebra/j/for[2]/Equal#2] LinearAlgebra/j/for[2]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[2]/ArgMax)
+    [LinearAlgebra/j/for[2]/chosen] LinearAlgebra/j/for[2]/chosen = Where(LinearAlgebra/j/for[2]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[2]/Unsqueeze] LinearAlgebra/j/for[2]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[2]/chosen, "~const~13")
+    [LinearAlgebra/j/for[2]/pivot_row] LinearAlgebra/j/for[2]/pivot_row = MatMul(LinearAlgebra/j/for[2]/Unsqueeze, LinearAlgebra/j/for[1]/a#2)
+    [LinearAlgebra/j/for[2]/Sub] LinearAlgebra/j/for[2]/Sub = Sub(LinearAlgebra/j/for[2]/unit, LinearAlgebra/j/for[2]/chosen)
+    [LinearAlgebra/j/for[2]/Unsqueeze#2] LinearAlgebra/j/for[2]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[2]/Sub, "~const~11")
+    [LinearAlgebra/j/for[2]/Index#2] LinearAlgebra/j/for[2]/Index#2 = Slice(LinearAlgebra/j/for[1]/a#2, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/j/for[2]/Sub#2] LinearAlgebra/j/for[2]/Sub#2 = Sub(LinearAlgebra/j/for[2]/pivot_row, LinearAlgebra/j/for[2]/Index#2)
+    [LinearAlgebra/j/for[2]/Mul] LinearAlgebra/j/for[2]/Mul = Mul(LinearAlgebra/j/for[2]/Unsqueeze#2, LinearAlgebra/j/for[2]/Sub#2)
+    [LinearAlgebra/j/for[2]/a] LinearAlgebra/j/for[2]/a = Add(LinearAlgebra/j/for[1]/a#2, LinearAlgebra/j/for[2]/Mul)
+    [LinearAlgebra/j/for[2]/Index#3] LinearAlgebra/j/for[2]/Index#3 = Slice(LinearAlgebra/j/for[2]/a, "~const~17", "~const~20", "~const~13")
+    [LinearAlgebra/j/for[2]/Index#4] LinearAlgebra/j/for[2]/Index#4 = Slice(LinearAlgebra/j/for[2]/a, "~const~18", "~const~9", "~const~16")
+    [LinearAlgebra/j/for[2]/row] LinearAlgebra/j/for[2]/row = Div(LinearAlgebra/j/for[2]/Index#3, LinearAlgebra/j/for[2]/Index#4)
+    [LinearAlgebra/j/for[2]/Index#5] "LinearAlgebra/j/for[2]/Index#5~slice" = Slice(LinearAlgebra/j/for[2]/a, "~const~17", "~const~20", "~const~11")
+    ["LinearAlgebra/j/for[2]/Index#5~squeeze"] LinearAlgebra/j/for[2]/Index#5 = Squeeze("LinearAlgebra/j/for[2]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[2]/Sub#3] LinearAlgebra/j/for[2]/Sub#3 = Sub(LinearAlgebra/j/for[2]/Index#5, LinearAlgebra/j/for[2]/unit)
+    [LinearAlgebra/j/for[2]/Unsqueeze#3] LinearAlgebra/j/for[2]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[2]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[2]/Mul#2] LinearAlgebra/j/for[2]/Mul#2 = Mul(LinearAlgebra/j/for[2]/Unsqueeze#3, LinearAlgebra/j/for[2]/row)
+    [LinearAlgebra/j/for[2]/a#2] LinearAlgebra/j/for[2]/a#2 = Sub(LinearAlgebra/j/for[2]/a, LinearAlgebra/j/for[2]/Mul#2)
+    [LinearAlgebra/j/for[3]/Equal] LinearAlgebra/j/for[3]/Equal = Equal(LinearAlgebra/j/rows, "~const~2")
+    [LinearAlgebra/j/for[3]/unit] LinearAlgebra/j/for[3]/unit = Where(LinearAlgebra/j/for[3]/Equal, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[3]/GreaterEqual] LinearAlgebra/j/for[3]/GreaterEqual = GreaterOrEqual(LinearAlgebra/j/rows, "~const~2")
+    ["~const~26"] "~const~26" = Constant<value: int64[1] {4}>()
+    [LinearAlgebra/j/for[3]/Index] "LinearAlgebra/j/for[3]/Index~slice" = Slice(LinearAlgebra/j/for[2]/a#2, "~const~20", "~const~26", "~const~11")
+    ["LinearAlgebra/j/for[3]/Index~squeeze"] LinearAlgebra/j/for[3]/Index = Squeeze("LinearAlgebra/j/for[3]/Index~slice", "~const~11")
+    [LinearAlgebra/j/for[3]/abs] LinearAlgebra/j/for[3]/abs = Abs(LinearAlgebra/j/for[3]/Index)
+    [LinearAlgebra/j/for[3]/candidates] LinearAlgebra/j/for[3]/candidates = Where(LinearAlgebra/j/for[3]/GreaterEqual, LinearAlgebra/j/for[3]/abs, "~const~12")
+    [LinearAlgebra/j/for[3]/ArgMax] LinearAlgebra/j/for[3]/ArgMax = ArgMax<axis: -1, keepdims: 1>(LinearAlgebra/j/for[3]/candidates)
+    [LinearAlgebra/j/for[3]/Equal#2] LinearAlgebra/j/for[3]/Equal#2 = Equal(LinearAlgebra/j/rows, LinearAlgebra/j/for[3]/ArgMax)
+    [LinearAlgebra/j/for[3]/chosen] LinearAlgebra/j/for[3]/chosen = Where(LinearAlgebra/j/for[3]/Equal#2, "~const~6", "~const~7")
+    [LinearAlgebra/j/for[3]/Unsqueeze] LinearAlgebra/j/for[3]/Unsqueeze = Unsqueeze(LinearAlgebra/j/for[3]/chosen, "~const~13")
+    [LinearAlgebra/j/for[3]/pivot_row] LinearAlgebra/j/for[3]/pivot_row = MatMul(LinearAlgebra/j/for[3]/Unsqueeze, LinearAlgebra/j/for[2]/a#2)
+    [LinearAlgebra/j/for[3]/Sub] LinearAlgebra/j/for[3]/Sub = Sub(LinearAlgebra/j/for[3]/unit, LinearAlgebra/j/for[3]/chosen)
+    [LinearAlgebra/j/for[3]/Unsqueeze#2] LinearAlgebra/j/for[3]/Unsqueeze#2 = Unsqueeze(LinearAlgebra/j/for[3]/Sub, "~const~11")
+    [LinearAlgebra/j/for[3]/Index#2] LinearAlgebra/j/for[3]/Index#2 = Slice(LinearAlgebra/j/for[2]/a#2, "~const~20", "~const~26", "~const~13")
+    [LinearAlgebra/j/for[3]/Sub#2] LinearAlgebra/j/for[3]/Sub#2 = Sub(LinearAlgebra/j/for[3]/pivot_row, LinearAlgebra/j/for[3]/Index#2)
+    [LinearAlgebra/j/for[3]/Mul] LinearAlgebra/j/for[3]/Mul = Mul(LinearAlgebra/j/for[3]/Unsqueeze#2, LinearAlgebra/j/for[3]/Sub#2)
+    [LinearAlgebra/j/for[3]/a] LinearAlgebra/j/for[3]/a = Add(LinearAlgebra/j/for[2]/a#2, LinearAlgebra/j/for[3]/Mul)
+    [LinearAlgebra/j/for[3]/Index#3] LinearAlgebra/j/for[3]/Index#3 = Slice(LinearAlgebra/j/for[3]/a, "~const~20", "~const~26", "~const~13")
+    [LinearAlgebra/j/for[3]/Index#4] LinearAlgebra/j/for[3]/Index#4 = Slice(LinearAlgebra/j/for[3]/a, "~const~9", "~const~25", "~const~16")
+    [LinearAlgebra/j/for[3]/row] LinearAlgebra/j/for[3]/row = Div(LinearAlgebra/j/for[3]/Index#3, LinearAlgebra/j/for[3]/Index#4)
+    [LinearAlgebra/j/for[3]/Index#5] "LinearAlgebra/j/for[3]/Index#5~slice" = Slice(LinearAlgebra/j/for[3]/a, "~const~20", "~const~26", "~const~11")
+    ["LinearAlgebra/j/for[3]/Index#5~squeeze"] LinearAlgebra/j/for[3]/Index#5 = Squeeze("LinearAlgebra/j/for[3]/Index#5~slice", "~const~11")
+    [LinearAlgebra/j/for[3]/Sub#3] LinearAlgebra/j/for[3]/Sub#3 = Sub(LinearAlgebra/j/for[3]/Index#5, LinearAlgebra/j/for[3]/unit)
+    [LinearAlgebra/j/for[3]/Unsqueeze#3] LinearAlgebra/j/for[3]/Unsqueeze#3 = Unsqueeze(LinearAlgebra/j/for[3]/Sub#3, "~const~11")
+    [LinearAlgebra/j/for[3]/Mul#2] LinearAlgebra/j/for[3]/Mul#2 = Mul(LinearAlgebra/j/for[3]/Unsqueeze#3, LinearAlgebra/j/for[3]/row)
+    [LinearAlgebra/j/for[3]/a#2] LinearAlgebra/j/for[3]/a#2 = Sub(LinearAlgebra/j/for[3]/a, LinearAlgebra/j/for[3]/Mul#2)
+    ["~const~27"] "~const~27" = Constant<value: int64[1] {8}>()
+    [LinearAlgebra/j/y] j = Slice(LinearAlgebra/j/for[3]/a#2, "~const~26", "~const~27", "~const~11")
+}
+=== SymbolicFloats
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph SymbolicFloats (
+    x: float[N, W]
+) => (
+    y: float[N, W]
+    z: float[N, W]
+) {
+    ["~const"] "~const" = Constant<value: float[] {2.0}>()
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {-1}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    ["~W"] "~W" = Gather("x~shape", "~const~3")
+    ["~dim_add"] "~dim_add" = Add("~const~2", "~W")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {0}>()
+    ["~dim_add~scalar"] "~dim_add~scalar" = Squeeze("~dim_add", "~const~4")
+    ["~dim_add~scalar~cast"] "~dim_add~scalar~cast" = Cast<to: 1>("~dim_add~scalar")
+    ["~float_div"] "~float_div" = Div("~const", "~dim_add~scalar~cast")
+    [SymbolicFloats/Mul] SymbolicFloats/Mul = Mul(x, "~float_div")
+    ["~N"] "~N" = Gather("x~shape", "~const~4")
+    ["~N~scalar"] "~N~scalar" = Squeeze("~N", "~const~4")
+    ["~N~scalar~cast"] "~N~scalar~cast" = Cast<to: 1>("~N~scalar")
+    ["~float_sqrt"] "~float_sqrt" = Sqrt("~N~scalar~cast")
+    [SymbolicFloats/Add] SymbolicFloats/Add = Add(SymbolicFloats/Mul, "~float_sqrt")
+    ["~W~scalar"] "~W~scalar" = Squeeze("~W", "~const~4")
+    ["~W~scalar~cast"] "~W~scalar~cast" = Cast<to: 1>("~W~scalar")
+    ["~float_div~2"] "~float_div~2" = Div("~W~scalar~cast", "~const")
+    ["~float_floor"] "~float_floor" = Floor("~float_div~2")
+    [SymbolicFloats/Sub] SymbolicFloats/Sub = Sub(SymbolicFloats/Add, "~float_floor")
+    ["~const~5"] "~const~5" = Constant<value: float[] {1.5}>()
+    ["~float_div~3"] "~float_div~3" = Div("~W~scalar~cast", "~const~5")
+    ["~float_floor~2"] "~float_floor~2" = Floor("~float_div~3")
+    ["~float_mul"] "~float_mul" = Mul("~const~5", "~float_floor~2")
+    ["~float_sub"] "~float_sub" = Sub("~W~scalar~cast", "~float_mul")
+    [SymbolicFloats/y] y = Add(SymbolicFloats/Sub, "~float_sub")
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.5}>()
+    ["~float_max"] "~float_max" = Max("~W~scalar~cast", "~const~6")
+    [SymbolicFloats/Pow] SymbolicFloats/Pow = Pow(x, "~float_max")
+    ["~const~7"] "~const~7" = Constant<value: float[] {0.5}>()
+    ["~float_pow"] "~float_pow" = Pow("~N~scalar~cast", "~const~7")
+    ["~float_neg"] "~float_neg" = Neg("~float_pow")
+    [SymbolicFloats/z] z = Sub(SymbolicFloats/Pow, "~float_neg")
+}
+=== RoundedDims
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RoundedDims (
+    x: float[N, T, 4]
+) => (
+    y: float[N, ?, 4]
+    z: float[?]
+    r: float[?, N]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {2}>()
+    ["~dim_mod"] "~dim_mod" = Mod("~T", "~const~3")
+    ["~dim_sub"] "~dim_sub" = Sub("~T", "~dim_mod")
+    ["~dim_div"] "~dim_div" = Div("~dim_sub", "~const~3")
+    [RoundedDims/Index] RoundedDims/Index = Slice(x, "~const", "~dim_div", "~const~2")
+    ["~dim_add"] "~dim_add" = Add("~const~2", "~T")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {3}>()
+    ["~dim_mod~2"] "~dim_mod~2" = Mod("~dim_add", "~const~4")
+    ["~dim_sub~2"] "~dim_sub~2" = Sub("~dim_add", "~dim_mod~2")
+    ["~dim_div~2"] "~dim_div~2" = Div("~dim_sub~2", "~const~4")
+    ["~dim_add~2"] "~dim_add~2" = Add("~const~2", "~dim_div~2")
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {1, 4}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~dim_add~2", "~const~5")
+    [RoundedDims/zeros] RoundedDims/zeros = ConstantOfShape<value: float[1] {0.0}>("~dims")
+    [RoundedDims/Index#2] RoundedDims/Index#2 = Slice(RoundedDims/zeros, "~const", "~const~2", "~const")
+    [RoundedDims/y] y = Add(RoundedDims/Index, RoundedDims/Index#2)
+    ["~const~6"] "~const~6" = Constant<value: float[] {0.0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~dim_add~3"] "~dim_add~3" = Add("~N", "~T")
+    ["~dim_neg"] "~dim_neg" = Neg("~dim_add~3")
+    ["~dim_mod~3"] "~dim_mod~3" = Mod("~dim_neg", "~const~3")
+    ["~dim_sub~3"] "~dim_sub~3" = Sub("~dim_neg", "~dim_mod~3")
+    ["~dim_div~3"] "~dim_div~3" = Div("~dim_sub~3", "~const~3")
+    ["~dim_neg~2"] "~dim_neg~2" = Neg("~dim_div~3")
+    ["~dim_neg~3"] "~dim_neg~3" = Neg("~T")
+    ["~dim_mod~4"] "~dim_mod~4" = Mod("~dim_neg~3", "~const~4")
+    ["~dim_sub~4"] "~dim_sub~4" = Sub("~dim_neg~3", "~dim_mod~4")
+    ["~dim_div~4"] "~dim_div~4" = Div("~dim_sub~4", "~const~4")
+    ["~dim_neg~4"] "~dim_neg~4" = Neg("~dim_div~4")
+    ["~dim_add~4"] "~dim_add~4" = Add("~dim_neg~2", "~dim_neg~4")
+    ["~dim_add~4~scalar"] "~dim_add~4~scalar" = Squeeze("~dim_add~4", "~const")
+    ["~dim_add~4~scalar~cast"] "~dim_add~4~scalar~cast" = Cast<to: 1>("~dim_add~4~scalar")
+    ["~const~7"] "~const~7" = Constant<value: float[] {1.0}>()
+    [RoundedDims/z] z = Range("~const~6", "~dim_add~4~scalar~cast", "~const~7")
+    ["~dim_mod~5"] "~dim_mod~5" = Mod("~T", "~const~4")
+    ["~dim_add~5"] "~dim_add~5" = Add("~const~2", "~dim_mod~5")
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~dim_add~5", "~N")
+    [RoundedDims/r] r = ConstantOfShape<value: float[1] {0.0}>("~dims~2")
+}
 === Logic
 ir_version: 8, opset_import: ["": 18]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Logic (
     a: float[N, 4]
@@ -367,7 +1611,7 @@ graph Logic (
 === Shapes
 ir_version: 8, opset_import: ["": 18]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Shapes (
     x: float[N, 4, 6]
@@ -418,7 +1662,7 @@ graph Shapes (
 === Indexing
 ir_version: 8, opset_import: ["": 18]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Indexing (
     x: float[N, T, 6]
@@ -453,7 +1697,7 @@ graph Indexing (
 === Reductions
 ir_version: 8, opset_import: ["": 18]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Reductions (
     x: float[N, 4, 6]
@@ -490,10 +1734,98 @@ graph Reductions (
     [Reductions/every/y] "every~reduced" = ReduceMin<keepdims: 0>("Reductions/Greater#2~cast")
     ["every~cast"] every = Cast<to: 9>("every~reduced")
 }
+=== KeptDims
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph KeptDims (
+    x: float[N, 4, 6]
+    flags: float[N, 4]
+) => (
+    s: float[N, 1, 1]
+    m: float[N, 4, 1]
+    mx: float[1, 1, 1]
+    mn: float[1, 4, 1]
+    every: bool[1, 1]
+    any: bool[N, 1]
+) {
+    ["~const"] "~const" = Constant<value: int64[2] {1, 2}>()
+    [KeptDims/s] s = ReduceSum<keepdims: 1>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {-1}>()
+    [KeptDims/m] m = ReduceMean<keepdims: 1>(x, "~const~2")
+    [KeptDims/mx] mx = ReduceMax<keepdims: 1>(x)
+    ["~const~3"] "~const~3" = Constant<value: int64[2] {0, -1}>()
+    [KeptDims/mn] mn = ReduceMin<keepdims: 1>(x, "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: float[] {0.5}>()
+    [KeptDims/Greater] KeptDims/Greater = Greater(flags, "~const~4")
+    ["KeptDims/Greater~cast"] "KeptDims/Greater~cast" = Cast<to: 1>(KeptDims/Greater)
+    [KeptDims/every/y] "every~reduced" = ReduceMin<keepdims: 1>("KeptDims/Greater~cast")
+    ["every~cast"] every = Cast<to: 9>("every~reduced")
+    [KeptDims/Greater#2] KeptDims/Greater#2 = Greater(flags, "~const~4")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {1}>()
+    ["KeptDims/Greater#2~cast"] "KeptDims/Greater#2~cast" = Cast<to: 1>(KeptDims/Greater#2)
+    [KeptDims/any/y] "any~reduced" = ReduceMax<keepdims: 1>("KeptDims/Greater#2~cast", "~const~5")
+    ["any~cast"] any = Cast<to: 9>("any~reduced")
+}
+=== Rearranging
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Rearranging (
+    x: float[N, 12, 6, 10]
+) => (
+    w: float[N, 12, 6, 10]
+    t: float[N, 6, 10, 12]
+    s: float[N, 1, 60, 12]
+    u: float[2, N, 12, 6, 5]
+    o: float[N, 60, 12]
+) {
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const"] "~const" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("x~shape", "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[5] {4, 3, 3, 2, 10}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~N", "~const~2")
+    [Rearranging/w] "w~split" = Reshape(x, "~dims")
+    ["Rearranging/w~transpose"] "w~transpose" = Transpose<perm: [0, 1, 3, 2, 4, 5]>("w~split")
+    ["~const~3"] "~const~3" = Constant<value: int64[3] {12, 6, 10}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~const~3")
+    ["Rearranging/w~merge"] w = Reshape("w~transpose", "~dims~2")
+    [Rearranging/t] t = Transpose<perm: [0, 2, 3, 1]>(x)
+    ["~const~4"] "~const~4" = Constant<value: int64[3] {1, 60, 12}>()
+    ["~dims~3"] "~dims~3" = Concat<axis: 0>("~N", "~const~4")
+    [Rearranging/s] s = Reshape(t, "~dims~3")
+    ["~const~5"] "~const~5" = Constant<value: int64[4] {12, 6, 5, 2}>()
+    ["~dims~4"] "~dims~4" = Concat<axis: 0>("~N", "~const~5")
+    [Rearranging/u] "u~split" = Reshape(x, "~dims~4")
+    ["Rearranging/u~transpose"] u = Transpose<perm: [4, 0, 1, 2, 3]>("u~split")
+    ["~const~6"] "~const~6" = Constant<value: int64[2] {60, 12}>()
+    ["~dims~5"] "~dims~5" = Concat<axis: 0>("~N", "~const~6")
+    [Rearranging/o] o = Reshape(s, "~dims~5")
+}
+=== Selection
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Selection (
+    x: float[N, 4, 6]
+) => (
+    top: float[N, 4, 2]
+    picked: int64[N, 4, 2]
+    low: float[N, 3, 6]
+    at: int64[N, 3, 6]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {2}>()
+    [Selection/TopK] top, picked = TopK<axis: -1, largest: 1, sorted: 1>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {3}>()
+    [Selection/TopK#2] low, at = TopK<axis: 1, largest: 0, sorted: 1>(x, "~const~2")
+}
 === Constructors
 ir_version: 8, opset_import: ["": 18]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Constructors (
     x: float[N, 3]
@@ -530,10 +1862,185 @@ graph Constructors (
     ["~const~7"] "~const~7" = Constant<value: float[] {1.0}>()
     [Constructors/n] n = Add(Constructors/Mul, "~const~7")
 }
+=== Ranges
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Ranges (
+    x: float[N, T]
+    w: float[N, 3]
+) => (
+    a: float[T]
+    b: float[N, 3]
+    c: int64[?]
+    d: int64[T]
+    e: float[4]
+    f: float[N, T]
+) {
+    ["~const"] "~const" = Constant<value: float[] {0.0}>()
+    ["x~shape"] "x~shape" = Shape(x)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("x~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {0}>()
+    ["~T~scalar"] "~T~scalar" = Squeeze("~T", "~const~3")
+    ["~T~scalar~cast"] "~T~scalar~cast" = Cast<to: 1>("~T~scalar")
+    ["~const~4"] "~const~4" = Constant<value: float[] {1.0}>()
+    [Ranges/arange] Ranges/arange = Range("~const", "~T~scalar~cast", "~const~4")
+    ["~T~scalar~2"] "~T~scalar~2" = Squeeze("~T", "~const~3")
+    ["~T~scalar~2~cast"] "~T~scalar~2~cast" = Cast<to: 1>("~T~scalar~2")
+    [Ranges/a] a = Div(Ranges/arange, "~T~scalar~2~cast")
+    ["~const~5"] "~const~5" = Constant<value: float[] {6.0}>()
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.0}>()
+    [Ranges/arange#2] Ranges/arange#2 = Range("~const~4", "~const~5", "~const~6")
+    ["~const~7"] "~const~7" = Constant<value: float[] {4.0}>()
+    [Ranges/Div] Ranges/Div = Div(Ranges/arange#2, "~const~7")
+    [Ranges/b] b = Mul(w, Ranges/Div)
+    ["~const~8"] "~const~8" = Constant<value: int64[] {0}>()
+    ["~T~scalar~3"] "~T~scalar~3" = Squeeze("~T", "~const~3")
+    ["~const~9"] "~const~9" = Constant<value: int64[] {2}>()
+    [Ranges/c] c = Range("~const~8", "~T~scalar~3", "~const~9")
+    ["~const~10"] "~const~10" = Constant<value: int64[1] {-1}>()
+    ["~dim_add"] "~dim_add" = Add("~const~10", "~T")
+    ["~dim_add~scalar"] "~dim_add~scalar" = Squeeze("~dim_add", "~const~3")
+    ["~const~11"] "~const~11" = Constant<value: int64[] {-1}>()
+    [Ranges/d] d = Range("~dim_add~scalar", "~const~11", "~const~11")
+    ["~const~12"] "~const~12" = Constant<value: float[] {-0.5}>()
+    [Ranges/e] e = Range("~const~6", "~const", "~const~12")
+    [Ranges/Greater] Ranges/Greater = Greater(x, "~const")
+    ["~const~13"] "~const~13" = Constant<value: float[] {0.5}>()
+    [Ranges/f] f = Where(Ranges/Greater, "~const~4", "~const~13")
+}
+=== RoundedIndices
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RoundedIndices (
+    x: float[N, 8]
+    t: float[K]
+) => (
+    a: float[N, K]
+    b: float[N, 1, K]
+    c: float[N, 1]
+    d: float[N, 8]
+) {
+    [RoundedIndices/floor] RoundedIndices/floor = Floor(t)
+    ["RoundedIndices/floor~cast"] "RoundedIndices/floor~cast" = Cast<to: 7>(RoundedIndices/floor)
+    [RoundedIndices/a] a = Gather<axis: 1>(x, "RoundedIndices/floor~cast")
+    [RoundedIndices/ceil] RoundedIndices/ceil = Ceil(t)
+    ["~const"] "~const" = Constant<value: float[] {1.0}>()
+    [RoundedIndices/Sub] RoundedIndices/Sub = Sub(RoundedIndices/ceil, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {0.0}>()
+    [RoundedIndices/max] RoundedIndices/max = Max(RoundedIndices/Sub, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: float[] {7.0}>()
+    [RoundedIndices/min] RoundedIndices/min = Min(RoundedIndices/max, "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {1}>()
+    ["t~shape"] "t~shape" = Shape(t)
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {0}>()
+    ["~K"] "~K" = Gather("t~shape", "~const~5")
+    ["~dims"] "~dims" = Concat<axis: 0>("~const~4", "~K")
+    [RoundedIndices/Reshape] RoundedIndices/Reshape = Reshape(RoundedIndices/min, "~dims")
+    ["RoundedIndices/Reshape~cast"] "RoundedIndices/Reshape~cast" = Cast<to: 7>(RoundedIndices/Reshape)
+    [RoundedIndices/b] b = Gather<axis: 1>(x, "RoundedIndices/Reshape~cast")
+    [RoundedIndices/round] RoundedIndices/round = Round(t)
+    ["~K~scalar"] "~K~scalar" = Squeeze("~K", "~const~5")
+    ["~K~scalar~cast"] "~K~scalar~cast" = Cast<to: 1>("~K~scalar")
+    [RoundedIndices/arange] RoundedIndices/arange = Range("~const~2", "~K~scalar~cast", "~const")
+    ["~const~6"] "~const~6" = Constant<value: float[] {2.0}>()
+    [RoundedIndices/Mul] RoundedIndices/Mul = Mul(RoundedIndices/arange, "~const~6")
+    [RoundedIndices/Add] RoundedIndices/Add = Add(RoundedIndices/round, RoundedIndices/Mul)
+    [RoundedIndices/Index] RoundedIndices/Index = Slice(RoundedIndices/Add, "~const~5", "~const~4", "~const~5")
+    ["RoundedIndices/Index~cast"] "RoundedIndices/Index~cast" = Cast<to: 7>(RoundedIndices/Index)
+    [RoundedIndices/c] c = Gather<axis: 1>(x, "RoundedIndices/Index~cast")
+    [RoundedIndices/round#2] RoundedIndices/round#2 = Round(t)
+    [RoundedIndices/zeros] RoundedIndices/zeros = ConstantOfShape<value: float[1] {0.0}>("~K")
+    [RoundedIndices/Stack/for[0]/Unsqueeze] RoundedIndices/Stack/for[0]/Unsqueeze = Unsqueeze(RoundedIndices/round#2, "~const~4")
+    [RoundedIndices/Stack/for[1]/Unsqueeze] RoundedIndices/Stack/for[1]/Unsqueeze = Unsqueeze(RoundedIndices/zeros, "~const~4")
+    [RoundedIndices/Stack/y] RoundedIndices/Stack/y = Concat<axis: 1>(RoundedIndices/Stack/for[0]/Unsqueeze, RoundedIndices/Stack/for[1]/Unsqueeze)
+    ["RoundedIndices/Stack/y~cast"] "RoundedIndices/Stack/y~cast" = Cast<to: 7>(RoundedIndices/Stack/y)
+    [RoundedIndices/d] d = ScatterND<reduction: "none">(x, "RoundedIndices/Stack/y~cast", t)
+}
+=== IndexConstants
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph IndexConstants (
+    x: float[4, 3]
+    key: int64[K]
+) => (
+    direct: float[2, 3]
+    through: float[2, 3]
+    looked_up: float[K, 3]
+    both: float[K]
+) {
+    [IndexConstants/rows] IndexConstants/rows = Constant<value: int64[2] {2, 0}>()
+    [IndexConstants/direct] direct = Gather<axis: 0>(x, IndexConstants/rows)
+    [IndexConstants/PickRows/y] through = Gather<axis: 0>(x, IndexConstants/rows)
+    [IndexConstants/table] IndexConstants/table = Constant<value: int64[6] {3, 0, 2, 1, 1, 0}>()
+    ["~const"] "~const" = Constant<value: int64[2] {2, 3}>()
+    [IndexConstants/Reshape] IndexConstants/Reshape = Reshape(IndexConstants/table, "~const")
+    [IndexConstants/Permute] IndexConstants/Permute = Transpose<perm: [1, 0]>(IndexConstants/Reshape)
+    [IndexConstants/Gather] IndexConstants/Gather = Gather<axis: 0>(IndexConstants/Permute, key)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {2}>()
+    [IndexConstants/Index] "IndexConstants/Index~slice" = Slice(IndexConstants/Gather, "~const~2", "~const~3", "~const~2")
+    ["IndexConstants/Index~squeeze"] IndexConstants/Index = Squeeze("IndexConstants/Index~slice", "~const~2")
+    [IndexConstants/looked_up] looked_up = Gather<axis: 0>(x, IndexConstants/Index)
+    [IndexConstants/numbers] IndexConstants/numbers = Constant<value: float[3] {1.0, 2.0, 0.0}>()
+    [IndexConstants/Gather#2] IndexConstants/Gather#2 = Gather<axis: 0>(IndexConstants/numbers, key)
+    ["~const~4"] "~const~4" = Constant<value: int64[2] {0, 1}>()
+    ["~const~5"] "~const~5" = Constant<value: int64[2] {1, 2}>()
+    [IndexConstants/Index#2] "IndexConstants/Index#2~slice" = Slice(x, "~const~4", "~const~5", "~const~4")
+    ["IndexConstants/Index#2~squeeze"] IndexConstants/Index#2 = Squeeze("IndexConstants/Index#2~slice", "~const~2")
+    [IndexConstants/both] both = Mul(IndexConstants/Gather#2, IndexConstants/Index#2)
+}
+=== PickedElements
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph PickedElements (
+    x: float[N, 4, 6]
+    rows: int64[K, 4, 6]
+) => (
+    first: float[K, 4, 6]
+    best: float[N, 4, 2]
+    order: float[N, 4, 6]
+) {
+    [PickedElements/first] first = GatherElements<axis: 0>(x, rows)
+    ["~const"] "~const" = Constant<value: int64[1] {2}>()
+    [PickedElements/TopK] PickedElements/TopK:values, PickedElements/TopK:indices = TopK<axis: -1, largest: 1, sorted: 1>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: float[] {2.0}>()
+    [PickedElements/Pow] PickedElements/Pow = Pow(x, "~const~2")
+    [PickedElements/best] best = GatherElements<axis: -1>(PickedElements/Pow, PickedElements/TopK:indices)
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {4}>()
+    [PickedElements/ArgSort/TopK] PickedElements/ArgSort/TopK:values, PickedElements/ArgSort/TopK:indices = TopK<axis: 1, largest: 0, sorted: 1>(x, "~const~3")
+    [PickedElements/order] order = GatherElements<axis: 1>(x, PickedElements/ArgSort/TopK:indices)
+}
+=== Scatter
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Scatter (
+    canvas: float[6, 4]
+    cells: int64[P, 1]
+    features: float[P, 4]
+) => (
+    y: float[6, 4]
+    s: float[6, 4]
+) {
+    [Scatter/y] y = ScatterND<reduction: "none">(canvas, cells, features)
+    [Scatter/const] Scatter/const = Constant<value: int64[2, 2] {0, 1, 2, 3}>()
+    [Scatter/const#2] Scatter/const#2 = Constant<value: float[2] {1.0, 2.0}>()
+    [Scatter/s] s = ScatterND<reduction: "add">(canvas, Scatter/const, Scatter/const#2)
+}
 === Slicing
 ir_version: 8, opset_import: ["": 18]
 producer_name: "sinnd-onnx"
-producer_version: "1.0.0"
+producer_version: "1.1.0"
 
 graph Slicing (
     x: float[N, 8]
@@ -543,4 +2050,139 @@ graph Slicing (
     y: float[N, ?]
 ) {
     [Slicing/y] y = Slice(x, starts, ends)
+}
+=== Noise
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Noise (
+    x: float[N, 3, 4]
+) => (
+    u: float[2, 3]
+    n: float[2, 3]
+    ul: float[N, 3, 4]
+    nl: float[N, 3, 4]
+) {
+    [Noise/u] u = RandomUniform<shape: [2, 3], low: -1.0, high: 1.0, seed: 7.0>()
+    [Noise/n] n = RandomNormal<shape: [2, 3], mean: 0.0, scale: 1.0>()
+    [Noise/ul] ul = RandomUniformLike<low: 0.0, high: 1.0>(x)
+    [Noise/nl] nl = RandomNormalLike<mean: 1.0, scale: 0.5, seed: 3.0>(x)
+}
+=== RuntimeDims
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RuntimeDims (
+    x: float[N, 8]
+    starts: int64[1]
+    ends: int64[1]
+) => (
+    y: int64[1, ?]
+    z: float[?, 2]
+) {
+    doc_string: "spec §7.4: dims `_` of op outputs are computed at run time (interop §3.3)."
+    [RuntimeDims/const] RuntimeDims/const = Constant<value: int64[1] {1}>()
+    [RuntimeDims/part] RuntimeDims/part = Slice(x, starts, ends, RuntimeDims/const)
+    ["~const"] "~const" = Constant<value: int64[] {0}>()
+    ["RuntimeDims/part~shape"] "RuntimeDims/part~shape" = Shape(RuntimeDims/part)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {1}>()
+    ["RuntimeDims/part~dim1"] "RuntimeDims/part~dim1" = Gather("RuntimeDims/part~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {0}>()
+    ["RuntimeDims/part~dim1~scalar"] "RuntimeDims/part~dim1~scalar" = Squeeze("RuntimeDims/part~dim1", "~const~3")
+    ["~const~4"] "~const~4" = Constant<value: int64[] {1}>()
+    [RuntimeDims/arange] RuntimeDims/arange = Range("~const", "RuntimeDims/part~dim1~scalar", "~const~4")
+    ["~dims"] "~dims" = Concat<axis: 0>("~const~2", "RuntimeDims/part~dim1")
+    [RuntimeDims/y] y = Reshape(RuntimeDims/arange, "~dims")
+    ["~dim_add"] "~dim_add" = Add("~const~2", "RuntimeDims/part~dim1")
+    ["~const~5"] "~const~5" = Constant<value: int64[1] {2}>()
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~dim_add", "~const~5")
+    [RuntimeDims/z] z = ConstantOfShape<value: float[1] {0.0}>("~dims~2")
+}
+=== IntegerOps
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph IntegerOps (
+    a: int64[N, 4]
+    b: int64[4]
+) => (
+    q: int64[N, 4]
+    r: int64[N, 4]
+    both: int64[N, 4]
+    any: int64[N, 4]
+    one: int64[N, 4]
+    flipped: int64[N, 4]
+    up: int64[N, 4]
+    down: int64[N, 4]
+) {
+    [IntegerOps/q/Mod] IntegerOps/q/Mod = Mod(a, b)
+    [IntegerOps/q/Sub] IntegerOps/q/Sub = Sub(a, IntegerOps/q/Mod)
+    [IntegerOps/q/y] q = Div(IntegerOps/q/Sub, b)
+    [IntegerOps/r] r = Mod(a, b)
+    [IntegerOps/both] both = BitwiseAnd(a, b)
+    ["~const"] "~const" = Constant<value: int64[] {255}>()
+    [IntegerOps/any] any = BitwiseOr(a, "~const")
+    [IntegerOps/one] one = BitwiseXor(a, b)
+    [IntegerOps/flipped] flipped = BitwiseNot(a)
+    ["~const~2"] "~const~2" = Constant<value: int64[] {2}>()
+    [IntegerOps/up/factor] IntegerOps/up/factor = Pow("~const~2", b)
+    [IntegerOps/up/y] up = Mul(a, IntegerOps/up/factor)
+    ["~const~3"] "~const~3" = Constant<value: int64[] {3}>()
+    [IntegerOps/down/factor] IntegerOps/down/factor = Pow("~const~2", "~const~3")
+    [IntegerOps/down/FloorDiv/Mod] IntegerOps/down/FloorDiv/Mod = Mod(a, IntegerOps/down/factor)
+    [IntegerOps/down/FloorDiv/Sub] IntegerOps/down/FloorDiv/Sub = Sub(a, IntegerOps/down/FloorDiv/Mod)
+    [IntegerOps/down/FloorDiv/y] down = Div(IntegerOps/down/FloorDiv/Sub, IntegerOps/down/factor)
+}
+=== Sorting
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Sorting (
+    codes: int64[P]
+) => (
+    order: int64[?]
+    down: int64[1, ?]
+    values: int64[?]
+    first: int64[?]
+    inverse: int64[P]
+    counts: int64[?]
+    sums: int64[?]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {1}>()
+    ["codes~shape"] "codes~shape" = Shape(codes)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {0}>()
+    ["~P"] "~P" = Gather("codes~shape", "~const~2")
+    ["~dim_max"] "~dim_max" = Max("~const", "~P")
+    [Sorting/order/TopK] Sorting/order/TopK:values, order = TopK<axis: -1, largest: 0, sorted: 1>(codes, "~dim_max")
+    ["~dims"] "~dims" = Concat<axis: 0>("~const", "~P")
+    [Sorting/Reshape] Sorting/Reshape = Reshape(codes, "~dims")
+    [Sorting/down/TopK] Sorting/down/TopK:values, down = TopK<axis: 1, largest: 1, sorted: 1>(Sorting/Reshape, "~dim_max")
+    [Sorting/Unique] values, first, inverse, counts = Unique<sorted: 1>(codes)
+    ["values~shape"] "values~shape" = Shape(values)
+    [Sorting/zeros_like] Sorting/zeros_like = ConstantOfShape<value: int64[1] {0}>("values~shape")
+    [Sorting/Unsqueeze] Sorting/Unsqueeze = Unsqueeze(inverse, "~const")
+    [Sorting/sums] sums = ScatterND<reduction: "add">(Sorting/zeros_like, Sorting/Unsqueeze, codes)
+}
+=== RunningSum
+ir_version: 8, opset_import: ["": 18]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph RunningSum (
+    x: float[N, 5]
+) => (
+    y: float[N, 5]
+    e: float[N, 5]
+    r: float[N, 5]
+) {
+    ["~const"] "~const" = Constant<value: int64[1] {1}>()
+    [RunningSum/y] y = CumSum<exclusive: 0, reverse: 0>(x, "~const")
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {0}>()
+    [RunningSum/e] e = CumSum<exclusive: 1, reverse: 0>(x, "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {-1}>()
+    [RunningSum/r] r = CumSum<exclusive: 0, reverse: 1>(x, "~const~3")
 }

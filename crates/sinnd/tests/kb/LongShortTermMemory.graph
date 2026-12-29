@@ -1,0 +1,69 @@
+model LongShortTermMemory
+  doc "Medium word-level language model of Zaremba et al. (2014): two layers of 650 cells."
+  hparam vocab = 10000
+  hparam dim = 650
+  hparam depth = 2
+  hparam dropout = 0.5
+  input LongShortTermMemory/tokens: [N, T] @dtype(:int64)
+  param Embedding.weight -> LongShortTermMemory/Embedding/weight: [10000, 650]
+  op LongShortTermMemory/Embedding = Embedding(tokens=LongShortTermMemory/tokens; num=10000, dim=650) params(weight=LongShortTermMemory/Embedding/weight) -> LongShortTermMemory/Embedding: [N, T, 650]
+  op LongShortTermMemory/x = Dropout(x=LongShortTermMemory/Embedding; p=0.5) -> LongShortTermMemory/x: [N, T, 650]
+  for LongShortTermMemory/for × 2
+    iteration LongShortTermMemory/for[0]
+      layer LongShortTermMemory/for[0]/LSTMLayer = LSTMLayer(x=LongShortTermMemory/x; hidden=650) -> LongShortTermMemory/for[0]/LSTMLayer/scan:ys
+        param for[0]/LSTMLayer.input_weight -> LongShortTermMemory/for[0]/LSTMLayer/input_weight: [650, 2600]
+        param for[0]/LSTMLayer.recurrent_weight -> LongShortTermMemory/for[0]/LSTMLayer/recurrent_weight: [650, 2600]
+        param for[0]/LSTMLayer.bias -> LongShortTermMemory/for[0]/LSTMLayer/bias: [2600]
+        op LongShortTermMemory/for[0]/LSTMLayer/h = zeros(; shape=[N, 650]) -> LongShortTermMemory/for[0]/LSTMLayer/h: [N, 650]
+        op LongShortTermMemory/for[0]/LSTMLayer/c = zeros(; shape=[N, 650]) -> LongShortTermMemory/for[0]/LSTMLayer/c: [N, 650]
+        scan LongShortTermMemory/for[0]/LSTMLayer/scan axis=1 reverse=false (xt=LongShortTermMemory/x, c=LongShortTermMemory/for[0]/LSTMLayer/c, h=LongShortTermMemory/for[0]/LSTMLayer/h) -> LongShortTermMemory/for[0]/LSTMLayer/scan:c: [N, 650], LongShortTermMemory/for[0]/LSTMLayer/scan:h: [N, 650], LongShortTermMemory/for[0]/LSTMLayer/scan:ys: [N, T, 650]
+          element LongShortTermMemory/for[0]/LSTMLayer/scan/xt: [N, 650]
+          carry c = LongShortTermMemory/for[0]/LSTMLayer/scan/c: [N, 650] -> LongShortTermMemory/for[0]/LSTMLayer/scan/c#2
+          carry h = LongShortTermMemory/for[0]/LSTMLayer/scan/h: [N, 650] -> LongShortTermMemory/for[0]/LSTMLayer/scan/h#2
+          yield LongShortTermMemory/for[0]/LSTMLayer/scan/h#2
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/MatMul = MatMul "*"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/xt, b=LongShortTermMemory/for[0]/LSTMLayer/input_weight) -> LongShortTermMemory/for[0]/LSTMLayer/scan/MatMul: [N, 2600]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/MatMul#2 = MatMul "*"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/h, b=LongShortTermMemory/for[0]/LSTMLayer/recurrent_weight) -> LongShortTermMemory/for[0]/LSTMLayer/scan/MatMul#2: [N, 2600]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/Add = Add "+"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/MatMul, b=LongShortTermMemory/for[0]/LSTMLayer/scan/MatMul#2) -> LongShortTermMemory/for[0]/LSTMLayer/scan/Add: [N, 2600]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/a = Add ".+"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/Add, b=LongShortTermMemory/for[0]/LSTMLayer/bias) -> LongShortTermMemory/for[0]/LSTMLayer/scan/a: [N, 2600]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/Split = Split(x=LongShortTermMemory/for[0]/LSTMLayer/scan/a; sizes=(650, 650, 650, 650), axis=-1) -> LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[0]: [N, 650], LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[1]: [N, 650], LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[2]: [N, 650], LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[3]: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid = sigmoid(x=LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[1]) -> LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/Mul = Mul ".*"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid, b=LongShortTermMemory/for[0]/LSTMLayer/scan/c) -> LongShortTermMemory/for[0]/LSTMLayer/scan/Mul: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid#2 = sigmoid(x=LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[0]) -> LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid#2: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/tanh = tanh(x=LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[2]) -> LongShortTermMemory/for[0]/LSTMLayer/scan/tanh: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/Mul#2 = Mul ".*"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid#2, b=LongShortTermMemory/for[0]/LSTMLayer/scan/tanh) -> LongShortTermMemory/for[0]/LSTMLayer/scan/Mul#2: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/c#2 = Add "+"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/Mul, b=LongShortTermMemory/for[0]/LSTMLayer/scan/Mul#2) -> LongShortTermMemory/for[0]/LSTMLayer/scan/c#2: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid#3 = sigmoid(x=LongShortTermMemory/for[0]/LSTMLayer/scan/Split:ys[3]) -> LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid#3: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/tanh#2 = tanh(x=LongShortTermMemory/for[0]/LSTMLayer/scan/c#2) -> LongShortTermMemory/for[0]/LSTMLayer/scan/tanh#2: [N, 650]
+          op LongShortTermMemory/for[0]/LSTMLayer/scan/h#2 = Mul ".*"(a=LongShortTermMemory/for[0]/LSTMLayer/scan/sigmoid#3, b=LongShortTermMemory/for[0]/LSTMLayer/scan/tanh#2) -> LongShortTermMemory/for[0]/LSTMLayer/scan/h#2: [N, 650]
+      op LongShortTermMemory/for[0]/x = Dropout(x=LongShortTermMemory/for[0]/LSTMLayer/scan:ys; p=0.5) -> LongShortTermMemory/for[0]/x: [N, T, 650]
+    iteration LongShortTermMemory/for[1]
+      layer LongShortTermMemory/for[1]/LSTMLayer = LSTMLayer(x=LongShortTermMemory/for[0]/x; hidden=650) -> LongShortTermMemory/for[1]/LSTMLayer/scan:ys
+        param for[1]/LSTMLayer.input_weight -> LongShortTermMemory/for[1]/LSTMLayer/input_weight: [650, 2600]
+        param for[1]/LSTMLayer.recurrent_weight -> LongShortTermMemory/for[1]/LSTMLayer/recurrent_weight: [650, 2600]
+        param for[1]/LSTMLayer.bias -> LongShortTermMemory/for[1]/LSTMLayer/bias: [2600]
+        op LongShortTermMemory/for[1]/LSTMLayer/h = zeros(; shape=[N, 650]) -> LongShortTermMemory/for[1]/LSTMLayer/h: [N, 650]
+        op LongShortTermMemory/for[1]/LSTMLayer/c = zeros(; shape=[N, 650]) -> LongShortTermMemory/for[1]/LSTMLayer/c: [N, 650]
+        scan LongShortTermMemory/for[1]/LSTMLayer/scan axis=1 reverse=false (xt=LongShortTermMemory/for[0]/x, c=LongShortTermMemory/for[1]/LSTMLayer/c, h=LongShortTermMemory/for[1]/LSTMLayer/h) -> LongShortTermMemory/for[1]/LSTMLayer/scan:c: [N, 650], LongShortTermMemory/for[1]/LSTMLayer/scan:h: [N, 650], LongShortTermMemory/for[1]/LSTMLayer/scan:ys: [N, T, 650]
+          element LongShortTermMemory/for[1]/LSTMLayer/scan/xt: [N, 650]
+          carry c = LongShortTermMemory/for[1]/LSTMLayer/scan/c: [N, 650] -> LongShortTermMemory/for[1]/LSTMLayer/scan/c#2
+          carry h = LongShortTermMemory/for[1]/LSTMLayer/scan/h: [N, 650] -> LongShortTermMemory/for[1]/LSTMLayer/scan/h#2
+          yield LongShortTermMemory/for[1]/LSTMLayer/scan/h#2
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/MatMul = MatMul "*"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/xt, b=LongShortTermMemory/for[1]/LSTMLayer/input_weight) -> LongShortTermMemory/for[1]/LSTMLayer/scan/MatMul: [N, 2600]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/MatMul#2 = MatMul "*"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/h, b=LongShortTermMemory/for[1]/LSTMLayer/recurrent_weight) -> LongShortTermMemory/for[1]/LSTMLayer/scan/MatMul#2: [N, 2600]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/Add = Add "+"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/MatMul, b=LongShortTermMemory/for[1]/LSTMLayer/scan/MatMul#2) -> LongShortTermMemory/for[1]/LSTMLayer/scan/Add: [N, 2600]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/a = Add ".+"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/Add, b=LongShortTermMemory/for[1]/LSTMLayer/bias) -> LongShortTermMemory/for[1]/LSTMLayer/scan/a: [N, 2600]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/Split = Split(x=LongShortTermMemory/for[1]/LSTMLayer/scan/a; sizes=(650, 650, 650, 650), axis=-1) -> LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[0]: [N, 650], LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[1]: [N, 650], LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[2]: [N, 650], LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[3]: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid = sigmoid(x=LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[1]) -> LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/Mul = Mul ".*"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid, b=LongShortTermMemory/for[1]/LSTMLayer/scan/c) -> LongShortTermMemory/for[1]/LSTMLayer/scan/Mul: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid#2 = sigmoid(x=LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[0]) -> LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid#2: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/tanh = tanh(x=LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[2]) -> LongShortTermMemory/for[1]/LSTMLayer/scan/tanh: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/Mul#2 = Mul ".*"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid#2, b=LongShortTermMemory/for[1]/LSTMLayer/scan/tanh) -> LongShortTermMemory/for[1]/LSTMLayer/scan/Mul#2: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/c#2 = Add "+"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/Mul, b=LongShortTermMemory/for[1]/LSTMLayer/scan/Mul#2) -> LongShortTermMemory/for[1]/LSTMLayer/scan/c#2: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid#3 = sigmoid(x=LongShortTermMemory/for[1]/LSTMLayer/scan/Split:ys[3]) -> LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid#3: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/tanh#2 = tanh(x=LongShortTermMemory/for[1]/LSTMLayer/scan/c#2) -> LongShortTermMemory/for[1]/LSTMLayer/scan/tanh#2: [N, 650]
+          op LongShortTermMemory/for[1]/LSTMLayer/scan/h#2 = Mul ".*"(a=LongShortTermMemory/for[1]/LSTMLayer/scan/sigmoid#3, b=LongShortTermMemory/for[1]/LSTMLayer/scan/tanh#2) -> LongShortTermMemory/for[1]/LSTMLayer/scan/h#2: [N, 650]
+      op LongShortTermMemory/for[1]/x = Dropout(x=LongShortTermMemory/for[1]/LSTMLayer/scan:ys; p=0.5) -> LongShortTermMemory/for[1]/x: [N, T, 650]
+  param logits.weight -> LongShortTermMemory/logits/weight: [650, 10000]
+  param logits.bias -> LongShortTermMemory/logits/bias: [10000]
+  op LongShortTermMemory/logits = Linear(x=LongShortTermMemory/for[1]/x; out=10000, use_bias=true) params(weight=LongShortTermMemory/logits/weight, bias=LongShortTermMemory/logits/bias) -> LongShortTermMemory/logits: [N, T, 10000]
+  output logits = LongShortTermMemory/logits: [N, T, 10000]

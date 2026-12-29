@@ -1,0 +1,21 @@
+model ACTEnsemble
+  doc "\n    Temporal ensembling: `plans` are those made at the last `T` steps, the oldest first, and each\n    holds an opinion on the present step. Older opinions count a little more.\n    "
+  hparam T = 100
+  hparam chunk = 100
+  hparam J = 14
+  hparam decay = 0.01
+  input ACTEnsemble/plans: [100, 100, 14]
+  op ACTEnsemble/oldest = arange(; stop=100, start=0, step=1) -> ACTEnsemble/oldest: [100]
+  rearrange ACTEnsemble/now = ACTEnsemble/plans [T=100, C=100, J=14] -> [(T=100, C=100), J=14] -> ACTEnsemble/now: [10000, 14]
+  const ACTEnsemble/Const = 100 -> ACTEnsemble/Const: []
+  op ACTEnsemble/Mul = Mul "*"(a=ACTEnsemble/oldest, b=ACTEnsemble/Const) -> ACTEnsemble/Mul: [100]
+  const ACTEnsemble/Const#2 = 99 -> ACTEnsemble/Const#2: []
+  op ACTEnsemble/Sub = Sub "-"(a=ACTEnsemble/Const#2, b=ACTEnsemble/oldest) -> ACTEnsemble/Sub: [100]
+  op ACTEnsemble/Add = Add "+"(a=ACTEnsemble/Mul, b=ACTEnsemble/Sub) -> ACTEnsemble/Add: [100]
+  op ACTEnsemble/now#2 = Gather(x=ACTEnsemble/now, indices=ACTEnsemble/Add; axis=0) -> ACTEnsemble/now#2: [100, 14]
+  op ACTEnsemble/arange = arange(; stop=100, start=0, step=1.0) -> ACTEnsemble/arange: [100]
+  const ACTEnsemble/Const#3 = -0.01 -> ACTEnsemble/Const#3: []
+  op ACTEnsemble/Mul#2 = Mul "*"(a=ACTEnsemble/arange, b=ACTEnsemble/Const#3) -> ACTEnsemble/Mul#2: [100]
+  op ACTEnsemble/weights = Softmax(x=ACTEnsemble/Mul#2; axis=-1) -> ACTEnsemble/weights: [100]
+  op ACTEnsemble/action = MatMul "*"(a=ACTEnsemble/weights, b=ACTEnsemble/now#2) -> ACTEnsemble/action: [14]
+  output action = ACTEnsemble/action: [14]

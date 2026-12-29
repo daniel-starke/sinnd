@@ -4,13 +4,16 @@
 
 use super::ops::{self, IndexArg, not_concrete, type_mismatch};
 use super::{
-	EvalError, EvalErrorKind, EvalWarning, Int, LayerRef, RangeValue, ShapeValue, TensorRef, Value,
+	EvalError, EvalErrorKind, EvalWarning, FloatValue, Int, LayerRef, RangeValue, ShapeValue,
+	TensorRef, Value,
 };
 use crate::ast::{
 	Arg, Args, BinaryOp, Conditional, Dim, Else, Expr, ExprKind, Ident, Index, Loop, LoopKind,
 	Pattern, Shape, Stmt, StmtKind, StrLit, UnaryOp, Value as AstValue,
 };
+use crate::format::format_expr;
 use crate::modules::DefinitionId;
+use crate::rearrange::Patterns;
 use crate::semantics::builtins::Builtin;
 use crate::source::Span;
 use std::collections::BTreeMap;
@@ -31,6 +34,13 @@ pub enum MathFunction {
 	Cos,
 	Tanh,
 	Sigmoid,
+	Atan,
+	Atan2,
+	Floor,
+	Ceil,
+	/// Half to even, like ONNX `Round`.
+	Round,
+	Sign,
 	Min,
 	Max,
 }
@@ -45,6 +55,12 @@ impl MathFunction {
 		MathFunction::Cos,
 		MathFunction::Tanh,
 		MathFunction::Sigmoid,
+		MathFunction::Atan,
+		MathFunction::Atan2,
+		MathFunction::Floor,
+		MathFunction::Ceil,
+		MathFunction::Round,
+		MathFunction::Sign,
 		MathFunction::Min,
 		MathFunction::Max,
 	];
@@ -60,6 +76,12 @@ impl MathFunction {
 			MathFunction::Cos => "cos",
 			MathFunction::Tanh => "tanh",
 			MathFunction::Sigmoid => "sigmoid",
+			MathFunction::Atan => "atan",
+			MathFunction::Atan2 => "atan2",
+			MathFunction::Floor => "floor",
+			MathFunction::Ceil => "ceil",
+			MathFunction::Round => "round",
+			MathFunction::Sign => "sign",
 			MathFunction::Min => "min",
 			MathFunction::Max => "max",
 		}
@@ -75,7 +97,7 @@ impl MathFunction {
 	/// Returns the number of arguments.
 	pub fn arity(self) -> usize {
 		match self {
-			MathFunction::Min | MathFunction::Max => 2,
+			MathFunction::Min | MathFunction::Max | MathFunction::Atan2 => 2,
 			_ => 1,
 		}
 	}
@@ -160,6 +182,12 @@ pub trait Env {
 		ShapeValue::unknown()
 	}
 
+	/// While elaborating: makes the unknown dim `axis` of a tensor a run-time dim (spec §7.4) and
+	/// returns it; `None` elsewhere.
+	fn runtime_size(&mut self, _tensor: TensorRef, _axis: i64) -> Option<Int> {
+		None
+	}
+
 	/// Calls a definition with static arguments, e.g. `Encoder(; dim=256)`.
 	fn call(
 		&mut self,
@@ -204,6 +232,17 @@ pub trait Env {
 		Err(EvalError::new(EvalErrorKind::NotStatic { what }, span))
 	}
 
+	/// Applies `Rearrange` to a tensor (spec §7.5); binds the names of `from` not bound before.
+	fn rearrange(
+		&mut self,
+		_tensor: TensorRef,
+		_patterns: Patterns,
+		span: Span,
+	) -> Result<Value, EvalError> {
+		let what = "`Rearrange` of a tensor".to_owned();
+		Err(EvalError::new(EvalErrorKind::NotStatic { what }, span))
+	}
+
 	/// Calls a layer value with tensor arguments (spec §9.3).
 	fn call_layer(
 		&mut self,
@@ -234,6 +273,8 @@ pub struct Evaluator<'env> {
 	warnings: Vec<EvalWarning>,
 	steps: u64,
 	lenient: bool,
+	/// The number of the next opaque dim; `None` if dims of unknown value stay `_`.
+	next_opaque: Option<u32>,
 }
 
 impl<'env> Evaluator<'env> {
@@ -246,6 +287,7 @@ impl<'env> Evaluator<'env> {
 			warnings: Vec::new(),
 			steps: 0,
 			lenient: false,
+			next_opaque: None,
 		}
 	}
 
@@ -256,6 +298,19 @@ impl<'env> Evaluator<'env> {
 	/// @param[in] lenient - lenient mode on or off
 	pub fn set_lenient(&mut self, lenient: bool) {
 		self.lenient = lenient;
+	}
+
+	/// Lets a written dim whose static value is unknown become an opaque dim numbered from
+	/// `next` (spec §7.4: the definition view), or `_` with `None`.
+	///
+	/// @param[in] next - the number of the next opaque dim
+	pub fn set_opaque_dims(&mut self, next: Option<u32>) {
+		self.next_opaque = next;
+	}
+
+	/// The number of the next opaque dim, see [`Evaluator::set_opaque_dims`].
+	pub fn next_opaque_dim(&self) -> Option<u32> {
+		self.next_opaque
 	}
 
 	pub fn env(&mut self) -> &mut dyn Env {
@@ -321,7 +376,7 @@ impl<'env> Evaluator<'env> {
 		let at = |kind: EvalErrorKind| EvalError::new(kind, span);
 		match &expr.kind {
 			ExprKind::Int(value) => Ok(Value::Int(Int::Concrete(*value))),
-			ExprKind::Float(value) => Ok(Value::Float(Some(*value))),
+			ExprKind::Float(value) => Ok(Value::Float(FloatValue::Concrete(*value))),
 			ExprKind::Str(literal) => Ok(Value::Str(literal.value.clone())),
 			ExprKind::Symbol(name) => Ok(Value::Symbol(name.clone())),
 			ExprKind::Bool(value) => Ok(Value::Bool(Some(*value))),
@@ -439,7 +494,7 @@ impl<'env> Evaluator<'env> {
 		match resolved {
 			Resolved::Value(value) => Ok(value),
 			Resolved::Function(Function::Builtin(Builtin::Inf)) => {
-				Ok(Value::Float(Some(f64::INFINITY)))
+				Ok(Value::Float(FloatValue::Concrete(f64::INFINITY)))
 			}
 			Resolved::Function(_) => {
 				let what = format!("the function `{name}` without a call");
@@ -487,8 +542,16 @@ impl<'env> Evaluator<'env> {
 		for dim in &shape.dims {
 			match dim {
 				Dim::Expr(expr) => match self.eval(expr)? {
+					// spec §7.4: in the definition view a dim whose static value is unknown is
+					// opaque, so that only `_` dims count as unknown (`Reshape` fills one of them)
+					Value::Unknown | Value::Int(Int::Unknown) => match self.next_opaque {
+						Some(id) => {
+							self.next_opaque = Some(id.saturating_add(1));
+							dims.push(Int::opaque(id, &format_expr(expr)))
+						}
+						None => dims.push(Int::Unknown),
+					},
 					Value::Int(value) => dims.push(value),
-					Value::Unknown => dims.push(Int::Unknown),
 					other => {
 						let kind = type_mismatch("a dim", "an `int`", &other);
 						return Err(EvalError::new(kind, expr.span));
@@ -659,7 +722,7 @@ impl<'env> Evaluator<'env> {
 					let value = self.eval(expr)?;
 					values.push(CallArg { name: None, value, span: expr.span, splat: false });
 				}
-				Arg::Named { name, value } => {
+				Arg::Named { name, value, .. } => {
 					let evaluated = self.eval(value)?;
 					values.push(CallArg {
 						name: Some(name.clone()),
@@ -728,6 +791,7 @@ impl<'env> Evaluator<'env> {
 				}
 				return ops::math_function(math, &values).map_err(at);
 			}
+			Function::Builtin(Builtin::Rearrange) => return self.rearrange(args, span),
 			Function::Builtin(builtin) => builtin,
 		};
 		let Some(arity) = builtin.arity() else {
@@ -741,8 +805,15 @@ impl<'env> Evaluator<'env> {
 			Builtin::Size => match arg(0) {
 				Value::Tensor(tensor) => {
 					let shape = self.env.shape_of(tensor);
-					ops::size(&shape, &arg(1))
+					match (ops::size(&shape, &arg(1)), arg(1)) {
+						(Ok(Value::Int(Int::Unknown)), Value::Int(Int::Concrete(axis))) => Ok(self
+							.env
+							.runtime_size(tensor, axis)
+							.map_or(Value::Int(Int::Unknown), Value::Int)),
+						(size, _) => size,
+					}
 				}
+				Value::Unknown => Ok(Value::Unknown),
 				other => Err(type_mismatch("`size`", "a tensor", &other)),
 			},
 			Builtin::IsNothing => Ok(Value::Bool(match arg(0) {
@@ -767,14 +838,33 @@ impl<'env> Evaluator<'env> {
 				(Value::Int(a), Value::Int(b)) => a.ceil_div(&b).map(Value::Int).map_err(|error| {
 					EvalErrorKind::Arith { error, operation: format!("`cdiv({a}, {b})`") }
 				}),
-				(a, b) => Err(EvalErrorKind::InvalidOperands {
-					operator: "cdiv".to_owned(),
-					operands: vec![a.to_string(), b.to_string()],
-				}),
+				// `⌈a / b⌉` of floats is `-⌊-a / b⌋`
+				(a, b) => ops::unary(UnaryOp::Neg, &a)
+					.and_then(|a| ops::binary(BinaryOp::FloorDiv, &a, &b))
+					.and_then(|quotient| ops::unary(UnaryOp::Neg, &quotient)),
 			},
-			Builtin::Inf => Ok(Value::Float(Some(f64::INFINITY))),
+			Builtin::Spread => ops::spread(&arg(0), &arg(1)),
+			Builtin::Inf => Ok(Value::Float(FloatValue::Concrete(f64::INFINITY))),
+			Builtin::Rearrange => Ok(Value::Unknown),
 		}
 		.map_err(at)
+	}
+
+	/// `Rearrange(x, from, to)` (spec §7.5): the patterns are no values, the environment solves
+	/// them for the shape of `x`.
+	fn rearrange(&mut self, args: &Args, span: Span) -> Result<Value, EvalError> {
+		// the static semantics report calls that break the rules of the patterns
+		let [Arg::Positional(x), Arg::Positional(from), Arg::Positional(to)] =
+			args.items.as_slice()
+		else {
+			return Ok(Value::Unknown);
+		};
+		let Ok(patterns) = Patterns::parse(from, to) else { return Ok(Value::Unknown) };
+		match self.eval(x)? {
+			Value::Tensor(tensor) => self.env.rearrange(tensor, patterns, span),
+			Value::Unknown => Ok(Value::Unknown),
+			other => Err(EvalError::new(type_mismatch("`Rearrange`", "a tensor", &other), x.span)),
+		}
 	}
 
 	// --- statements ---

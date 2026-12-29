@@ -191,6 +191,16 @@ impl Comparison<'_> {
 			(NodeKind::Index { indices: a }, NodeKind::Index { indices: b }) => {
 				same_indices(a, b) && self.same_inputs(our_node, their_node, depth)
 			}
+			// spec §7.5: the names of the axes may differ, the ops they give may not
+			(
+				NodeKind::Rearrange { from: our_from, to: our_to },
+				NodeKind::Rearrange { from: their_from, to: their_to },
+			) => {
+				let ours = crate::rearrange::plan(our_from, our_to);
+				ours.is_some()
+					&& ours == crate::rearrange::plan(their_from, their_to)
+					&& self.same_inputs(our_node, their_node, depth)
+			}
 			_ => false,
 		}
 	}

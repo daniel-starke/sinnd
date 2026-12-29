@@ -1,0 +1,6 @@
+W0014.sinnd:7:14: warning[W0014]: dim 1 of input `x` of the shared `LayerNorm` is T, but was 32 at its first application; whether they are equal cannot be decided
+  |
+7 |     b = norm(text)
+  |              ^^^^
+  = note: `LayerNorm` declares `x: [S...]`
+  = help: a layer around the call, with a name for every dim, binds them anew (spec §9.2)

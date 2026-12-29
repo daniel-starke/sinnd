@@ -1,0 +1,850 @@
+model CenterNet
+  doc "\n    CenterNet (objects as points) with DLA-34 and deformable up-convolutions on COCO\n    (`ctdet_coco_dla_2x`) for a normalized 512x512 RGB image: center heatmap, size and offset at\n    stride 4. Detections are the `top` best peaks, boxes in input pixels.\n    "
+  hparam classes = 80
+  hparam top = 100
+  input CenterNet/img: [1, 3, 512, 512]
+  layer CenterNet/ConvBN = ConvBN(x=CenterNet/img; out=16, kernel=7, stride=1) -> CenterNet/ConvBN/y
+    param ConvBN/Conv.weight -> CenterNet/ConvBN/Conv/weight: [16, 3, 7, 7]
+    op CenterNet/ConvBN/Conv = Conv(x=CenterNet/img; out=16, kernel=(7,), stride=(1,), pad=(3,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/ConvBN/Conv/weight) -> CenterNet/ConvBN/Conv: [1, 16, 512, 512]
+    param ConvBN/y.scale -> CenterNet/ConvBN/y/scale: [16]
+    param ConvBN/y.bias -> CenterNet/ConvBN/y/bias: [16]
+    state ConvBN/y.mean -> CenterNet/ConvBN/y/mean: [16]
+      doc "Running mean."
+    state ConvBN/y.var -> CenterNet/ConvBN/y/var: [16]
+      doc "Running variance."
+    op CenterNet/ConvBN/y = BatchNorm(x=CenterNet/ConvBN/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/ConvBN/y/scale, bias=CenterNet/ConvBN/y/bias, mean=CenterNet/ConvBN/y/mean, var=CenterNet/ConvBN/y/var) -> CenterNet/ConvBN/y: [1, 16, 512, 512]
+  op CenterNet/x = ReLU(x=CenterNet/ConvBN/y) -> CenterNet/x: [1, 16, 512, 512]
+  layer CenterNet/ConvBN#2 = ConvBN(x=CenterNet/x; out=16, kernel=3, stride=1) -> CenterNet/ConvBN#2/y
+    param ConvBN#2/Conv.weight -> CenterNet/ConvBN#2/Conv/weight: [16, 16, 3, 3]
+    op CenterNet/ConvBN#2/Conv = Conv(x=CenterNet/x; out=16, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/ConvBN#2/Conv/weight) -> CenterNet/ConvBN#2/Conv: [1, 16, 512, 512]
+    param ConvBN#2/y.scale -> CenterNet/ConvBN#2/y/scale: [16]
+    param ConvBN#2/y.bias -> CenterNet/ConvBN#2/y/bias: [16]
+    state ConvBN#2/y.mean -> CenterNet/ConvBN#2/y/mean: [16]
+      doc "Running mean."
+    state ConvBN#2/y.var -> CenterNet/ConvBN#2/y/var: [16]
+      doc "Running variance."
+    op CenterNet/ConvBN#2/y = BatchNorm(x=CenterNet/ConvBN#2/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/ConvBN#2/y/scale, bias=CenterNet/ConvBN#2/y/bias, mean=CenterNet/ConvBN#2/y/mean, var=CenterNet/ConvBN#2/y/var) -> CenterNet/ConvBN#2/y: [1, 16, 512, 512]
+  op CenterNet/l0 = ReLU(x=CenterNet/ConvBN#2/y) -> CenterNet/l0: [1, 16, 512, 512]
+  layer CenterNet/ConvBN#3 = ConvBN(x=CenterNet/l0; out=32, kernel=3, stride=2) -> CenterNet/ConvBN#3/y
+    param ConvBN#3/Conv.weight -> CenterNet/ConvBN#3/Conv/weight: [32, 16, 3, 3]
+    op CenterNet/ConvBN#3/Conv = Conv(x=CenterNet/l0; out=32, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/ConvBN#3/Conv/weight) -> CenterNet/ConvBN#3/Conv: [1, 32, 256, 256]
+    param ConvBN#3/y.scale -> CenterNet/ConvBN#3/y/scale: [32]
+    param ConvBN#3/y.bias -> CenterNet/ConvBN#3/y/bias: [32]
+    state ConvBN#3/y.mean -> CenterNet/ConvBN#3/y/mean: [32]
+      doc "Running mean."
+    state ConvBN#3/y.var -> CenterNet/ConvBN#3/y/var: [32]
+      doc "Running variance."
+    op CenterNet/ConvBN#3/y = BatchNorm(x=CenterNet/ConvBN#3/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/ConvBN#3/y/scale, bias=CenterNet/ConvBN#3/y/bias, mean=CenterNet/ConvBN#3/y/mean, var=CenterNet/ConvBN#3/y/var) -> CenterNet/ConvBN#3/y: [1, 32, 256, 256]
+  op CenterNet/l1 = ReLU(x=CenterNet/ConvBN#3/y) -> CenterNet/l1: [1, 32, 256, 256]
+  layer CenterNet/Tree = Tree(x=CenterNet/l1, children=nothing; out=64, stride=2, level_root=false) -> CenterNet/Tree/y
+    op CenterNet/Tree/bottom#2 = MaxPool(x=CenterNet/l1; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CenterNet/Tree/bottom#2: [1, 32, 128, 128]
+    layer CenterNet/Tree/ConvBN = ConvBN(x=CenterNet/Tree/bottom#2; out=64, kernel=1, stride=1) -> CenterNet/Tree/ConvBN/y
+      param Tree/ConvBN/Conv.weight -> CenterNet/Tree/ConvBN/Conv/weight: [64, 32, 1, 1]
+      op CenterNet/Tree/ConvBN/Conv = Conv(x=CenterNet/Tree/bottom#2; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree/ConvBN/Conv/weight) -> CenterNet/Tree/ConvBN/Conv: [1, 64, 128, 128]
+      param Tree/ConvBN/y.scale -> CenterNet/Tree/ConvBN/y/scale: [64]
+      param Tree/ConvBN/y.bias -> CenterNet/Tree/ConvBN/y/bias: [64]
+      state Tree/ConvBN/y.mean -> CenterNet/Tree/ConvBN/y/mean: [64]
+        doc "Running mean."
+      state Tree/ConvBN/y.var -> CenterNet/Tree/ConvBN/y/var: [64]
+        doc "Running variance."
+      op CenterNet/Tree/ConvBN/y = BatchNorm(x=CenterNet/Tree/ConvBN/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree/ConvBN/y/scale, bias=CenterNet/Tree/ConvBN/y/bias, mean=CenterNet/Tree/ConvBN/y/mean, var=CenterNet/Tree/ConvBN/y/var) -> CenterNet/Tree/ConvBN/y: [1, 64, 128, 128]
+    layer CenterNet/Tree/ConvBN#2 = ConvBN(x=CenterNet/l1; out=64, kernel=3, stride=2) -> CenterNet/Tree/ConvBN#2/y
+      param Tree/ConvBN#2/Conv.weight -> CenterNet/Tree/ConvBN#2/Conv/weight: [64, 32, 3, 3]
+      op CenterNet/Tree/ConvBN#2/Conv = Conv(x=CenterNet/l1; out=64, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree/ConvBN#2/Conv/weight) -> CenterNet/Tree/ConvBN#2/Conv: [1, 64, 128, 128]
+      param Tree/ConvBN#2/y.scale -> CenterNet/Tree/ConvBN#2/y/scale: [64]
+      param Tree/ConvBN#2/y.bias -> CenterNet/Tree/ConvBN#2/y/bias: [64]
+      state Tree/ConvBN#2/y.mean -> CenterNet/Tree/ConvBN#2/y/mean: [64]
+        doc "Running mean."
+      state Tree/ConvBN#2/y.var -> CenterNet/Tree/ConvBN#2/y/var: [64]
+        doc "Running variance."
+      op CenterNet/Tree/ConvBN#2/y = BatchNorm(x=CenterNet/Tree/ConvBN#2/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree/ConvBN#2/y/scale, bias=CenterNet/Tree/ConvBN#2/y/bias, mean=CenterNet/Tree/ConvBN#2/y/mean, var=CenterNet/Tree/ConvBN#2/y/var) -> CenterNet/Tree/ConvBN#2/y: [1, 64, 128, 128]
+    op CenterNet/Tree/ReLU = ReLU(x=CenterNet/Tree/ConvBN#2/y) -> CenterNet/Tree/ReLU: [1, 64, 128, 128]
+    layer CenterNet/Tree/ConvBN#3 = ConvBN(x=CenterNet/Tree/ReLU; out=64, kernel=3, stride=1) -> CenterNet/Tree/ConvBN#3/y
+      param Tree/ConvBN#3/Conv.weight -> CenterNet/Tree/ConvBN#3/Conv/weight: [64, 64, 3, 3]
+      op CenterNet/Tree/ConvBN#3/Conv = Conv(x=CenterNet/Tree/ReLU; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree/ConvBN#3/Conv/weight) -> CenterNet/Tree/ConvBN#3/Conv: [1, 64, 128, 128]
+      param Tree/ConvBN#3/y.scale -> CenterNet/Tree/ConvBN#3/y/scale: [64]
+      param Tree/ConvBN#3/y.bias -> CenterNet/Tree/ConvBN#3/y/bias: [64]
+      state Tree/ConvBN#3/y.mean -> CenterNet/Tree/ConvBN#3/y/mean: [64]
+        doc "Running mean."
+      state Tree/ConvBN#3/y.var -> CenterNet/Tree/ConvBN#3/y/var: [64]
+        doc "Running variance."
+      op CenterNet/Tree/ConvBN#3/y = BatchNorm(x=CenterNet/Tree/ConvBN#3/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree/ConvBN#3/y/scale, bias=CenterNet/Tree/ConvBN#3/y/bias, mean=CenterNet/Tree/ConvBN#3/y/mean, var=CenterNet/Tree/ConvBN#3/y/var) -> CenterNet/Tree/ConvBN#3/y: [1, 64, 128, 128]
+    op CenterNet/Tree/Add = Add "+"(a=CenterNet/Tree/ConvBN#3/y, b=CenterNet/Tree/ConvBN/y) -> CenterNet/Tree/Add: [1, 64, 128, 128]
+    op CenterNet/Tree/x1#2 = ReLU(x=CenterNet/Tree/Add) -> CenterNet/Tree/x1#2: [1, 64, 128, 128]
+    layer CenterNet/Tree/ConvBN#4 = ConvBN(x=CenterNet/Tree/x1#2; out=64, kernel=3, stride=1) -> CenterNet/Tree/ConvBN#4/y
+      param Tree/ConvBN#4/Conv.weight -> CenterNet/Tree/ConvBN#4/Conv/weight: [64, 64, 3, 3]
+      op CenterNet/Tree/ConvBN#4/Conv = Conv(x=CenterNet/Tree/x1#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree/ConvBN#4/Conv/weight) -> CenterNet/Tree/ConvBN#4/Conv: [1, 64, 128, 128]
+      param Tree/ConvBN#4/y.scale -> CenterNet/Tree/ConvBN#4/y/scale: [64]
+      param Tree/ConvBN#4/y.bias -> CenterNet/Tree/ConvBN#4/y/bias: [64]
+      state Tree/ConvBN#4/y.mean -> CenterNet/Tree/ConvBN#4/y/mean: [64]
+        doc "Running mean."
+      state Tree/ConvBN#4/y.var -> CenterNet/Tree/ConvBN#4/y/var: [64]
+        doc "Running variance."
+      op CenterNet/Tree/ConvBN#4/y = BatchNorm(x=CenterNet/Tree/ConvBN#4/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree/ConvBN#4/y/scale, bias=CenterNet/Tree/ConvBN#4/y/bias, mean=CenterNet/Tree/ConvBN#4/y/mean, var=CenterNet/Tree/ConvBN#4/y/var) -> CenterNet/Tree/ConvBN#4/y: [1, 64, 128, 128]
+    op CenterNet/Tree/ReLU#2 = ReLU(x=CenterNet/Tree/ConvBN#4/y) -> CenterNet/Tree/ReLU#2: [1, 64, 128, 128]
+    layer CenterNet/Tree/ConvBN#5 = ConvBN(x=CenterNet/Tree/ReLU#2; out=64, kernel=3, stride=1) -> CenterNet/Tree/ConvBN#5/y
+      param Tree/ConvBN#5/Conv.weight -> CenterNet/Tree/ConvBN#5/Conv/weight: [64, 64, 3, 3]
+      op CenterNet/Tree/ConvBN#5/Conv = Conv(x=CenterNet/Tree/ReLU#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree/ConvBN#5/Conv/weight) -> CenterNet/Tree/ConvBN#5/Conv: [1, 64, 128, 128]
+      param Tree/ConvBN#5/y.scale -> CenterNet/Tree/ConvBN#5/y/scale: [64]
+      param Tree/ConvBN#5/y.bias -> CenterNet/Tree/ConvBN#5/y/bias: [64]
+      state Tree/ConvBN#5/y.mean -> CenterNet/Tree/ConvBN#5/y/mean: [64]
+        doc "Running mean."
+      state Tree/ConvBN#5/y.var -> CenterNet/Tree/ConvBN#5/y/var: [64]
+        doc "Running variance."
+      op CenterNet/Tree/ConvBN#5/y = BatchNorm(x=CenterNet/Tree/ConvBN#5/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree/ConvBN#5/y/scale, bias=CenterNet/Tree/ConvBN#5/y/bias, mean=CenterNet/Tree/ConvBN#5/y/mean, var=CenterNet/Tree/ConvBN#5/y/var) -> CenterNet/Tree/ConvBN#5/y: [1, 64, 128, 128]
+    op CenterNet/Tree/Add#2 = Add "+"(a=CenterNet/Tree/ConvBN#5/y, b=CenterNet/Tree/x1#2) -> CenterNet/Tree/Add#2: [1, 64, 128, 128]
+    op CenterNet/Tree/x2 = ReLU(x=CenterNet/Tree/Add#2) -> CenterNet/Tree/x2: [1, 64, 128, 128]
+    op CenterNet/Tree/parts = Concat(xs=CenterNet/Tree/x2, xs=CenterNet/Tree/x1#2; axis=1) -> CenterNet/Tree/parts: [1, 128, 128, 128]
+    layer CenterNet/Tree/ConvBN#6 = ConvBN(x=CenterNet/Tree/parts; out=64, kernel=1, stride=1) -> CenterNet/Tree/ConvBN#6/y
+      param Tree/ConvBN#6/Conv.weight -> CenterNet/Tree/ConvBN#6/Conv/weight: [64, 128, 1, 1]
+      op CenterNet/Tree/ConvBN#6/Conv = Conv(x=CenterNet/Tree/parts; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree/ConvBN#6/Conv/weight) -> CenterNet/Tree/ConvBN#6/Conv: [1, 64, 128, 128]
+      param Tree/ConvBN#6/y.scale -> CenterNet/Tree/ConvBN#6/y/scale: [64]
+      param Tree/ConvBN#6/y.bias -> CenterNet/Tree/ConvBN#6/y/bias: [64]
+      state Tree/ConvBN#6/y.mean -> CenterNet/Tree/ConvBN#6/y/mean: [64]
+        doc "Running mean."
+      state Tree/ConvBN#6/y.var -> CenterNet/Tree/ConvBN#6/y/var: [64]
+        doc "Running variance."
+      op CenterNet/Tree/ConvBN#6/y = BatchNorm(x=CenterNet/Tree/ConvBN#6/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree/ConvBN#6/y/scale, bias=CenterNet/Tree/ConvBN#6/y/bias, mean=CenterNet/Tree/ConvBN#6/y/mean, var=CenterNet/Tree/ConvBN#6/y/var) -> CenterNet/Tree/ConvBN#6/y: [1, 64, 128, 128]
+    op CenterNet/Tree/y = ReLU(x=CenterNet/Tree/ConvBN#6/y) -> CenterNet/Tree/y: [1, 64, 128, 128]
+  layer CenterNet/Tree#2 = Tree(x=CenterNet/Tree/y, children=nothing; out=128, stride=2, level_root=false) -> CenterNet/Tree#2/y
+    op CenterNet/Tree#2/bottom#2 = MaxPool(x=CenterNet/Tree/y; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CenterNet/Tree#2/bottom#2: [1, 64, 64, 64]
+    layer CenterNet/Tree#2/ConvBN = ConvBN(x=CenterNet/Tree#2/bottom#2; out=128, kernel=1, stride=1) -> CenterNet/Tree#2/ConvBN/y
+      param Tree#2/ConvBN/Conv.weight -> CenterNet/Tree#2/ConvBN/Conv/weight: [128, 64, 1, 1]
+      op CenterNet/Tree#2/ConvBN/Conv = Conv(x=CenterNet/Tree#2/bottom#2; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#2/ConvBN/Conv/weight) -> CenterNet/Tree#2/ConvBN/Conv: [1, 128, 64, 64]
+      param Tree#2/ConvBN/y.scale -> CenterNet/Tree#2/ConvBN/y/scale: [128]
+      param Tree#2/ConvBN/y.bias -> CenterNet/Tree#2/ConvBN/y/bias: [128]
+      state Tree#2/ConvBN/y.mean -> CenterNet/Tree#2/ConvBN/y/mean: [128]
+        doc "Running mean."
+      state Tree#2/ConvBN/y.var -> CenterNet/Tree#2/ConvBN/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#2/ConvBN/y = BatchNorm(x=CenterNet/Tree#2/ConvBN/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#2/ConvBN/y/scale, bias=CenterNet/Tree#2/ConvBN/y/bias, mean=CenterNet/Tree#2/ConvBN/y/mean, var=CenterNet/Tree#2/ConvBN/y/var) -> CenterNet/Tree#2/ConvBN/y: [1, 128, 64, 64]
+    layer CenterNet/Tree#2/ConvBN#2 = ConvBN(x=CenterNet/Tree/y; out=128, kernel=3, stride=2) -> CenterNet/Tree#2/ConvBN#2/y
+      param Tree#2/ConvBN#2/Conv.weight -> CenterNet/Tree#2/ConvBN#2/Conv/weight: [128, 64, 3, 3]
+      op CenterNet/Tree#2/ConvBN#2/Conv = Conv(x=CenterNet/Tree/y; out=128, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#2/ConvBN#2/Conv/weight) -> CenterNet/Tree#2/ConvBN#2/Conv: [1, 128, 64, 64]
+      param Tree#2/ConvBN#2/y.scale -> CenterNet/Tree#2/ConvBN#2/y/scale: [128]
+      param Tree#2/ConvBN#2/y.bias -> CenterNet/Tree#2/ConvBN#2/y/bias: [128]
+      state Tree#2/ConvBN#2/y.mean -> CenterNet/Tree#2/ConvBN#2/y/mean: [128]
+        doc "Running mean."
+      state Tree#2/ConvBN#2/y.var -> CenterNet/Tree#2/ConvBN#2/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#2/ConvBN#2/y = BatchNorm(x=CenterNet/Tree#2/ConvBN#2/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#2/ConvBN#2/y/scale, bias=CenterNet/Tree#2/ConvBN#2/y/bias, mean=CenterNet/Tree#2/ConvBN#2/y/mean, var=CenterNet/Tree#2/ConvBN#2/y/var) -> CenterNet/Tree#2/ConvBN#2/y: [1, 128, 64, 64]
+    op CenterNet/Tree#2/ReLU = ReLU(x=CenterNet/Tree#2/ConvBN#2/y) -> CenterNet/Tree#2/ReLU: [1, 128, 64, 64]
+    layer CenterNet/Tree#2/ConvBN#3 = ConvBN(x=CenterNet/Tree#2/ReLU; out=128, kernel=3, stride=1) -> CenterNet/Tree#2/ConvBN#3/y
+      param Tree#2/ConvBN#3/Conv.weight -> CenterNet/Tree#2/ConvBN#3/Conv/weight: [128, 128, 3, 3]
+      op CenterNet/Tree#2/ConvBN#3/Conv = Conv(x=CenterNet/Tree#2/ReLU; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#2/ConvBN#3/Conv/weight) -> CenterNet/Tree#2/ConvBN#3/Conv: [1, 128, 64, 64]
+      param Tree#2/ConvBN#3/y.scale -> CenterNet/Tree#2/ConvBN#3/y/scale: [128]
+      param Tree#2/ConvBN#3/y.bias -> CenterNet/Tree#2/ConvBN#3/y/bias: [128]
+      state Tree#2/ConvBN#3/y.mean -> CenterNet/Tree#2/ConvBN#3/y/mean: [128]
+        doc "Running mean."
+      state Tree#2/ConvBN#3/y.var -> CenterNet/Tree#2/ConvBN#3/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#2/ConvBN#3/y = BatchNorm(x=CenterNet/Tree#2/ConvBN#3/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#2/ConvBN#3/y/scale, bias=CenterNet/Tree#2/ConvBN#3/y/bias, mean=CenterNet/Tree#2/ConvBN#3/y/mean, var=CenterNet/Tree#2/ConvBN#3/y/var) -> CenterNet/Tree#2/ConvBN#3/y: [1, 128, 64, 64]
+    op CenterNet/Tree#2/Add = Add "+"(a=CenterNet/Tree#2/ConvBN#3/y, b=CenterNet/Tree#2/ConvBN/y) -> CenterNet/Tree#2/Add: [1, 128, 64, 64]
+    op CenterNet/Tree#2/x1#2 = ReLU(x=CenterNet/Tree#2/Add) -> CenterNet/Tree#2/x1#2: [1, 128, 64, 64]
+    layer CenterNet/Tree#2/ConvBN#4 = ConvBN(x=CenterNet/Tree#2/x1#2; out=128, kernel=3, stride=1) -> CenterNet/Tree#2/ConvBN#4/y
+      param Tree#2/ConvBN#4/Conv.weight -> CenterNet/Tree#2/ConvBN#4/Conv/weight: [128, 128, 3, 3]
+      op CenterNet/Tree#2/ConvBN#4/Conv = Conv(x=CenterNet/Tree#2/x1#2; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#2/ConvBN#4/Conv/weight) -> CenterNet/Tree#2/ConvBN#4/Conv: [1, 128, 64, 64]
+      param Tree#2/ConvBN#4/y.scale -> CenterNet/Tree#2/ConvBN#4/y/scale: [128]
+      param Tree#2/ConvBN#4/y.bias -> CenterNet/Tree#2/ConvBN#4/y/bias: [128]
+      state Tree#2/ConvBN#4/y.mean -> CenterNet/Tree#2/ConvBN#4/y/mean: [128]
+        doc "Running mean."
+      state Tree#2/ConvBN#4/y.var -> CenterNet/Tree#2/ConvBN#4/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#2/ConvBN#4/y = BatchNorm(x=CenterNet/Tree#2/ConvBN#4/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#2/ConvBN#4/y/scale, bias=CenterNet/Tree#2/ConvBN#4/y/bias, mean=CenterNet/Tree#2/ConvBN#4/y/mean, var=CenterNet/Tree#2/ConvBN#4/y/var) -> CenterNet/Tree#2/ConvBN#4/y: [1, 128, 64, 64]
+    op CenterNet/Tree#2/ReLU#2 = ReLU(x=CenterNet/Tree#2/ConvBN#4/y) -> CenterNet/Tree#2/ReLU#2: [1, 128, 64, 64]
+    layer CenterNet/Tree#2/ConvBN#5 = ConvBN(x=CenterNet/Tree#2/ReLU#2; out=128, kernel=3, stride=1) -> CenterNet/Tree#2/ConvBN#5/y
+      param Tree#2/ConvBN#5/Conv.weight -> CenterNet/Tree#2/ConvBN#5/Conv/weight: [128, 128, 3, 3]
+      op CenterNet/Tree#2/ConvBN#5/Conv = Conv(x=CenterNet/Tree#2/ReLU#2; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#2/ConvBN#5/Conv/weight) -> CenterNet/Tree#2/ConvBN#5/Conv: [1, 128, 64, 64]
+      param Tree#2/ConvBN#5/y.scale -> CenterNet/Tree#2/ConvBN#5/y/scale: [128]
+      param Tree#2/ConvBN#5/y.bias -> CenterNet/Tree#2/ConvBN#5/y/bias: [128]
+      state Tree#2/ConvBN#5/y.mean -> CenterNet/Tree#2/ConvBN#5/y/mean: [128]
+        doc "Running mean."
+      state Tree#2/ConvBN#5/y.var -> CenterNet/Tree#2/ConvBN#5/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#2/ConvBN#5/y = BatchNorm(x=CenterNet/Tree#2/ConvBN#5/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#2/ConvBN#5/y/scale, bias=CenterNet/Tree#2/ConvBN#5/y/bias, mean=CenterNet/Tree#2/ConvBN#5/y/mean, var=CenterNet/Tree#2/ConvBN#5/y/var) -> CenterNet/Tree#2/ConvBN#5/y: [1, 128, 64, 64]
+    op CenterNet/Tree#2/Add#2 = Add "+"(a=CenterNet/Tree#2/ConvBN#5/y, b=CenterNet/Tree#2/x1#2) -> CenterNet/Tree#2/Add#2: [1, 128, 64, 64]
+    op CenterNet/Tree#2/x2 = ReLU(x=CenterNet/Tree#2/Add#2) -> CenterNet/Tree#2/x2: [1, 128, 64, 64]
+    op CenterNet/Tree#2/parts = Concat(xs=CenterNet/Tree#2/x2, xs=CenterNet/Tree#2/x1#2; axis=1) -> CenterNet/Tree#2/parts: [1, 256, 64, 64]
+    layer CenterNet/Tree#2/ConvBN#6 = ConvBN(x=CenterNet/Tree#2/parts; out=128, kernel=1, stride=1) -> CenterNet/Tree#2/ConvBN#6/y
+      param Tree#2/ConvBN#6/Conv.weight -> CenterNet/Tree#2/ConvBN#6/Conv/weight: [128, 256, 1, 1]
+      op CenterNet/Tree#2/ConvBN#6/Conv = Conv(x=CenterNet/Tree#2/parts; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#2/ConvBN#6/Conv/weight) -> CenterNet/Tree#2/ConvBN#6/Conv: [1, 128, 64, 64]
+      param Tree#2/ConvBN#6/y.scale -> CenterNet/Tree#2/ConvBN#6/y/scale: [128]
+      param Tree#2/ConvBN#6/y.bias -> CenterNet/Tree#2/ConvBN#6/y/bias: [128]
+      state Tree#2/ConvBN#6/y.mean -> CenterNet/Tree#2/ConvBN#6/y/mean: [128]
+        doc "Running mean."
+      state Tree#2/ConvBN#6/y.var -> CenterNet/Tree#2/ConvBN#6/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#2/ConvBN#6/y = BatchNorm(x=CenterNet/Tree#2/ConvBN#6/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#2/ConvBN#6/y/scale, bias=CenterNet/Tree#2/ConvBN#6/y/bias, mean=CenterNet/Tree#2/ConvBN#6/y/mean, var=CenterNet/Tree#2/ConvBN#6/y/var) -> CenterNet/Tree#2/ConvBN#6/y: [1, 128, 64, 64]
+    op CenterNet/Tree#2/y = ReLU(x=CenterNet/Tree#2/ConvBN#6/y) -> CenterNet/Tree#2/y: [1, 128, 64, 64]
+  op CenterNet/MaxPool = MaxPool(x=CenterNet/Tree/y; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CenterNet/MaxPool: [1, 64, 64, 64]
+  op CenterNet/Concat = Concat(xs=CenterNet/MaxPool, xs=CenterNet/Tree#2/y; axis=1) -> CenterNet/Concat: [1, 192, 64, 64]
+  layer CenterNet/Tree#3 = Tree(x=CenterNet/Tree#2/y, children=CenterNet/Concat; out=128, stride=1, level_root=false) -> CenterNet/Tree#3/y
+    layer CenterNet/Tree#3/ConvBN = ConvBN(x=CenterNet/Tree#2/y; out=128, kernel=3, stride=1) -> CenterNet/Tree#3/ConvBN/y
+      param Tree#3/ConvBN/Conv.weight -> CenterNet/Tree#3/ConvBN/Conv/weight: [128, 128, 3, 3]
+      op CenterNet/Tree#3/ConvBN/Conv = Conv(x=CenterNet/Tree#2/y; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#3/ConvBN/Conv/weight) -> CenterNet/Tree#3/ConvBN/Conv: [1, 128, 64, 64]
+      param Tree#3/ConvBN/y.scale -> CenterNet/Tree#3/ConvBN/y/scale: [128]
+      param Tree#3/ConvBN/y.bias -> CenterNet/Tree#3/ConvBN/y/bias: [128]
+      state Tree#3/ConvBN/y.mean -> CenterNet/Tree#3/ConvBN/y/mean: [128]
+        doc "Running mean."
+      state Tree#3/ConvBN/y.var -> CenterNet/Tree#3/ConvBN/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#3/ConvBN/y = BatchNorm(x=CenterNet/Tree#3/ConvBN/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#3/ConvBN/y/scale, bias=CenterNet/Tree#3/ConvBN/y/bias, mean=CenterNet/Tree#3/ConvBN/y/mean, var=CenterNet/Tree#3/ConvBN/y/var) -> CenterNet/Tree#3/ConvBN/y: [1, 128, 64, 64]
+    op CenterNet/Tree#3/ReLU = ReLU(x=CenterNet/Tree#3/ConvBN/y) -> CenterNet/Tree#3/ReLU: [1, 128, 64, 64]
+    layer CenterNet/Tree#3/ConvBN#2 = ConvBN(x=CenterNet/Tree#3/ReLU; out=128, kernel=3, stride=1) -> CenterNet/Tree#3/ConvBN#2/y
+      param Tree#3/ConvBN#2/Conv.weight -> CenterNet/Tree#3/ConvBN#2/Conv/weight: [128, 128, 3, 3]
+      op CenterNet/Tree#3/ConvBN#2/Conv = Conv(x=CenterNet/Tree#3/ReLU; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#3/ConvBN#2/Conv/weight) -> CenterNet/Tree#3/ConvBN#2/Conv: [1, 128, 64, 64]
+      param Tree#3/ConvBN#2/y.scale -> CenterNet/Tree#3/ConvBN#2/y/scale: [128]
+      param Tree#3/ConvBN#2/y.bias -> CenterNet/Tree#3/ConvBN#2/y/bias: [128]
+      state Tree#3/ConvBN#2/y.mean -> CenterNet/Tree#3/ConvBN#2/y/mean: [128]
+        doc "Running mean."
+      state Tree#3/ConvBN#2/y.var -> CenterNet/Tree#3/ConvBN#2/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#3/ConvBN#2/y = BatchNorm(x=CenterNet/Tree#3/ConvBN#2/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#3/ConvBN#2/y/scale, bias=CenterNet/Tree#3/ConvBN#2/y/bias, mean=CenterNet/Tree#3/ConvBN#2/y/mean, var=CenterNet/Tree#3/ConvBN#2/y/var) -> CenterNet/Tree#3/ConvBN#2/y: [1, 128, 64, 64]
+    op CenterNet/Tree#3/Add = Add "+"(a=CenterNet/Tree#3/ConvBN#2/y, b=CenterNet/Tree#2/y) -> CenterNet/Tree#3/Add: [1, 128, 64, 64]
+    op CenterNet/Tree#3/x1#2 = ReLU(x=CenterNet/Tree#3/Add) -> CenterNet/Tree#3/x1#2: [1, 128, 64, 64]
+    layer CenterNet/Tree#3/ConvBN#3 = ConvBN(x=CenterNet/Tree#3/x1#2; out=128, kernel=3, stride=1) -> CenterNet/Tree#3/ConvBN#3/y
+      param Tree#3/ConvBN#3/Conv.weight -> CenterNet/Tree#3/ConvBN#3/Conv/weight: [128, 128, 3, 3]
+      op CenterNet/Tree#3/ConvBN#3/Conv = Conv(x=CenterNet/Tree#3/x1#2; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#3/ConvBN#3/Conv/weight) -> CenterNet/Tree#3/ConvBN#3/Conv: [1, 128, 64, 64]
+      param Tree#3/ConvBN#3/y.scale -> CenterNet/Tree#3/ConvBN#3/y/scale: [128]
+      param Tree#3/ConvBN#3/y.bias -> CenterNet/Tree#3/ConvBN#3/y/bias: [128]
+      state Tree#3/ConvBN#3/y.mean -> CenterNet/Tree#3/ConvBN#3/y/mean: [128]
+        doc "Running mean."
+      state Tree#3/ConvBN#3/y.var -> CenterNet/Tree#3/ConvBN#3/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#3/ConvBN#3/y = BatchNorm(x=CenterNet/Tree#3/ConvBN#3/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#3/ConvBN#3/y/scale, bias=CenterNet/Tree#3/ConvBN#3/y/bias, mean=CenterNet/Tree#3/ConvBN#3/y/mean, var=CenterNet/Tree#3/ConvBN#3/y/var) -> CenterNet/Tree#3/ConvBN#3/y: [1, 128, 64, 64]
+    op CenterNet/Tree#3/ReLU#2 = ReLU(x=CenterNet/Tree#3/ConvBN#3/y) -> CenterNet/Tree#3/ReLU#2: [1, 128, 64, 64]
+    layer CenterNet/Tree#3/ConvBN#4 = ConvBN(x=CenterNet/Tree#3/ReLU#2; out=128, kernel=3, stride=1) -> CenterNet/Tree#3/ConvBN#4/y
+      param Tree#3/ConvBN#4/Conv.weight -> CenterNet/Tree#3/ConvBN#4/Conv/weight: [128, 128, 3, 3]
+      op CenterNet/Tree#3/ConvBN#4/Conv = Conv(x=CenterNet/Tree#3/ReLU#2; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#3/ConvBN#4/Conv/weight) -> CenterNet/Tree#3/ConvBN#4/Conv: [1, 128, 64, 64]
+      param Tree#3/ConvBN#4/y.scale -> CenterNet/Tree#3/ConvBN#4/y/scale: [128]
+      param Tree#3/ConvBN#4/y.bias -> CenterNet/Tree#3/ConvBN#4/y/bias: [128]
+      state Tree#3/ConvBN#4/y.mean -> CenterNet/Tree#3/ConvBN#4/y/mean: [128]
+        doc "Running mean."
+      state Tree#3/ConvBN#4/y.var -> CenterNet/Tree#3/ConvBN#4/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#3/ConvBN#4/y = BatchNorm(x=CenterNet/Tree#3/ConvBN#4/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#3/ConvBN#4/y/scale, bias=CenterNet/Tree#3/ConvBN#4/y/bias, mean=CenterNet/Tree#3/ConvBN#4/y/mean, var=CenterNet/Tree#3/ConvBN#4/y/var) -> CenterNet/Tree#3/ConvBN#4/y: [1, 128, 64, 64]
+    op CenterNet/Tree#3/Add#2 = Add "+"(a=CenterNet/Tree#3/ConvBN#4/y, b=CenterNet/Tree#3/x1#2) -> CenterNet/Tree#3/Add#2: [1, 128, 64, 64]
+    op CenterNet/Tree#3/x2 = ReLU(x=CenterNet/Tree#3/Add#2) -> CenterNet/Tree#3/x2: [1, 128, 64, 64]
+    op CenterNet/Tree#3/parts = Concat(xs=CenterNet/Tree#3/x2, xs=CenterNet/Tree#3/x1#2; axis=1) -> CenterNet/Tree#3/parts: [1, 256, 64, 64]
+    op CenterNet/Tree#3/parts#2 = Concat(xs=CenterNet/Tree#3/parts, xs=CenterNet/Concat; axis=1) -> CenterNet/Tree#3/parts#2: [1, 448, 64, 64]
+    layer CenterNet/Tree#3/ConvBN#5 = ConvBN(x=CenterNet/Tree#3/parts#2; out=128, kernel=1, stride=1) -> CenterNet/Tree#3/ConvBN#5/y
+      param Tree#3/ConvBN#5/Conv.weight -> CenterNet/Tree#3/ConvBN#5/Conv/weight: [128, 448, 1, 1]
+      op CenterNet/Tree#3/ConvBN#5/Conv = Conv(x=CenterNet/Tree#3/parts#2; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#3/ConvBN#5/Conv/weight) -> CenterNet/Tree#3/ConvBN#5/Conv: [1, 128, 64, 64]
+      param Tree#3/ConvBN#5/y.scale -> CenterNet/Tree#3/ConvBN#5/y/scale: [128]
+      param Tree#3/ConvBN#5/y.bias -> CenterNet/Tree#3/ConvBN#5/y/bias: [128]
+      state Tree#3/ConvBN#5/y.mean -> CenterNet/Tree#3/ConvBN#5/y/mean: [128]
+        doc "Running mean."
+      state Tree#3/ConvBN#5/y.var -> CenterNet/Tree#3/ConvBN#5/y/var: [128]
+        doc "Running variance."
+      op CenterNet/Tree#3/ConvBN#5/y = BatchNorm(x=CenterNet/Tree#3/ConvBN#5/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#3/ConvBN#5/y/scale, bias=CenterNet/Tree#3/ConvBN#5/y/bias, mean=CenterNet/Tree#3/ConvBN#5/y/mean, var=CenterNet/Tree#3/ConvBN#5/y/var) -> CenterNet/Tree#3/ConvBN#5/y: [1, 128, 64, 64]
+    op CenterNet/Tree#3/y = ReLU(x=CenterNet/Tree#3/ConvBN#5/y) -> CenterNet/Tree#3/y: [1, 128, 64, 64]
+  layer CenterNet/Tree#4 = Tree(x=CenterNet/Tree#3/y, children=nothing; out=256, stride=2, level_root=false) -> CenterNet/Tree#4/y
+    op CenterNet/Tree#4/bottom#2 = MaxPool(x=CenterNet/Tree#3/y; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CenterNet/Tree#4/bottom#2: [1, 128, 32, 32]
+    layer CenterNet/Tree#4/ConvBN = ConvBN(x=CenterNet/Tree#4/bottom#2; out=256, kernel=1, stride=1) -> CenterNet/Tree#4/ConvBN/y
+      param Tree#4/ConvBN/Conv.weight -> CenterNet/Tree#4/ConvBN/Conv/weight: [256, 128, 1, 1]
+      op CenterNet/Tree#4/ConvBN/Conv = Conv(x=CenterNet/Tree#4/bottom#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#4/ConvBN/Conv/weight) -> CenterNet/Tree#4/ConvBN/Conv: [1, 256, 32, 32]
+      param Tree#4/ConvBN/y.scale -> CenterNet/Tree#4/ConvBN/y/scale: [256]
+      param Tree#4/ConvBN/y.bias -> CenterNet/Tree#4/ConvBN/y/bias: [256]
+      state Tree#4/ConvBN/y.mean -> CenterNet/Tree#4/ConvBN/y/mean: [256]
+        doc "Running mean."
+      state Tree#4/ConvBN/y.var -> CenterNet/Tree#4/ConvBN/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#4/ConvBN/y = BatchNorm(x=CenterNet/Tree#4/ConvBN/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#4/ConvBN/y/scale, bias=CenterNet/Tree#4/ConvBN/y/bias, mean=CenterNet/Tree#4/ConvBN/y/mean, var=CenterNet/Tree#4/ConvBN/y/var) -> CenterNet/Tree#4/ConvBN/y: [1, 256, 32, 32]
+    layer CenterNet/Tree#4/ConvBN#2 = ConvBN(x=CenterNet/Tree#3/y; out=256, kernel=3, stride=2) -> CenterNet/Tree#4/ConvBN#2/y
+      param Tree#4/ConvBN#2/Conv.weight -> CenterNet/Tree#4/ConvBN#2/Conv/weight: [256, 128, 3, 3]
+      op CenterNet/Tree#4/ConvBN#2/Conv = Conv(x=CenterNet/Tree#3/y; out=256, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#4/ConvBN#2/Conv/weight) -> CenterNet/Tree#4/ConvBN#2/Conv: [1, 256, 32, 32]
+      param Tree#4/ConvBN#2/y.scale -> CenterNet/Tree#4/ConvBN#2/y/scale: [256]
+      param Tree#4/ConvBN#2/y.bias -> CenterNet/Tree#4/ConvBN#2/y/bias: [256]
+      state Tree#4/ConvBN#2/y.mean -> CenterNet/Tree#4/ConvBN#2/y/mean: [256]
+        doc "Running mean."
+      state Tree#4/ConvBN#2/y.var -> CenterNet/Tree#4/ConvBN#2/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#4/ConvBN#2/y = BatchNorm(x=CenterNet/Tree#4/ConvBN#2/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#4/ConvBN#2/y/scale, bias=CenterNet/Tree#4/ConvBN#2/y/bias, mean=CenterNet/Tree#4/ConvBN#2/y/mean, var=CenterNet/Tree#4/ConvBN#2/y/var) -> CenterNet/Tree#4/ConvBN#2/y: [1, 256, 32, 32]
+    op CenterNet/Tree#4/ReLU = ReLU(x=CenterNet/Tree#4/ConvBN#2/y) -> CenterNet/Tree#4/ReLU: [1, 256, 32, 32]
+    layer CenterNet/Tree#4/ConvBN#3 = ConvBN(x=CenterNet/Tree#4/ReLU; out=256, kernel=3, stride=1) -> CenterNet/Tree#4/ConvBN#3/y
+      param Tree#4/ConvBN#3/Conv.weight -> CenterNet/Tree#4/ConvBN#3/Conv/weight: [256, 256, 3, 3]
+      op CenterNet/Tree#4/ConvBN#3/Conv = Conv(x=CenterNet/Tree#4/ReLU; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#4/ConvBN#3/Conv/weight) -> CenterNet/Tree#4/ConvBN#3/Conv: [1, 256, 32, 32]
+      param Tree#4/ConvBN#3/y.scale -> CenterNet/Tree#4/ConvBN#3/y/scale: [256]
+      param Tree#4/ConvBN#3/y.bias -> CenterNet/Tree#4/ConvBN#3/y/bias: [256]
+      state Tree#4/ConvBN#3/y.mean -> CenterNet/Tree#4/ConvBN#3/y/mean: [256]
+        doc "Running mean."
+      state Tree#4/ConvBN#3/y.var -> CenterNet/Tree#4/ConvBN#3/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#4/ConvBN#3/y = BatchNorm(x=CenterNet/Tree#4/ConvBN#3/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#4/ConvBN#3/y/scale, bias=CenterNet/Tree#4/ConvBN#3/y/bias, mean=CenterNet/Tree#4/ConvBN#3/y/mean, var=CenterNet/Tree#4/ConvBN#3/y/var) -> CenterNet/Tree#4/ConvBN#3/y: [1, 256, 32, 32]
+    op CenterNet/Tree#4/Add = Add "+"(a=CenterNet/Tree#4/ConvBN#3/y, b=CenterNet/Tree#4/ConvBN/y) -> CenterNet/Tree#4/Add: [1, 256, 32, 32]
+    op CenterNet/Tree#4/x1#2 = ReLU(x=CenterNet/Tree#4/Add) -> CenterNet/Tree#4/x1#2: [1, 256, 32, 32]
+    layer CenterNet/Tree#4/ConvBN#4 = ConvBN(x=CenterNet/Tree#4/x1#2; out=256, kernel=3, stride=1) -> CenterNet/Tree#4/ConvBN#4/y
+      param Tree#4/ConvBN#4/Conv.weight -> CenterNet/Tree#4/ConvBN#4/Conv/weight: [256, 256, 3, 3]
+      op CenterNet/Tree#4/ConvBN#4/Conv = Conv(x=CenterNet/Tree#4/x1#2; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#4/ConvBN#4/Conv/weight) -> CenterNet/Tree#4/ConvBN#4/Conv: [1, 256, 32, 32]
+      param Tree#4/ConvBN#4/y.scale -> CenterNet/Tree#4/ConvBN#4/y/scale: [256]
+      param Tree#4/ConvBN#4/y.bias -> CenterNet/Tree#4/ConvBN#4/y/bias: [256]
+      state Tree#4/ConvBN#4/y.mean -> CenterNet/Tree#4/ConvBN#4/y/mean: [256]
+        doc "Running mean."
+      state Tree#4/ConvBN#4/y.var -> CenterNet/Tree#4/ConvBN#4/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#4/ConvBN#4/y = BatchNorm(x=CenterNet/Tree#4/ConvBN#4/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#4/ConvBN#4/y/scale, bias=CenterNet/Tree#4/ConvBN#4/y/bias, mean=CenterNet/Tree#4/ConvBN#4/y/mean, var=CenterNet/Tree#4/ConvBN#4/y/var) -> CenterNet/Tree#4/ConvBN#4/y: [1, 256, 32, 32]
+    op CenterNet/Tree#4/ReLU#2 = ReLU(x=CenterNet/Tree#4/ConvBN#4/y) -> CenterNet/Tree#4/ReLU#2: [1, 256, 32, 32]
+    layer CenterNet/Tree#4/ConvBN#5 = ConvBN(x=CenterNet/Tree#4/ReLU#2; out=256, kernel=3, stride=1) -> CenterNet/Tree#4/ConvBN#5/y
+      param Tree#4/ConvBN#5/Conv.weight -> CenterNet/Tree#4/ConvBN#5/Conv/weight: [256, 256, 3, 3]
+      op CenterNet/Tree#4/ConvBN#5/Conv = Conv(x=CenterNet/Tree#4/ReLU#2; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#4/ConvBN#5/Conv/weight) -> CenterNet/Tree#4/ConvBN#5/Conv: [1, 256, 32, 32]
+      param Tree#4/ConvBN#5/y.scale -> CenterNet/Tree#4/ConvBN#5/y/scale: [256]
+      param Tree#4/ConvBN#5/y.bias -> CenterNet/Tree#4/ConvBN#5/y/bias: [256]
+      state Tree#4/ConvBN#5/y.mean -> CenterNet/Tree#4/ConvBN#5/y/mean: [256]
+        doc "Running mean."
+      state Tree#4/ConvBN#5/y.var -> CenterNet/Tree#4/ConvBN#5/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#4/ConvBN#5/y = BatchNorm(x=CenterNet/Tree#4/ConvBN#5/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#4/ConvBN#5/y/scale, bias=CenterNet/Tree#4/ConvBN#5/y/bias, mean=CenterNet/Tree#4/ConvBN#5/y/mean, var=CenterNet/Tree#4/ConvBN#5/y/var) -> CenterNet/Tree#4/ConvBN#5/y: [1, 256, 32, 32]
+    op CenterNet/Tree#4/Add#2 = Add "+"(a=CenterNet/Tree#4/ConvBN#5/y, b=CenterNet/Tree#4/x1#2) -> CenterNet/Tree#4/Add#2: [1, 256, 32, 32]
+    op CenterNet/Tree#4/x2 = ReLU(x=CenterNet/Tree#4/Add#2) -> CenterNet/Tree#4/x2: [1, 256, 32, 32]
+    op CenterNet/Tree#4/parts = Concat(xs=CenterNet/Tree#4/x2, xs=CenterNet/Tree#4/x1#2; axis=1) -> CenterNet/Tree#4/parts: [1, 512, 32, 32]
+    layer CenterNet/Tree#4/ConvBN#6 = ConvBN(x=CenterNet/Tree#4/parts; out=256, kernel=1, stride=1) -> CenterNet/Tree#4/ConvBN#6/y
+      param Tree#4/ConvBN#6/Conv.weight -> CenterNet/Tree#4/ConvBN#6/Conv/weight: [256, 512, 1, 1]
+      op CenterNet/Tree#4/ConvBN#6/Conv = Conv(x=CenterNet/Tree#4/parts; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#4/ConvBN#6/Conv/weight) -> CenterNet/Tree#4/ConvBN#6/Conv: [1, 256, 32, 32]
+      param Tree#4/ConvBN#6/y.scale -> CenterNet/Tree#4/ConvBN#6/y/scale: [256]
+      param Tree#4/ConvBN#6/y.bias -> CenterNet/Tree#4/ConvBN#6/y/bias: [256]
+      state Tree#4/ConvBN#6/y.mean -> CenterNet/Tree#4/ConvBN#6/y/mean: [256]
+        doc "Running mean."
+      state Tree#4/ConvBN#6/y.var -> CenterNet/Tree#4/ConvBN#6/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#4/ConvBN#6/y = BatchNorm(x=CenterNet/Tree#4/ConvBN#6/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#4/ConvBN#6/y/scale, bias=CenterNet/Tree#4/ConvBN#6/y/bias, mean=CenterNet/Tree#4/ConvBN#6/y/mean, var=CenterNet/Tree#4/ConvBN#6/y/var) -> CenterNet/Tree#4/ConvBN#6/y: [1, 256, 32, 32]
+    op CenterNet/Tree#4/y = ReLU(x=CenterNet/Tree#4/ConvBN#6/y) -> CenterNet/Tree#4/y: [1, 256, 32, 32]
+  op CenterNet/MaxPool#2 = MaxPool(x=CenterNet/Tree#3/y; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CenterNet/MaxPool#2: [1, 128, 32, 32]
+  op CenterNet/Concat#2 = Concat(xs=CenterNet/MaxPool#2, xs=CenterNet/Tree#4/y; axis=1) -> CenterNet/Concat#2: [1, 384, 32, 32]
+  layer CenterNet/Tree#5 = Tree(x=CenterNet/Tree#4/y, children=CenterNet/Concat#2; out=256, stride=1, level_root=false) -> CenterNet/Tree#5/y
+    layer CenterNet/Tree#5/ConvBN = ConvBN(x=CenterNet/Tree#4/y; out=256, kernel=3, stride=1) -> CenterNet/Tree#5/ConvBN/y
+      param Tree#5/ConvBN/Conv.weight -> CenterNet/Tree#5/ConvBN/Conv/weight: [256, 256, 3, 3]
+      op CenterNet/Tree#5/ConvBN/Conv = Conv(x=CenterNet/Tree#4/y; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#5/ConvBN/Conv/weight) -> CenterNet/Tree#5/ConvBN/Conv: [1, 256, 32, 32]
+      param Tree#5/ConvBN/y.scale -> CenterNet/Tree#5/ConvBN/y/scale: [256]
+      param Tree#5/ConvBN/y.bias -> CenterNet/Tree#5/ConvBN/y/bias: [256]
+      state Tree#5/ConvBN/y.mean -> CenterNet/Tree#5/ConvBN/y/mean: [256]
+        doc "Running mean."
+      state Tree#5/ConvBN/y.var -> CenterNet/Tree#5/ConvBN/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#5/ConvBN/y = BatchNorm(x=CenterNet/Tree#5/ConvBN/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#5/ConvBN/y/scale, bias=CenterNet/Tree#5/ConvBN/y/bias, mean=CenterNet/Tree#5/ConvBN/y/mean, var=CenterNet/Tree#5/ConvBN/y/var) -> CenterNet/Tree#5/ConvBN/y: [1, 256, 32, 32]
+    op CenterNet/Tree#5/ReLU = ReLU(x=CenterNet/Tree#5/ConvBN/y) -> CenterNet/Tree#5/ReLU: [1, 256, 32, 32]
+    layer CenterNet/Tree#5/ConvBN#2 = ConvBN(x=CenterNet/Tree#5/ReLU; out=256, kernel=3, stride=1) -> CenterNet/Tree#5/ConvBN#2/y
+      param Tree#5/ConvBN#2/Conv.weight -> CenterNet/Tree#5/ConvBN#2/Conv/weight: [256, 256, 3, 3]
+      op CenterNet/Tree#5/ConvBN#2/Conv = Conv(x=CenterNet/Tree#5/ReLU; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#5/ConvBN#2/Conv/weight) -> CenterNet/Tree#5/ConvBN#2/Conv: [1, 256, 32, 32]
+      param Tree#5/ConvBN#2/y.scale -> CenterNet/Tree#5/ConvBN#2/y/scale: [256]
+      param Tree#5/ConvBN#2/y.bias -> CenterNet/Tree#5/ConvBN#2/y/bias: [256]
+      state Tree#5/ConvBN#2/y.mean -> CenterNet/Tree#5/ConvBN#2/y/mean: [256]
+        doc "Running mean."
+      state Tree#5/ConvBN#2/y.var -> CenterNet/Tree#5/ConvBN#2/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#5/ConvBN#2/y = BatchNorm(x=CenterNet/Tree#5/ConvBN#2/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#5/ConvBN#2/y/scale, bias=CenterNet/Tree#5/ConvBN#2/y/bias, mean=CenterNet/Tree#5/ConvBN#2/y/mean, var=CenterNet/Tree#5/ConvBN#2/y/var) -> CenterNet/Tree#5/ConvBN#2/y: [1, 256, 32, 32]
+    op CenterNet/Tree#5/Add = Add "+"(a=CenterNet/Tree#5/ConvBN#2/y, b=CenterNet/Tree#4/y) -> CenterNet/Tree#5/Add: [1, 256, 32, 32]
+    op CenterNet/Tree#5/x1#2 = ReLU(x=CenterNet/Tree#5/Add) -> CenterNet/Tree#5/x1#2: [1, 256, 32, 32]
+    layer CenterNet/Tree#5/ConvBN#3 = ConvBN(x=CenterNet/Tree#5/x1#2; out=256, kernel=3, stride=1) -> CenterNet/Tree#5/ConvBN#3/y
+      param Tree#5/ConvBN#3/Conv.weight -> CenterNet/Tree#5/ConvBN#3/Conv/weight: [256, 256, 3, 3]
+      op CenterNet/Tree#5/ConvBN#3/Conv = Conv(x=CenterNet/Tree#5/x1#2; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#5/ConvBN#3/Conv/weight) -> CenterNet/Tree#5/ConvBN#3/Conv: [1, 256, 32, 32]
+      param Tree#5/ConvBN#3/y.scale -> CenterNet/Tree#5/ConvBN#3/y/scale: [256]
+      param Tree#5/ConvBN#3/y.bias -> CenterNet/Tree#5/ConvBN#3/y/bias: [256]
+      state Tree#5/ConvBN#3/y.mean -> CenterNet/Tree#5/ConvBN#3/y/mean: [256]
+        doc "Running mean."
+      state Tree#5/ConvBN#3/y.var -> CenterNet/Tree#5/ConvBN#3/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#5/ConvBN#3/y = BatchNorm(x=CenterNet/Tree#5/ConvBN#3/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#5/ConvBN#3/y/scale, bias=CenterNet/Tree#5/ConvBN#3/y/bias, mean=CenterNet/Tree#5/ConvBN#3/y/mean, var=CenterNet/Tree#5/ConvBN#3/y/var) -> CenterNet/Tree#5/ConvBN#3/y: [1, 256, 32, 32]
+    op CenterNet/Tree#5/ReLU#2 = ReLU(x=CenterNet/Tree#5/ConvBN#3/y) -> CenterNet/Tree#5/ReLU#2: [1, 256, 32, 32]
+    layer CenterNet/Tree#5/ConvBN#4 = ConvBN(x=CenterNet/Tree#5/ReLU#2; out=256, kernel=3, stride=1) -> CenterNet/Tree#5/ConvBN#4/y
+      param Tree#5/ConvBN#4/Conv.weight -> CenterNet/Tree#5/ConvBN#4/Conv/weight: [256, 256, 3, 3]
+      op CenterNet/Tree#5/ConvBN#4/Conv = Conv(x=CenterNet/Tree#5/ReLU#2; out=256, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#5/ConvBN#4/Conv/weight) -> CenterNet/Tree#5/ConvBN#4/Conv: [1, 256, 32, 32]
+      param Tree#5/ConvBN#4/y.scale -> CenterNet/Tree#5/ConvBN#4/y/scale: [256]
+      param Tree#5/ConvBN#4/y.bias -> CenterNet/Tree#5/ConvBN#4/y/bias: [256]
+      state Tree#5/ConvBN#4/y.mean -> CenterNet/Tree#5/ConvBN#4/y/mean: [256]
+        doc "Running mean."
+      state Tree#5/ConvBN#4/y.var -> CenterNet/Tree#5/ConvBN#4/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#5/ConvBN#4/y = BatchNorm(x=CenterNet/Tree#5/ConvBN#4/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#5/ConvBN#4/y/scale, bias=CenterNet/Tree#5/ConvBN#4/y/bias, mean=CenterNet/Tree#5/ConvBN#4/y/mean, var=CenterNet/Tree#5/ConvBN#4/y/var) -> CenterNet/Tree#5/ConvBN#4/y: [1, 256, 32, 32]
+    op CenterNet/Tree#5/Add#2 = Add "+"(a=CenterNet/Tree#5/ConvBN#4/y, b=CenterNet/Tree#5/x1#2) -> CenterNet/Tree#5/Add#2: [1, 256, 32, 32]
+    op CenterNet/Tree#5/x2 = ReLU(x=CenterNet/Tree#5/Add#2) -> CenterNet/Tree#5/x2: [1, 256, 32, 32]
+    op CenterNet/Tree#5/parts = Concat(xs=CenterNet/Tree#5/x2, xs=CenterNet/Tree#5/x1#2; axis=1) -> CenterNet/Tree#5/parts: [1, 512, 32, 32]
+    op CenterNet/Tree#5/parts#2 = Concat(xs=CenterNet/Tree#5/parts, xs=CenterNet/Concat#2; axis=1) -> CenterNet/Tree#5/parts#2: [1, 896, 32, 32]
+    layer CenterNet/Tree#5/ConvBN#5 = ConvBN(x=CenterNet/Tree#5/parts#2; out=256, kernel=1, stride=1) -> CenterNet/Tree#5/ConvBN#5/y
+      param Tree#5/ConvBN#5/Conv.weight -> CenterNet/Tree#5/ConvBN#5/Conv/weight: [256, 896, 1, 1]
+      op CenterNet/Tree#5/ConvBN#5/Conv = Conv(x=CenterNet/Tree#5/parts#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#5/ConvBN#5/Conv/weight) -> CenterNet/Tree#5/ConvBN#5/Conv: [1, 256, 32, 32]
+      param Tree#5/ConvBN#5/y.scale -> CenterNet/Tree#5/ConvBN#5/y/scale: [256]
+      param Tree#5/ConvBN#5/y.bias -> CenterNet/Tree#5/ConvBN#5/y/bias: [256]
+      state Tree#5/ConvBN#5/y.mean -> CenterNet/Tree#5/ConvBN#5/y/mean: [256]
+        doc "Running mean."
+      state Tree#5/ConvBN#5/y.var -> CenterNet/Tree#5/ConvBN#5/y/var: [256]
+        doc "Running variance."
+      op CenterNet/Tree#5/ConvBN#5/y = BatchNorm(x=CenterNet/Tree#5/ConvBN#5/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#5/ConvBN#5/y/scale, bias=CenterNet/Tree#5/ConvBN#5/y/bias, mean=CenterNet/Tree#5/ConvBN#5/y/mean, var=CenterNet/Tree#5/ConvBN#5/y/var) -> CenterNet/Tree#5/ConvBN#5/y: [1, 256, 32, 32]
+    op CenterNet/Tree#5/y = ReLU(x=CenterNet/Tree#5/ConvBN#5/y) -> CenterNet/Tree#5/y: [1, 256, 32, 32]
+  layer CenterNet/Tree#6 = Tree(x=CenterNet/Tree#5/y, children=nothing; out=512, stride=2, level_root=true) -> CenterNet/Tree#6/y
+    op CenterNet/Tree#6/bottom#2 = MaxPool(x=CenterNet/Tree#5/y; kernel=(2,), stride=(2,), pad=(0,), dilation=(1,), ceil=false) -> CenterNet/Tree#6/bottom#2: [1, 256, 16, 16]
+    layer CenterNet/Tree#6/ConvBN = ConvBN(x=CenterNet/Tree#6/bottom#2; out=512, kernel=1, stride=1) -> CenterNet/Tree#6/ConvBN/y
+      param Tree#6/ConvBN/Conv.weight -> CenterNet/Tree#6/ConvBN/Conv/weight: [512, 256, 1, 1]
+      op CenterNet/Tree#6/ConvBN/Conv = Conv(x=CenterNet/Tree#6/bottom#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#6/ConvBN/Conv/weight) -> CenterNet/Tree#6/ConvBN/Conv: [1, 512, 16, 16]
+      param Tree#6/ConvBN/y.scale -> CenterNet/Tree#6/ConvBN/y/scale: [512]
+      param Tree#6/ConvBN/y.bias -> CenterNet/Tree#6/ConvBN/y/bias: [512]
+      state Tree#6/ConvBN/y.mean -> CenterNet/Tree#6/ConvBN/y/mean: [512]
+        doc "Running mean."
+      state Tree#6/ConvBN/y.var -> CenterNet/Tree#6/ConvBN/y/var: [512]
+        doc "Running variance."
+      op CenterNet/Tree#6/ConvBN/y = BatchNorm(x=CenterNet/Tree#6/ConvBN/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#6/ConvBN/y/scale, bias=CenterNet/Tree#6/ConvBN/y/bias, mean=CenterNet/Tree#6/ConvBN/y/mean, var=CenterNet/Tree#6/ConvBN/y/var) -> CenterNet/Tree#6/ConvBN/y: [1, 512, 16, 16]
+    layer CenterNet/Tree#6/ConvBN#2 = ConvBN(x=CenterNet/Tree#5/y; out=512, kernel=3, stride=2) -> CenterNet/Tree#6/ConvBN#2/y
+      param Tree#6/ConvBN#2/Conv.weight -> CenterNet/Tree#6/ConvBN#2/Conv/weight: [512, 256, 3, 3]
+      op CenterNet/Tree#6/ConvBN#2/Conv = Conv(x=CenterNet/Tree#5/y; out=512, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#6/ConvBN#2/Conv/weight) -> CenterNet/Tree#6/ConvBN#2/Conv: [1, 512, 16, 16]
+      param Tree#6/ConvBN#2/y.scale -> CenterNet/Tree#6/ConvBN#2/y/scale: [512]
+      param Tree#6/ConvBN#2/y.bias -> CenterNet/Tree#6/ConvBN#2/y/bias: [512]
+      state Tree#6/ConvBN#2/y.mean -> CenterNet/Tree#6/ConvBN#2/y/mean: [512]
+        doc "Running mean."
+      state Tree#6/ConvBN#2/y.var -> CenterNet/Tree#6/ConvBN#2/y/var: [512]
+        doc "Running variance."
+      op CenterNet/Tree#6/ConvBN#2/y = BatchNorm(x=CenterNet/Tree#6/ConvBN#2/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#6/ConvBN#2/y/scale, bias=CenterNet/Tree#6/ConvBN#2/y/bias, mean=CenterNet/Tree#6/ConvBN#2/y/mean, var=CenterNet/Tree#6/ConvBN#2/y/var) -> CenterNet/Tree#6/ConvBN#2/y: [1, 512, 16, 16]
+    op CenterNet/Tree#6/ReLU = ReLU(x=CenterNet/Tree#6/ConvBN#2/y) -> CenterNet/Tree#6/ReLU: [1, 512, 16, 16]
+    layer CenterNet/Tree#6/ConvBN#3 = ConvBN(x=CenterNet/Tree#6/ReLU; out=512, kernel=3, stride=1) -> CenterNet/Tree#6/ConvBN#3/y
+      param Tree#6/ConvBN#3/Conv.weight -> CenterNet/Tree#6/ConvBN#3/Conv/weight: [512, 512, 3, 3]
+      op CenterNet/Tree#6/ConvBN#3/Conv = Conv(x=CenterNet/Tree#6/ReLU; out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#6/ConvBN#3/Conv/weight) -> CenterNet/Tree#6/ConvBN#3/Conv: [1, 512, 16, 16]
+      param Tree#6/ConvBN#3/y.scale -> CenterNet/Tree#6/ConvBN#3/y/scale: [512]
+      param Tree#6/ConvBN#3/y.bias -> CenterNet/Tree#6/ConvBN#3/y/bias: [512]
+      state Tree#6/ConvBN#3/y.mean -> CenterNet/Tree#6/ConvBN#3/y/mean: [512]
+        doc "Running mean."
+      state Tree#6/ConvBN#3/y.var -> CenterNet/Tree#6/ConvBN#3/y/var: [512]
+        doc "Running variance."
+      op CenterNet/Tree#6/ConvBN#3/y = BatchNorm(x=CenterNet/Tree#6/ConvBN#3/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#6/ConvBN#3/y/scale, bias=CenterNet/Tree#6/ConvBN#3/y/bias, mean=CenterNet/Tree#6/ConvBN#3/y/mean, var=CenterNet/Tree#6/ConvBN#3/y/var) -> CenterNet/Tree#6/ConvBN#3/y: [1, 512, 16, 16]
+    op CenterNet/Tree#6/Add = Add "+"(a=CenterNet/Tree#6/ConvBN#3/y, b=CenterNet/Tree#6/ConvBN/y) -> CenterNet/Tree#6/Add: [1, 512, 16, 16]
+    op CenterNet/Tree#6/x1#2 = ReLU(x=CenterNet/Tree#6/Add) -> CenterNet/Tree#6/x1#2: [1, 512, 16, 16]
+    layer CenterNet/Tree#6/ConvBN#4 = ConvBN(x=CenterNet/Tree#6/x1#2; out=512, kernel=3, stride=1) -> CenterNet/Tree#6/ConvBN#4/y
+      param Tree#6/ConvBN#4/Conv.weight -> CenterNet/Tree#6/ConvBN#4/Conv/weight: [512, 512, 3, 3]
+      op CenterNet/Tree#6/ConvBN#4/Conv = Conv(x=CenterNet/Tree#6/x1#2; out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#6/ConvBN#4/Conv/weight) -> CenterNet/Tree#6/ConvBN#4/Conv: [1, 512, 16, 16]
+      param Tree#6/ConvBN#4/y.scale -> CenterNet/Tree#6/ConvBN#4/y/scale: [512]
+      param Tree#6/ConvBN#4/y.bias -> CenterNet/Tree#6/ConvBN#4/y/bias: [512]
+      state Tree#6/ConvBN#4/y.mean -> CenterNet/Tree#6/ConvBN#4/y/mean: [512]
+        doc "Running mean."
+      state Tree#6/ConvBN#4/y.var -> CenterNet/Tree#6/ConvBN#4/y/var: [512]
+        doc "Running variance."
+      op CenterNet/Tree#6/ConvBN#4/y = BatchNorm(x=CenterNet/Tree#6/ConvBN#4/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#6/ConvBN#4/y/scale, bias=CenterNet/Tree#6/ConvBN#4/y/bias, mean=CenterNet/Tree#6/ConvBN#4/y/mean, var=CenterNet/Tree#6/ConvBN#4/y/var) -> CenterNet/Tree#6/ConvBN#4/y: [1, 512, 16, 16]
+    op CenterNet/Tree#6/ReLU#2 = ReLU(x=CenterNet/Tree#6/ConvBN#4/y) -> CenterNet/Tree#6/ReLU#2: [1, 512, 16, 16]
+    layer CenterNet/Tree#6/ConvBN#5 = ConvBN(x=CenterNet/Tree#6/ReLU#2; out=512, kernel=3, stride=1) -> CenterNet/Tree#6/ConvBN#5/y
+      param Tree#6/ConvBN#5/Conv.weight -> CenterNet/Tree#6/ConvBN#5/Conv/weight: [512, 512, 3, 3]
+      op CenterNet/Tree#6/ConvBN#5/Conv = Conv(x=CenterNet/Tree#6/ReLU#2; out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#6/ConvBN#5/Conv/weight) -> CenterNet/Tree#6/ConvBN#5/Conv: [1, 512, 16, 16]
+      param Tree#6/ConvBN#5/y.scale -> CenterNet/Tree#6/ConvBN#5/y/scale: [512]
+      param Tree#6/ConvBN#5/y.bias -> CenterNet/Tree#6/ConvBN#5/y/bias: [512]
+      state Tree#6/ConvBN#5/y.mean -> CenterNet/Tree#6/ConvBN#5/y/mean: [512]
+        doc "Running mean."
+      state Tree#6/ConvBN#5/y.var -> CenterNet/Tree#6/ConvBN#5/y/var: [512]
+        doc "Running variance."
+      op CenterNet/Tree#6/ConvBN#5/y = BatchNorm(x=CenterNet/Tree#6/ConvBN#5/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#6/ConvBN#5/y/scale, bias=CenterNet/Tree#6/ConvBN#5/y/bias, mean=CenterNet/Tree#6/ConvBN#5/y/mean, var=CenterNet/Tree#6/ConvBN#5/y/var) -> CenterNet/Tree#6/ConvBN#5/y: [1, 512, 16, 16]
+    op CenterNet/Tree#6/Add#2 = Add "+"(a=CenterNet/Tree#6/ConvBN#5/y, b=CenterNet/Tree#6/x1#2) -> CenterNet/Tree#6/Add#2: [1, 512, 16, 16]
+    op CenterNet/Tree#6/x2 = ReLU(x=CenterNet/Tree#6/Add#2) -> CenterNet/Tree#6/x2: [1, 512, 16, 16]
+    op CenterNet/Tree#6/parts = Concat(xs=CenterNet/Tree#6/x2, xs=CenterNet/Tree#6/x1#2; axis=1) -> CenterNet/Tree#6/parts: [1, 1024, 16, 16]
+    op CenterNet/Tree#6/parts#2 = Concat(xs=CenterNet/Tree#6/parts, xs=CenterNet/Tree#6/bottom#2; axis=1) -> CenterNet/Tree#6/parts#2: [1, 1280, 16, 16]
+    layer CenterNet/Tree#6/ConvBN#6 = ConvBN(x=CenterNet/Tree#6/parts#2; out=512, kernel=1, stride=1) -> CenterNet/Tree#6/ConvBN#6/y
+      param Tree#6/ConvBN#6/Conv.weight -> CenterNet/Tree#6/ConvBN#6/Conv/weight: [512, 1280, 1, 1]
+      op CenterNet/Tree#6/ConvBN#6/Conv = Conv(x=CenterNet/Tree#6/parts#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=CenterNet/Tree#6/ConvBN#6/Conv/weight) -> CenterNet/Tree#6/ConvBN#6/Conv: [1, 512, 16, 16]
+      param Tree#6/ConvBN#6/y.scale -> CenterNet/Tree#6/ConvBN#6/y/scale: [512]
+      param Tree#6/ConvBN#6/y.bias -> CenterNet/Tree#6/ConvBN#6/y/bias: [512]
+      state Tree#6/ConvBN#6/y.mean -> CenterNet/Tree#6/ConvBN#6/y/mean: [512]
+        doc "Running mean."
+      state Tree#6/ConvBN#6/y.var -> CenterNet/Tree#6/ConvBN#6/y/var: [512]
+        doc "Running variance."
+      op CenterNet/Tree#6/ConvBN#6/y = BatchNorm(x=CenterNet/Tree#6/ConvBN#6/Conv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Tree#6/ConvBN#6/y/scale, bias=CenterNet/Tree#6/ConvBN#6/y/bias, mean=CenterNet/Tree#6/ConvBN#6/y/mean, var=CenterNet/Tree#6/ConvBN#6/y/var) -> CenterNet/Tree#6/ConvBN#6/y: [1, 512, 16, 16]
+    op CenterNet/Tree#6/y = ReLU(x=CenterNet/Tree#6/ConvBN#6/y) -> CenterNet/Tree#6/y: [1, 512, 16, 16]
+  layer CenterNet/Fuse = Fuse(x=CenterNet/Tree#6/y, previous=CenterNet/Tree#5/y; out=256, factor=2) -> CenterNet/Fuse/Deform#2/y
+    layer CenterNet/Fuse/Deform = Deform(x=CenterNet/Tree#6/y; out=256) -> CenterNet/Fuse/Deform/y
+      param Fuse/Deform/t.weight -> CenterNet/Fuse/Deform/t/weight: [27, 512, 3, 3]
+      param Fuse/Deform/t.bias -> CenterNet/Fuse/Deform/t/bias: [27]
+      op CenterNet/Fuse/Deform/t = Conv(x=CenterNet/Tree#6/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse/Deform/t/weight, bias=CenterNet/Fuse/Deform/t/bias) -> CenterNet/Fuse/Deform/t: [1, 27, 16, 16]
+      index CenterNet/Fuse/Deform/Index = CenterNet/Fuse/Deform/t[:, 0:18] -> CenterNet/Fuse/Deform/Index: [1, 18, 16, 16]
+      index CenterNet/Fuse/Deform/Index#2 = CenterNet/Fuse/Deform/t[:, 18:27] -> CenterNet/Fuse/Deform/Index#2: [1, 9, 16, 16]
+      op CenterNet/Fuse/Deform/sigmoid = sigmoid(x=CenterNet/Fuse/Deform/Index#2) -> CenterNet/Fuse/Deform/sigmoid: [1, 9, 16, 16]
+      param Fuse/Deform/DeformConv.weight -> CenterNet/Fuse/Deform/DeformConv/weight: [256, 512, 3, 3]
+      param Fuse/Deform/DeformConv.bias -> CenterNet/Fuse/Deform/DeformConv/bias: [256]
+      op CenterNet/Fuse/Deform/DeformConv = DeformConv(x=CenterNet/Tree#6/y, offset=CenterNet/Fuse/Deform/Index, mask=CenterNet/Fuse/Deform/sigmoid; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse/Deform/DeformConv/weight, bias=CenterNet/Fuse/Deform/DeformConv/bias) -> CenterNet/Fuse/Deform/DeformConv: [1, 256, 16, 16]
+      param Fuse/Deform/BatchNorm.scale -> CenterNet/Fuse/Deform/BatchNorm/scale: [256]
+      param Fuse/Deform/BatchNorm.bias -> CenterNet/Fuse/Deform/BatchNorm/bias: [256]
+      state Fuse/Deform/BatchNorm.mean -> CenterNet/Fuse/Deform/BatchNorm/mean: [256]
+        doc "Running mean."
+      state Fuse/Deform/BatchNorm.var -> CenterNet/Fuse/Deform/BatchNorm/var: [256]
+        doc "Running variance."
+      op CenterNet/Fuse/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse/Deform/BatchNorm/scale, bias=CenterNet/Fuse/Deform/BatchNorm/bias, mean=CenterNet/Fuse/Deform/BatchNorm/mean, var=CenterNet/Fuse/Deform/BatchNorm/var) -> CenterNet/Fuse/Deform/BatchNorm: [1, 256, 16, 16]
+      op CenterNet/Fuse/Deform/y = ReLU(x=CenterNet/Fuse/Deform/BatchNorm) -> CenterNet/Fuse/Deform/y: [1, 256, 16, 16]
+    param Fuse/up.weight -> CenterNet/Fuse/up/weight: [256, 1, 4, 4]
+    op CenterNet/Fuse/up = ConvTranspose(x=CenterNet/Fuse/Deform/y; out=256, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=256, use_bias=false) params(weight=CenterNet/Fuse/up/weight) -> CenterNet/Fuse/up: [1, 256, 32, 32]
+    op CenterNet/Fuse/Add = Add "+"(a=CenterNet/Fuse/up, b=CenterNet/Tree#5/y) -> CenterNet/Fuse/Add: [1, 256, 32, 32]
+    layer CenterNet/Fuse/Deform#2 = Deform(x=CenterNet/Fuse/Add; out=256) -> CenterNet/Fuse/Deform#2/y
+      param Fuse/Deform#2/t.weight -> CenterNet/Fuse/Deform#2/t/weight: [27, 256, 3, 3]
+      param Fuse/Deform#2/t.bias -> CenterNet/Fuse/Deform#2/t/bias: [27]
+      op CenterNet/Fuse/Deform#2/t = Conv(x=CenterNet/Fuse/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse/Deform#2/t/weight, bias=CenterNet/Fuse/Deform#2/t/bias) -> CenterNet/Fuse/Deform#2/t: [1, 27, 32, 32]
+      index CenterNet/Fuse/Deform#2/Index = CenterNet/Fuse/Deform#2/t[:, 0:18] -> CenterNet/Fuse/Deform#2/Index: [1, 18, 32, 32]
+      index CenterNet/Fuse/Deform#2/Index#2 = CenterNet/Fuse/Deform#2/t[:, 18:27] -> CenterNet/Fuse/Deform#2/Index#2: [1, 9, 32, 32]
+      op CenterNet/Fuse/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse/Deform#2/Index#2) -> CenterNet/Fuse/Deform#2/sigmoid: [1, 9, 32, 32]
+      param Fuse/Deform#2/DeformConv.weight -> CenterNet/Fuse/Deform#2/DeformConv/weight: [256, 256, 3, 3]
+      param Fuse/Deform#2/DeformConv.bias -> CenterNet/Fuse/Deform#2/DeformConv/bias: [256]
+      op CenterNet/Fuse/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse/Add, offset=CenterNet/Fuse/Deform#2/Index, mask=CenterNet/Fuse/Deform#2/sigmoid; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse/Deform#2/DeformConv/weight, bias=CenterNet/Fuse/Deform#2/DeformConv/bias) -> CenterNet/Fuse/Deform#2/DeformConv: [1, 256, 32, 32]
+      param Fuse/Deform#2/BatchNorm.scale -> CenterNet/Fuse/Deform#2/BatchNorm/scale: [256]
+      param Fuse/Deform#2/BatchNorm.bias -> CenterNet/Fuse/Deform#2/BatchNorm/bias: [256]
+      state Fuse/Deform#2/BatchNorm.mean -> CenterNet/Fuse/Deform#2/BatchNorm/mean: [256]
+        doc "Running mean."
+      state Fuse/Deform#2/BatchNorm.var -> CenterNet/Fuse/Deform#2/BatchNorm/var: [256]
+        doc "Running variance."
+      op CenterNet/Fuse/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse/Deform#2/BatchNorm/mean, var=CenterNet/Fuse/Deform#2/BatchNorm/var) -> CenterNet/Fuse/Deform#2/BatchNorm: [1, 256, 32, 32]
+      op CenterNet/Fuse/Deform#2/y = ReLU(x=CenterNet/Fuse/Deform#2/BatchNorm) -> CenterNet/Fuse/Deform#2/y: [1, 256, 32, 32]
+  layer CenterNet/Fuse#2 = Fuse(x=CenterNet/Tree#5/y, previous=CenterNet/Tree#3/y; out=128, factor=2) -> CenterNet/Fuse#2/Deform#2/y
+    layer CenterNet/Fuse#2/Deform = Deform(x=CenterNet/Tree#5/y; out=128) -> CenterNet/Fuse#2/Deform/y
+      param Fuse#2/Deform/t.weight -> CenterNet/Fuse#2/Deform/t/weight: [27, 256, 3, 3]
+      param Fuse#2/Deform/t.bias -> CenterNet/Fuse#2/Deform/t/bias: [27]
+      op CenterNet/Fuse#2/Deform/t = Conv(x=CenterNet/Tree#5/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#2/Deform/t/weight, bias=CenterNet/Fuse#2/Deform/t/bias) -> CenterNet/Fuse#2/Deform/t: [1, 27, 32, 32]
+      index CenterNet/Fuse#2/Deform/Index = CenterNet/Fuse#2/Deform/t[:, 0:18] -> CenterNet/Fuse#2/Deform/Index: [1, 18, 32, 32]
+      index CenterNet/Fuse#2/Deform/Index#2 = CenterNet/Fuse#2/Deform/t[:, 18:27] -> CenterNet/Fuse#2/Deform/Index#2: [1, 9, 32, 32]
+      op CenterNet/Fuse#2/Deform/sigmoid = sigmoid(x=CenterNet/Fuse#2/Deform/Index#2) -> CenterNet/Fuse#2/Deform/sigmoid: [1, 9, 32, 32]
+      param Fuse#2/Deform/DeformConv.weight -> CenterNet/Fuse#2/Deform/DeformConv/weight: [128, 256, 3, 3]
+      param Fuse#2/Deform/DeformConv.bias -> CenterNet/Fuse#2/Deform/DeformConv/bias: [128]
+      op CenterNet/Fuse#2/Deform/DeformConv = DeformConv(x=CenterNet/Tree#5/y, offset=CenterNet/Fuse#2/Deform/Index, mask=CenterNet/Fuse#2/Deform/sigmoid; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#2/Deform/DeformConv/weight, bias=CenterNet/Fuse#2/Deform/DeformConv/bias) -> CenterNet/Fuse#2/Deform/DeformConv: [1, 128, 32, 32]
+      param Fuse#2/Deform/BatchNorm.scale -> CenterNet/Fuse#2/Deform/BatchNorm/scale: [128]
+      param Fuse#2/Deform/BatchNorm.bias -> CenterNet/Fuse#2/Deform/BatchNorm/bias: [128]
+      state Fuse#2/Deform/BatchNorm.mean -> CenterNet/Fuse#2/Deform/BatchNorm/mean: [128]
+        doc "Running mean."
+      state Fuse#2/Deform/BatchNorm.var -> CenterNet/Fuse#2/Deform/BatchNorm/var: [128]
+        doc "Running variance."
+      op CenterNet/Fuse#2/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse#2/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#2/Deform/BatchNorm/scale, bias=CenterNet/Fuse#2/Deform/BatchNorm/bias, mean=CenterNet/Fuse#2/Deform/BatchNorm/mean, var=CenterNet/Fuse#2/Deform/BatchNorm/var) -> CenterNet/Fuse#2/Deform/BatchNorm: [1, 128, 32, 32]
+      op CenterNet/Fuse#2/Deform/y = ReLU(x=CenterNet/Fuse#2/Deform/BatchNorm) -> CenterNet/Fuse#2/Deform/y: [1, 128, 32, 32]
+    param Fuse#2/up.weight -> CenterNet/Fuse#2/up/weight: [128, 1, 4, 4]
+    op CenterNet/Fuse#2/up = ConvTranspose(x=CenterNet/Fuse#2/Deform/y; out=128, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=128, use_bias=false) params(weight=CenterNet/Fuse#2/up/weight) -> CenterNet/Fuse#2/up: [1, 128, 64, 64]
+    op CenterNet/Fuse#2/Add = Add "+"(a=CenterNet/Fuse#2/up, b=CenterNet/Tree#3/y) -> CenterNet/Fuse#2/Add: [1, 128, 64, 64]
+    layer CenterNet/Fuse#2/Deform#2 = Deform(x=CenterNet/Fuse#2/Add; out=128) -> CenterNet/Fuse#2/Deform#2/y
+      param Fuse#2/Deform#2/t.weight -> CenterNet/Fuse#2/Deform#2/t/weight: [27, 128, 3, 3]
+      param Fuse#2/Deform#2/t.bias -> CenterNet/Fuse#2/Deform#2/t/bias: [27]
+      op CenterNet/Fuse#2/Deform#2/t = Conv(x=CenterNet/Fuse#2/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#2/Deform#2/t/weight, bias=CenterNet/Fuse#2/Deform#2/t/bias) -> CenterNet/Fuse#2/Deform#2/t: [1, 27, 64, 64]
+      index CenterNet/Fuse#2/Deform#2/Index = CenterNet/Fuse#2/Deform#2/t[:, 0:18] -> CenterNet/Fuse#2/Deform#2/Index: [1, 18, 64, 64]
+      index CenterNet/Fuse#2/Deform#2/Index#2 = CenterNet/Fuse#2/Deform#2/t[:, 18:27] -> CenterNet/Fuse#2/Deform#2/Index#2: [1, 9, 64, 64]
+      op CenterNet/Fuse#2/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse#2/Deform#2/Index#2) -> CenterNet/Fuse#2/Deform#2/sigmoid: [1, 9, 64, 64]
+      param Fuse#2/Deform#2/DeformConv.weight -> CenterNet/Fuse#2/Deform#2/DeformConv/weight: [128, 128, 3, 3]
+      param Fuse#2/Deform#2/DeformConv.bias -> CenterNet/Fuse#2/Deform#2/DeformConv/bias: [128]
+      op CenterNet/Fuse#2/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse#2/Add, offset=CenterNet/Fuse#2/Deform#2/Index, mask=CenterNet/Fuse#2/Deform#2/sigmoid; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#2/Deform#2/DeformConv/weight, bias=CenterNet/Fuse#2/Deform#2/DeformConv/bias) -> CenterNet/Fuse#2/Deform#2/DeformConv: [1, 128, 64, 64]
+      param Fuse#2/Deform#2/BatchNorm.scale -> CenterNet/Fuse#2/Deform#2/BatchNorm/scale: [128]
+      param Fuse#2/Deform#2/BatchNorm.bias -> CenterNet/Fuse#2/Deform#2/BatchNorm/bias: [128]
+      state Fuse#2/Deform#2/BatchNorm.mean -> CenterNet/Fuse#2/Deform#2/BatchNorm/mean: [128]
+        doc "Running mean."
+      state Fuse#2/Deform#2/BatchNorm.var -> CenterNet/Fuse#2/Deform#2/BatchNorm/var: [128]
+        doc "Running variance."
+      op CenterNet/Fuse#2/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse#2/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#2/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse#2/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse#2/Deform#2/BatchNorm/mean, var=CenterNet/Fuse#2/Deform#2/BatchNorm/var) -> CenterNet/Fuse#2/Deform#2/BatchNorm: [1, 128, 64, 64]
+      op CenterNet/Fuse#2/Deform#2/y = ReLU(x=CenterNet/Fuse#2/Deform#2/BatchNorm) -> CenterNet/Fuse#2/Deform#2/y: [1, 128, 64, 64]
+  layer CenterNet/Fuse#3 = Fuse(x=CenterNet/Fuse/Deform#2/y, previous=CenterNet/Fuse#2/Deform#2/y; out=128, factor=2) -> CenterNet/Fuse#3/Deform#2/y
+    layer CenterNet/Fuse#3/Deform = Deform(x=CenterNet/Fuse/Deform#2/y; out=128) -> CenterNet/Fuse#3/Deform/y
+      param Fuse#3/Deform/t.weight -> CenterNet/Fuse#3/Deform/t/weight: [27, 256, 3, 3]
+      param Fuse#3/Deform/t.bias -> CenterNet/Fuse#3/Deform/t/bias: [27]
+      op CenterNet/Fuse#3/Deform/t = Conv(x=CenterNet/Fuse/Deform#2/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#3/Deform/t/weight, bias=CenterNet/Fuse#3/Deform/t/bias) -> CenterNet/Fuse#3/Deform/t: [1, 27, 32, 32]
+      index CenterNet/Fuse#3/Deform/Index = CenterNet/Fuse#3/Deform/t[:, 0:18] -> CenterNet/Fuse#3/Deform/Index: [1, 18, 32, 32]
+      index CenterNet/Fuse#3/Deform/Index#2 = CenterNet/Fuse#3/Deform/t[:, 18:27] -> CenterNet/Fuse#3/Deform/Index#2: [1, 9, 32, 32]
+      op CenterNet/Fuse#3/Deform/sigmoid = sigmoid(x=CenterNet/Fuse#3/Deform/Index#2) -> CenterNet/Fuse#3/Deform/sigmoid: [1, 9, 32, 32]
+      param Fuse#3/Deform/DeformConv.weight -> CenterNet/Fuse#3/Deform/DeformConv/weight: [128, 256, 3, 3]
+      param Fuse#3/Deform/DeformConv.bias -> CenterNet/Fuse#3/Deform/DeformConv/bias: [128]
+      op CenterNet/Fuse#3/Deform/DeformConv = DeformConv(x=CenterNet/Fuse/Deform#2/y, offset=CenterNet/Fuse#3/Deform/Index, mask=CenterNet/Fuse#3/Deform/sigmoid; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#3/Deform/DeformConv/weight, bias=CenterNet/Fuse#3/Deform/DeformConv/bias) -> CenterNet/Fuse#3/Deform/DeformConv: [1, 128, 32, 32]
+      param Fuse#3/Deform/BatchNorm.scale -> CenterNet/Fuse#3/Deform/BatchNorm/scale: [128]
+      param Fuse#3/Deform/BatchNorm.bias -> CenterNet/Fuse#3/Deform/BatchNorm/bias: [128]
+      state Fuse#3/Deform/BatchNorm.mean -> CenterNet/Fuse#3/Deform/BatchNorm/mean: [128]
+        doc "Running mean."
+      state Fuse#3/Deform/BatchNorm.var -> CenterNet/Fuse#3/Deform/BatchNorm/var: [128]
+        doc "Running variance."
+      op CenterNet/Fuse#3/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse#3/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#3/Deform/BatchNorm/scale, bias=CenterNet/Fuse#3/Deform/BatchNorm/bias, mean=CenterNet/Fuse#3/Deform/BatchNorm/mean, var=CenterNet/Fuse#3/Deform/BatchNorm/var) -> CenterNet/Fuse#3/Deform/BatchNorm: [1, 128, 32, 32]
+      op CenterNet/Fuse#3/Deform/y = ReLU(x=CenterNet/Fuse#3/Deform/BatchNorm) -> CenterNet/Fuse#3/Deform/y: [1, 128, 32, 32]
+    param Fuse#3/up.weight -> CenterNet/Fuse#3/up/weight: [128, 1, 4, 4]
+    op CenterNet/Fuse#3/up = ConvTranspose(x=CenterNet/Fuse#3/Deform/y; out=128, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=128, use_bias=false) params(weight=CenterNet/Fuse#3/up/weight) -> CenterNet/Fuse#3/up: [1, 128, 64, 64]
+    op CenterNet/Fuse#3/Add = Add "+"(a=CenterNet/Fuse#3/up, b=CenterNet/Fuse#2/Deform#2/y) -> CenterNet/Fuse#3/Add: [1, 128, 64, 64]
+    layer CenterNet/Fuse#3/Deform#2 = Deform(x=CenterNet/Fuse#3/Add; out=128) -> CenterNet/Fuse#3/Deform#2/y
+      param Fuse#3/Deform#2/t.weight -> CenterNet/Fuse#3/Deform#2/t/weight: [27, 128, 3, 3]
+      param Fuse#3/Deform#2/t.bias -> CenterNet/Fuse#3/Deform#2/t/bias: [27]
+      op CenterNet/Fuse#3/Deform#2/t = Conv(x=CenterNet/Fuse#3/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#3/Deform#2/t/weight, bias=CenterNet/Fuse#3/Deform#2/t/bias) -> CenterNet/Fuse#3/Deform#2/t: [1, 27, 64, 64]
+      index CenterNet/Fuse#3/Deform#2/Index = CenterNet/Fuse#3/Deform#2/t[:, 0:18] -> CenterNet/Fuse#3/Deform#2/Index: [1, 18, 64, 64]
+      index CenterNet/Fuse#3/Deform#2/Index#2 = CenterNet/Fuse#3/Deform#2/t[:, 18:27] -> CenterNet/Fuse#3/Deform#2/Index#2: [1, 9, 64, 64]
+      op CenterNet/Fuse#3/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse#3/Deform#2/Index#2) -> CenterNet/Fuse#3/Deform#2/sigmoid: [1, 9, 64, 64]
+      param Fuse#3/Deform#2/DeformConv.weight -> CenterNet/Fuse#3/Deform#2/DeformConv/weight: [128, 128, 3, 3]
+      param Fuse#3/Deform#2/DeformConv.bias -> CenterNet/Fuse#3/Deform#2/DeformConv/bias: [128]
+      op CenterNet/Fuse#3/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse#3/Add, offset=CenterNet/Fuse#3/Deform#2/Index, mask=CenterNet/Fuse#3/Deform#2/sigmoid; out=128, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#3/Deform#2/DeformConv/weight, bias=CenterNet/Fuse#3/Deform#2/DeformConv/bias) -> CenterNet/Fuse#3/Deform#2/DeformConv: [1, 128, 64, 64]
+      param Fuse#3/Deform#2/BatchNorm.scale -> CenterNet/Fuse#3/Deform#2/BatchNorm/scale: [128]
+      param Fuse#3/Deform#2/BatchNorm.bias -> CenterNet/Fuse#3/Deform#2/BatchNorm/bias: [128]
+      state Fuse#3/Deform#2/BatchNorm.mean -> CenterNet/Fuse#3/Deform#2/BatchNorm/mean: [128]
+        doc "Running mean."
+      state Fuse#3/Deform#2/BatchNorm.var -> CenterNet/Fuse#3/Deform#2/BatchNorm/var: [128]
+        doc "Running variance."
+      op CenterNet/Fuse#3/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse#3/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#3/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse#3/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse#3/Deform#2/BatchNorm/mean, var=CenterNet/Fuse#3/Deform#2/BatchNorm/var) -> CenterNet/Fuse#3/Deform#2/BatchNorm: [1, 128, 64, 64]
+      op CenterNet/Fuse#3/Deform#2/y = ReLU(x=CenterNet/Fuse#3/Deform#2/BatchNorm) -> CenterNet/Fuse#3/Deform#2/y: [1, 128, 64, 64]
+  layer CenterNet/Fuse#4 = Fuse(x=CenterNet/Tree#3/y, previous=CenterNet/Tree/y; out=64, factor=2) -> CenterNet/Fuse#4/Deform#2/y
+    layer CenterNet/Fuse#4/Deform = Deform(x=CenterNet/Tree#3/y; out=64) -> CenterNet/Fuse#4/Deform/y
+      param Fuse#4/Deform/t.weight -> CenterNet/Fuse#4/Deform/t/weight: [27, 128, 3, 3]
+      param Fuse#4/Deform/t.bias -> CenterNet/Fuse#4/Deform/t/bias: [27]
+      op CenterNet/Fuse#4/Deform/t = Conv(x=CenterNet/Tree#3/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#4/Deform/t/weight, bias=CenterNet/Fuse#4/Deform/t/bias) -> CenterNet/Fuse#4/Deform/t: [1, 27, 64, 64]
+      index CenterNet/Fuse#4/Deform/Index = CenterNet/Fuse#4/Deform/t[:, 0:18] -> CenterNet/Fuse#4/Deform/Index: [1, 18, 64, 64]
+      index CenterNet/Fuse#4/Deform/Index#2 = CenterNet/Fuse#4/Deform/t[:, 18:27] -> CenterNet/Fuse#4/Deform/Index#2: [1, 9, 64, 64]
+      op CenterNet/Fuse#4/Deform/sigmoid = sigmoid(x=CenterNet/Fuse#4/Deform/Index#2) -> CenterNet/Fuse#4/Deform/sigmoid: [1, 9, 64, 64]
+      param Fuse#4/Deform/DeformConv.weight -> CenterNet/Fuse#4/Deform/DeformConv/weight: [64, 128, 3, 3]
+      param Fuse#4/Deform/DeformConv.bias -> CenterNet/Fuse#4/Deform/DeformConv/bias: [64]
+      op CenterNet/Fuse#4/Deform/DeformConv = DeformConv(x=CenterNet/Tree#3/y, offset=CenterNet/Fuse#4/Deform/Index, mask=CenterNet/Fuse#4/Deform/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#4/Deform/DeformConv/weight, bias=CenterNet/Fuse#4/Deform/DeformConv/bias) -> CenterNet/Fuse#4/Deform/DeformConv: [1, 64, 64, 64]
+      param Fuse#4/Deform/BatchNorm.scale -> CenterNet/Fuse#4/Deform/BatchNorm/scale: [64]
+      param Fuse#4/Deform/BatchNorm.bias -> CenterNet/Fuse#4/Deform/BatchNorm/bias: [64]
+      state Fuse#4/Deform/BatchNorm.mean -> CenterNet/Fuse#4/Deform/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#4/Deform/BatchNorm.var -> CenterNet/Fuse#4/Deform/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#4/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse#4/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#4/Deform/BatchNorm/scale, bias=CenterNet/Fuse#4/Deform/BatchNorm/bias, mean=CenterNet/Fuse#4/Deform/BatchNorm/mean, var=CenterNet/Fuse#4/Deform/BatchNorm/var) -> CenterNet/Fuse#4/Deform/BatchNorm: [1, 64, 64, 64]
+      op CenterNet/Fuse#4/Deform/y = ReLU(x=CenterNet/Fuse#4/Deform/BatchNorm) -> CenterNet/Fuse#4/Deform/y: [1, 64, 64, 64]
+    param Fuse#4/up.weight -> CenterNet/Fuse#4/up/weight: [64, 1, 4, 4]
+    op CenterNet/Fuse#4/up = ConvTranspose(x=CenterNet/Fuse#4/Deform/y; out=64, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=64, use_bias=false) params(weight=CenterNet/Fuse#4/up/weight) -> CenterNet/Fuse#4/up: [1, 64, 128, 128]
+    op CenterNet/Fuse#4/Add = Add "+"(a=CenterNet/Fuse#4/up, b=CenterNet/Tree/y) -> CenterNet/Fuse#4/Add: [1, 64, 128, 128]
+    layer CenterNet/Fuse#4/Deform#2 = Deform(x=CenterNet/Fuse#4/Add; out=64) -> CenterNet/Fuse#4/Deform#2/y
+      param Fuse#4/Deform#2/t.weight -> CenterNet/Fuse#4/Deform#2/t/weight: [27, 64, 3, 3]
+      param Fuse#4/Deform#2/t.bias -> CenterNet/Fuse#4/Deform#2/t/bias: [27]
+      op CenterNet/Fuse#4/Deform#2/t = Conv(x=CenterNet/Fuse#4/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#4/Deform#2/t/weight, bias=CenterNet/Fuse#4/Deform#2/t/bias) -> CenterNet/Fuse#4/Deform#2/t: [1, 27, 128, 128]
+      index CenterNet/Fuse#4/Deform#2/Index = CenterNet/Fuse#4/Deform#2/t[:, 0:18] -> CenterNet/Fuse#4/Deform#2/Index: [1, 18, 128, 128]
+      index CenterNet/Fuse#4/Deform#2/Index#2 = CenterNet/Fuse#4/Deform#2/t[:, 18:27] -> CenterNet/Fuse#4/Deform#2/Index#2: [1, 9, 128, 128]
+      op CenterNet/Fuse#4/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse#4/Deform#2/Index#2) -> CenterNet/Fuse#4/Deform#2/sigmoid: [1, 9, 128, 128]
+      param Fuse#4/Deform#2/DeformConv.weight -> CenterNet/Fuse#4/Deform#2/DeformConv/weight: [64, 64, 3, 3]
+      param Fuse#4/Deform#2/DeformConv.bias -> CenterNet/Fuse#4/Deform#2/DeformConv/bias: [64]
+      op CenterNet/Fuse#4/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse#4/Add, offset=CenterNet/Fuse#4/Deform#2/Index, mask=CenterNet/Fuse#4/Deform#2/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#4/Deform#2/DeformConv/weight, bias=CenterNet/Fuse#4/Deform#2/DeformConv/bias) -> CenterNet/Fuse#4/Deform#2/DeformConv: [1, 64, 128, 128]
+      param Fuse#4/Deform#2/BatchNorm.scale -> CenterNet/Fuse#4/Deform#2/BatchNorm/scale: [64]
+      param Fuse#4/Deform#2/BatchNorm.bias -> CenterNet/Fuse#4/Deform#2/BatchNorm/bias: [64]
+      state Fuse#4/Deform#2/BatchNorm.mean -> CenterNet/Fuse#4/Deform#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#4/Deform#2/BatchNorm.var -> CenterNet/Fuse#4/Deform#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#4/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse#4/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#4/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse#4/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse#4/Deform#2/BatchNorm/mean, var=CenterNet/Fuse#4/Deform#2/BatchNorm/var) -> CenterNet/Fuse#4/Deform#2/BatchNorm: [1, 64, 128, 128]
+      op CenterNet/Fuse#4/Deform#2/y = ReLU(x=CenterNet/Fuse#4/Deform#2/BatchNorm) -> CenterNet/Fuse#4/Deform#2/y: [1, 64, 128, 128]
+  layer CenterNet/Fuse#5 = Fuse(x=CenterNet/Fuse#2/Deform#2/y, previous=CenterNet/Fuse#4/Deform#2/y; out=64, factor=2) -> CenterNet/Fuse#5/Deform#2/y
+    layer CenterNet/Fuse#5/Deform = Deform(x=CenterNet/Fuse#2/Deform#2/y; out=64) -> CenterNet/Fuse#5/Deform/y
+      param Fuse#5/Deform/t.weight -> CenterNet/Fuse#5/Deform/t/weight: [27, 128, 3, 3]
+      param Fuse#5/Deform/t.bias -> CenterNet/Fuse#5/Deform/t/bias: [27]
+      op CenterNet/Fuse#5/Deform/t = Conv(x=CenterNet/Fuse#2/Deform#2/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#5/Deform/t/weight, bias=CenterNet/Fuse#5/Deform/t/bias) -> CenterNet/Fuse#5/Deform/t: [1, 27, 64, 64]
+      index CenterNet/Fuse#5/Deform/Index = CenterNet/Fuse#5/Deform/t[:, 0:18] -> CenterNet/Fuse#5/Deform/Index: [1, 18, 64, 64]
+      index CenterNet/Fuse#5/Deform/Index#2 = CenterNet/Fuse#5/Deform/t[:, 18:27] -> CenterNet/Fuse#5/Deform/Index#2: [1, 9, 64, 64]
+      op CenterNet/Fuse#5/Deform/sigmoid = sigmoid(x=CenterNet/Fuse#5/Deform/Index#2) -> CenterNet/Fuse#5/Deform/sigmoid: [1, 9, 64, 64]
+      param Fuse#5/Deform/DeformConv.weight -> CenterNet/Fuse#5/Deform/DeformConv/weight: [64, 128, 3, 3]
+      param Fuse#5/Deform/DeformConv.bias -> CenterNet/Fuse#5/Deform/DeformConv/bias: [64]
+      op CenterNet/Fuse#5/Deform/DeformConv = DeformConv(x=CenterNet/Fuse#2/Deform#2/y, offset=CenterNet/Fuse#5/Deform/Index, mask=CenterNet/Fuse#5/Deform/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#5/Deform/DeformConv/weight, bias=CenterNet/Fuse#5/Deform/DeformConv/bias) -> CenterNet/Fuse#5/Deform/DeformConv: [1, 64, 64, 64]
+      param Fuse#5/Deform/BatchNorm.scale -> CenterNet/Fuse#5/Deform/BatchNorm/scale: [64]
+      param Fuse#5/Deform/BatchNorm.bias -> CenterNet/Fuse#5/Deform/BatchNorm/bias: [64]
+      state Fuse#5/Deform/BatchNorm.mean -> CenterNet/Fuse#5/Deform/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#5/Deform/BatchNorm.var -> CenterNet/Fuse#5/Deform/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#5/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse#5/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#5/Deform/BatchNorm/scale, bias=CenterNet/Fuse#5/Deform/BatchNorm/bias, mean=CenterNet/Fuse#5/Deform/BatchNorm/mean, var=CenterNet/Fuse#5/Deform/BatchNorm/var) -> CenterNet/Fuse#5/Deform/BatchNorm: [1, 64, 64, 64]
+      op CenterNet/Fuse#5/Deform/y = ReLU(x=CenterNet/Fuse#5/Deform/BatchNorm) -> CenterNet/Fuse#5/Deform/y: [1, 64, 64, 64]
+    param Fuse#5/up.weight -> CenterNet/Fuse#5/up/weight: [64, 1, 4, 4]
+    op CenterNet/Fuse#5/up = ConvTranspose(x=CenterNet/Fuse#5/Deform/y; out=64, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=64, use_bias=false) params(weight=CenterNet/Fuse#5/up/weight) -> CenterNet/Fuse#5/up: [1, 64, 128, 128]
+    op CenterNet/Fuse#5/Add = Add "+"(a=CenterNet/Fuse#5/up, b=CenterNet/Fuse#4/Deform#2/y) -> CenterNet/Fuse#5/Add: [1, 64, 128, 128]
+    layer CenterNet/Fuse#5/Deform#2 = Deform(x=CenterNet/Fuse#5/Add; out=64) -> CenterNet/Fuse#5/Deform#2/y
+      param Fuse#5/Deform#2/t.weight -> CenterNet/Fuse#5/Deform#2/t/weight: [27, 64, 3, 3]
+      param Fuse#5/Deform#2/t.bias -> CenterNet/Fuse#5/Deform#2/t/bias: [27]
+      op CenterNet/Fuse#5/Deform#2/t = Conv(x=CenterNet/Fuse#5/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#5/Deform#2/t/weight, bias=CenterNet/Fuse#5/Deform#2/t/bias) -> CenterNet/Fuse#5/Deform#2/t: [1, 27, 128, 128]
+      index CenterNet/Fuse#5/Deform#2/Index = CenterNet/Fuse#5/Deform#2/t[:, 0:18] -> CenterNet/Fuse#5/Deform#2/Index: [1, 18, 128, 128]
+      index CenterNet/Fuse#5/Deform#2/Index#2 = CenterNet/Fuse#5/Deform#2/t[:, 18:27] -> CenterNet/Fuse#5/Deform#2/Index#2: [1, 9, 128, 128]
+      op CenterNet/Fuse#5/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse#5/Deform#2/Index#2) -> CenterNet/Fuse#5/Deform#2/sigmoid: [1, 9, 128, 128]
+      param Fuse#5/Deform#2/DeformConv.weight -> CenterNet/Fuse#5/Deform#2/DeformConv/weight: [64, 64, 3, 3]
+      param Fuse#5/Deform#2/DeformConv.bias -> CenterNet/Fuse#5/Deform#2/DeformConv/bias: [64]
+      op CenterNet/Fuse#5/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse#5/Add, offset=CenterNet/Fuse#5/Deform#2/Index, mask=CenterNet/Fuse#5/Deform#2/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#5/Deform#2/DeformConv/weight, bias=CenterNet/Fuse#5/Deform#2/DeformConv/bias) -> CenterNet/Fuse#5/Deform#2/DeformConv: [1, 64, 128, 128]
+      param Fuse#5/Deform#2/BatchNorm.scale -> CenterNet/Fuse#5/Deform#2/BatchNorm/scale: [64]
+      param Fuse#5/Deform#2/BatchNorm.bias -> CenterNet/Fuse#5/Deform#2/BatchNorm/bias: [64]
+      state Fuse#5/Deform#2/BatchNorm.mean -> CenterNet/Fuse#5/Deform#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#5/Deform#2/BatchNorm.var -> CenterNet/Fuse#5/Deform#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#5/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse#5/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#5/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse#5/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse#5/Deform#2/BatchNorm/mean, var=CenterNet/Fuse#5/Deform#2/BatchNorm/var) -> CenterNet/Fuse#5/Deform#2/BatchNorm: [1, 64, 128, 128]
+      op CenterNet/Fuse#5/Deform#2/y = ReLU(x=CenterNet/Fuse#5/Deform#2/BatchNorm) -> CenterNet/Fuse#5/Deform#2/y: [1, 64, 128, 128]
+  layer CenterNet/Fuse#6 = Fuse(x=CenterNet/Fuse#3/Deform#2/y, previous=CenterNet/Fuse#5/Deform#2/y; out=64, factor=2) -> CenterNet/Fuse#6/Deform#2/y
+    layer CenterNet/Fuse#6/Deform = Deform(x=CenterNet/Fuse#3/Deform#2/y; out=64) -> CenterNet/Fuse#6/Deform/y
+      param Fuse#6/Deform/t.weight -> CenterNet/Fuse#6/Deform/t/weight: [27, 128, 3, 3]
+      param Fuse#6/Deform/t.bias -> CenterNet/Fuse#6/Deform/t/bias: [27]
+      op CenterNet/Fuse#6/Deform/t = Conv(x=CenterNet/Fuse#3/Deform#2/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#6/Deform/t/weight, bias=CenterNet/Fuse#6/Deform/t/bias) -> CenterNet/Fuse#6/Deform/t: [1, 27, 64, 64]
+      index CenterNet/Fuse#6/Deform/Index = CenterNet/Fuse#6/Deform/t[:, 0:18] -> CenterNet/Fuse#6/Deform/Index: [1, 18, 64, 64]
+      index CenterNet/Fuse#6/Deform/Index#2 = CenterNet/Fuse#6/Deform/t[:, 18:27] -> CenterNet/Fuse#6/Deform/Index#2: [1, 9, 64, 64]
+      op CenterNet/Fuse#6/Deform/sigmoid = sigmoid(x=CenterNet/Fuse#6/Deform/Index#2) -> CenterNet/Fuse#6/Deform/sigmoid: [1, 9, 64, 64]
+      param Fuse#6/Deform/DeformConv.weight -> CenterNet/Fuse#6/Deform/DeformConv/weight: [64, 128, 3, 3]
+      param Fuse#6/Deform/DeformConv.bias -> CenterNet/Fuse#6/Deform/DeformConv/bias: [64]
+      op CenterNet/Fuse#6/Deform/DeformConv = DeformConv(x=CenterNet/Fuse#3/Deform#2/y, offset=CenterNet/Fuse#6/Deform/Index, mask=CenterNet/Fuse#6/Deform/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#6/Deform/DeformConv/weight, bias=CenterNet/Fuse#6/Deform/DeformConv/bias) -> CenterNet/Fuse#6/Deform/DeformConv: [1, 64, 64, 64]
+      param Fuse#6/Deform/BatchNorm.scale -> CenterNet/Fuse#6/Deform/BatchNorm/scale: [64]
+      param Fuse#6/Deform/BatchNorm.bias -> CenterNet/Fuse#6/Deform/BatchNorm/bias: [64]
+      state Fuse#6/Deform/BatchNorm.mean -> CenterNet/Fuse#6/Deform/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#6/Deform/BatchNorm.var -> CenterNet/Fuse#6/Deform/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#6/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse#6/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#6/Deform/BatchNorm/scale, bias=CenterNet/Fuse#6/Deform/BatchNorm/bias, mean=CenterNet/Fuse#6/Deform/BatchNorm/mean, var=CenterNet/Fuse#6/Deform/BatchNorm/var) -> CenterNet/Fuse#6/Deform/BatchNorm: [1, 64, 64, 64]
+      op CenterNet/Fuse#6/Deform/y = ReLU(x=CenterNet/Fuse#6/Deform/BatchNorm) -> CenterNet/Fuse#6/Deform/y: [1, 64, 64, 64]
+    param Fuse#6/up.weight -> CenterNet/Fuse#6/up/weight: [64, 1, 4, 4]
+    op CenterNet/Fuse#6/up = ConvTranspose(x=CenterNet/Fuse#6/Deform/y; out=64, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=64, use_bias=false) params(weight=CenterNet/Fuse#6/up/weight) -> CenterNet/Fuse#6/up: [1, 64, 128, 128]
+    op CenterNet/Fuse#6/Add = Add "+"(a=CenterNet/Fuse#6/up, b=CenterNet/Fuse#5/Deform#2/y) -> CenterNet/Fuse#6/Add: [1, 64, 128, 128]
+    layer CenterNet/Fuse#6/Deform#2 = Deform(x=CenterNet/Fuse#6/Add; out=64) -> CenterNet/Fuse#6/Deform#2/y
+      param Fuse#6/Deform#2/t.weight -> CenterNet/Fuse#6/Deform#2/t/weight: [27, 64, 3, 3]
+      param Fuse#6/Deform#2/t.bias -> CenterNet/Fuse#6/Deform#2/t/bias: [27]
+      op CenterNet/Fuse#6/Deform#2/t = Conv(x=CenterNet/Fuse#6/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#6/Deform#2/t/weight, bias=CenterNet/Fuse#6/Deform#2/t/bias) -> CenterNet/Fuse#6/Deform#2/t: [1, 27, 128, 128]
+      index CenterNet/Fuse#6/Deform#2/Index = CenterNet/Fuse#6/Deform#2/t[:, 0:18] -> CenterNet/Fuse#6/Deform#2/Index: [1, 18, 128, 128]
+      index CenterNet/Fuse#6/Deform#2/Index#2 = CenterNet/Fuse#6/Deform#2/t[:, 18:27] -> CenterNet/Fuse#6/Deform#2/Index#2: [1, 9, 128, 128]
+      op CenterNet/Fuse#6/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse#6/Deform#2/Index#2) -> CenterNet/Fuse#6/Deform#2/sigmoid: [1, 9, 128, 128]
+      param Fuse#6/Deform#2/DeformConv.weight -> CenterNet/Fuse#6/Deform#2/DeformConv/weight: [64, 64, 3, 3]
+      param Fuse#6/Deform#2/DeformConv.bias -> CenterNet/Fuse#6/Deform#2/DeformConv/bias: [64]
+      op CenterNet/Fuse#6/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse#6/Add, offset=CenterNet/Fuse#6/Deform#2/Index, mask=CenterNet/Fuse#6/Deform#2/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#6/Deform#2/DeformConv/weight, bias=CenterNet/Fuse#6/Deform#2/DeformConv/bias) -> CenterNet/Fuse#6/Deform#2/DeformConv: [1, 64, 128, 128]
+      param Fuse#6/Deform#2/BatchNorm.scale -> CenterNet/Fuse#6/Deform#2/BatchNorm/scale: [64]
+      param Fuse#6/Deform#2/BatchNorm.bias -> CenterNet/Fuse#6/Deform#2/BatchNorm/bias: [64]
+      state Fuse#6/Deform#2/BatchNorm.mean -> CenterNet/Fuse#6/Deform#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#6/Deform#2/BatchNorm.var -> CenterNet/Fuse#6/Deform#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#6/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse#6/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#6/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse#6/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse#6/Deform#2/BatchNorm/mean, var=CenterNet/Fuse#6/Deform#2/BatchNorm/var) -> CenterNet/Fuse#6/Deform#2/BatchNorm: [1, 64, 128, 128]
+      op CenterNet/Fuse#6/Deform#2/y = ReLU(x=CenterNet/Fuse#6/Deform#2/BatchNorm) -> CenterNet/Fuse#6/Deform#2/y: [1, 64, 128, 128]
+  layer CenterNet/Fuse#7 = Fuse(x=CenterNet/Fuse#3/Deform#2/y, previous=CenterNet/Fuse#6/Deform#2/y; out=64, factor=2) -> CenterNet/Fuse#7/Deform#2/y
+    layer CenterNet/Fuse#7/Deform = Deform(x=CenterNet/Fuse#3/Deform#2/y; out=64) -> CenterNet/Fuse#7/Deform/y
+      param Fuse#7/Deform/t.weight -> CenterNet/Fuse#7/Deform/t/weight: [27, 128, 3, 3]
+      param Fuse#7/Deform/t.bias -> CenterNet/Fuse#7/Deform/t/bias: [27]
+      op CenterNet/Fuse#7/Deform/t = Conv(x=CenterNet/Fuse#3/Deform#2/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#7/Deform/t/weight, bias=CenterNet/Fuse#7/Deform/t/bias) -> CenterNet/Fuse#7/Deform/t: [1, 27, 64, 64]
+      index CenterNet/Fuse#7/Deform/Index = CenterNet/Fuse#7/Deform/t[:, 0:18] -> CenterNet/Fuse#7/Deform/Index: [1, 18, 64, 64]
+      index CenterNet/Fuse#7/Deform/Index#2 = CenterNet/Fuse#7/Deform/t[:, 18:27] -> CenterNet/Fuse#7/Deform/Index#2: [1, 9, 64, 64]
+      op CenterNet/Fuse#7/Deform/sigmoid = sigmoid(x=CenterNet/Fuse#7/Deform/Index#2) -> CenterNet/Fuse#7/Deform/sigmoid: [1, 9, 64, 64]
+      param Fuse#7/Deform/DeformConv.weight -> CenterNet/Fuse#7/Deform/DeformConv/weight: [64, 128, 3, 3]
+      param Fuse#7/Deform/DeformConv.bias -> CenterNet/Fuse#7/Deform/DeformConv/bias: [64]
+      op CenterNet/Fuse#7/Deform/DeformConv = DeformConv(x=CenterNet/Fuse#3/Deform#2/y, offset=CenterNet/Fuse#7/Deform/Index, mask=CenterNet/Fuse#7/Deform/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#7/Deform/DeformConv/weight, bias=CenterNet/Fuse#7/Deform/DeformConv/bias) -> CenterNet/Fuse#7/Deform/DeformConv: [1, 64, 64, 64]
+      param Fuse#7/Deform/BatchNorm.scale -> CenterNet/Fuse#7/Deform/BatchNorm/scale: [64]
+      param Fuse#7/Deform/BatchNorm.bias -> CenterNet/Fuse#7/Deform/BatchNorm/bias: [64]
+      state Fuse#7/Deform/BatchNorm.mean -> CenterNet/Fuse#7/Deform/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#7/Deform/BatchNorm.var -> CenterNet/Fuse#7/Deform/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#7/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse#7/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#7/Deform/BatchNorm/scale, bias=CenterNet/Fuse#7/Deform/BatchNorm/bias, mean=CenterNet/Fuse#7/Deform/BatchNorm/mean, var=CenterNet/Fuse#7/Deform/BatchNorm/var) -> CenterNet/Fuse#7/Deform/BatchNorm: [1, 64, 64, 64]
+      op CenterNet/Fuse#7/Deform/y = ReLU(x=CenterNet/Fuse#7/Deform/BatchNorm) -> CenterNet/Fuse#7/Deform/y: [1, 64, 64, 64]
+    param Fuse#7/up.weight -> CenterNet/Fuse#7/up/weight: [64, 1, 4, 4]
+    op CenterNet/Fuse#7/up = ConvTranspose(x=CenterNet/Fuse#7/Deform/y; out=64, kernel=(4,), stride=(2,), pad=(1,), out_pad=(0,), dilation=(1,), groups=64, use_bias=false) params(weight=CenterNet/Fuse#7/up/weight) -> CenterNet/Fuse#7/up: [1, 64, 128, 128]
+    op CenterNet/Fuse#7/Add = Add "+"(a=CenterNet/Fuse#7/up, b=CenterNet/Fuse#6/Deform#2/y) -> CenterNet/Fuse#7/Add: [1, 64, 128, 128]
+    layer CenterNet/Fuse#7/Deform#2 = Deform(x=CenterNet/Fuse#7/Add; out=64) -> CenterNet/Fuse#7/Deform#2/y
+      param Fuse#7/Deform#2/t.weight -> CenterNet/Fuse#7/Deform#2/t/weight: [27, 64, 3, 3]
+      param Fuse#7/Deform#2/t.bias -> CenterNet/Fuse#7/Deform#2/t/bias: [27]
+      op CenterNet/Fuse#7/Deform#2/t = Conv(x=CenterNet/Fuse#7/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#7/Deform#2/t/weight, bias=CenterNet/Fuse#7/Deform#2/t/bias) -> CenterNet/Fuse#7/Deform#2/t: [1, 27, 128, 128]
+      index CenterNet/Fuse#7/Deform#2/Index = CenterNet/Fuse#7/Deform#2/t[:, 0:18] -> CenterNet/Fuse#7/Deform#2/Index: [1, 18, 128, 128]
+      index CenterNet/Fuse#7/Deform#2/Index#2 = CenterNet/Fuse#7/Deform#2/t[:, 18:27] -> CenterNet/Fuse#7/Deform#2/Index#2: [1, 9, 128, 128]
+      op CenterNet/Fuse#7/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse#7/Deform#2/Index#2) -> CenterNet/Fuse#7/Deform#2/sigmoid: [1, 9, 128, 128]
+      param Fuse#7/Deform#2/DeformConv.weight -> CenterNet/Fuse#7/Deform#2/DeformConv/weight: [64, 64, 3, 3]
+      param Fuse#7/Deform#2/DeformConv.bias -> CenterNet/Fuse#7/Deform#2/DeformConv/bias: [64]
+      op CenterNet/Fuse#7/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse#7/Add, offset=CenterNet/Fuse#7/Deform#2/Index, mask=CenterNet/Fuse#7/Deform#2/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#7/Deform#2/DeformConv/weight, bias=CenterNet/Fuse#7/Deform#2/DeformConv/bias) -> CenterNet/Fuse#7/Deform#2/DeformConv: [1, 64, 128, 128]
+      param Fuse#7/Deform#2/BatchNorm.scale -> CenterNet/Fuse#7/Deform#2/BatchNorm/scale: [64]
+      param Fuse#7/Deform#2/BatchNorm.bias -> CenterNet/Fuse#7/Deform#2/BatchNorm/bias: [64]
+      state Fuse#7/Deform#2/BatchNorm.mean -> CenterNet/Fuse#7/Deform#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#7/Deform#2/BatchNorm.var -> CenterNet/Fuse#7/Deform#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#7/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse#7/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#7/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse#7/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse#7/Deform#2/BatchNorm/mean, var=CenterNet/Fuse#7/Deform#2/BatchNorm/var) -> CenterNet/Fuse#7/Deform#2/BatchNorm: [1, 64, 128, 128]
+      op CenterNet/Fuse#7/Deform#2/y = ReLU(x=CenterNet/Fuse#7/Deform#2/BatchNorm) -> CenterNet/Fuse#7/Deform#2/y: [1, 64, 128, 128]
+  layer CenterNet/Fuse#8 = Fuse(x=CenterNet/Fuse/Deform#2/y, previous=CenterNet/Fuse#7/Deform#2/y; out=64, factor=4) -> CenterNet/Fuse#8/Deform#2/y
+    layer CenterNet/Fuse#8/Deform = Deform(x=CenterNet/Fuse/Deform#2/y; out=64) -> CenterNet/Fuse#8/Deform/y
+      param Fuse#8/Deform/t.weight -> CenterNet/Fuse#8/Deform/t/weight: [27, 256, 3, 3]
+      param Fuse#8/Deform/t.bias -> CenterNet/Fuse#8/Deform/t/bias: [27]
+      op CenterNet/Fuse#8/Deform/t = Conv(x=CenterNet/Fuse/Deform#2/y; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#8/Deform/t/weight, bias=CenterNet/Fuse#8/Deform/t/bias) -> CenterNet/Fuse#8/Deform/t: [1, 27, 32, 32]
+      index CenterNet/Fuse#8/Deform/Index = CenterNet/Fuse#8/Deform/t[:, 0:18] -> CenterNet/Fuse#8/Deform/Index: [1, 18, 32, 32]
+      index CenterNet/Fuse#8/Deform/Index#2 = CenterNet/Fuse#8/Deform/t[:, 18:27] -> CenterNet/Fuse#8/Deform/Index#2: [1, 9, 32, 32]
+      op CenterNet/Fuse#8/Deform/sigmoid = sigmoid(x=CenterNet/Fuse#8/Deform/Index#2) -> CenterNet/Fuse#8/Deform/sigmoid: [1, 9, 32, 32]
+      param Fuse#8/Deform/DeformConv.weight -> CenterNet/Fuse#8/Deform/DeformConv/weight: [64, 256, 3, 3]
+      param Fuse#8/Deform/DeformConv.bias -> CenterNet/Fuse#8/Deform/DeformConv/bias: [64]
+      op CenterNet/Fuse#8/Deform/DeformConv = DeformConv(x=CenterNet/Fuse/Deform#2/y, offset=CenterNet/Fuse#8/Deform/Index, mask=CenterNet/Fuse#8/Deform/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#8/Deform/DeformConv/weight, bias=CenterNet/Fuse#8/Deform/DeformConv/bias) -> CenterNet/Fuse#8/Deform/DeformConv: [1, 64, 32, 32]
+      param Fuse#8/Deform/BatchNorm.scale -> CenterNet/Fuse#8/Deform/BatchNorm/scale: [64]
+      param Fuse#8/Deform/BatchNorm.bias -> CenterNet/Fuse#8/Deform/BatchNorm/bias: [64]
+      state Fuse#8/Deform/BatchNorm.mean -> CenterNet/Fuse#8/Deform/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#8/Deform/BatchNorm.var -> CenterNet/Fuse#8/Deform/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#8/Deform/BatchNorm = BatchNorm(x=CenterNet/Fuse#8/Deform/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#8/Deform/BatchNorm/scale, bias=CenterNet/Fuse#8/Deform/BatchNorm/bias, mean=CenterNet/Fuse#8/Deform/BatchNorm/mean, var=CenterNet/Fuse#8/Deform/BatchNorm/var) -> CenterNet/Fuse#8/Deform/BatchNorm: [1, 64, 32, 32]
+      op CenterNet/Fuse#8/Deform/y = ReLU(x=CenterNet/Fuse#8/Deform/BatchNorm) -> CenterNet/Fuse#8/Deform/y: [1, 64, 32, 32]
+    param Fuse#8/up.weight -> CenterNet/Fuse#8/up/weight: [64, 1, 8, 8]
+    op CenterNet/Fuse#8/up = ConvTranspose(x=CenterNet/Fuse#8/Deform/y; out=64, kernel=(8,), stride=(4,), pad=(2,), out_pad=(0,), dilation=(1,), groups=64, use_bias=false) params(weight=CenterNet/Fuse#8/up/weight) -> CenterNet/Fuse#8/up: [1, 64, 128, 128]
+    op CenterNet/Fuse#8/Add = Add "+"(a=CenterNet/Fuse#8/up, b=CenterNet/Fuse#7/Deform#2/y) -> CenterNet/Fuse#8/Add: [1, 64, 128, 128]
+    layer CenterNet/Fuse#8/Deform#2 = Deform(x=CenterNet/Fuse#8/Add; out=64) -> CenterNet/Fuse#8/Deform#2/y
+      param Fuse#8/Deform#2/t.weight -> CenterNet/Fuse#8/Deform#2/t/weight: [27, 64, 3, 3]
+      param Fuse#8/Deform#2/t.bias -> CenterNet/Fuse#8/Deform#2/t/bias: [27]
+      op CenterNet/Fuse#8/Deform#2/t = Conv(x=CenterNet/Fuse#8/Add; out=27, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Fuse#8/Deform#2/t/weight, bias=CenterNet/Fuse#8/Deform#2/t/bias) -> CenterNet/Fuse#8/Deform#2/t: [1, 27, 128, 128]
+      index CenterNet/Fuse#8/Deform#2/Index = CenterNet/Fuse#8/Deform#2/t[:, 0:18] -> CenterNet/Fuse#8/Deform#2/Index: [1, 18, 128, 128]
+      index CenterNet/Fuse#8/Deform#2/Index#2 = CenterNet/Fuse#8/Deform#2/t[:, 18:27] -> CenterNet/Fuse#8/Deform#2/Index#2: [1, 9, 128, 128]
+      op CenterNet/Fuse#8/Deform#2/sigmoid = sigmoid(x=CenterNet/Fuse#8/Deform#2/Index#2) -> CenterNet/Fuse#8/Deform#2/sigmoid: [1, 9, 128, 128]
+      param Fuse#8/Deform#2/DeformConv.weight -> CenterNet/Fuse#8/Deform#2/DeformConv/weight: [64, 64, 3, 3]
+      param Fuse#8/Deform#2/DeformConv.bias -> CenterNet/Fuse#8/Deform#2/DeformConv/bias: [64]
+      op CenterNet/Fuse#8/Deform#2/DeformConv = DeformConv(x=CenterNet/Fuse#8/Add, offset=CenterNet/Fuse#8/Deform#2/Index, mask=CenterNet/Fuse#8/Deform#2/sigmoid; out=64, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, offset_groups=1, use_bias=true) params(weight=CenterNet/Fuse#8/Deform#2/DeformConv/weight, bias=CenterNet/Fuse#8/Deform#2/DeformConv/bias) -> CenterNet/Fuse#8/Deform#2/DeformConv: [1, 64, 128, 128]
+      param Fuse#8/Deform#2/BatchNorm.scale -> CenterNet/Fuse#8/Deform#2/BatchNorm/scale: [64]
+      param Fuse#8/Deform#2/BatchNorm.bias -> CenterNet/Fuse#8/Deform#2/BatchNorm/bias: [64]
+      state Fuse#8/Deform#2/BatchNorm.mean -> CenterNet/Fuse#8/Deform#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state Fuse#8/Deform#2/BatchNorm.var -> CenterNet/Fuse#8/Deform#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op CenterNet/Fuse#8/Deform#2/BatchNorm = BatchNorm(x=CenterNet/Fuse#8/Deform#2/DeformConv; eps=1e-5, momentum=0.9) params(scale=CenterNet/Fuse#8/Deform#2/BatchNorm/scale, bias=CenterNet/Fuse#8/Deform#2/BatchNorm/bias, mean=CenterNet/Fuse#8/Deform#2/BatchNorm/mean, var=CenterNet/Fuse#8/Deform#2/BatchNorm/var) -> CenterNet/Fuse#8/Deform#2/BatchNorm: [1, 64, 128, 128]
+      op CenterNet/Fuse#8/Deform#2/y = ReLU(x=CenterNet/Fuse#8/Deform#2/BatchNorm) -> CenterNet/Fuse#8/Deform#2/y: [1, 64, 128, 128]
+  layer CenterNet/Head = Head(x=CenterNet/Fuse#8/Deform#2/y; out=80) -> CenterNet/Head/y
+    param Head/Conv.weight -> CenterNet/Head/Conv/weight: [256, 64, 3, 3]
+    param Head/Conv.bias -> CenterNet/Head/Conv/bias: [256]
+    op CenterNet/Head/Conv = Conv(x=CenterNet/Fuse#8/Deform#2/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Head/Conv/weight, bias=CenterNet/Head/Conv/bias) -> CenterNet/Head/Conv: [1, 256, 128, 128]
+    op CenterNet/Head/ReLU = ReLU(x=CenterNet/Head/Conv) -> CenterNet/Head/ReLU: [1, 256, 128, 128]
+    param Head/y.weight -> CenterNet/Head/y/weight: [80, 256, 1, 1]
+    param Head/y.bias -> CenterNet/Head/y/bias: [80]
+    op CenterNet/Head/y = Conv(x=CenterNet/Head/ReLU; out=80, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Head/y/weight, bias=CenterNet/Head/y/bias) -> CenterNet/Head/y: [1, 80, 128, 128]
+  op CenterNet/heat = sigmoid(x=CenterNet/Head/y) -> CenterNet/heat: [1, 80, 128, 128]
+  layer CenterNet/Head#2 = Head(x=CenterNet/Fuse#8/Deform#2/y; out=2) -> CenterNet/Head#2/y
+    param Head#2/Conv.weight -> CenterNet/Head#2/Conv/weight: [256, 64, 3, 3]
+    param Head#2/Conv.bias -> CenterNet/Head#2/Conv/bias: [256]
+    op CenterNet/Head#2/Conv = Conv(x=CenterNet/Fuse#8/Deform#2/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Head#2/Conv/weight, bias=CenterNet/Head#2/Conv/bias) -> CenterNet/Head#2/Conv: [1, 256, 128, 128]
+    op CenterNet/Head#2/ReLU = ReLU(x=CenterNet/Head#2/Conv) -> CenterNet/Head#2/ReLU: [1, 256, 128, 128]
+    param Head#2/y.weight -> CenterNet/Head#2/y/weight: [2, 256, 1, 1]
+    param Head#2/y.bias -> CenterNet/Head#2/y/bias: [2]
+    op CenterNet/Head#2/y = Conv(x=CenterNet/Head#2/ReLU; out=2, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Head#2/y/weight, bias=CenterNet/Head#2/y/bias) -> CenterNet/Head#2/y: [1, 2, 128, 128]
+  layer CenterNet/Head#3 = Head(x=CenterNet/Fuse#8/Deform#2/y; out=2) -> CenterNet/Head#3/y
+    param Head#3/Conv.weight -> CenterNet/Head#3/Conv/weight: [256, 64, 3, 3]
+    param Head#3/Conv.bias -> CenterNet/Head#3/Conv/bias: [256]
+    op CenterNet/Head#3/Conv = Conv(x=CenterNet/Fuse#8/Deform#2/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Head#3/Conv/weight, bias=CenterNet/Head#3/Conv/bias) -> CenterNet/Head#3/Conv: [1, 256, 128, 128]
+    op CenterNet/Head#3/ReLU = ReLU(x=CenterNet/Head#3/Conv) -> CenterNet/Head#3/ReLU: [1, 256, 128, 128]
+    param Head#3/y.weight -> CenterNet/Head#3/y/weight: [2, 256, 1, 1]
+    param Head#3/y.bias -> CenterNet/Head#3/y/bias: [2]
+    op CenterNet/Head#3/y = Conv(x=CenterNet/Head#3/ReLU; out=2, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=CenterNet/Head#3/y/weight, bias=CenterNet/Head#3/y/bias) -> CenterNet/Head#3/y: [1, 2, 128, 128]
+  op CenterNet/MaxPool#3 = MaxPool(x=CenterNet/heat; kernel=(3,), stride=(1,), pad=:same, dilation=(1,), ceil=false) -> CenterNet/MaxPool#3: [1, 80, 128, 128]
+  op CenterNet/Equal = Equal ".=="(a=CenterNet/MaxPool#3, b=CenterNet/heat) -> CenterNet/Equal: [1, 80, 128, 128]
+  const CenterNet/Const = 0.0 -> CenterNet/Const: []
+  op CenterNet/heat#2 = Where(condition=CenterNet/Equal, a=CenterNet/heat, b=CenterNet/Const) -> CenterNet/heat#2: [1, 80, 128, 128]
+  op CenterNet/const = const(; value=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 29.0, 30.0, 31.0, 32.0, 33.0, 34.0, 35.0, 36.0, 37.0, 38.0, 39.0, 40.0, 41.0, 42.0, 43.0, 44.0, 45.0, 46.0, 47.0, 48.0, 49.0, 50.0, 51.0, 52.0, 53.0, 54.0, 55.0, 56.0, 57.0, 58.0, 59.0, 60.0, 61.0, 62.0, 63.0, 64.0, 65.0, 66.0, 67.0, 68.0, 69.0, 70.0, 71.0, 72.0, 73.0, 74.0, 75.0, 76.0, 77.0, 78.0, 79.0, 80.0, 81.0, 82.0, 83.0, 84.0, 85.0, 86.0, 87.0, 88.0, 89.0, 90.0, 91.0, 92.0, 93.0, 94.0, 95.0, 96.0, 97.0, 98.0, 99.0, 100.0, 101.0, 102.0, 103.0, 104.0, 105.0, 106.0, 107.0, 108.0, 109.0, 110.0, 111.0, 112.0, 113.0, 114.0, 115.0, 116.0, 117.0, 118.0, 119.0, 120.0, 121.0, 122.0, 123.0, 124.0, 125.0, 126.0, 127.0)) -> CenterNet/const: [128]
+  op CenterNet/Reshape = Reshape(x=CenterNet/const; shape=[1, 128]) -> CenterNet/Reshape: [1, 128]
+  index CenterNet/Index = CenterNet/Head#3/y[0, 0] -> CenterNet/Index: [128, 128]
+  op CenterNet/cx = Add ".+"(a=CenterNet/Reshape, b=CenterNet/Index) -> CenterNet/cx: [128, 128]
+  op CenterNet/const#2 = const(; value=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 29.0, 30.0, 31.0, 32.0, 33.0, 34.0, 35.0, 36.0, 37.0, 38.0, 39.0, 40.0, 41.0, 42.0, 43.0, 44.0, 45.0, 46.0, 47.0, 48.0, 49.0, 50.0, 51.0, 52.0, 53.0, 54.0, 55.0, 56.0, 57.0, 58.0, 59.0, 60.0, 61.0, 62.0, 63.0, 64.0, 65.0, 66.0, 67.0, 68.0, 69.0, 70.0, 71.0, 72.0, 73.0, 74.0, 75.0, 76.0, 77.0, 78.0, 79.0, 80.0, 81.0, 82.0, 83.0, 84.0, 85.0, 86.0, 87.0, 88.0, 89.0, 90.0, 91.0, 92.0, 93.0, 94.0, 95.0, 96.0, 97.0, 98.0, 99.0, 100.0, 101.0, 102.0, 103.0, 104.0, 105.0, 106.0, 107.0, 108.0, 109.0, 110.0, 111.0, 112.0, 113.0, 114.0, 115.0, 116.0, 117.0, 118.0, 119.0, 120.0, 121.0, 122.0, 123.0, 124.0, 125.0, 126.0, 127.0)) -> CenterNet/const#2: [128]
+  op CenterNet/Reshape#2 = Reshape(x=CenterNet/const#2; shape=[128, 1]) -> CenterNet/Reshape#2: [128, 1]
+  index CenterNet/Index#2 = CenterNet/Head#3/y[0, 1] -> CenterNet/Index#2: [128, 128]
+  op CenterNet/cy = Add ".+"(a=CenterNet/Reshape#2, b=CenterNet/Index#2) -> CenterNet/cy: [128, 128]
+  index CenterNet/Index#3 = CenterNet/Head#2/y[0, 0] -> CenterNet/Index#3: [128, 128]
+  const CenterNet/Const#2 = 2 -> CenterNet/Const#2: []
+  op CenterNet/Div = Div "/"(a=CenterNet/Index#3, b=CenterNet/Const#2) -> CenterNet/Div: [128, 128]
+  op CenterNet/Sub = Sub "-"(a=CenterNet/cx, b=CenterNet/Div) -> CenterNet/Sub: [128, 128]
+  index CenterNet/Index#4 = CenterNet/Head#2/y[0, 1] -> CenterNet/Index#4: [128, 128]
+  const CenterNet/Const#3 = 2 -> CenterNet/Const#3: []
+  op CenterNet/Div#2 = Div "/"(a=CenterNet/Index#4, b=CenterNet/Const#3) -> CenterNet/Div#2: [128, 128]
+  op CenterNet/Sub#2 = Sub "-"(a=CenterNet/cy, b=CenterNet/Div#2) -> CenterNet/Sub#2: [128, 128]
+  index CenterNet/Index#5 = CenterNet/Head#2/y[0, 0] -> CenterNet/Index#5: [128, 128]
+  const CenterNet/Const#4 = 2 -> CenterNet/Const#4: []
+  op CenterNet/Div#3 = Div "/"(a=CenterNet/Index#5, b=CenterNet/Const#4) -> CenterNet/Div#3: [128, 128]
+  op CenterNet/Add = Add "+"(a=CenterNet/cx, b=CenterNet/Div#3) -> CenterNet/Add: [128, 128]
+  index CenterNet/Index#6 = CenterNet/Head#2/y[0, 1] -> CenterNet/Index#6: [128, 128]
+  const CenterNet/Const#5 = 2 -> CenterNet/Const#5: []
+  op CenterNet/Div#4 = Div "/"(a=CenterNet/Index#6, b=CenterNet/Const#5) -> CenterNet/Div#4: [128, 128]
+  op CenterNet/Add#2 = Add "+"(a=CenterNet/cy, b=CenterNet/Div#4) -> CenterNet/Add#2: [128, 128]
+  op CenterNet/corners = Stack(xs=CenterNet/Sub, xs=CenterNet/Sub#2, xs=CenterNet/Add, xs=CenterNet/Add#2; axis=-1) -> CenterNet/corners: [128, 128, 4]
+  const CenterNet/Const#6 = 4 -> CenterNet/Const#6: []
+  op CenterNet/Mul = Mul "*"(a=CenterNet/corners, b=CenterNet/Const#6) -> CenterNet/Mul: [128, 128, 4]
+  op CenterNet/corners#2 = Reshape(x=CenterNet/Mul; shape=[1, 16384, 4]) -> CenterNet/corners#2: [1, 16384, 4]
+  op CenterNet/probs = Reshape(x=CenterNet/heat#2; shape=[1, 80, 16384]) -> CenterNet/probs: [1, 80, 16384]
+  op CenterNet/per_class = NonMaxSuppression(boxes=CenterNet/corners#2, scores=CenterNet/probs; max_boxes=100, iou_threshold=1.0, score_threshold=nothing, center=false) -> CenterNet/per_class: [_, 3]
+  op CenterNet/Reshape#3 = Reshape(x=CenterNet/probs; shape=[1310720]) -> CenterNet/Reshape#3: [1310720]
+  index CenterNet/Index#7 = CenterNet/per_class[:, 1] -> CenterNet/Index#7: [_]
+  const CenterNet/Const#7 = 128 -> CenterNet/Const#7: []
+  op CenterNet/Mul#2 = Mul "*"(a=CenterNet/Index#7, b=CenterNet/Const#7) -> CenterNet/Mul#2: [_]
+  const CenterNet/Const#8 = 128 -> CenterNet/Const#8: []
+  op CenterNet/Mul#3 = Mul "*"(a=CenterNet/Mul#2, b=CenterNet/Const#8) -> CenterNet/Mul#3: [_]
+  index CenterNet/Index#8 = CenterNet/per_class[:, 2] -> CenterNet/Index#8: [_]
+  op CenterNet/Add#3 = Add "+"(a=CenterNet/Mul#3, b=CenterNet/Index#8) -> CenterNet/Add#3: [_]
+  op CenterNet/s = Gather(x=CenterNet/Reshape#3, indices=CenterNet/Add#3; axis=0) -> CenterNet/s: [_]
+  index CenterNet/Index#9 = CenterNet/corners#2[0] -> CenterNet/Index#9: [16384, 4]
+  index CenterNet/Index#10 = CenterNet/per_class[:, 2] -> CenterNet/Index#10: [_]
+  op CenterNet/Gather = Gather(x=CenterNet/Index#9, indices=CenterNet/Index#10; axis=0) -> CenterNet/Gather: [_, 4]
+  op CenterNet/Unsqueeze = Unsqueeze(x=CenterNet/Gather; axis=0) -> CenterNet/Unsqueeze: [1, _, 4]
+  op CenterNet/Reshape#4 = Reshape(x=CenterNet/s; shape=[1, 1, _]) -> CenterNet/Reshape#4: [1, 1, _]
+  op CenterNet/best = NonMaxSuppression(boxes=CenterNet/Unsqueeze, scores=CenterNet/Reshape#4; max_boxes=100, iou_threshold=1.0, score_threshold=nothing, center=false) -> CenterNet/best: [_, 3]
+  index CenterNet/Index#11 = CenterNet/corners#2[0] -> CenterNet/Index#11: [16384, 4]
+  index CenterNet/Index#12 = CenterNet/per_class[:, 2] -> CenterNet/Index#12: [_]
+  op CenterNet/Gather#2 = Gather(x=CenterNet/Index#11, indices=CenterNet/Index#12; axis=0) -> CenterNet/Gather#2: [_, 4]
+  index CenterNet/Index#13 = CenterNet/best[:, 2] -> CenterNet/Index#13: [_]
+  op CenterNet/boxes = Gather(x=CenterNet/Gather#2, indices=CenterNet/Index#13; axis=0) -> CenterNet/boxes: [_, 4]
+  index CenterNet/Index#14 = CenterNet/best[:, 2] -> CenterNet/Index#14: [_]
+  op CenterNet/scores = Gather(x=CenterNet/s, indices=CenterNet/Index#14; axis=0) -> CenterNet/scores: [_]
+  index CenterNet/Index#15 = CenterNet/per_class[:, 1] -> CenterNet/Index#15: [_]
+  index CenterNet/Index#16 = CenterNet/best[:, 2] -> CenterNet/Index#16: [_]
+  op CenterNet/labels = Gather(x=CenterNet/Index#15, indices=CenterNet/Index#16; axis=0) -> CenterNet/labels: [_]
+  output boxes = CenterNet/boxes: [_, 4]
+  output scores = CenterNet/scores: [_]
+  output labels = CenterNet/labels: [_]

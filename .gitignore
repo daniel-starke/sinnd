@@ -1,1 +1,4 @@
 /target
+/kb-cache
+/kb-review
+__pycache__/

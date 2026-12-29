@@ -5,9 +5,9 @@ is part of the source tree or of the built apps, each under its own terms.
 
 ## fdlibm (ported source)
 
-`crates/sinnd/src/statics/math.rs` ports `exp`, `expm1`, `log`, `sin`, `cos` and `tanh` from the
-fdlibm versions of FreeBSD and musl, so static float functions give the same bits on every
-platform:
+`crates/sinnd/src/statics/math.rs` ports `exp`, `expm1`, `log`, `sin`, `cos`, `tanh`, `atan` and
+`atan2` from the fdlibm versions of FreeBSD and musl, so static float functions give the same bits
+on every platform:
 
 ```
 Copyright (C) 1993-2004 by Sun Microsystems, Inc. All rights reserved.

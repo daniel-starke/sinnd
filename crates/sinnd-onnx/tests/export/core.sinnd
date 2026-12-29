@@ -13,6 +13,39 @@ model Arithmetic(a: [N, 4], b: [N, 4], m: [4, 3]) -> (s, d, p, q, r, t, u, v, w)
     w = Identity(a)
 }
 
+model Angles(a: [N, 4], b: [N, 4]) -> (t, u, v) {
+    t = atan(a)
+    u = atan2(a, b)
+    v = atan2(a, 2.0) * atan2(1.0, -1.0)
+}
+
+model Rounding(a: [N, 4], @dtype(:int64) k: [N, 4]) -> (f, c, r, s, t) {
+    f = floor(a)
+    c = ceil(a) .+ ceil(2.5)
+    r = round(a / 0.5) * round(2.5)
+    s = sign(a) * sign(-2.0)
+    t = sign(k)
+}
+
+model LinearAlgebra(m: [N, 3, 3], w: [4, 4]) -> (d, i, j) {
+    d = Det(m)
+    i = Inverse(m)
+    j = Inverse(w)
+}
+
+model SymbolicFloats(x: [N, W]) -> (y, z) {
+    # spec §7.4: static floats of symbolic dims are scalars computed at run time (interop §3.3)
+    y = x * (2.0 / (W - 1)) .+ sqrt(N) .- W ÷ 2.0 .+ W % 1.5
+    z = x .^ max(W, 2.5) .- -(N ^ 0.5)
+}
+
+model RoundedDims(x: [N, T, 4]) -> (y, z, r) {
+    # interop §3.3: `÷`, `cdiv` and `%` of symbolic dims
+    y = x[:, 0:T ÷ 2] .+ zeros([(T + 1) ÷ 3 + 1, 1, 4])[0:1]
+    z = arange(cdiv(T, 3) + cdiv(T + N, 2), step=1.0)
+    r = zeros([T % 3 + 1, N])
+}
+
 model Logic(a: [N, 4], b: [N, 4]) -> (e, ne, lt, le, gt, ge, both, either, neither, sel) {
     e = a .== b
     ne = a .!= b
@@ -61,6 +94,30 @@ model Reductions(x: [N, 4, 6], flags: [N, 4]) -> (s, m, mx, mn, all, am, an, any
     every = All(flags .> 0.5)
 }
 
+model KeptDims(x: [N, 4, 6], flags: [N, 4]) -> (s, m, mx, mn, every, any) {
+    s = Sum(x, axes=(1, 2), keepdims=true)
+    m = Mean(x, axes=-1, keepdims=true)
+    mx = Max(x, keepdims=true)
+    mn = Min(x, axes=(0, -1), keepdims=true)
+    every = All(flags .> 0.5, keepdims=true)
+    any = Any(flags .> 0.5, axes=1, keepdims=true)
+}
+
+model Rearranging(x: [N, 12, 6, 10]; heads: int = 3) -> (w, t, s, u, o) {
+    # spec §7.5: reshape, transpose and reshape, each only where it changes something
+    let M = 2
+    w = Rearrange(x, [B, (Gh, heads), (Gw, M), C], [B, (Gh, Gw), (heads, M), C])
+    t = Rearrange(x, [B, C1, H1, W1], [B, H1, W1, C1])
+    s = Rearrange(t, [B, H1, W1, C1], [B, 1, (H1, W1), C1])
+    u = Rearrange(x, [L..., (P, M)], [M, L..., P])
+    o = Rearrange(s, [B, 1, T, C1], [B, T, C1])
+}
+
+model Selection(x: [N, 4, 6]) -> (top, picked, low, at) {
+    (top, picked) = TopK(x, k=2)
+    (low, at) = TopK(x, k=3, axis=1, largest=false)
+}
+
 model Constructors(x: [N, 3]) -> (z, o, fl, fb, ar, k, zl, ol, n) {
     z = zeros([N, 3])
     o = ones([2, 3])
@@ -73,6 +130,91 @@ model Constructors(x: [N, 3]) -> (z, o, fl, fb, ar, k, zl, ol, n) {
     n = x .* 2 .+ 1
 }
 
+model Ranges(x: [N, T], w: [N, 3]) -> (a, b, c, d, e, f) {
+    # floats if any argument is a float, so that the division of positions is exact
+    a = arange(T, step=1.0) / T
+    b = w .* (arange(6.0, start=1, step=2) / 4)
+    c = arange(T, step=2)
+    d = arange(-1, start=T - 1, step=-1)
+    e = arange(0.0, start=2.0, step=-0.5)
+    f = Where(x .> 0.0, 1, 0.5)
+}
+
+model RoundedIndices(x: [N, 8], t: [K]) -> (a, b, c, d) {
+    # interop §2.3: casts of rounded values to indices are not reported
+    a = Gather(x, floor(t), axis=1)
+    b = Gather(x, Reshape(min(max(ceil(t) - 1, 0), 7.0), [1, K]), axis=1)
+    c = Gather(x, (round(t) .+ arange(K, step=1.0) * 2)[0:1], axis=1)
+    d = ScatterND(x, Stack(round(t), zeros([K]), axis=1), t)
+}
+
+layer PickRows(x: [R, C], rows: [K]) -> (y: [K, C]) {
+    y = Gather(x, rows)
+}
+
+model IndexConstants(x: [4, 3], @dtype(:int64) key: [K]) -> (direct, through, looked_up, both) {
+    rows = const((2, 0))
+    direct = Gather(x, rows)
+    through = PickRows(x, rows)
+    # interop §2.3 rule 4: an index table stays an integer through ops that only move its values
+    table = const((3, 0, 2, 1, 1, 0))
+    looked_up = Gather(x, Gather(Permute(Reshape(table, [2, 3]), (1, 0)), key)[:, 1])
+    # a table that is also used as numbers is a float
+    numbers = const((1, 2, 0))
+    both = Gather(numbers, key) .* x[0:1, 1]
+}
+
+model PickedElements(x: [N, 4, 6], @dtype(:int64) rows: [K, 4, 6]) -> (first, best, order) {
+    first = GatherElements(x, rows)
+    (_, at) = TopK(x, k=2)
+    best = GatherElements(x .^ 2, at, axis=-1)
+    order = GatherElements(x, ArgSort(x, axis=1), axis=1)
+}
+
+model Scatter(canvas: [6, 4], @dtype(:int64) cells: [P, 1], features: [P, 4]) -> (y, s) {
+    y = ScatterND(canvas, cells, features)
+    s = ScatterND(canvas, const(((0, 1), (2, 3))), const((1.0, 2.0)), reduction=:add)
+}
+
 model Slicing(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y) {
     y: [N, _] = Slice(x, starts, ends)
+}
+
+model Noise(x: [N, 3, 4]) -> (u, n, ul, nl) {
+    u = random_uniform(shape=[2, 3], low=-1.0, high=1.0, seed=7.0)
+    n = random_normal(shape=[2, 3])
+    ul = random_uniform_like(x)
+    nl = random_normal_like(x, mean=1.0, scale=0.5, seed=3.0)
+}
+
+model RuntimeDims(x: [N, 8], @dtype(:int64) starts: [1], @dtype(:int64) ends: [1]) -> (y, z) {
+    """spec §7.4: dims `_` of op outputs are computed at run time (interop §3.3)."""
+    part: [N, _] = Slice(x, starts, ends, axes=const((1,)))
+    let M = size(part, 1)
+    y = Reshape(arange(M), [1, M])
+    z = zeros([M + 1, 2])
+}
+
+model IntegerOps(@dtype(:int64) a: [N, 4], @dtype(:int64) b: [4]) -> (q, r, both, any, one, flipped, up, down) {
+    q = FloorDiv(a, b)
+    r = Mod(a, b)
+    both = BitwiseAnd(a, b)
+    any = BitwiseOr(a, 255)
+    one = BitwiseXor(a, b)
+    flipped = BitwiseNot(a)
+    up = BitShift(a, b, direction=:left)
+    down = BitShift(a, 3, direction=:right)
+}
+
+model Sorting(@dtype(:int64) codes: [P]) -> (order, down, values, first, inverse, counts, sums) {
+    order = ArgSort(codes)
+    down = ArgSort(Reshape(codes, [1, P]), axis=1, descending=true)
+    (values, first, inverse, counts) = Unique(codes)
+    sums = ScatterND(zeros_like(values), Unsqueeze(inverse, axis=1), codes, reduction=:add)
+}
+
+model RunningSum(x: [N, 5]) -> (y, e, r) {
+    y = CumSum(x, axis=1)
+    e = CumSum(x, exclusive=true)
+    r = CumSum(x, axis=-1, reverse=true)
 }

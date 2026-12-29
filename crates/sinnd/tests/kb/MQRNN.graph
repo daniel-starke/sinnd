@@ -1,0 +1,62 @@
+model MQRNN
+  doc "\n    Quantiles of the next `K` values, in the setting for the price of electricity in GEFCom2014. `known` holds what\n    is known about past and future hours, and every hour reads the values of the `lags` hours before it. Training forecasts from all `T` hours at once, with `forks` = T.\n    "
+  hparam K = 24
+  hparam lags = 168
+  hparam features = 6
+  hparam hidden = 30
+  hparam summary = 0
+  hparam context = 10
+  hparam local_hidden = 30
+  hparam quantiles = 5
+  hparam forks = 1
+  input MQRNN/earlier: [N, 168]
+  input MQRNN/target: [N, T]
+  input MQRNN/known: [N, T + 24, 6]
+  op MQRNN/Concat = Concat(xs=MQRNN/earlier, xs=MQRNN/target; axis=1) -> MQRNN/Concat: [N, T + 168]
+  op MQRNN/Unsqueeze = Unsqueeze(x=MQRNN/Concat; axis=2) -> MQRNN/Unsqueeze: [N, T + 168, 1]
+  layer MQRNN/Windows = Windows(x=MQRNN/Unsqueeze; first=0, count=T, length=169) -> MQRNN/Windows/y
+    op MQRNN/Windows/arange = arange(; stop=T, start=0, step=1) -> MQRNN/Windows/arange: [T]
+    op MQRNN/Windows/Unsqueeze = Unsqueeze(x=MQRNN/Windows/arange; axis=1) -> MQRNN/Windows/Unsqueeze: [T, 1]
+    op MQRNN/Windows/arange#2 = arange(; stop=169, start=0, step=1) -> MQRNN/Windows/arange#2: [169]
+    op MQRNN/Windows/Add = Add ".+"(a=MQRNN/Windows/Unsqueeze, b=MQRNN/Windows/arange#2) -> MQRNN/Windows/Add: [T, 169]
+    const MQRNN/Windows/Const = 0 -> MQRNN/Windows/Const: []
+    op MQRNN/Windows/rows = Add ".+"(a=MQRNN/Windows/Add, b=MQRNN/Windows/Const) -> MQRNN/Windows/rows: [T, 169]
+    op MQRNN/Windows/y = Gather(x=MQRNN/Unsqueeze, indices=MQRNN/Windows/rows; axis=1) -> MQRNN/Windows/y: [N, T, 169, 1]
+  index MQRNN/values = MQRNN/Windows/y[..., 0] -> MQRNN/values: [N, T, 169]
+  index MQRNN/Index = MQRNN/known[:, 0:(T)] -> MQRNN/Index: [N, T, 6]
+  op MQRNN/Concat#2 = Concat(xs=MQRNN/values, xs=MQRNN/Index; axis=2) -> MQRNN/Concat#2: [N, T, 175]
+  layer MQRNN/Encoder = Encoder(x=MQRNN/Concat#2; hidden=30, summary=0) -> MQRNN/Encoder/LSTM:ys
+    param Encoder/LSTM.weight_ih -> MQRNN/Encoder/LSTM/weight_ih: [175, 120]
+    param Encoder/LSTM.weight_hh -> MQRNN/Encoder/LSTM/weight_hh: [30, 120]
+    param Encoder/LSTM.bias_ih -> MQRNN/Encoder/LSTM/bias_ih: [120]
+    param Encoder/LSTM.bias_hh -> MQRNN/Encoder/LSTM/bias_hh: [120]
+    op MQRNN/Encoder/LSTM = LSTM(x=MQRNN/Concat#2, h0=nothing, c0=nothing; hidden=30, use_bias=true, direction=:forward) params(weight_ih=MQRNN/Encoder/LSTM/weight_ih, weight_hh=MQRNN/Encoder/LSTM/weight_hh, bias_ih=MQRNN/Encoder/LSTM/bias_ih, bias_hh=MQRNN/Encoder/LSTM/bias_hh) -> MQRNN/Encoder/LSTM:ys: [N, T, 30], MQRNN/Encoder/LSTM:h: [N, 30], MQRNN/Encoder/LSTM:c: [N, 30]
+  layer MQRNN/Windows#2 = Windows(x=MQRNN/known; first=T, count=1, length=24) -> MQRNN/Windows#2/y
+    op MQRNN/Windows#2/arange = arange(; stop=1, start=0, step=1) -> MQRNN/Windows#2/arange: [1]
+    op MQRNN/Windows#2/Unsqueeze = Unsqueeze(x=MQRNN/Windows#2/arange; axis=1) -> MQRNN/Windows#2/Unsqueeze: [1, 1]
+    op MQRNN/Windows#2/arange#2 = arange(; stop=24, start=0, step=1) -> MQRNN/Windows#2/arange#2: [24]
+    op MQRNN/Windows#2/Add = Add ".+"(a=MQRNN/Windows#2/Unsqueeze, b=MQRNN/Windows#2/arange#2) -> MQRNN/Windows#2/Add: [1, 24]
+    const MQRNN/Windows#2/Const = T -> MQRNN/Windows#2/Const: []
+    op MQRNN/Windows#2/rows = Add ".+"(a=MQRNN/Windows#2/Add, b=MQRNN/Windows#2/Const) -> MQRNN/Windows#2/rows: [1, 24]
+    op MQRNN/Windows#2/y = Gather(x=MQRNN/known, indices=MQRNN/Windows#2/rows; axis=1) -> MQRNN/Windows#2/y: [N, 1, 24, 6]
+  index MQRNN/Index#2 = MQRNN/Encoder/LSTM:ys[:, (T - 1):(T)] -> MQRNN/Index#2: [N, 1, 30]
+  layer MQRNN/Decoder = Decoder(h=MQRNN/Index#2, future=MQRNN/Windows#2/y; context=10, local_hidden=30, quantiles=5) -> MQRNN/Decoder/y#2
+    rearrange MQRNN/Decoder/Rearrange = MQRNN/Windows#2/y [N=N, F=1, K=24, C=6] -> [N=N, F=1, (K=24, C=6)] -> MQRNN/Decoder/Rearrange: [N, 1, 144]
+    op MQRNN/Decoder/everything = Concat(xs=MQRNN/Index#2, xs=MQRNN/Decoder/Rearrange; axis=2) -> MQRNN/Decoder/everything: [N, 1, 174]
+    param Decoder/Linear.weight -> MQRNN/Decoder/Linear/weight: [174, 250]
+    param Decoder/Linear.bias -> MQRNN/Decoder/Linear/bias: [250]
+    op MQRNN/Decoder/Linear = Linear(x=MQRNN/Decoder/everything; out=250, use_bias=true) params(weight=MQRNN/Decoder/Linear/weight, bias=MQRNN/Decoder/Linear/bias) -> MQRNN/Decoder/Linear: [N, 1, 250]
+    op MQRNN/Decoder/contexts = ReLU(x=MQRNN/Decoder/Linear) -> MQRNN/Decoder/contexts: [N, 1, 250]
+    rearrange MQRNN/Decoder/contexts#2 = MQRNN/Decoder/contexts [N=N, F=1, (hours=25, context=10)] -> [N=N, F=1, hours=25, context=10] -> MQRNN/Decoder/contexts#2: [N, 1, 25, 10]
+    index MQRNN/Decoder/Index = MQRNN/Decoder/contexts#2[:, :, 24:25] -> MQRNN/Decoder/Index: [N, 1, 1, 10]
+    op MQRNN/Decoder/common = Expand(x=MQRNN/Decoder/Index; shape=[N, 1, 24, 10]) -> MQRNN/Decoder/common: [N, 1, 24, 10]
+    index MQRNN/Decoder/Index#2 = MQRNN/Decoder/contexts#2[:, :, 0:24] -> MQRNN/Decoder/Index#2: [N, 1, 24, 10]
+    op MQRNN/Decoder/Concat = Concat(xs=MQRNN/Decoder/Index#2, xs=MQRNN/Decoder/common, xs=MQRNN/Windows#2/y; axis=3) -> MQRNN/Decoder/Concat: [N, 1, 24, 26]
+    param Decoder/Linear#2.weight -> MQRNN/Decoder/Linear#2/weight: [26, 30]
+    param Decoder/Linear#2.bias -> MQRNN/Decoder/Linear#2/bias: [30]
+    op MQRNN/Decoder/Linear#2 = Linear(x=MQRNN/Decoder/Concat; out=30, use_bias=true) params(weight=MQRNN/Decoder/Linear#2/weight, bias=MQRNN/Decoder/Linear#2/bias) -> MQRNN/Decoder/Linear#2: [N, 1, 24, 30]
+    op MQRNN/Decoder/y = ReLU(x=MQRNN/Decoder/Linear#2) -> MQRNN/Decoder/y: [N, 1, 24, 30]
+    param Decoder/y#2.weight -> MQRNN/Decoder/y#2/weight: [30, 5]
+    param Decoder/y#2.bias -> MQRNN/Decoder/y#2/bias: [5]
+    op MQRNN/Decoder/y#2 = Linear(x=MQRNN/Decoder/y; out=5, use_bias=true) params(weight=MQRNN/Decoder/y#2/weight, bias=MQRNN/Decoder/y#2/bias) -> MQRNN/Decoder/y#2: [N, 1, 24, 5]
+  output forecasts = MQRNN/Decoder/y#2: [N, 1, 24, 5]

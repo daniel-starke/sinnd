@@ -319,6 +319,41 @@ fn checks_asserts_with_concrete_values_12_9() {
 }
 
 #[test]
+fn warns_about_undecidable_dims_of_shared_instances_9_2() {
+	let model = |first: &str, second: &str, body: &str| {
+		format!(
+			"import std.nn\n\nlayer Norm(x: [N, T, D]) -> (y: [N, T, D]) {{\n    y = LayerNorm(x)\n}}\n\nmodel M(a: {first}, b: {second}) -> (p, q) {{\n{body}    p = f(a)\n    q = f(b)\n}}\n"
+		)
+	};
+	let norm = "    let f = LayerNorm\n";
+	for (first, second, body, expected) in [
+		("[N, 32, 8]", "[N, T, 8]", norm, vec![Code::UndecidableSharedDim]),
+		("[N, T, 8]", "[N, L, 8]", norm, vec![Code::UndecidableSharedDim]),
+		("[N, T, 8]", "[N, T, 8]", norm, vec![]),
+		// the parameters of these depend on the last dim only
+		("[N, 32, 8]", "[N, T, 8]", "    let f = Norm\n", vec![]),
+		("[N, 32, 8]", "[M, T, 8]", "    let f = Linear(; out=4)\n", vec![]),
+	] {
+		let (_, codes, rendered) = run(&model(first, second, body), &[]);
+		assert_eq!(codes, expected, "{first} {second} {body}: {rendered}");
+	}
+}
+
+#[test]
+fn shared_instances_trace_loop_variables_9_2() {
+	let model = |second: &str| {
+		format!(
+			"import std.nn\n\nlayer L(x: [N, T, D]) -> (y: [N, T, D]) {{\n    y = x\n    for i in 0:3 {{\n        if i % 2 == 0 {{\n            y = Linear(y, out=D)\n        }}\n    }}\n}}\n\nmodel M(a: [N, 6, 8], b: {second}) -> (p, q) {{\n    let l = L\n    p = l(a)\n    q = l(b)\n}}\n"
+		)
+	};
+	// the condition does not depend on `T`, so `T` binds anew
+	for second in ["[N, S, 8]", "[N, 5, 8]"] {
+		let (_, codes, rendered) = run(&model(second), &[]);
+		assert_eq!(codes, vec![], "{rendered}");
+	}
+}
+
+#[test]
 fn elaboration_is_deterministic() {
 	let text = "import std.nn\n\nmodel M(x: [N, 4]) -> (y) {\n    let l = Linear(; out=4)\n    for i in 0:3 {\n        x = l(ReLU(Linear(x, out=4)))\n    }\n    y = x\n}\n";
 	assert_eq!(graph(text), graph(text));
@@ -397,7 +432,7 @@ fn op_params_keep_annotations_and_docstrings_13() {
 
 #[test]
 fn op_errors_in_layer_bodies_name_the_instance() {
-	let text = "import std.nn\n\nlayer L(x: [N, C, H, W]; groups: int) -> y {\n    y = Conv2d(x, out=4, kernel=1, groups=groups)\n}\n\nmodel M(x: [N, 3, 8, 8]) -> (y) {\n    y = L(x, groups=2)\n}\n";
+	let text = "import std.nn\n\nlayer L(x: [N, C, H, W]; groups: int) -> y {\n    y = Conv(x, out=4, kernel=1, groups=groups)\n}\n\nmodel M(x: [N, 3, 8, 8]) -> (y) {\n    y = L(x, groups=2)\n}\n";
 	let rendered = rejects(text, &[], Code::AssertionFailed);
 	assert!(rendered.contains("in `M/L`"), "{rendered}");
 }
@@ -476,13 +511,10 @@ fn elaborates_one_op_call() {
 	use crate::statics::Int;
 	let x = ShapeValue::Ranked(vec![Int::symbol("N"), 3.into(), 8.into(), 8.into()]);
 	let hparams = [("out", Value::Int(4.into())), ("kernel", Value::Int(3.into()))];
-	let dumped = op_call(StdModule::Nn, "Conv2d", &[LayerInput::Tensor(x.clone())], &hparams);
-	assert!(
-		dumped.contains("param Conv2d.weight -> Conv2d/Conv2d/weight: [4, 3, 3, 3]"),
-		"{dumped}"
-	);
-	assert!(dumped.contains("-> Conv2d/Conv2d: [N, 4, 6, 6]"), "{dumped}");
-	assert!(dumped.contains("output y = Conv2d/Conv2d: [N, 4, 6, 6]"), "{dumped}");
+	let dumped = op_call(StdModule::Nn, "Conv", &[LayerInput::Tensor(x.clone())], &hparams);
+	assert!(dumped.contains("param Conv.weight -> Conv/Conv/weight: [4, 3, 3, 3]"), "{dumped}");
+	assert!(dumped.contains("-> Conv/Conv: [N, 4, 6, 6]"), "{dumped}");
+	assert!(dumped.contains("output y = Conv/Conv: [N, 4, 6, 6]"), "{dumped}");
 	let parts = LayerInput::Variadic(vec![x.clone(), x]);
 	let dumped = op_call(StdModule::Core, "Concat", &[parts], &[("axis", Value::Int(1.into()))]);
 	assert!(dumped.contains("output y = Concat/Concat: [N, 6, 8, 8]"), "{dumped}");

@@ -1,0 +1,73 @@
+model YouTubeCandidates
+  doc "\n    Candidate generation (Figure 3): finds the k videos a user most likely watches next. `watched` and `searched`\n    hold the last videos and search terms, `numbers` gender, logged in or not, age and the age of the example,\n    which is 0 in use.\n    "
+  hparam videos = 1000000
+  hparam tokens = 1000000
+  hparam regions = 250
+  hparam devices = 50
+  hparam dim = 256
+  hparam small = 16
+  hparam widths = (1024, 512, 256)
+  hparam k = 300
+  input YouTubeCandidates/watched: [N, W] @dtype(:int64)
+  input YouTubeCandidates/searched: [N, S] @dtype(:int64)
+  input YouTubeCandidates/region: [N] @dtype(:int64)
+  input YouTubeCandidates/device: [N] @dtype(:int64)
+  input YouTubeCandidates/numbers: [N, 4]
+  param Embedding.weight -> YouTubeCandidates/Embedding/weight: [1000000, 256]
+  op YouTubeCandidates/Embedding = Embedding(tokens=YouTubeCandidates/watched; num=1000000, dim=256) params(weight=YouTubeCandidates/Embedding/weight) -> YouTubeCandidates/Embedding: [N, W, 256]
+  layer YouTubeCandidates/Average = Average(vectors=YouTubeCandidates/Embedding, ids=YouTubeCandidates/watched) -> YouTubeCandidates/Average/y
+    const YouTubeCandidates/Average/Const = 0 -> YouTubeCandidates/Average/Const: []
+    op YouTubeCandidates/Average/Greater = Greater ".>"(a=YouTubeCandidates/watched, b=YouTubeCandidates/Average/Const) -> YouTubeCandidates/Average/Greater: [N, W]
+    const YouTubeCandidates/Average/Const#2 = 1.0 -> YouTubeCandidates/Average/Const#2: []
+    const YouTubeCandidates/Average/Const#3 = 0.0 -> YouTubeCandidates/Average/Const#3: []
+    op YouTubeCandidates/Average/known = Where(condition=YouTubeCandidates/Average/Greater, a=YouTubeCandidates/Average/Const#2, b=YouTubeCandidates/Average/Const#3) -> YouTubeCandidates/Average/known: [N, W]
+    op YouTubeCandidates/Average/Unsqueeze = Unsqueeze(x=YouTubeCandidates/Average/known; axis=2) -> YouTubeCandidates/Average/Unsqueeze: [N, W, 1]
+    op YouTubeCandidates/Average/Mul = Mul ".*"(a=YouTubeCandidates/Embedding, b=YouTubeCandidates/Average/Unsqueeze) -> YouTubeCandidates/Average/Mul: [N, W, 256]
+    op YouTubeCandidates/Average/total = Sum(x=YouTubeCandidates/Average/Mul; axes=(1,), keepdims=false) -> YouTubeCandidates/Average/total: [N, 256]
+    op YouTubeCandidates/Average/Sum = Sum(x=YouTubeCandidates/Average/known; axes=(1,), keepdims=true) -> YouTubeCandidates/Average/Sum: [N, 1]
+    const YouTubeCandidates/Average/Const#4 = 1.0 -> YouTubeCandidates/Average/Const#4: []
+    op YouTubeCandidates/Average/max = max(a=YouTubeCandidates/Average/Sum, b=YouTubeCandidates/Average/Const#4) -> YouTubeCandidates/Average/max: [N, 1]
+    op YouTubeCandidates/Average/y = Div "./"(a=YouTubeCandidates/Average/total, b=YouTubeCandidates/Average/max) -> YouTubeCandidates/Average/y: [N, 256]
+  param Embedding#2.weight -> YouTubeCandidates/Embedding#2/weight: [1000000, 256]
+  op YouTubeCandidates/Embedding#2 = Embedding(tokens=YouTubeCandidates/searched; num=1000000, dim=256) params(weight=YouTubeCandidates/Embedding#2/weight) -> YouTubeCandidates/Embedding#2: [N, S, 256]
+  layer YouTubeCandidates/Average#2 = Average(vectors=YouTubeCandidates/Embedding#2, ids=YouTubeCandidates/searched) -> YouTubeCandidates/Average#2/y
+    const YouTubeCandidates/Average#2/Const = 0 -> YouTubeCandidates/Average#2/Const: []
+    op YouTubeCandidates/Average#2/Greater = Greater ".>"(a=YouTubeCandidates/searched, b=YouTubeCandidates/Average#2/Const) -> YouTubeCandidates/Average#2/Greater: [N, S]
+    const YouTubeCandidates/Average#2/Const#2 = 1.0 -> YouTubeCandidates/Average#2/Const#2: []
+    const YouTubeCandidates/Average#2/Const#3 = 0.0 -> YouTubeCandidates/Average#2/Const#3: []
+    op YouTubeCandidates/Average#2/known = Where(condition=YouTubeCandidates/Average#2/Greater, a=YouTubeCandidates/Average#2/Const#2, b=YouTubeCandidates/Average#2/Const#3) -> YouTubeCandidates/Average#2/known: [N, S]
+    op YouTubeCandidates/Average#2/Unsqueeze = Unsqueeze(x=YouTubeCandidates/Average#2/known; axis=2) -> YouTubeCandidates/Average#2/Unsqueeze: [N, S, 1]
+    op YouTubeCandidates/Average#2/Mul = Mul ".*"(a=YouTubeCandidates/Embedding#2, b=YouTubeCandidates/Average#2/Unsqueeze) -> YouTubeCandidates/Average#2/Mul: [N, S, 256]
+    op YouTubeCandidates/Average#2/total = Sum(x=YouTubeCandidates/Average#2/Mul; axes=(1,), keepdims=false) -> YouTubeCandidates/Average#2/total: [N, 256]
+    op YouTubeCandidates/Average#2/Sum = Sum(x=YouTubeCandidates/Average#2/known; axes=(1,), keepdims=true) -> YouTubeCandidates/Average#2/Sum: [N, 1]
+    const YouTubeCandidates/Average#2/Const#4 = 1.0 -> YouTubeCandidates/Average#2/Const#4: []
+    op YouTubeCandidates/Average#2/max = max(a=YouTubeCandidates/Average#2/Sum, b=YouTubeCandidates/Average#2/Const#4) -> YouTubeCandidates/Average#2/max: [N, 1]
+    op YouTubeCandidates/Average#2/y = Div "./"(a=YouTubeCandidates/Average#2/total, b=YouTubeCandidates/Average#2/max) -> YouTubeCandidates/Average#2/y: [N, 256]
+  param place.weight -> YouTubeCandidates/place/weight: [250, 16]
+  op YouTubeCandidates/place = Embedding(tokens=YouTubeCandidates/region; num=250, dim=16) params(weight=YouTubeCandidates/place/weight) -> YouTubeCandidates/place: [N, 16]
+  param Embedding#3.weight -> YouTubeCandidates/Embedding#3/weight: [50, 16]
+  op YouTubeCandidates/Embedding#3 = Embedding(tokens=YouTubeCandidates/device; num=50, dim=16) params(weight=YouTubeCandidates/Embedding#3/weight) -> YouTubeCandidates/Embedding#3: [N, 16]
+  op YouTubeCandidates/Concat = Concat(xs=YouTubeCandidates/Average/y, xs=YouTubeCandidates/Average#2/y, xs=YouTubeCandidates/place, xs=YouTubeCandidates/Embedding#3, xs=YouTubeCandidates/numbers; axis=1) -> YouTubeCandidates/Concat: [N, 548]
+  layer YouTubeCandidates/Tower = Tower(x=YouTubeCandidates/Concat; widths=(1024, 512, 256)) -> YouTubeCandidates/Tower/for[2]/y
+    for YouTubeCandidates/Tower/for × 3
+      iteration YouTubeCandidates/Tower/for[0]
+        param Tower/for[0]/Linear.weight -> YouTubeCandidates/Tower/for[0]/Linear/weight: [548, 1024]
+        param Tower/for[0]/Linear.bias -> YouTubeCandidates/Tower/for[0]/Linear/bias: [1024]
+        op YouTubeCandidates/Tower/for[0]/Linear = Linear(x=YouTubeCandidates/Concat; out=1024, use_bias=true) params(weight=YouTubeCandidates/Tower/for[0]/Linear/weight, bias=YouTubeCandidates/Tower/for[0]/Linear/bias) -> YouTubeCandidates/Tower/for[0]/Linear: [N, 1024]
+        op YouTubeCandidates/Tower/for[0]/y = ReLU(x=YouTubeCandidates/Tower/for[0]/Linear) -> YouTubeCandidates/Tower/for[0]/y: [N, 1024]
+      iteration YouTubeCandidates/Tower/for[1]
+        param Tower/for[1]/Linear.weight -> YouTubeCandidates/Tower/for[1]/Linear/weight: [1024, 512]
+        param Tower/for[1]/Linear.bias -> YouTubeCandidates/Tower/for[1]/Linear/bias: [512]
+        op YouTubeCandidates/Tower/for[1]/Linear = Linear(x=YouTubeCandidates/Tower/for[0]/y; out=512, use_bias=true) params(weight=YouTubeCandidates/Tower/for[1]/Linear/weight, bias=YouTubeCandidates/Tower/for[1]/Linear/bias) -> YouTubeCandidates/Tower/for[1]/Linear: [N, 512]
+        op YouTubeCandidates/Tower/for[1]/y = ReLU(x=YouTubeCandidates/Tower/for[1]/Linear) -> YouTubeCandidates/Tower/for[1]/y: [N, 512]
+      iteration YouTubeCandidates/Tower/for[2]
+        param Tower/for[2]/Linear.weight -> YouTubeCandidates/Tower/for[2]/Linear/weight: [512, 256]
+        param Tower/for[2]/Linear.bias -> YouTubeCandidates/Tower/for[2]/Linear/bias: [256]
+        op YouTubeCandidates/Tower/for[2]/Linear = Linear(x=YouTubeCandidates/Tower/for[1]/y; out=256, use_bias=true) params(weight=YouTubeCandidates/Tower/for[2]/Linear/weight, bias=YouTubeCandidates/Tower/for[2]/Linear/bias) -> YouTubeCandidates/Tower/for[2]/Linear: [N, 256]
+        op YouTubeCandidates/Tower/for[2]/y = ReLU(x=YouTubeCandidates/Tower/for[2]/Linear) -> YouTubeCandidates/Tower/for[2]/y: [N, 256]
+  param scores.weight -> YouTubeCandidates/scores/weight: [256, 1000000]
+  op YouTubeCandidates/scores = Linear(x=YouTubeCandidates/Tower/for[2]/y; out=1000000, use_bias=false) params(weight=YouTubeCandidates/scores/weight) -> YouTubeCandidates/scores: [N, 1000000]
+  op YouTubeCandidates/TopK = TopK(x=YouTubeCandidates/scores; k=300, axis=-1, largest=true) -> YouTubeCandidates/TopK:values: [N, 300], YouTubeCandidates/TopK:indices: [N, 300]
+  op YouTubeCandidates/probability = Softmax(x=YouTubeCandidates/scores; axis=1) -> YouTubeCandidates/probability: [N, 1000000]
+  output best = YouTubeCandidates/TopK:indices: [N, 300]
+  output probability = YouTubeCandidates/probability: [N, 1000000]

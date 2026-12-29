@@ -15,7 +15,7 @@ use sinnd::diag::Code;
 use sinnd::interop::{annotation, arguments, evaluate};
 use sinnd::modules::{DefinitionId, ModuleKey, StdModule};
 use sinnd::source::Span;
-use sinnd::statics::{Int, Value};
+use sinnd::statics::{FloatValue, Int, Value};
 
 /// How an op is exported.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,8 +55,14 @@ fn string_of(value: &Value) -> Option<&str> {
 }
 
 impl Exporter<'_> {
-	/// The mapping of an op (interop §2.2, §4.4, §4.6).
-	pub fn mapping(&mut self, unit: &Unit, definition: DefinitionId, span: Span) -> Lower<Mapping> {
+	/// The mapping of an op call with the static `names` of the call (interop §2.2, §4.4, §4.6).
+	pub fn mapping(
+		&mut self,
+		unit: &Unit,
+		definition: DefinitionId,
+		names: &[(String, Value)],
+		span: Span,
+	) -> Lower<Mapping> {
 		let Some(op) = unit.program.definition(definition) else {
 			return Err(self.error(Code::ExportUnsupported, span, "the op has no definition"));
 		};
@@ -91,6 +97,29 @@ impl Exporter<'_> {
 			};
 			if domain == "ai.onnx" {
 				domain.clear();
+			}
+			// interop §2.2: hyper-parameters whose meaning differs from the operator's
+			if let Some(condition) = annotation(op, "onnx_decompose_if") {
+				let condition_args = arguments(condition);
+				let [(None, expr)] = condition_args.as_slice() else {
+					return Err(self.error(
+						Code::InvalidInteropAnnotation,
+						condition.span,
+						"`@onnx_decompose_if` needs one condition",
+					));
+				};
+				match self.annotation_value(unit, definition, names, expr)? {
+					Value::Bool(Some(true)) if has_decomposition => return Ok(decompose(std)),
+					Value::Bool(Some(true)) => return self.custom(&name, String::new(), span),
+					Value::Bool(Some(false)) => {}
+					_ => {
+						return Err(self.error(
+							Code::InvalidInteropAnnotation,
+							expr.span,
+							"the condition of `@onnx_decompose_if` must be a static `bool`",
+						));
+					}
+				}
 			}
 			if domain.is_empty() {
 				// interop §2.2: `version` is the opset that introduced the op
@@ -267,7 +296,7 @@ impl Exporter<'_> {
 		Ok(Some(match value {
 			Value::Nothing => return Ok(None),
 			Value::Int(Int::Concrete(int)) => AttributeProto::int(name, *int),
-			Value::Float(Some(float)) => AttributeProto::float(name, *float as f32),
+			Value::Float(FloatValue::Concrete(float)) => AttributeProto::float(name, *float as f32),
 			Value::Bool(Some(flag)) => AttributeProto::int(name, i64::from(*flag)),
 			Value::Str(text) | Value::Symbol(text) => AttributeProto::string(name, text),
 			Value::Shape(shape) => {
@@ -352,7 +381,7 @@ fn flatten(value: &Value, depth: usize, dims: &mut Vec<i64>, flat: &mut Vec<Valu
 
 fn float_of(value: &Value) -> Option<f32> {
 	match value {
-		Value::Float(Some(float)) => Some(*float as f32),
+		Value::Float(FloatValue::Concrete(float)) => Some(*float as f32),
 		Value::Int(Int::Concrete(int)) => Some(*int as f32),
 		_ => None,
 	}

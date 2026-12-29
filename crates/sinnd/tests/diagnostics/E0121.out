@@ -1,0 +1,6 @@
+E0121.sinnd:2:29: error[E0121]: `M` appears twice in the pattern
+  |
+2 |     y = Rearrange(x, [N, M, M], [N, M])
+  |                             ^
+  |                          - first here
+  = help: name every axis once; `assert` the sizes of axes that must be equal

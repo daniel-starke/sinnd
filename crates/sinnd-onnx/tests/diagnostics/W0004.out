@@ -2,3 +2,11 @@ W0004.sinnd:4:9: warning[W0004]: `Gather` needs `int64` here; casting `tokens` f
   |
 4 |     y = Embedding(tokens, num=10, dim=4)
   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+W0004.sinnd:6:9: warning[W0004]: `Gather` needs `int64` here; casting `M/Div` from `float`
+  |
+6 |     z = Gather(x, floor(x[0, :]) / 2, axis=1)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+W0004.sinnd:7:9: warning[W0004]: `Mul` needs `float` here; casting `M/Unsqueeze` from `int64`
+  |
+7 |     w = x .* Unsqueeze(step, axis=1)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^

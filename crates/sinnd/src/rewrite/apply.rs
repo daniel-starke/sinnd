@@ -411,7 +411,7 @@ pub(super) fn replace(
 	let new_node = NodeId(index);
 	graph.nodes.push(Node {
 		id,
-		kind: NodeKind::Layer { definition: rule, instance, hparams },
+		kind: NodeKind::Layer { definition: rule, instance, hparams, statics: Vec::new() },
 		parent: body,
 		children: moved.clone(),
 		inputs,

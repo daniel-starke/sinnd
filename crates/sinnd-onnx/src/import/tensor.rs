@@ -6,7 +6,7 @@
 use crate::onnx::{DataLocation, DataType, TensorProto};
 
 /// Most values of a tensor the importer reads.
-pub(crate) const MAX_READ_VALUES: usize = 1 << 16;
+pub const MAX_READ_VALUES: usize = 1 << 16;
 
 /// The values of a tensor, flat in row-major order.
 #[derive(Debug, Clone, PartialEq)]
@@ -34,7 +34,7 @@ pub(crate) struct TensorData {
 }
 
 /// The number of elements of `dims`; `None` for negative dims or an overflow.
-pub(crate) fn element_count(dims: &[i64]) -> Option<usize> {
+pub fn element_count(dims: &[i64]) -> Option<usize> {
 	dims.iter().try_fold(1usize, |count, &dim| count.checked_mul(usize::try_from(dim).ok()?))
 }
 
@@ -94,7 +94,7 @@ fn words<const N: usize>(raw: &[u8], count: usize) -> Option<Vec<[u8; N]>> {
 	if raw.len() != count.checked_mul(N)? {
 		return None;
 	}
-	Some(raw.chunks_exact(N).map(|chunk| chunk.try_into().unwrap_or([0; N])).collect())
+	Some(raw.as_chunks().0.to_vec())
 }
 
 fn raw(dtype: DataType, raw: &[u8], count: usize) -> Option<Elements> {

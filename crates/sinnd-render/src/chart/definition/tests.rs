@@ -201,3 +201,16 @@ fn repeat_annotations_show_the_argument_13() {
 		.collect();
 	assert_eq!(repeats, [Some("h".into()), Some("4".into()), Some("2 * h".into()), None]);
 }
+
+/// spec §13: `@dims(n)` evaluates with the symbolic shapes of the call; `?d` where the number of
+/// dims is not known.
+#[test]
+fn dims_annotations_use_the_shapes_of_the_call_13() {
+	let chart = definition(
+		"import std.nn\n\nlayer L(x: [N, C, H, W], v: [N, C, S...]) -> (y, z) {\n    y = Conv(x, out=C, kernel=3)\n    z = MaxPool(v, kernel=2)\n}\n",
+		"L",
+	);
+	let label = |id: &str| chart.item(chart.find(id).expect(id)).unwrap().label.clone();
+	assert_eq!(label("L/y"), "Conv2d");
+	assert_eq!(label("L/z"), "MaxPool?d");
+}

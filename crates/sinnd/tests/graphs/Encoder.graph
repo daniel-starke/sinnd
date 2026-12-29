@@ -11,8 +11,8 @@ model Encoder
       layer Encoder/for[0]/Block = Block(x=Encoder/x; heads=8, act=GELU) -> Encoder/for[0]/Block/y
         param for[0]/Block/LayerNorm.scale -> Encoder/for[0]/Block/LayerNorm/scale: [512]
         param for[0]/Block/LayerNorm.bias -> Encoder/for[0]/Block/LayerNorm/bias: [512]
-        op Encoder/for[0]/Block/LayerNorm = LayerNorm(x=Encoder/x; eps=1e-5) params(scale=Encoder/for[0]/Block/LayerNorm/scale, bias=Encoder/for[0]/Block/LayerNorm/bias) -> Encoder/for[0]/Block/LayerNorm: [N, T, 512]
-        layer Encoder/for[0]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[0]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, causal=false) -> Encoder/for[0]/Block/MultiHeadAttention/y
+        op Encoder/for[0]/Block/LayerNorm = LayerNorm(x=Encoder/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[0]/Block/LayerNorm/scale, bias=Encoder/for[0]/Block/LayerNorm/bias) -> Encoder/for[0]/Block/LayerNorm: [N, T, 512]
+        layer Encoder/for[0]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[0]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, kv_heads=8, causal=false, use_bias=true) -> Encoder/for[0]/Block/MultiHeadAttention/y
           param for[0]/Block/MultiHeadAttention.out_proj.weight -> Encoder/for[0]/Block/MultiHeadAttention/out_proj/weight: [512, 512]
           param for[0]/Block/MultiHeadAttention.out_proj.bias -> Encoder/for[0]/Block/MultiHeadAttention/out_proj/bias: [512]
           param for[0]/Block/MultiHeadAttention.v_proj.weight -> Encoder/for[0]/Block/MultiHeadAttention/v_proj/weight: [512, 512]
@@ -24,12 +24,12 @@ model Encoder
           op Encoder/for[0]/Block/MultiHeadAttention/q_proj = Linear(x=Encoder/for[0]/Block/LayerNorm; out=512, use_bias=true) shared for[0]/Block/MultiHeadAttention.q_proj params(weight=Encoder/for[0]/Block/MultiHeadAttention/q_proj/weight, bias=Encoder/for[0]/Block/MultiHeadAttention/q_proj/bias) -> Encoder/for[0]/Block/MultiHeadAttention/q_proj: [N, T, 512]
           op Encoder/for[0]/Block/MultiHeadAttention/k_proj = Linear(x=Encoder/for[0]/Block/LayerNorm; out=512, use_bias=true) shared for[0]/Block/MultiHeadAttention.k_proj params(weight=Encoder/for[0]/Block/MultiHeadAttention/k_proj/weight, bias=Encoder/for[0]/Block/MultiHeadAttention/k_proj/bias) -> Encoder/for[0]/Block/MultiHeadAttention/k_proj: [N, T, 512]
           op Encoder/for[0]/Block/MultiHeadAttention/v_proj = Linear(x=Encoder/for[0]/Block/LayerNorm; out=512, use_bias=true) shared for[0]/Block/MultiHeadAttention.v_proj params(weight=Encoder/for[0]/Block/MultiHeadAttention/v_proj/weight, bias=Encoder/for[0]/Block/MultiHeadAttention/v_proj/bias) -> Encoder/for[0]/Block/MultiHeadAttention/v_proj: [N, T, 512]
-          op Encoder/for[0]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[0]/Block/MultiHeadAttention/q_proj, k=Encoder/for[0]/Block/MultiHeadAttention/k_proj, v=Encoder/for[0]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, causal=false) -> Encoder/for[0]/Block/MultiHeadAttention/a: [N, T, 512]
+          op Encoder/for[0]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[0]/Block/MultiHeadAttention/q_proj, k=Encoder/for[0]/Block/MultiHeadAttention/k_proj, v=Encoder/for[0]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, kv_heads=8, causal=false, scale=nothing, softcap=0.0, window=nothing) -> Encoder/for[0]/Block/MultiHeadAttention/a: [N, T, 512]
           op Encoder/for[0]/Block/MultiHeadAttention/y = Linear(x=Encoder/for[0]/Block/MultiHeadAttention/a; out=512, use_bias=true) shared for[0]/Block/MultiHeadAttention.out_proj params(weight=Encoder/for[0]/Block/MultiHeadAttention/out_proj/weight, bias=Encoder/for[0]/Block/MultiHeadAttention/out_proj/bias) -> Encoder/for[0]/Block/MultiHeadAttention/y: [N, T, 512]
         op Encoder/for[0]/Block/x#2 = Add "+"(a=Encoder/x, b=Encoder/for[0]/Block/MultiHeadAttention/y) -> Encoder/for[0]/Block/x#2: [N, T, 512]
         param for[0]/Block/LayerNorm#2.scale -> Encoder/for[0]/Block/LayerNorm#2/scale: [512]
         param for[0]/Block/LayerNorm#2.bias -> Encoder/for[0]/Block/LayerNorm#2/bias: [512]
-        op Encoder/for[0]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[0]/Block/x#2; eps=1e-5) params(scale=Encoder/for[0]/Block/LayerNorm#2/scale, bias=Encoder/for[0]/Block/LayerNorm#2/bias) -> Encoder/for[0]/Block/LayerNorm#2: [N, T, 512]
+        op Encoder/for[0]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[0]/Block/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[0]/Block/LayerNorm#2/scale, bias=Encoder/for[0]/Block/LayerNorm#2/bias) -> Encoder/for[0]/Block/LayerNorm#2: [N, T, 512]
         layer Encoder/for[0]/Block/MLP = MLP(x=Encoder/for[0]/Block/LayerNorm#2; hidden=2048, act=GELU) -> Encoder/for[0]/Block/MLP/y
           param for[0]/Block/MLP/Linear.weight -> Encoder/for[0]/Block/MLP/Linear/weight: [512, 2048]
           param for[0]/Block/MLP/Linear.bias -> Encoder/for[0]/Block/MLP/Linear/bias: [2048]
@@ -43,8 +43,8 @@ model Encoder
       layer Encoder/for[1]/Block = Block(x=Encoder/for[0]/Block/y; heads=8, act=GELU) -> Encoder/for[1]/Block/y
         param for[1]/Block/LayerNorm.scale -> Encoder/for[1]/Block/LayerNorm/scale: [512]
         param for[1]/Block/LayerNorm.bias -> Encoder/for[1]/Block/LayerNorm/bias: [512]
-        op Encoder/for[1]/Block/LayerNorm = LayerNorm(x=Encoder/for[0]/Block/y; eps=1e-5) params(scale=Encoder/for[1]/Block/LayerNorm/scale, bias=Encoder/for[1]/Block/LayerNorm/bias) -> Encoder/for[1]/Block/LayerNorm: [N, T, 512]
-        layer Encoder/for[1]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[1]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, causal=false) -> Encoder/for[1]/Block/MultiHeadAttention/y
+        op Encoder/for[1]/Block/LayerNorm = LayerNorm(x=Encoder/for[0]/Block/y; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[1]/Block/LayerNorm/scale, bias=Encoder/for[1]/Block/LayerNorm/bias) -> Encoder/for[1]/Block/LayerNorm: [N, T, 512]
+        layer Encoder/for[1]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[1]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, kv_heads=8, causal=false, use_bias=true) -> Encoder/for[1]/Block/MultiHeadAttention/y
           param for[1]/Block/MultiHeadAttention.out_proj.weight -> Encoder/for[1]/Block/MultiHeadAttention/out_proj/weight: [512, 512]
           param for[1]/Block/MultiHeadAttention.out_proj.bias -> Encoder/for[1]/Block/MultiHeadAttention/out_proj/bias: [512]
           param for[1]/Block/MultiHeadAttention.v_proj.weight -> Encoder/for[1]/Block/MultiHeadAttention/v_proj/weight: [512, 512]
@@ -56,12 +56,12 @@ model Encoder
           op Encoder/for[1]/Block/MultiHeadAttention/q_proj = Linear(x=Encoder/for[1]/Block/LayerNorm; out=512, use_bias=true) shared for[1]/Block/MultiHeadAttention.q_proj params(weight=Encoder/for[1]/Block/MultiHeadAttention/q_proj/weight, bias=Encoder/for[1]/Block/MultiHeadAttention/q_proj/bias) -> Encoder/for[1]/Block/MultiHeadAttention/q_proj: [N, T, 512]
           op Encoder/for[1]/Block/MultiHeadAttention/k_proj = Linear(x=Encoder/for[1]/Block/LayerNorm; out=512, use_bias=true) shared for[1]/Block/MultiHeadAttention.k_proj params(weight=Encoder/for[1]/Block/MultiHeadAttention/k_proj/weight, bias=Encoder/for[1]/Block/MultiHeadAttention/k_proj/bias) -> Encoder/for[1]/Block/MultiHeadAttention/k_proj: [N, T, 512]
           op Encoder/for[1]/Block/MultiHeadAttention/v_proj = Linear(x=Encoder/for[1]/Block/LayerNorm; out=512, use_bias=true) shared for[1]/Block/MultiHeadAttention.v_proj params(weight=Encoder/for[1]/Block/MultiHeadAttention/v_proj/weight, bias=Encoder/for[1]/Block/MultiHeadAttention/v_proj/bias) -> Encoder/for[1]/Block/MultiHeadAttention/v_proj: [N, T, 512]
-          op Encoder/for[1]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[1]/Block/MultiHeadAttention/q_proj, k=Encoder/for[1]/Block/MultiHeadAttention/k_proj, v=Encoder/for[1]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, causal=false) -> Encoder/for[1]/Block/MultiHeadAttention/a: [N, T, 512]
+          op Encoder/for[1]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[1]/Block/MultiHeadAttention/q_proj, k=Encoder/for[1]/Block/MultiHeadAttention/k_proj, v=Encoder/for[1]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, kv_heads=8, causal=false, scale=nothing, softcap=0.0, window=nothing) -> Encoder/for[1]/Block/MultiHeadAttention/a: [N, T, 512]
           op Encoder/for[1]/Block/MultiHeadAttention/y = Linear(x=Encoder/for[1]/Block/MultiHeadAttention/a; out=512, use_bias=true) shared for[1]/Block/MultiHeadAttention.out_proj params(weight=Encoder/for[1]/Block/MultiHeadAttention/out_proj/weight, bias=Encoder/for[1]/Block/MultiHeadAttention/out_proj/bias) -> Encoder/for[1]/Block/MultiHeadAttention/y: [N, T, 512]
         op Encoder/for[1]/Block/x#2 = Add "+"(a=Encoder/for[0]/Block/y, b=Encoder/for[1]/Block/MultiHeadAttention/y) -> Encoder/for[1]/Block/x#2: [N, T, 512]
         param for[1]/Block/LayerNorm#2.scale -> Encoder/for[1]/Block/LayerNorm#2/scale: [512]
         param for[1]/Block/LayerNorm#2.bias -> Encoder/for[1]/Block/LayerNorm#2/bias: [512]
-        op Encoder/for[1]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[1]/Block/x#2; eps=1e-5) params(scale=Encoder/for[1]/Block/LayerNorm#2/scale, bias=Encoder/for[1]/Block/LayerNorm#2/bias) -> Encoder/for[1]/Block/LayerNorm#2: [N, T, 512]
+        op Encoder/for[1]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[1]/Block/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[1]/Block/LayerNorm#2/scale, bias=Encoder/for[1]/Block/LayerNorm#2/bias) -> Encoder/for[1]/Block/LayerNorm#2: [N, T, 512]
         layer Encoder/for[1]/Block/MLP = MLP(x=Encoder/for[1]/Block/LayerNorm#2; hidden=2048, act=GELU) -> Encoder/for[1]/Block/MLP/y
           param for[1]/Block/MLP/Linear.weight -> Encoder/for[1]/Block/MLP/Linear/weight: [512, 2048]
           param for[1]/Block/MLP/Linear.bias -> Encoder/for[1]/Block/MLP/Linear/bias: [2048]
@@ -75,8 +75,8 @@ model Encoder
       layer Encoder/for[2]/Block = Block(x=Encoder/for[1]/Block/y; heads=8, act=GELU) -> Encoder/for[2]/Block/y
         param for[2]/Block/LayerNorm.scale -> Encoder/for[2]/Block/LayerNorm/scale: [512]
         param for[2]/Block/LayerNorm.bias -> Encoder/for[2]/Block/LayerNorm/bias: [512]
-        op Encoder/for[2]/Block/LayerNorm = LayerNorm(x=Encoder/for[1]/Block/y; eps=1e-5) params(scale=Encoder/for[2]/Block/LayerNorm/scale, bias=Encoder/for[2]/Block/LayerNorm/bias) -> Encoder/for[2]/Block/LayerNorm: [N, T, 512]
-        layer Encoder/for[2]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[2]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, causal=false) -> Encoder/for[2]/Block/MultiHeadAttention/y
+        op Encoder/for[2]/Block/LayerNorm = LayerNorm(x=Encoder/for[1]/Block/y; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[2]/Block/LayerNorm/scale, bias=Encoder/for[2]/Block/LayerNorm/bias) -> Encoder/for[2]/Block/LayerNorm: [N, T, 512]
+        layer Encoder/for[2]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[2]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, kv_heads=8, causal=false, use_bias=true) -> Encoder/for[2]/Block/MultiHeadAttention/y
           param for[2]/Block/MultiHeadAttention.out_proj.weight -> Encoder/for[2]/Block/MultiHeadAttention/out_proj/weight: [512, 512]
           param for[2]/Block/MultiHeadAttention.out_proj.bias -> Encoder/for[2]/Block/MultiHeadAttention/out_proj/bias: [512]
           param for[2]/Block/MultiHeadAttention.v_proj.weight -> Encoder/for[2]/Block/MultiHeadAttention/v_proj/weight: [512, 512]
@@ -88,12 +88,12 @@ model Encoder
           op Encoder/for[2]/Block/MultiHeadAttention/q_proj = Linear(x=Encoder/for[2]/Block/LayerNorm; out=512, use_bias=true) shared for[2]/Block/MultiHeadAttention.q_proj params(weight=Encoder/for[2]/Block/MultiHeadAttention/q_proj/weight, bias=Encoder/for[2]/Block/MultiHeadAttention/q_proj/bias) -> Encoder/for[2]/Block/MultiHeadAttention/q_proj: [N, T, 512]
           op Encoder/for[2]/Block/MultiHeadAttention/k_proj = Linear(x=Encoder/for[2]/Block/LayerNorm; out=512, use_bias=true) shared for[2]/Block/MultiHeadAttention.k_proj params(weight=Encoder/for[2]/Block/MultiHeadAttention/k_proj/weight, bias=Encoder/for[2]/Block/MultiHeadAttention/k_proj/bias) -> Encoder/for[2]/Block/MultiHeadAttention/k_proj: [N, T, 512]
           op Encoder/for[2]/Block/MultiHeadAttention/v_proj = Linear(x=Encoder/for[2]/Block/LayerNorm; out=512, use_bias=true) shared for[2]/Block/MultiHeadAttention.v_proj params(weight=Encoder/for[2]/Block/MultiHeadAttention/v_proj/weight, bias=Encoder/for[2]/Block/MultiHeadAttention/v_proj/bias) -> Encoder/for[2]/Block/MultiHeadAttention/v_proj: [N, T, 512]
-          op Encoder/for[2]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[2]/Block/MultiHeadAttention/q_proj, k=Encoder/for[2]/Block/MultiHeadAttention/k_proj, v=Encoder/for[2]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, causal=false) -> Encoder/for[2]/Block/MultiHeadAttention/a: [N, T, 512]
+          op Encoder/for[2]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[2]/Block/MultiHeadAttention/q_proj, k=Encoder/for[2]/Block/MultiHeadAttention/k_proj, v=Encoder/for[2]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, kv_heads=8, causal=false, scale=nothing, softcap=0.0, window=nothing) -> Encoder/for[2]/Block/MultiHeadAttention/a: [N, T, 512]
           op Encoder/for[2]/Block/MultiHeadAttention/y = Linear(x=Encoder/for[2]/Block/MultiHeadAttention/a; out=512, use_bias=true) shared for[2]/Block/MultiHeadAttention.out_proj params(weight=Encoder/for[2]/Block/MultiHeadAttention/out_proj/weight, bias=Encoder/for[2]/Block/MultiHeadAttention/out_proj/bias) -> Encoder/for[2]/Block/MultiHeadAttention/y: [N, T, 512]
         op Encoder/for[2]/Block/x#2 = Add "+"(a=Encoder/for[1]/Block/y, b=Encoder/for[2]/Block/MultiHeadAttention/y) -> Encoder/for[2]/Block/x#2: [N, T, 512]
         param for[2]/Block/LayerNorm#2.scale -> Encoder/for[2]/Block/LayerNorm#2/scale: [512]
         param for[2]/Block/LayerNorm#2.bias -> Encoder/for[2]/Block/LayerNorm#2/bias: [512]
-        op Encoder/for[2]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[2]/Block/x#2; eps=1e-5) params(scale=Encoder/for[2]/Block/LayerNorm#2/scale, bias=Encoder/for[2]/Block/LayerNorm#2/bias) -> Encoder/for[2]/Block/LayerNorm#2: [N, T, 512]
+        op Encoder/for[2]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[2]/Block/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[2]/Block/LayerNorm#2/scale, bias=Encoder/for[2]/Block/LayerNorm#2/bias) -> Encoder/for[2]/Block/LayerNorm#2: [N, T, 512]
         layer Encoder/for[2]/Block/MLP = MLP(x=Encoder/for[2]/Block/LayerNorm#2; hidden=2048, act=GELU) -> Encoder/for[2]/Block/MLP/y
           param for[2]/Block/MLP/Linear.weight -> Encoder/for[2]/Block/MLP/Linear/weight: [512, 2048]
           param for[2]/Block/MLP/Linear.bias -> Encoder/for[2]/Block/MLP/Linear/bias: [2048]
@@ -107,8 +107,8 @@ model Encoder
       layer Encoder/for[3]/Block = Block(x=Encoder/for[2]/Block/y; heads=8, act=GELU) -> Encoder/for[3]/Block/y
         param for[3]/Block/LayerNorm.scale -> Encoder/for[3]/Block/LayerNorm/scale: [512]
         param for[3]/Block/LayerNorm.bias -> Encoder/for[3]/Block/LayerNorm/bias: [512]
-        op Encoder/for[3]/Block/LayerNorm = LayerNorm(x=Encoder/for[2]/Block/y; eps=1e-5) params(scale=Encoder/for[3]/Block/LayerNorm/scale, bias=Encoder/for[3]/Block/LayerNorm/bias) -> Encoder/for[3]/Block/LayerNorm: [N, T, 512]
-        layer Encoder/for[3]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[3]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, causal=false) -> Encoder/for[3]/Block/MultiHeadAttention/y
+        op Encoder/for[3]/Block/LayerNorm = LayerNorm(x=Encoder/for[2]/Block/y; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[3]/Block/LayerNorm/scale, bias=Encoder/for[3]/Block/LayerNorm/bias) -> Encoder/for[3]/Block/LayerNorm: [N, T, 512]
+        layer Encoder/for[3]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[3]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, kv_heads=8, causal=false, use_bias=true) -> Encoder/for[3]/Block/MultiHeadAttention/y
           param for[3]/Block/MultiHeadAttention.out_proj.weight -> Encoder/for[3]/Block/MultiHeadAttention/out_proj/weight: [512, 512]
           param for[3]/Block/MultiHeadAttention.out_proj.bias -> Encoder/for[3]/Block/MultiHeadAttention/out_proj/bias: [512]
           param for[3]/Block/MultiHeadAttention.v_proj.weight -> Encoder/for[3]/Block/MultiHeadAttention/v_proj/weight: [512, 512]
@@ -120,12 +120,12 @@ model Encoder
           op Encoder/for[3]/Block/MultiHeadAttention/q_proj = Linear(x=Encoder/for[3]/Block/LayerNorm; out=512, use_bias=true) shared for[3]/Block/MultiHeadAttention.q_proj params(weight=Encoder/for[3]/Block/MultiHeadAttention/q_proj/weight, bias=Encoder/for[3]/Block/MultiHeadAttention/q_proj/bias) -> Encoder/for[3]/Block/MultiHeadAttention/q_proj: [N, T, 512]
           op Encoder/for[3]/Block/MultiHeadAttention/k_proj = Linear(x=Encoder/for[3]/Block/LayerNorm; out=512, use_bias=true) shared for[3]/Block/MultiHeadAttention.k_proj params(weight=Encoder/for[3]/Block/MultiHeadAttention/k_proj/weight, bias=Encoder/for[3]/Block/MultiHeadAttention/k_proj/bias) -> Encoder/for[3]/Block/MultiHeadAttention/k_proj: [N, T, 512]
           op Encoder/for[3]/Block/MultiHeadAttention/v_proj = Linear(x=Encoder/for[3]/Block/LayerNorm; out=512, use_bias=true) shared for[3]/Block/MultiHeadAttention.v_proj params(weight=Encoder/for[3]/Block/MultiHeadAttention/v_proj/weight, bias=Encoder/for[3]/Block/MultiHeadAttention/v_proj/bias) -> Encoder/for[3]/Block/MultiHeadAttention/v_proj: [N, T, 512]
-          op Encoder/for[3]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[3]/Block/MultiHeadAttention/q_proj, k=Encoder/for[3]/Block/MultiHeadAttention/k_proj, v=Encoder/for[3]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, causal=false) -> Encoder/for[3]/Block/MultiHeadAttention/a: [N, T, 512]
+          op Encoder/for[3]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[3]/Block/MultiHeadAttention/q_proj, k=Encoder/for[3]/Block/MultiHeadAttention/k_proj, v=Encoder/for[3]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, kv_heads=8, causal=false, scale=nothing, softcap=0.0, window=nothing) -> Encoder/for[3]/Block/MultiHeadAttention/a: [N, T, 512]
           op Encoder/for[3]/Block/MultiHeadAttention/y = Linear(x=Encoder/for[3]/Block/MultiHeadAttention/a; out=512, use_bias=true) shared for[3]/Block/MultiHeadAttention.out_proj params(weight=Encoder/for[3]/Block/MultiHeadAttention/out_proj/weight, bias=Encoder/for[3]/Block/MultiHeadAttention/out_proj/bias) -> Encoder/for[3]/Block/MultiHeadAttention/y: [N, T, 512]
         op Encoder/for[3]/Block/x#2 = Add "+"(a=Encoder/for[2]/Block/y, b=Encoder/for[3]/Block/MultiHeadAttention/y) -> Encoder/for[3]/Block/x#2: [N, T, 512]
         param for[3]/Block/LayerNorm#2.scale -> Encoder/for[3]/Block/LayerNorm#2/scale: [512]
         param for[3]/Block/LayerNorm#2.bias -> Encoder/for[3]/Block/LayerNorm#2/bias: [512]
-        op Encoder/for[3]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[3]/Block/x#2; eps=1e-5) params(scale=Encoder/for[3]/Block/LayerNorm#2/scale, bias=Encoder/for[3]/Block/LayerNorm#2/bias) -> Encoder/for[3]/Block/LayerNorm#2: [N, T, 512]
+        op Encoder/for[3]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[3]/Block/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[3]/Block/LayerNorm#2/scale, bias=Encoder/for[3]/Block/LayerNorm#2/bias) -> Encoder/for[3]/Block/LayerNorm#2: [N, T, 512]
         layer Encoder/for[3]/Block/MLP = MLP(x=Encoder/for[3]/Block/LayerNorm#2; hidden=2048, act=GELU) -> Encoder/for[3]/Block/MLP/y
           param for[3]/Block/MLP/Linear.weight -> Encoder/for[3]/Block/MLP/Linear/weight: [512, 2048]
           param for[3]/Block/MLP/Linear.bias -> Encoder/for[3]/Block/MLP/Linear/bias: [2048]
@@ -139,8 +139,8 @@ model Encoder
       layer Encoder/for[4]/Block = Block(x=Encoder/for[3]/Block/y; heads=8, act=GELU) -> Encoder/for[4]/Block/y
         param for[4]/Block/LayerNorm.scale -> Encoder/for[4]/Block/LayerNorm/scale: [512]
         param for[4]/Block/LayerNorm.bias -> Encoder/for[4]/Block/LayerNorm/bias: [512]
-        op Encoder/for[4]/Block/LayerNorm = LayerNorm(x=Encoder/for[3]/Block/y; eps=1e-5) params(scale=Encoder/for[4]/Block/LayerNorm/scale, bias=Encoder/for[4]/Block/LayerNorm/bias) -> Encoder/for[4]/Block/LayerNorm: [N, T, 512]
-        layer Encoder/for[4]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[4]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, causal=false) -> Encoder/for[4]/Block/MultiHeadAttention/y
+        op Encoder/for[4]/Block/LayerNorm = LayerNorm(x=Encoder/for[3]/Block/y; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[4]/Block/LayerNorm/scale, bias=Encoder/for[4]/Block/LayerNorm/bias) -> Encoder/for[4]/Block/LayerNorm: [N, T, 512]
+        layer Encoder/for[4]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[4]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, kv_heads=8, causal=false, use_bias=true) -> Encoder/for[4]/Block/MultiHeadAttention/y
           param for[4]/Block/MultiHeadAttention.out_proj.weight -> Encoder/for[4]/Block/MultiHeadAttention/out_proj/weight: [512, 512]
           param for[4]/Block/MultiHeadAttention.out_proj.bias -> Encoder/for[4]/Block/MultiHeadAttention/out_proj/bias: [512]
           param for[4]/Block/MultiHeadAttention.v_proj.weight -> Encoder/for[4]/Block/MultiHeadAttention/v_proj/weight: [512, 512]
@@ -152,12 +152,12 @@ model Encoder
           op Encoder/for[4]/Block/MultiHeadAttention/q_proj = Linear(x=Encoder/for[4]/Block/LayerNorm; out=512, use_bias=true) shared for[4]/Block/MultiHeadAttention.q_proj params(weight=Encoder/for[4]/Block/MultiHeadAttention/q_proj/weight, bias=Encoder/for[4]/Block/MultiHeadAttention/q_proj/bias) -> Encoder/for[4]/Block/MultiHeadAttention/q_proj: [N, T, 512]
           op Encoder/for[4]/Block/MultiHeadAttention/k_proj = Linear(x=Encoder/for[4]/Block/LayerNorm; out=512, use_bias=true) shared for[4]/Block/MultiHeadAttention.k_proj params(weight=Encoder/for[4]/Block/MultiHeadAttention/k_proj/weight, bias=Encoder/for[4]/Block/MultiHeadAttention/k_proj/bias) -> Encoder/for[4]/Block/MultiHeadAttention/k_proj: [N, T, 512]
           op Encoder/for[4]/Block/MultiHeadAttention/v_proj = Linear(x=Encoder/for[4]/Block/LayerNorm; out=512, use_bias=true) shared for[4]/Block/MultiHeadAttention.v_proj params(weight=Encoder/for[4]/Block/MultiHeadAttention/v_proj/weight, bias=Encoder/for[4]/Block/MultiHeadAttention/v_proj/bias) -> Encoder/for[4]/Block/MultiHeadAttention/v_proj: [N, T, 512]
-          op Encoder/for[4]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[4]/Block/MultiHeadAttention/q_proj, k=Encoder/for[4]/Block/MultiHeadAttention/k_proj, v=Encoder/for[4]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, causal=false) -> Encoder/for[4]/Block/MultiHeadAttention/a: [N, T, 512]
+          op Encoder/for[4]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[4]/Block/MultiHeadAttention/q_proj, k=Encoder/for[4]/Block/MultiHeadAttention/k_proj, v=Encoder/for[4]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, kv_heads=8, causal=false, scale=nothing, softcap=0.0, window=nothing) -> Encoder/for[4]/Block/MultiHeadAttention/a: [N, T, 512]
           op Encoder/for[4]/Block/MultiHeadAttention/y = Linear(x=Encoder/for[4]/Block/MultiHeadAttention/a; out=512, use_bias=true) shared for[4]/Block/MultiHeadAttention.out_proj params(weight=Encoder/for[4]/Block/MultiHeadAttention/out_proj/weight, bias=Encoder/for[4]/Block/MultiHeadAttention/out_proj/bias) -> Encoder/for[4]/Block/MultiHeadAttention/y: [N, T, 512]
         op Encoder/for[4]/Block/x#2 = Add "+"(a=Encoder/for[3]/Block/y, b=Encoder/for[4]/Block/MultiHeadAttention/y) -> Encoder/for[4]/Block/x#2: [N, T, 512]
         param for[4]/Block/LayerNorm#2.scale -> Encoder/for[4]/Block/LayerNorm#2/scale: [512]
         param for[4]/Block/LayerNorm#2.bias -> Encoder/for[4]/Block/LayerNorm#2/bias: [512]
-        op Encoder/for[4]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[4]/Block/x#2; eps=1e-5) params(scale=Encoder/for[4]/Block/LayerNorm#2/scale, bias=Encoder/for[4]/Block/LayerNorm#2/bias) -> Encoder/for[4]/Block/LayerNorm#2: [N, T, 512]
+        op Encoder/for[4]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[4]/Block/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[4]/Block/LayerNorm#2/scale, bias=Encoder/for[4]/Block/LayerNorm#2/bias) -> Encoder/for[4]/Block/LayerNorm#2: [N, T, 512]
         layer Encoder/for[4]/Block/MLP = MLP(x=Encoder/for[4]/Block/LayerNorm#2; hidden=2048, act=GELU) -> Encoder/for[4]/Block/MLP/y
           param for[4]/Block/MLP/Linear.weight -> Encoder/for[4]/Block/MLP/Linear/weight: [512, 2048]
           param for[4]/Block/MLP/Linear.bias -> Encoder/for[4]/Block/MLP/Linear/bias: [2048]
@@ -171,8 +171,8 @@ model Encoder
       layer Encoder/for[5]/Block = Block(x=Encoder/for[4]/Block/y; heads=8, act=GELU) -> Encoder/for[5]/Block/y
         param for[5]/Block/LayerNorm.scale -> Encoder/for[5]/Block/LayerNorm/scale: [512]
         param for[5]/Block/LayerNorm.bias -> Encoder/for[5]/Block/LayerNorm/bias: [512]
-        op Encoder/for[5]/Block/LayerNorm = LayerNorm(x=Encoder/for[4]/Block/y; eps=1e-5) params(scale=Encoder/for[5]/Block/LayerNorm/scale, bias=Encoder/for[5]/Block/LayerNorm/bias) -> Encoder/for[5]/Block/LayerNorm: [N, T, 512]
-        layer Encoder/for[5]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[5]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, causal=false) -> Encoder/for[5]/Block/MultiHeadAttention/y
+        op Encoder/for[5]/Block/LayerNorm = LayerNorm(x=Encoder/for[4]/Block/y; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[5]/Block/LayerNorm/scale, bias=Encoder/for[5]/Block/LayerNorm/bias) -> Encoder/for[5]/Block/LayerNorm: [N, T, 512]
+        layer Encoder/for[5]/Block/MultiHeadAttention = MultiHeadAttention(x=Encoder/for[5]/Block/LayerNorm, kv=nothing, mask=nothing; heads=8, kv_heads=8, causal=false, use_bias=true) -> Encoder/for[5]/Block/MultiHeadAttention/y
           param for[5]/Block/MultiHeadAttention.out_proj.weight -> Encoder/for[5]/Block/MultiHeadAttention/out_proj/weight: [512, 512]
           param for[5]/Block/MultiHeadAttention.out_proj.bias -> Encoder/for[5]/Block/MultiHeadAttention/out_proj/bias: [512]
           param for[5]/Block/MultiHeadAttention.v_proj.weight -> Encoder/for[5]/Block/MultiHeadAttention/v_proj/weight: [512, 512]
@@ -184,12 +184,12 @@ model Encoder
           op Encoder/for[5]/Block/MultiHeadAttention/q_proj = Linear(x=Encoder/for[5]/Block/LayerNorm; out=512, use_bias=true) shared for[5]/Block/MultiHeadAttention.q_proj params(weight=Encoder/for[5]/Block/MultiHeadAttention/q_proj/weight, bias=Encoder/for[5]/Block/MultiHeadAttention/q_proj/bias) -> Encoder/for[5]/Block/MultiHeadAttention/q_proj: [N, T, 512]
           op Encoder/for[5]/Block/MultiHeadAttention/k_proj = Linear(x=Encoder/for[5]/Block/LayerNorm; out=512, use_bias=true) shared for[5]/Block/MultiHeadAttention.k_proj params(weight=Encoder/for[5]/Block/MultiHeadAttention/k_proj/weight, bias=Encoder/for[5]/Block/MultiHeadAttention/k_proj/bias) -> Encoder/for[5]/Block/MultiHeadAttention/k_proj: [N, T, 512]
           op Encoder/for[5]/Block/MultiHeadAttention/v_proj = Linear(x=Encoder/for[5]/Block/LayerNorm; out=512, use_bias=true) shared for[5]/Block/MultiHeadAttention.v_proj params(weight=Encoder/for[5]/Block/MultiHeadAttention/v_proj/weight, bias=Encoder/for[5]/Block/MultiHeadAttention/v_proj/bias) -> Encoder/for[5]/Block/MultiHeadAttention/v_proj: [N, T, 512]
-          op Encoder/for[5]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[5]/Block/MultiHeadAttention/q_proj, k=Encoder/for[5]/Block/MultiHeadAttention/k_proj, v=Encoder/for[5]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, causal=false) -> Encoder/for[5]/Block/MultiHeadAttention/a: [N, T, 512]
+          op Encoder/for[5]/Block/MultiHeadAttention/a = ScaledDotProductAttention(q=Encoder/for[5]/Block/MultiHeadAttention/q_proj, k=Encoder/for[5]/Block/MultiHeadAttention/k_proj, v=Encoder/for[5]/Block/MultiHeadAttention/v_proj, mask=nothing; heads=8, kv_heads=8, causal=false, scale=nothing, softcap=0.0, window=nothing) -> Encoder/for[5]/Block/MultiHeadAttention/a: [N, T, 512]
           op Encoder/for[5]/Block/MultiHeadAttention/y = Linear(x=Encoder/for[5]/Block/MultiHeadAttention/a; out=512, use_bias=true) shared for[5]/Block/MultiHeadAttention.out_proj params(weight=Encoder/for[5]/Block/MultiHeadAttention/out_proj/weight, bias=Encoder/for[5]/Block/MultiHeadAttention/out_proj/bias) -> Encoder/for[5]/Block/MultiHeadAttention/y: [N, T, 512]
         op Encoder/for[5]/Block/x#2 = Add "+"(a=Encoder/for[4]/Block/y, b=Encoder/for[5]/Block/MultiHeadAttention/y) -> Encoder/for[5]/Block/x#2: [N, T, 512]
         param for[5]/Block/LayerNorm#2.scale -> Encoder/for[5]/Block/LayerNorm#2/scale: [512]
         param for[5]/Block/LayerNorm#2.bias -> Encoder/for[5]/Block/LayerNorm#2/bias: [512]
-        op Encoder/for[5]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[5]/Block/x#2; eps=1e-5) params(scale=Encoder/for[5]/Block/LayerNorm#2/scale, bias=Encoder/for[5]/Block/LayerNorm#2/bias) -> Encoder/for[5]/Block/LayerNorm#2: [N, T, 512]
+        op Encoder/for[5]/Block/LayerNorm#2 = LayerNorm(x=Encoder/for[5]/Block/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/for[5]/Block/LayerNorm#2/scale, bias=Encoder/for[5]/Block/LayerNorm#2/bias) -> Encoder/for[5]/Block/LayerNorm#2: [N, T, 512]
         layer Encoder/for[5]/Block/MLP = MLP(x=Encoder/for[5]/Block/LayerNorm#2; hidden=2048, act=GELU) -> Encoder/for[5]/Block/MLP/y
           param for[5]/Block/MLP/Linear.weight -> Encoder/for[5]/Block/MLP/Linear/weight: [512, 2048]
           param for[5]/Block/MLP/Linear.bias -> Encoder/for[5]/Block/MLP/Linear/bias: [2048]
@@ -201,5 +201,5 @@ model Encoder
         op Encoder/for[5]/Block/y = Add "+"(a=Encoder/for[5]/Block/x#2, b=Encoder/for[5]/Block/MLP/y) -> Encoder/for[5]/Block/y: [N, T, 512]
   param h.scale -> Encoder/h/scale: [512]
   param h.bias -> Encoder/h/bias: [512]
-  op Encoder/h = LayerNorm(x=Encoder/for[5]/Block/y; eps=1e-5) params(scale=Encoder/h/scale, bias=Encoder/h/bias) -> Encoder/h: [N, T, 512]
+  op Encoder/h = LayerNorm(x=Encoder/for[5]/Block/y; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=Encoder/h/scale, bias=Encoder/h/bias) -> Encoder/h: [N, T, 512]
   output h = Encoder/h: [N, T, 512]

@@ -1,0 +1,17 @@
+model NLinear
+  doc "The last value is subtracted before the only linear layer and added again behind it."
+  hparam window = 336
+  hparam horizon = 96
+  hparam features = 7
+  hparam separate = false
+  input NLinear/past: [N, 336, 7]
+  index NLinear/last = NLinear/past[:, 335:336] -> NLinear/last: [N, 1, 7]
+  op NLinear/Sub = Sub ".-"(a=NLinear/past, b=NLinear/last) -> NLinear/Sub: [N, 336, 7]
+  layer NLinear/TimeLinear = TimeLinear(x=NLinear/Sub; out=96, separate=false) -> NLinear/TimeLinear/y
+    op NLinear/TimeLinear/Transpose = Transpose "'"(x=NLinear/Sub) -> NLinear/TimeLinear/Transpose: [N, 7, 336]
+    param TimeLinear/Linear.weight -> NLinear/TimeLinear/Linear/weight: [336, 96]
+    param TimeLinear/Linear.bias -> NLinear/TimeLinear/Linear/bias: [96]
+    op NLinear/TimeLinear/Linear = Linear(x=NLinear/TimeLinear/Transpose; out=96, use_bias=true) params(weight=NLinear/TimeLinear/Linear/weight, bias=NLinear/TimeLinear/Linear/bias) -> NLinear/TimeLinear/Linear: [N, 7, 96]
+    op NLinear/TimeLinear/y = Transpose "'"(x=NLinear/TimeLinear/Linear) -> NLinear/TimeLinear/y: [N, 96, 7]
+  op NLinear/forecast = Add ".+"(a=NLinear/TimeLinear/y, b=NLinear/last) -> NLinear/forecast: [N, 96, 7]
+  output forecast = NLinear/forecast: [N, 96, 7]

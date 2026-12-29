@@ -12,11 +12,12 @@ use crate::graph::{
 };
 use crate::modules::DefinitionId;
 use crate::source::Span;
-use crate::statics::{LayerRef, ShapeValue, TensorRef};
+use crate::statics::{Int, LayerRef, ShapeValue, TensorRef};
 use std::collections::BTreeMap;
 
-/// Most nodes of an elaborated graph.
-pub const MAX_NODES: usize = 1 << 18;
+/// Most nodes of an elaborated graph. Large mixtures of experts dispatch their experts densely and
+/// reach the limit at 512 experts and 48 layers (`Qwen3-Next`), so it allows half a million nodes.
+pub const MAX_NODES: usize = 1 << 19;
 
 /// A body or cluster in which nodes are created.
 #[derive(Debug, Clone)]
@@ -88,6 +89,8 @@ pub(crate) struct Builder {
 	layer_values: BTreeMap<LayerRef, u32>,
 	/// The graph is too large; reported once, then nothing more is added.
 	pub too_large: bool,
+	/// Run-time dims made so far (spec §7.4), for the id of the next one.
+	runtime_dims: u32,
 }
 
 impl Builder {
@@ -127,6 +130,7 @@ impl Builder {
 			instance_homes: BTreeMap::new(),
 			layer_values: BTreeMap::new(),
 			too_large: false,
+			runtime_dims: 0,
 		}
 	}
 
@@ -323,6 +327,29 @@ impl Builder {
 		let value = ValueId(u32::try_from(self.graph.values.len()).unwrap_or(u32::MAX));
 		self.graph.values.push(ValueInfo { name, shape, producer });
 		value
+	}
+
+	/// Replaces every dim `_` of a node output by a new run-time dim (spec §7.4): equal only to
+	/// itself, and computed from the shape of the output where it is needed as a value.
+	pub fn runtime_dims(&mut self, shape: ShapeValue) -> ShapeValue {
+		let mut replace = |dims: Vec<Int>| -> Vec<Int> {
+			dims.into_iter()
+				.map(|dim| match dim {
+					Int::Unknown => self.runtime_dim(),
+					dim => dim,
+				})
+				.collect()
+		};
+		match shape {
+			ShapeValue::Ranked(dims) => ShapeValue::Ranked(replace(dims)),
+			unranked => unranked,
+		}
+	}
+
+	/// A new run-time dim (spec §7.4).
+	pub fn runtime_dim(&mut self) -> Int {
+		self.runtime_dims = self.runtime_dims.saturating_add(1);
+		Int::runtime(self.runtime_dims)
 	}
 
 	/// Adds output `output` of `node`.

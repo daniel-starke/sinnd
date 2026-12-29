@@ -1,0 +1,191 @@
+model PLE
+  doc "\n    Progressive Layered Extraction (Figure 5) with two levels, experts of one layer and a tower of three layers per\n    task, as in Tencent's experiments.\n    "
+  hparam features = 499
+  hparam tasks = 2
+  hparam levels = 2
+  hparam own = 1
+  hparam shared = 1
+  hparam widths = (256,)
+  hparam gate = 0
+  hparam tower = (256, 128, 64)
+  input PLE/x: [N, 499]
+  op PLE/Unsqueeze = Unsqueeze(x=PLE/x; axis=1) -> PLE/Unsqueeze: [N, 1, 499]
+  op PLE/streams = Expand(x=PLE/Unsqueeze; shape=[N, 3, 499]) -> PLE/streams: [N, 3, 499]
+  for PLE/for × 1
+    iteration PLE/for[0]
+      layer PLE/for[0]/Extraction = Extraction(streams=PLE/streams; own=1, shared=1, widths=(256,), gate=0, last=false) -> PLE/for[0]/Extraction/y
+        for PLE/for[0]/Extraction/for × 2
+          iteration PLE/for[0]/Extraction/for[0]
+            for PLE/for[0]/Extraction/for[0]/for × 1
+              iteration PLE/for[0]/Extraction/for[0]/for[0]
+                index PLE/for[0]/Extraction/for[0]/for[0]/Index = PLE/streams[:, 0] -> PLE/for[0]/Extraction/for[0]/for[0]/Index: [N, 499]
+                layer PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers = HiddenLayers(x=PLE/for[0]/Extraction/for[0]/for[0]/Index; widths=(256,)) -> PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y
+                  for PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for × 1
+                    iteration PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]
+                      param for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear.weight -> PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/weight: [499, 256]
+                      param for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear.bias -> PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/bias: [256]
+                      op PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear = Linear(x=PLE/for[0]/Extraction/for[0]/for[0]/Index; out=256, use_bias=true) params(weight=PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/weight, bias=PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/bias) -> PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear: [N, 256]
+                      op PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y = ReLU(x=PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear) -> PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y: [N, 256]
+            op PLE/for[0]/Extraction/for[0]/Stack = Stack(xs=PLE/for[0]/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y; axis=1) -> PLE/for[0]/Extraction/for[0]/Stack: [N, 1, 256]
+          iteration PLE/for[0]/Extraction/for[1]
+            for PLE/for[0]/Extraction/for[1]/for × 1
+              iteration PLE/for[0]/Extraction/for[1]/for[0]
+                index PLE/for[0]/Extraction/for[1]/for[0]/Index = PLE/streams[:, 1] -> PLE/for[0]/Extraction/for[1]/for[0]/Index: [N, 499]
+                layer PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers = HiddenLayers(x=PLE/for[0]/Extraction/for[1]/for[0]/Index; widths=(256,)) -> PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y
+                  for PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for × 1
+                    iteration PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]
+                      param for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear.weight -> PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/weight: [499, 256]
+                      param for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear.bias -> PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/bias: [256]
+                      op PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear = Linear(x=PLE/for[0]/Extraction/for[1]/for[0]/Index; out=256, use_bias=true) params(weight=PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/weight, bias=PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/bias) -> PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear: [N, 256]
+                      op PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y = ReLU(x=PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear) -> PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y: [N, 256]
+            op PLE/for[0]/Extraction/for[1]/Stack = Stack(xs=PLE/for[0]/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y; axis=1) -> PLE/for[0]/Extraction/for[1]/Stack: [N, 1, 256]
+        for PLE/for[0]/Extraction/for#2 × 1
+          iteration PLE/for[0]/Extraction/for#2[0]
+            index PLE/for[0]/Extraction/for#2[0]/Index = PLE/streams[:, 2] -> PLE/for[0]/Extraction/for#2[0]/Index: [N, 499]
+            layer PLE/for[0]/Extraction/for#2[0]/HiddenLayers = HiddenLayers(x=PLE/for[0]/Extraction/for#2[0]/Index; widths=(256,)) -> PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/y
+              for PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for × 1
+                iteration PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]
+                  param for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear.weight -> PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/weight: [499, 256]
+                  param for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear.bias -> PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/bias: [256]
+                  op PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear = Linear(x=PLE/for[0]/Extraction/for#2[0]/Index; out=256, use_bias=true) params(weight=PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/weight, bias=PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/bias) -> PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear: [N, 256]
+                  op PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/y = ReLU(x=PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/Linear) -> PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/y: [N, 256]
+        op PLE/for[0]/Extraction/common = Stack(xs=PLE/for[0]/Extraction/for#2[0]/HiddenLayers/for[0]/y; axis=1) -> PLE/for[0]/Extraction/common: [N, 1, 256]
+        for PLE/for[0]/Extraction/for#3 × 2
+          iteration PLE/for[0]/Extraction/for#3[0]
+            index PLE/for[0]/Extraction/for#3[0]/Index = PLE/streams[:, 0] -> PLE/for[0]/Extraction/for#3[0]/Index: [N, 499]
+            op PLE/for[0]/Extraction/for#3[0]/Concat = Concat(xs=PLE/for[0]/Extraction/for[0]/Stack, xs=PLE/for[0]/Extraction/common; axis=1) -> PLE/for[0]/Extraction/for#3[0]/Concat: [N, 2, 256]
+            layer PLE/for[0]/Extraction/for#3[0]/Gate = Gate(x=PLE/for[0]/Extraction/for#3[0]/Index, experts=PLE/for[0]/Extraction/for#3[0]/Concat; hidden=0, use_bias=false) -> PLE/for[0]/Extraction/for#3[0]/Gate/y
+              param for[0]/Extraction/for#3[0]/Gate/Linear.weight -> PLE/for[0]/Extraction/for#3[0]/Gate/Linear/weight: [499, 2]
+              op PLE/for[0]/Extraction/for#3[0]/Gate/Linear = Linear(x=PLE/for[0]/Extraction/for#3[0]/Index; out=2, use_bias=false) params(weight=PLE/for[0]/Extraction/for#3[0]/Gate/Linear/weight) -> PLE/for[0]/Extraction/for#3[0]/Gate/Linear: [N, 2]
+              op PLE/for[0]/Extraction/for#3[0]/Gate/share = Softmax(x=PLE/for[0]/Extraction/for#3[0]/Gate/Linear; axis=1) -> PLE/for[0]/Extraction/for#3[0]/Gate/share: [N, 2]
+              op PLE/for[0]/Extraction/for#3[0]/Gate/Unsqueeze = Unsqueeze(x=PLE/for[0]/Extraction/for#3[0]/Gate/share; axis=2) -> PLE/for[0]/Extraction/for#3[0]/Gate/Unsqueeze: [N, 2, 1]
+              op PLE/for[0]/Extraction/for#3[0]/Gate/Mul = Mul ".*"(a=PLE/for[0]/Extraction/for#3[0]/Concat, b=PLE/for[0]/Extraction/for#3[0]/Gate/Unsqueeze) -> PLE/for[0]/Extraction/for#3[0]/Gate/Mul: [N, 2, 256]
+              op PLE/for[0]/Extraction/for#3[0]/Gate/y = Sum(x=PLE/for[0]/Extraction/for#3[0]/Gate/Mul; axes=(1,), keepdims=false) -> PLE/for[0]/Extraction/for#3[0]/Gate/y: [N, 256]
+          iteration PLE/for[0]/Extraction/for#3[1]
+            index PLE/for[0]/Extraction/for#3[1]/Index = PLE/streams[:, 1] -> PLE/for[0]/Extraction/for#3[1]/Index: [N, 499]
+            op PLE/for[0]/Extraction/for#3[1]/Concat = Concat(xs=PLE/for[0]/Extraction/for[1]/Stack, xs=PLE/for[0]/Extraction/common; axis=1) -> PLE/for[0]/Extraction/for#3[1]/Concat: [N, 2, 256]
+            layer PLE/for[0]/Extraction/for#3[1]/Gate = Gate(x=PLE/for[0]/Extraction/for#3[1]/Index, experts=PLE/for[0]/Extraction/for#3[1]/Concat; hidden=0, use_bias=false) -> PLE/for[0]/Extraction/for#3[1]/Gate/y
+              param for[0]/Extraction/for#3[1]/Gate/Linear.weight -> PLE/for[0]/Extraction/for#3[1]/Gate/Linear/weight: [499, 2]
+              op PLE/for[0]/Extraction/for#3[1]/Gate/Linear = Linear(x=PLE/for[0]/Extraction/for#3[1]/Index; out=2, use_bias=false) params(weight=PLE/for[0]/Extraction/for#3[1]/Gate/Linear/weight) -> PLE/for[0]/Extraction/for#3[1]/Gate/Linear: [N, 2]
+              op PLE/for[0]/Extraction/for#3[1]/Gate/share = Softmax(x=PLE/for[0]/Extraction/for#3[1]/Gate/Linear; axis=1) -> PLE/for[0]/Extraction/for#3[1]/Gate/share: [N, 2]
+              op PLE/for[0]/Extraction/for#3[1]/Gate/Unsqueeze = Unsqueeze(x=PLE/for[0]/Extraction/for#3[1]/Gate/share; axis=2) -> PLE/for[0]/Extraction/for#3[1]/Gate/Unsqueeze: [N, 2, 1]
+              op PLE/for[0]/Extraction/for#3[1]/Gate/Mul = Mul ".*"(a=PLE/for[0]/Extraction/for#3[1]/Concat, b=PLE/for[0]/Extraction/for#3[1]/Gate/Unsqueeze) -> PLE/for[0]/Extraction/for#3[1]/Gate/Mul: [N, 2, 256]
+              op PLE/for[0]/Extraction/for#3[1]/Gate/y = Sum(x=PLE/for[0]/Extraction/for#3[1]/Gate/Mul; axes=(1,), keepdims=false) -> PLE/for[0]/Extraction/for#3[1]/Gate/y: [N, 256]
+        index PLE/for[0]/Extraction/Index = PLE/streams[:, 2] -> PLE/for[0]/Extraction/Index: [N, 499]
+        op PLE/for[0]/Extraction/Concat = Concat(xs=PLE/for[0]/Extraction/for[0]/Stack, xs=PLE/for[0]/Extraction/for[1]/Stack, xs=PLE/for[0]/Extraction/common; axis=1) -> PLE/for[0]/Extraction/Concat: [N, 3, 256]
+        layer PLE/for[0]/Extraction/Gate = Gate(x=PLE/for[0]/Extraction/Index, experts=PLE/for[0]/Extraction/Concat; hidden=0, use_bias=false) -> PLE/for[0]/Extraction/Gate/y
+          param for[0]/Extraction/Gate/Linear.weight -> PLE/for[0]/Extraction/Gate/Linear/weight: [499, 3]
+          op PLE/for[0]/Extraction/Gate/Linear = Linear(x=PLE/for[0]/Extraction/Index; out=3, use_bias=false) params(weight=PLE/for[0]/Extraction/Gate/Linear/weight) -> PLE/for[0]/Extraction/Gate/Linear: [N, 3]
+          op PLE/for[0]/Extraction/Gate/share = Softmax(x=PLE/for[0]/Extraction/Gate/Linear; axis=1) -> PLE/for[0]/Extraction/Gate/share: [N, 3]
+          op PLE/for[0]/Extraction/Gate/Unsqueeze = Unsqueeze(x=PLE/for[0]/Extraction/Gate/share; axis=2) -> PLE/for[0]/Extraction/Gate/Unsqueeze: [N, 3, 1]
+          op PLE/for[0]/Extraction/Gate/Mul = Mul ".*"(a=PLE/for[0]/Extraction/Concat, b=PLE/for[0]/Extraction/Gate/Unsqueeze) -> PLE/for[0]/Extraction/Gate/Mul: [N, 3, 256]
+          op PLE/for[0]/Extraction/Gate/y = Sum(x=PLE/for[0]/Extraction/Gate/Mul; axes=(1,), keepdims=false) -> PLE/for[0]/Extraction/Gate/y: [N, 256]
+        op PLE/for[0]/Extraction/y = Stack(xs=PLE/for[0]/Extraction/for#3[0]/Gate/y, xs=PLE/for[0]/Extraction/for#3[1]/Gate/y, xs=PLE/for[0]/Extraction/Gate/y; axis=1) -> PLE/for[0]/Extraction/y: [N, 3, 256]
+  layer PLE/Extraction = Extraction(streams=PLE/for[0]/Extraction/y; own=1, shared=1, widths=(256,), gate=0, last=true) -> PLE/Extraction/y
+    for PLE/Extraction/for × 2
+      iteration PLE/Extraction/for[0]
+        for PLE/Extraction/for[0]/for × 1
+          iteration PLE/Extraction/for[0]/for[0]
+            index PLE/Extraction/for[0]/for[0]/Index = PLE/for[0]/Extraction/y[:, 0] -> PLE/Extraction/for[0]/for[0]/Index: [N, 256]
+            layer PLE/Extraction/for[0]/for[0]/HiddenLayers = HiddenLayers(x=PLE/Extraction/for[0]/for[0]/Index; widths=(256,)) -> PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y
+              for PLE/Extraction/for[0]/for[0]/HiddenLayers/for × 1
+                iteration PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]
+                  param Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear.weight -> PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/weight: [256, 256]
+                  param Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear.bias -> PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/bias: [256]
+                  op PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear = Linear(x=PLE/Extraction/for[0]/for[0]/Index; out=256, use_bias=true) params(weight=PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/weight, bias=PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear/bias) -> PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear: [N, 256]
+                  op PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y = ReLU(x=PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/Linear) -> PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y: [N, 256]
+        op PLE/Extraction/for[0]/Stack = Stack(xs=PLE/Extraction/for[0]/for[0]/HiddenLayers/for[0]/y; axis=1) -> PLE/Extraction/for[0]/Stack: [N, 1, 256]
+      iteration PLE/Extraction/for[1]
+        for PLE/Extraction/for[1]/for × 1
+          iteration PLE/Extraction/for[1]/for[0]
+            index PLE/Extraction/for[1]/for[0]/Index = PLE/for[0]/Extraction/y[:, 1] -> PLE/Extraction/for[1]/for[0]/Index: [N, 256]
+            layer PLE/Extraction/for[1]/for[0]/HiddenLayers = HiddenLayers(x=PLE/Extraction/for[1]/for[0]/Index; widths=(256,)) -> PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y
+              for PLE/Extraction/for[1]/for[0]/HiddenLayers/for × 1
+                iteration PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]
+                  param Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear.weight -> PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/weight: [256, 256]
+                  param Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear.bias -> PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/bias: [256]
+                  op PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear = Linear(x=PLE/Extraction/for[1]/for[0]/Index; out=256, use_bias=true) params(weight=PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/weight, bias=PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear/bias) -> PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear: [N, 256]
+                  op PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y = ReLU(x=PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/Linear) -> PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y: [N, 256]
+        op PLE/Extraction/for[1]/Stack = Stack(xs=PLE/Extraction/for[1]/for[0]/HiddenLayers/for[0]/y; axis=1) -> PLE/Extraction/for[1]/Stack: [N, 1, 256]
+    for PLE/Extraction/for#2 × 1
+      iteration PLE/Extraction/for#2[0]
+        index PLE/Extraction/for#2[0]/Index = PLE/for[0]/Extraction/y[:, 2] -> PLE/Extraction/for#2[0]/Index: [N, 256]
+        layer PLE/Extraction/for#2[0]/HiddenLayers = HiddenLayers(x=PLE/Extraction/for#2[0]/Index; widths=(256,)) -> PLE/Extraction/for#2[0]/HiddenLayers/for[0]/y
+          for PLE/Extraction/for#2[0]/HiddenLayers/for × 1
+            iteration PLE/Extraction/for#2[0]/HiddenLayers/for[0]
+              param Extraction/for#2[0]/HiddenLayers/for[0]/Linear.weight -> PLE/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/weight: [256, 256]
+              param Extraction/for#2[0]/HiddenLayers/for[0]/Linear.bias -> PLE/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/bias: [256]
+              op PLE/Extraction/for#2[0]/HiddenLayers/for[0]/Linear = Linear(x=PLE/Extraction/for#2[0]/Index; out=256, use_bias=true) params(weight=PLE/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/weight, bias=PLE/Extraction/for#2[0]/HiddenLayers/for[0]/Linear/bias) -> PLE/Extraction/for#2[0]/HiddenLayers/for[0]/Linear: [N, 256]
+              op PLE/Extraction/for#2[0]/HiddenLayers/for[0]/y = ReLU(x=PLE/Extraction/for#2[0]/HiddenLayers/for[0]/Linear) -> PLE/Extraction/for#2[0]/HiddenLayers/for[0]/y: [N, 256]
+    op PLE/Extraction/common = Stack(xs=PLE/Extraction/for#2[0]/HiddenLayers/for[0]/y; axis=1) -> PLE/Extraction/common: [N, 1, 256]
+    for PLE/Extraction/for#3 × 2
+      iteration PLE/Extraction/for#3[0]
+        index PLE/Extraction/for#3[0]/Index = PLE/for[0]/Extraction/y[:, 0] -> PLE/Extraction/for#3[0]/Index: [N, 256]
+        op PLE/Extraction/for#3[0]/Concat = Concat(xs=PLE/Extraction/for[0]/Stack, xs=PLE/Extraction/common; axis=1) -> PLE/Extraction/for#3[0]/Concat: [N, 2, 256]
+        layer PLE/Extraction/for#3[0]/Gate = Gate(x=PLE/Extraction/for#3[0]/Index, experts=PLE/Extraction/for#3[0]/Concat; hidden=0, use_bias=false) -> PLE/Extraction/for#3[0]/Gate/y
+          param Extraction/for#3[0]/Gate/Linear.weight -> PLE/Extraction/for#3[0]/Gate/Linear/weight: [256, 2]
+          op PLE/Extraction/for#3[0]/Gate/Linear = Linear(x=PLE/Extraction/for#3[0]/Index; out=2, use_bias=false) params(weight=PLE/Extraction/for#3[0]/Gate/Linear/weight) -> PLE/Extraction/for#3[0]/Gate/Linear: [N, 2]
+          op PLE/Extraction/for#3[0]/Gate/share = Softmax(x=PLE/Extraction/for#3[0]/Gate/Linear; axis=1) -> PLE/Extraction/for#3[0]/Gate/share: [N, 2]
+          op PLE/Extraction/for#3[0]/Gate/Unsqueeze = Unsqueeze(x=PLE/Extraction/for#3[0]/Gate/share; axis=2) -> PLE/Extraction/for#3[0]/Gate/Unsqueeze: [N, 2, 1]
+          op PLE/Extraction/for#3[0]/Gate/Mul = Mul ".*"(a=PLE/Extraction/for#3[0]/Concat, b=PLE/Extraction/for#3[0]/Gate/Unsqueeze) -> PLE/Extraction/for#3[0]/Gate/Mul: [N, 2, 256]
+          op PLE/Extraction/for#3[0]/Gate/y = Sum(x=PLE/Extraction/for#3[0]/Gate/Mul; axes=(1,), keepdims=false) -> PLE/Extraction/for#3[0]/Gate/y: [N, 256]
+      iteration PLE/Extraction/for#3[1]
+        index PLE/Extraction/for#3[1]/Index = PLE/for[0]/Extraction/y[:, 1] -> PLE/Extraction/for#3[1]/Index: [N, 256]
+        op PLE/Extraction/for#3[1]/Concat = Concat(xs=PLE/Extraction/for[1]/Stack, xs=PLE/Extraction/common; axis=1) -> PLE/Extraction/for#3[1]/Concat: [N, 2, 256]
+        layer PLE/Extraction/for#3[1]/Gate = Gate(x=PLE/Extraction/for#3[1]/Index, experts=PLE/Extraction/for#3[1]/Concat; hidden=0, use_bias=false) -> PLE/Extraction/for#3[1]/Gate/y
+          param Extraction/for#3[1]/Gate/Linear.weight -> PLE/Extraction/for#3[1]/Gate/Linear/weight: [256, 2]
+          op PLE/Extraction/for#3[1]/Gate/Linear = Linear(x=PLE/Extraction/for#3[1]/Index; out=2, use_bias=false) params(weight=PLE/Extraction/for#3[1]/Gate/Linear/weight) -> PLE/Extraction/for#3[1]/Gate/Linear: [N, 2]
+          op PLE/Extraction/for#3[1]/Gate/share = Softmax(x=PLE/Extraction/for#3[1]/Gate/Linear; axis=1) -> PLE/Extraction/for#3[1]/Gate/share: [N, 2]
+          op PLE/Extraction/for#3[1]/Gate/Unsqueeze = Unsqueeze(x=PLE/Extraction/for#3[1]/Gate/share; axis=2) -> PLE/Extraction/for#3[1]/Gate/Unsqueeze: [N, 2, 1]
+          op PLE/Extraction/for#3[1]/Gate/Mul = Mul ".*"(a=PLE/Extraction/for#3[1]/Concat, b=PLE/Extraction/for#3[1]/Gate/Unsqueeze) -> PLE/Extraction/for#3[1]/Gate/Mul: [N, 2, 256]
+          op PLE/Extraction/for#3[1]/Gate/y = Sum(x=PLE/Extraction/for#3[1]/Gate/Mul; axes=(1,), keepdims=false) -> PLE/Extraction/for#3[1]/Gate/y: [N, 256]
+    op PLE/Extraction/y = Stack(xs=PLE/Extraction/for#3[0]/Gate/y, xs=PLE/Extraction/for#3[1]/Gate/y; axis=1) -> PLE/Extraction/y: [N, 2, 256]
+  for PLE/for#2 × 2
+    iteration PLE/for#2[0]
+      index PLE/for#2[0]/Index = PLE/Extraction/y[:, 0] -> PLE/for#2[0]/Index: [N, 256]
+      layer PLE/for#2[0]/HiddenLayers = HiddenLayers(x=PLE/for#2[0]/Index; widths=(256, 128, 64)) -> PLE/for#2[0]/HiddenLayers/for[2]/y
+        for PLE/for#2[0]/HiddenLayers/for × 3
+          iteration PLE/for#2[0]/HiddenLayers/for[0]
+            param for#2[0]/HiddenLayers/for[0]/Linear.weight -> PLE/for#2[0]/HiddenLayers/for[0]/Linear/weight: [256, 256]
+            param for#2[0]/HiddenLayers/for[0]/Linear.bias -> PLE/for#2[0]/HiddenLayers/for[0]/Linear/bias: [256]
+            op PLE/for#2[0]/HiddenLayers/for[0]/Linear = Linear(x=PLE/for#2[0]/Index; out=256, use_bias=true) params(weight=PLE/for#2[0]/HiddenLayers/for[0]/Linear/weight, bias=PLE/for#2[0]/HiddenLayers/for[0]/Linear/bias) -> PLE/for#2[0]/HiddenLayers/for[0]/Linear: [N, 256]
+            op PLE/for#2[0]/HiddenLayers/for[0]/y = ReLU(x=PLE/for#2[0]/HiddenLayers/for[0]/Linear) -> PLE/for#2[0]/HiddenLayers/for[0]/y: [N, 256]
+          iteration PLE/for#2[0]/HiddenLayers/for[1]
+            param for#2[0]/HiddenLayers/for[1]/Linear.weight -> PLE/for#2[0]/HiddenLayers/for[1]/Linear/weight: [256, 128]
+            param for#2[0]/HiddenLayers/for[1]/Linear.bias -> PLE/for#2[0]/HiddenLayers/for[1]/Linear/bias: [128]
+            op PLE/for#2[0]/HiddenLayers/for[1]/Linear = Linear(x=PLE/for#2[0]/HiddenLayers/for[0]/y; out=128, use_bias=true) params(weight=PLE/for#2[0]/HiddenLayers/for[1]/Linear/weight, bias=PLE/for#2[0]/HiddenLayers/for[1]/Linear/bias) -> PLE/for#2[0]/HiddenLayers/for[1]/Linear: [N, 128]
+            op PLE/for#2[0]/HiddenLayers/for[1]/y = ReLU(x=PLE/for#2[0]/HiddenLayers/for[1]/Linear) -> PLE/for#2[0]/HiddenLayers/for[1]/y: [N, 128]
+          iteration PLE/for#2[0]/HiddenLayers/for[2]
+            param for#2[0]/HiddenLayers/for[2]/Linear.weight -> PLE/for#2[0]/HiddenLayers/for[2]/Linear/weight: [128, 64]
+            param for#2[0]/HiddenLayers/for[2]/Linear.bias -> PLE/for#2[0]/HiddenLayers/for[2]/Linear/bias: [64]
+            op PLE/for#2[0]/HiddenLayers/for[2]/Linear = Linear(x=PLE/for#2[0]/HiddenLayers/for[1]/y; out=64, use_bias=true) params(weight=PLE/for#2[0]/HiddenLayers/for[2]/Linear/weight, bias=PLE/for#2[0]/HiddenLayers/for[2]/Linear/bias) -> PLE/for#2[0]/HiddenLayers/for[2]/Linear: [N, 64]
+            op PLE/for#2[0]/HiddenLayers/for[2]/y = ReLU(x=PLE/for#2[0]/HiddenLayers/for[2]/Linear) -> PLE/for#2[0]/HiddenLayers/for[2]/y: [N, 64]
+      param for#2[0]/Linear.weight -> PLE/for#2[0]/Linear/weight: [64, 1]
+      param for#2[0]/Linear.bias -> PLE/for#2[0]/Linear/bias: [1]
+      op PLE/for#2[0]/Linear = Linear(x=PLE/for#2[0]/HiddenLayers/for[2]/y; out=1, use_bias=true) params(weight=PLE/for#2[0]/Linear/weight, bias=PLE/for#2[0]/Linear/bias) -> PLE/for#2[0]/Linear: [N, 1]
+      op PLE/for#2[0]/sigmoid = sigmoid(x=PLE/for#2[0]/Linear) -> PLE/for#2[0]/sigmoid: [N, 1]
+    iteration PLE/for#2[1]
+      index PLE/for#2[1]/Index = PLE/Extraction/y[:, 1] -> PLE/for#2[1]/Index: [N, 256]
+      layer PLE/for#2[1]/HiddenLayers = HiddenLayers(x=PLE/for#2[1]/Index; widths=(256, 128, 64)) -> PLE/for#2[1]/HiddenLayers/for[2]/y
+        for PLE/for#2[1]/HiddenLayers/for × 3
+          iteration PLE/for#2[1]/HiddenLayers/for[0]
+            param for#2[1]/HiddenLayers/for[0]/Linear.weight -> PLE/for#2[1]/HiddenLayers/for[0]/Linear/weight: [256, 256]
+            param for#2[1]/HiddenLayers/for[0]/Linear.bias -> PLE/for#2[1]/HiddenLayers/for[0]/Linear/bias: [256]
+            op PLE/for#2[1]/HiddenLayers/for[0]/Linear = Linear(x=PLE/for#2[1]/Index; out=256, use_bias=true) params(weight=PLE/for#2[1]/HiddenLayers/for[0]/Linear/weight, bias=PLE/for#2[1]/HiddenLayers/for[0]/Linear/bias) -> PLE/for#2[1]/HiddenLayers/for[0]/Linear: [N, 256]
+            op PLE/for#2[1]/HiddenLayers/for[0]/y = ReLU(x=PLE/for#2[1]/HiddenLayers/for[0]/Linear) -> PLE/for#2[1]/HiddenLayers/for[0]/y: [N, 256]
+          iteration PLE/for#2[1]/HiddenLayers/for[1]
+            param for#2[1]/HiddenLayers/for[1]/Linear.weight -> PLE/for#2[1]/HiddenLayers/for[1]/Linear/weight: [256, 128]
+            param for#2[1]/HiddenLayers/for[1]/Linear.bias -> PLE/for#2[1]/HiddenLayers/for[1]/Linear/bias: [128]
+            op PLE/for#2[1]/HiddenLayers/for[1]/Linear = Linear(x=PLE/for#2[1]/HiddenLayers/for[0]/y; out=128, use_bias=true) params(weight=PLE/for#2[1]/HiddenLayers/for[1]/Linear/weight, bias=PLE/for#2[1]/HiddenLayers/for[1]/Linear/bias) -> PLE/for#2[1]/HiddenLayers/for[1]/Linear: [N, 128]
+            op PLE/for#2[1]/HiddenLayers/for[1]/y = ReLU(x=PLE/for#2[1]/HiddenLayers/for[1]/Linear) -> PLE/for#2[1]/HiddenLayers/for[1]/y: [N, 128]
+          iteration PLE/for#2[1]/HiddenLayers/for[2]
+            param for#2[1]/HiddenLayers/for[2]/Linear.weight -> PLE/for#2[1]/HiddenLayers/for[2]/Linear/weight: [128, 64]
+            param for#2[1]/HiddenLayers/for[2]/Linear.bias -> PLE/for#2[1]/HiddenLayers/for[2]/Linear/bias: [64]
+            op PLE/for#2[1]/HiddenLayers/for[2]/Linear = Linear(x=PLE/for#2[1]/HiddenLayers/for[1]/y; out=64, use_bias=true) params(weight=PLE/for#2[1]/HiddenLayers/for[2]/Linear/weight, bias=PLE/for#2[1]/HiddenLayers/for[2]/Linear/bias) -> PLE/for#2[1]/HiddenLayers/for[2]/Linear: [N, 64]
+            op PLE/for#2[1]/HiddenLayers/for[2]/y = ReLU(x=PLE/for#2[1]/HiddenLayers/for[2]/Linear) -> PLE/for#2[1]/HiddenLayers/for[2]/y: [N, 64]
+      param for#2[1]/Linear.weight -> PLE/for#2[1]/Linear/weight: [64, 1]
+      param for#2[1]/Linear.bias -> PLE/for#2[1]/Linear/bias: [1]
+      op PLE/for#2[1]/Linear = Linear(x=PLE/for#2[1]/HiddenLayers/for[2]/y; out=1, use_bias=true) params(weight=PLE/for#2[1]/Linear/weight, bias=PLE/for#2[1]/Linear/bias) -> PLE/for#2[1]/Linear: [N, 1]
+      op PLE/for#2[1]/sigmoid = sigmoid(x=PLE/for#2[1]/Linear) -> PLE/for#2[1]/sigmoid: [N, 1]
+  op PLE/probability = Concat(xs=PLE/for#2[0]/sigmoid, xs=PLE/for#2[1]/sigmoid; axis=1) -> PLE/probability: [N, 2]
+  output probability = PLE/probability: [N, 2]

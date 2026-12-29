@@ -1,0 +1,5 @@
+E0119.sinnd:6:19: error[E0119]: parameter `head/Conv.weight` of a shared instance has shape [8, 8, 3, 3] from its first application, found [8, 4, 3, 3]
+  |
+6 |     y = Conv(ReLU(Conv(x, out=8, kernel=3, pad=1)), out=3, kernel=1)
+  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = note: in `M/head#2`

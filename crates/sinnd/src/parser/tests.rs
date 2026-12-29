@@ -61,9 +61,9 @@ fn body_codes(body: &str) -> Vec<Code> {
 fn imports_4() {
 	assert_eq!(
 		file(
-			"import std.nn\nimport std.nn: Conv2d, BatchNorm\nimport std.nn as nn\nimport \"blocks.sinnd\"\nimport \"vision/vit.sinnd\": PatchEmbed\n"
+			"import std.nn\nimport std.nn: Conv, BatchNorm\nimport std.nn as nn\nimport \"blocks.sinnd\"\nimport \"vision/vit.sinnd\": PatchEmbed\n"
 		),
-		"(file\n  (import std.nn)\n  (import std.nn (names Conv2d BatchNorm))\n  (import std.nn (as nn))\n  (import \"blocks.sinnd\")\n  (import \"vision/vit.sinnd\" (names PatchEmbed)))\n"
+		"(file\n  (import std.nn)\n  (import std.nn (names Conv BatchNorm))\n  (import std.nn (as nn))\n  (import \"blocks.sinnd\")\n  (import \"vision/vit.sinnd\" (names PatchEmbed)))\n"
 	);
 	assert_eq!(codes("op A() -> y\nimport std.nn\n"), [Code::ImportAfterDefinition]);
 	assert_eq!(codes("import\n"), [Code::UnexpectedToken]);
@@ -276,8 +276,8 @@ fn literals_3_5() {
 
 #[test]
 fn calls_9_1() {
-	assert_eq!(expr("Conv2d(x, out=64, kernel=3)"), "(call Conv2d x (= out 64) (= kernel 3))");
-	assert_eq!(expr("Conv2d(x; out=64)"), "(call Conv2d x ; (= out 64))");
+	assert_eq!(expr("Conv(x, out=64, kernel=3)"), "(call Conv x (= out 64) (= kernel 3))");
+	assert_eq!(expr("Conv(x; out=64)"), "(call Conv x ; (= out 64))");
 	assert_eq!(expr("Encoder(; dim=256)"), "(call Encoder ; (= dim 256))");
 	assert_eq!(expr("f(x;)"), "(call f x ;)");
 	assert_eq!(expr("f()"), "(call f)");
@@ -288,7 +288,12 @@ fn calls_9_1() {
 	assert_eq!(expr("blocks[i](x)"), "(call (index blocks i) x)");
 	assert_eq!(expr("f(x)'"), "(' (call f x))");
 	assert_eq!(expr("x''"), "(' (' x))");
-	assert_eq!(body_codes("y = f(; x)"), [Code::UnexpectedToken]);
+	// a bare name after the `;` is short for `name=name`
+	assert_eq!(expr("f(x; out, k=3, dim)"), "(call f x ; (= out out) (= k 3) (= dim dim))");
+	assert_eq!(expr("Encoder(; dim)"), "(call Encoder ; (= dim dim))");
+	assert_eq!(body_codes("y = f(; 1)"), [Code::UnexpectedToken]);
+	assert_eq!(body_codes("y = f(; a.b)"), [Code::UnexpectedToken]);
+	assert_eq!(body_codes("y = f(; x...)"), [Code::UnexpectedToken]);
 	assert_eq!(body_codes("y = f(a; b=1; c=2)"), [Code::UnexpectedToken]);
 	assert_eq!(body_codes("y = f(a,)"), [Code::UnexpectedToken]);
 	assert_eq!(body_codes("y = x.0"), [Code::UnexpectedToken]);

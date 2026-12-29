@@ -1,15 +1,18 @@
 //! Converter app `sinnd-onnx`: exports SiNND models to ONNX and imports ONNX models as SiNND.
 //! [`protobuf`] is the own wire-format codec, [`onnx`] the ONNX message types over it, [`export`]
 //! the SiNND → ONNX export (interop §2–§4), [`import`] the ONNX → SiNND import (interop §5),
-//! [`checkpoint`] the checkpoint files of `--weights <file>` (interop §3.4), [`compare`] the
-//! structural equality of the round trip (interop §5.4).
+//! [`checkpoint`] the checkpoint files of `--weights <file>` (interop §3.4), [`external`] the
+//! external data files of large models (interop §3.4), [`compare`] the structural equality of the
+//! round trip (interop §5.4).
 //!
 //! The direction comes from the extension of the input: `.sinnd` exports the model `-m` names
 //! (else the only model of the file) with the `-D` values, `.onnx` imports. The root file is
 //! loaded with its imports, checked and elaborated; each stage runs only if the ones before it
 //! found no errors. The ONNX model is binary, so it needs `-o` (`-o -` for stdout). An import
 //! writes SiNND text to `-o`, else to stdout, after the text passed the checks and elaborated
-//! (interop §5.4).
+//! (interop §5.4). `--external-data <file>` writes the large initializers of an export to `<file>`
+//! in the directory of `-o`; external data of ONNX inputs and checkpoints is read relative to
+//! their directory.
 //!
 //! The logic runs over a [`Host`] that reads and writes files, so tests need no processes.
 
@@ -18,6 +21,7 @@
 pub mod checkpoint;
 pub mod compare;
 pub mod export;
+pub mod external;
 pub mod import;
 pub mod onnx;
 pub mod protobuf;
@@ -122,6 +126,12 @@ const DROP_DROPOUT: OptionSpec = OptionSpec {
 	arg: ArgSpec::None,
 	help: "leave `Dropout` out of the model",
 };
+const EXTERNAL_DATA: OptionSpec = OptionSpec {
+	short: None,
+	long: "external-data",
+	arg: ArgSpec::Required("file"),
+	help: "write initializers of at least 1 KiB to <file>, relative to the directory of `-o`",
+};
 const DIM_NAMES: OptionSpec = OptionSpec {
 	short: None,
 	long: "dim-names",
@@ -136,7 +146,7 @@ const RAISE: OptionSpec = OptionSpec {
 	help: "import: raise subgraphs that equal std decompositions to their ops",
 };
 
-const OPTIONS: [OptionSpec; 16] = [
+const OPTIONS: [OptionSpec; 17] = [
 	HELP,
 	VERSION_OPTION,
 	OUTPUT,
@@ -152,6 +162,7 @@ const OPTIONS: [OptionSpec; 16] = [
 	NO_CUSTOM_OPS,
 	DROP_DROPOUT,
 	DIM_NAMES,
+	EXTERNAL_DATA,
 	RAISE,
 ];
 
@@ -267,7 +278,7 @@ fn parse_args(args: Vec<String>) -> Result<(Request, Vec<String>), String> {
 		};
 		let export_option = [MODEL, DEFINE, OPSET, WEIGHTS, SEED, DTYPE, REAL_TYPE]
 			.iter()
-			.chain(&[FUNCTIONS, NO_CUSTOM_OPS, DROP_DROPOUT, DIM_NAMES])
+			.chain(&[FUNCTIONS, NO_CUSTOM_OPS, DROP_DROPOUT, DIM_NAMES, EXTERNAL_DATA])
 			.find(|option| option.matches(config));
 		if let Some(option) = export_option {
 			let spelled = match option.short {
@@ -356,6 +367,9 @@ fn parse_args(args: Vec<String>) -> Result<(Request, Vec<String>), String> {
 			export.custom_ops = false;
 		} else if DROP_DROPOUT.matches(config) {
 			export.drop_dropout = true;
+		} else if EXTERNAL_DATA.matches(config) {
+			external::check_location(&value).map_err(command_line_error)?;
+			export.external_data = Some(value);
 		} else if RAISE.matches(config) {
 			raise = true;
 		} else if DIM_NAMES.matches(config) {
@@ -414,6 +428,11 @@ fn parse_args(args: Vec<String>) -> Result<(Request, Vec<String>), String> {
 	let Some(output) = output else {
 		return Err(command_line_error("the ONNX model needs `-o <file>` (`-o -` for stdout)"));
 	};
+	if export.external_data.is_some() && output == sinnd_cli::files::STDIO {
+		return Err(command_line_error(
+			"`--external-data` needs `-o <file>`: the data file is placed next to the model",
+		));
+	}
 	let options = Options { input, output, model, defines, warnings_as_errors, export, checkpoint };
 	Ok((Request::Export(Box::new(options)), warnings))
 }
@@ -433,7 +452,10 @@ fn export_file(options: &Options, host: &mut dyn Host) -> Outcome {
 			Ok(bytes) => bytes,
 			Err(error) => return failure(ExitCode::Io, io_message(&error)),
 		};
-		match load_checkpoint(path, &bytes, &mut map, &mut diagnostics) {
+		let mut read = |path: &str, offset, length| {
+			host.read_range(path, offset, length).map_err(|error| error.to_string())
+		};
+		match load_checkpoint_with(path, &bytes, &mut read, &mut map, &mut diagnostics) {
 			Some(checkpoint) => export.weights = Weights::Checkpoint(std::rc::Rc::new(checkpoint)),
 			None => return failure(ExitCode::InputErrors, render_all(&map, &diagnostics)),
 		}
@@ -443,7 +465,15 @@ fn export_file(options: &Options, host: &mut dyn Host) -> Outcome {
 	let Some(model) = model.filter(|_| !diagnostics.has_errors()) else {
 		return failure(ExitCode::InputErrors, stderr);
 	};
-	let data = onnx::encode_model(&model);
+	if let (Some(location), Some(data)) = (&export.external_data, &model.external_data) {
+		// checked on the command line, so the path exists
+		let path = external::data_path(&options.output, location).unwrap_or_default();
+		if let Err(error) = host.write(&path, data) {
+			stderr.push_str(&io_message(&error));
+			return failure(ExitCode::Io, stderr);
+		}
+	}
+	let data = onnx::encode_model(&model.model);
 	if let Err(error) = host.write(&options.output, &data) {
 		stderr.push_str(&io_message(&error));
 		return failure(ExitCode::Io, stderr);
@@ -460,7 +490,17 @@ fn import_file(request: &ImportRequest, host: &mut dyn Host) -> Outcome {
 	let mut map = SourceMap::new();
 	let mut diagnostics = Diagnostics::new();
 	diagnostics.set_warnings_as_errors(request.warnings_as_errors);
-	let text = import_model(&request.input, &content, &request.options, &mut map, &mut diagnostics);
+	let mut read = |path: &str, offset, length| {
+		host.read_range(path, offset, length).map_err(|error| error.to_string())
+	};
+	let text = import_model_with(
+		&request.input,
+		&content,
+		&mut read,
+		&request.options,
+		&mut map,
+		&mut diagnostics,
+	);
 	let mut stderr = render_all(&map, &diagnostics);
 	let Some(text) = text.filter(|_| !diagnostics.has_errors()) else {
 		return failure(ExitCode::InputErrors, stderr);
@@ -473,7 +513,7 @@ fn import_file(request: &ImportRequest, host: &mut dyn Host) -> Outcome {
 }
 
 /// Decodes and imports an ONNX model and checks the SiNND text through the pipeline
-/// (interop §5.4); returns the text.
+/// (interop §5.4); returns the text. External data cannot be read.
 ///
 /// @param[in] input - name of the input file for messages
 /// @param[in] content - the ONNX model
@@ -487,7 +527,28 @@ pub fn import_model(
 	map: &mut SourceMap,
 	diagnostics: &mut Diagnostics,
 ) -> Option<String> {
-	let model = match onnx::decode_model(content) {
+	import_model_with(input, content, &mut external::no_files, options, map, diagnostics)
+}
+
+/// [`import_model`] that reads the external data of the tensors the importer may read (at most
+/// [`import::MAX_READ_VALUES`] values) with `read`, relative to the directory of `input`
+/// (interop §5.1). Unreadable external data is a warning; the tensor is imported without values.
+///
+/// @param[in] input - path of the input file, for messages and external data
+/// @param[in] content - the ONNX model
+/// @param[in,out] read - reads a byte range of an external data file
+/// @param[in] options - the import configuration
+/// @param[in,out] map - receives the sources
+/// @param[in,out] diagnostics - receives errors and warnings
+pub fn import_model_with(
+	input: &str,
+	content: &[u8],
+	read: &mut external::ReadRange,
+	options: &import::ImportOptions,
+	map: &mut SourceMap,
+	diagnostics: &mut Diagnostics,
+) -> Option<String> {
+	let mut model = match onnx::decode_model(content) {
 		Ok(model) => model,
 		Err(error) => {
 			let source = map.add(input, "");
@@ -499,6 +560,29 @@ pub fn import_model(
 			return None;
 		}
 	};
+	let mut unreadable = Vec::new();
+	external::for_each_external(&mut model, &mut |tensor| {
+		let count = import::element_count(&tensor.dims);
+		if count.is_none_or(|count| count > import::MAX_READ_VALUES) {
+			return;
+		}
+		match external::load(tensor, input, read) {
+			Ok(data) => external::inline(tensor, data),
+			Err(reason) => unreadable.push((tensor.name.clone(), reason)),
+		}
+	});
+	if !unreadable.is_empty() {
+		let source = map.add(input, "");
+		for (name, reason) in unreadable {
+			diagnostics.push(sinnd::diag::Diagnostic::new(
+				sinnd::diag::Code::ExternalDataUnreadable,
+				sinnd::source::Span::at(source, 0),
+				format!(
+					"the external data of `{name}` cannot be read: {reason}; imported without values"
+				),
+			));
+		}
+	}
 	let text = import::import(&model, input, options, map, diagnostics)?;
 	let name = imported_name(input);
 	validate_import(&name, &text, map, diagnostics).then_some(text)
@@ -570,8 +654,26 @@ pub fn load_checkpoint(
 	map: &mut SourceMap,
 	diagnostics: &mut Diagnostics,
 ) -> Option<checkpoint::Checkpoint> {
+	load_checkpoint_with(path, bytes, &mut external::no_files, map, diagnostics)
+}
+
+/// [`load_checkpoint`] that reads the external data of an ONNX checkpoint with `read`, relative
+/// to the directory of `path`.
+///
+/// @param[in] path - the file name; its extension gives the format
+/// @param[in] bytes - the content of the file
+/// @param[in,out] read - reads a byte range of an external data file
+/// @param[in,out] map - receives the file name as source
+/// @param[in,out] diagnostics - receives the error
+pub fn load_checkpoint_with(
+	path: &str,
+	bytes: &[u8],
+	read: &mut external::ReadRange,
+	map: &mut SourceMap,
+	diagnostics: &mut Diagnostics,
+) -> Option<checkpoint::Checkpoint> {
 	let format = CheckpointFormat::of_path(path).unwrap_or(CheckpointFormat::Safetensors);
-	match checkpoint::read_checkpoint(path, format, bytes) {
+	match checkpoint::read_checkpoint_with(path, format, bytes, read) {
 		Ok(checkpoint) => Some(checkpoint),
 		Err(error) => {
 			let source = map.add(path, "");
@@ -593,7 +695,7 @@ fn export_model(
 	host: &mut dyn Host,
 	map: &mut SourceMap,
 	diagnostics: &mut Diagnostics,
-) -> Option<onnx::ModelProto> {
+) -> Option<export::Exported> {
 	let program =
 		load_program(&root_path(&options.input), content, host.loader(), map, diagnostics);
 	// syntax and import errors would give follow-up errors in the later stages

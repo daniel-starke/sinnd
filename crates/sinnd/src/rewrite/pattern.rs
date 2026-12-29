@@ -16,6 +16,7 @@ use crate::graph::{Graph, NodeId, NodeKind, Producer, ValueId};
 use crate::modules::{
 	DefinitionId, Lookup, ModuleId, ModuleKey, Program, QualifiedLookup, StdModule,
 };
+use crate::rearrange::{PatternDim, SizedDim};
 use crate::solve::Solver;
 use crate::statics::{Int, MathFunction, ShapeValue, TensorIndex, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -268,7 +269,14 @@ impl<'a> Matcher<'a> {
 	}
 
 	fn match_call(&mut self, callee: &Expr, args: &Args, value: ValueId, depth: usize) -> bool {
-		let Some(id) = self.resolve(callee) else { return false };
+		let Some(id) = self.resolve(callee) else {
+			return match &callee.kind {
+				ExprKind::Name(name) if name == crate::rearrange::NAME => {
+					self.match_rearrange(args, value, depth)
+				}
+				_ => false,
+			};
+		};
 		let program = self.program;
 		let Some(definition) = program.definition(id) else { return false };
 		if definition.signature.inputs.iter().any(|input| input.variadic) {
@@ -294,7 +302,7 @@ impl<'a> Matcher<'a> {
 					given.insert(slot, expr);
 					position += 1;
 				}
-				Arg::Named { name, value } => {
+				Arg::Named { name, value, .. } => {
 					given.insert(name.name.as_str(), value);
 				}
 			}
@@ -325,6 +333,86 @@ impl<'a> Matcher<'a> {
 			}
 		}
 		true
+	}
+
+	/// `Rearrange(x, from, to)` (spec §7.5): a node with patterns of the same structure; the names
+	/// of the rule unify with the sizes of the axes they meet.
+	fn match_rearrange(&mut self, args: &Args, value: ValueId, depth: usize) -> bool {
+		let [Arg::Positional(x), Arg::Positional(from), Arg::Positional(to)] =
+			args.items.as_slice()
+		else {
+			return false;
+		};
+		let Ok(patterns) = crate::rearrange::Patterns::parse(from, to) else { return false };
+		let Some(node) = self.producer(value) else { return false };
+		let Some(NodeKind::Rearrange { from: actual_from, to: actual_to }) =
+			self.graph.node(node).map(|n| &n.kind)
+		else {
+			return false;
+		};
+		if patterns.from.len() != actual_from.len() || patterns.to.len() != actual_to.len() {
+			return false;
+		}
+		if !self.nodes.insert(node) {
+			return false;
+		}
+		// the names of the rule and of the node of the same axes
+		let mut names: BTreeMap<&str, &str> = BTreeMap::new();
+		for (dim, actual) in patterns.from.iter().zip(actual_from) {
+			let ok = match (dim, actual) {
+				(PatternDim::Axis(ident), SizedDim::Axis { name, size }) => {
+					names.insert(&ident.name, name);
+					self.unify_name(&ident.name, ident.span, size)
+				}
+				(PatternDim::Group { axes, .. }, SizedDim::Group(sizes)) => {
+					axes.len() == sizes.len()
+						&& axes.iter().zip(sizes).all(|(ident, (name, size))| {
+							names.insert(&ident.name, name);
+							self.unify_name(&ident.name, ident.span, size)
+						})
+				}
+				(PatternDim::One(_), SizedDim::One) => true,
+				(PatternDim::Splat(ident), SizedDim::Splat { name, .. }) => {
+					names.insert(&ident.name, name);
+					true
+				}
+				_ => false,
+			};
+			if !ok {
+				return false;
+			}
+		}
+		let same =
+			|ident: &crate::ast::Ident, name: &str| names.get(ident.name.as_str()) == Some(&name);
+		let same_to = patterns.to.iter().zip(actual_to).all(|(dim, actual)| match (dim, actual) {
+			(PatternDim::Axis(ident), SizedDim::Axis { name, .. }) => same(ident, name),
+			(PatternDim::Group { axes, .. }, SizedDim::Group(sizes)) => {
+				axes.len() == sizes.len()
+					&& axes.iter().zip(sizes).all(|(ident, (name, _))| same(ident, name))
+			}
+			(PatternDim::One(_), SizedDim::One) => true,
+			(PatternDim::Splat(ident), SizedDim::Splat { name, .. }) => same(ident, name),
+			_ => false,
+		});
+		if !same_to {
+			return false;
+		}
+		let Some(input) =
+			self.graph.node(node).and_then(|n| n.inputs.first()).and_then(|input| input.value)
+		else {
+			return false;
+		};
+		self.match_expr(x, input, depth)
+	}
+
+	/// Unifies a name of a pattern with the size of the axis it meets; the other names of the rule
+	/// are checked when the rule is elaborated for the match.
+	fn unify_name(&mut self, name: &str, span: crate::source::Span, size: &Int) -> bool {
+		if !self.solver.solves(name) {
+			return true;
+		}
+		let expr = Expr { kind: ExprKind::Name(name.to_owned()), span };
+		self.solver.unify(&expr, &Value::Int(size.clone()))
 	}
 
 	fn match_index(

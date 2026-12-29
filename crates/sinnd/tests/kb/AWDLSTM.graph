@@ -1,0 +1,40 @@
+model AWDLSTM
+  doc "The Penn Treebank model: `logits[:, t]` scores the word after `tokens[:, t]`."
+  hparam vocab = 10000
+  hparam embed = 400
+  hparam hidden = 1150
+  hparam depth = 3
+  hparam dropout_input = 0.4
+  hparam dropout_hidden = 0.3
+  hparam dropout_output = 0.4
+  input AWDLSTM/tokens: [N, T] @dtype(:int64)
+  param bias -> AWDLSTM/bias: [10000]
+  layer AWDLSTM/Encoder = Encoder(tokens=AWDLSTM/tokens; vocab=10000, embed=400, hidden=1150, depth=3, dropout_input=0.4, dropout_hidden=0.3) -> AWDLSTM/Encoder/LSTM:ys, AWDLSTM/Encoder/vectors
+    param Encoder.vectors -> AWDLSTM/Encoder/vectors: [10000, 400]
+    op AWDLSTM/Encoder/Gather = Gather(x=AWDLSTM/Encoder/vectors, indices=AWDLSTM/tokens; axis=0) -> AWDLSTM/Encoder/Gather: [N, T, 400]
+    op AWDLSTM/Encoder/h = Dropout(x=AWDLSTM/Encoder/Gather; p=0.4) -> AWDLSTM/Encoder/h: [N, T, 400]
+    for AWDLSTM/Encoder/for × 2
+      iteration AWDLSTM/Encoder/for[0]
+        param Encoder/for[0]/LSTM.weight_ih -> AWDLSTM/Encoder/for[0]/LSTM/weight_ih: [400, 4600]
+        param Encoder/for[0]/LSTM.weight_hh -> AWDLSTM/Encoder/for[0]/LSTM/weight_hh: [1150, 4600]
+        param Encoder/for[0]/LSTM.bias_ih -> AWDLSTM/Encoder/for[0]/LSTM/bias_ih: [4600]
+        param Encoder/for[0]/LSTM.bias_hh -> AWDLSTM/Encoder/for[0]/LSTM/bias_hh: [4600]
+        op AWDLSTM/Encoder/for[0]/LSTM = LSTM(x=AWDLSTM/Encoder/h, h0=nothing, c0=nothing; hidden=1150, use_bias=true, direction=:forward) params(weight_ih=AWDLSTM/Encoder/for[0]/LSTM/weight_ih, weight_hh=AWDLSTM/Encoder/for[0]/LSTM/weight_hh, bias_ih=AWDLSTM/Encoder/for[0]/LSTM/bias_ih, bias_hh=AWDLSTM/Encoder/for[0]/LSTM/bias_hh) -> AWDLSTM/Encoder/for[0]/LSTM:ys: [N, T, 1150], AWDLSTM/Encoder/for[0]/LSTM:h: [N, 1150], AWDLSTM/Encoder/for[0]/LSTM:c: [N, 1150]
+        op AWDLSTM/Encoder/for[0]/h#2 = Dropout(x=AWDLSTM/Encoder/for[0]/LSTM:ys; p=0.3) -> AWDLSTM/Encoder/for[0]/h#2: [N, T, 1150]
+      iteration AWDLSTM/Encoder/for[1]
+        param Encoder/for[1]/LSTM.weight_ih -> AWDLSTM/Encoder/for[1]/LSTM/weight_ih: [1150, 4600]
+        param Encoder/for[1]/LSTM.weight_hh -> AWDLSTM/Encoder/for[1]/LSTM/weight_hh: [1150, 4600]
+        param Encoder/for[1]/LSTM.bias_ih -> AWDLSTM/Encoder/for[1]/LSTM/bias_ih: [4600]
+        param Encoder/for[1]/LSTM.bias_hh -> AWDLSTM/Encoder/for[1]/LSTM/bias_hh: [4600]
+        op AWDLSTM/Encoder/for[1]/LSTM = LSTM(x=AWDLSTM/Encoder/for[0]/h#2, h0=nothing, c0=nothing; hidden=1150, use_bias=true, direction=:forward) params(weight_ih=AWDLSTM/Encoder/for[1]/LSTM/weight_ih, weight_hh=AWDLSTM/Encoder/for[1]/LSTM/weight_hh, bias_ih=AWDLSTM/Encoder/for[1]/LSTM/bias_ih, bias_hh=AWDLSTM/Encoder/for[1]/LSTM/bias_hh) -> AWDLSTM/Encoder/for[1]/LSTM:ys: [N, T, 1150], AWDLSTM/Encoder/for[1]/LSTM:h: [N, 1150], AWDLSTM/Encoder/for[1]/LSTM:c: [N, 1150]
+        op AWDLSTM/Encoder/for[1]/h#2 = Dropout(x=AWDLSTM/Encoder/for[1]/LSTM:ys; p=0.3) -> AWDLSTM/Encoder/for[1]/h#2: [N, T, 1150]
+    param Encoder/LSTM.weight_ih -> AWDLSTM/Encoder/LSTM/weight_ih: [1150, 1600]
+    param Encoder/LSTM.weight_hh -> AWDLSTM/Encoder/LSTM/weight_hh: [400, 1600]
+    param Encoder/LSTM.bias_ih -> AWDLSTM/Encoder/LSTM/bias_ih: [1600]
+    param Encoder/LSTM.bias_hh -> AWDLSTM/Encoder/LSTM/bias_hh: [1600]
+    op AWDLSTM/Encoder/LSTM = LSTM(x=AWDLSTM/Encoder/for[1]/h#2, h0=nothing, c0=nothing; hidden=400, use_bias=true, direction=:forward) params(weight_ih=AWDLSTM/Encoder/LSTM/weight_ih, weight_hh=AWDLSTM/Encoder/LSTM/weight_hh, bias_ih=AWDLSTM/Encoder/LSTM/bias_ih, bias_hh=AWDLSTM/Encoder/LSTM/bias_hh) -> AWDLSTM/Encoder/LSTM:ys: [N, T, 400], AWDLSTM/Encoder/LSTM:h: [N, 400], AWDLSTM/Encoder/LSTM:c: [N, 400]
+  op AWDLSTM/Dropout = Dropout(x=AWDLSTM/Encoder/LSTM:ys; p=0.4) -> AWDLSTM/Dropout: [N, T, 400]
+  op AWDLSTM/Transpose = Transpose "'"(x=AWDLSTM/Encoder/vectors) -> AWDLSTM/Transpose: [400, 10000]
+  op AWDLSTM/MatMul = MatMul "*"(a=AWDLSTM/Dropout, b=AWDLSTM/Transpose) -> AWDLSTM/MatMul: [N, T, 10000]
+  op AWDLSTM/logits = Add ".+"(a=AWDLSTM/MatMul, b=AWDLSTM/bias) -> AWDLSTM/logits: [N, T, 10000]
+  output logits = AWDLSTM/logits: [N, T, 10000]

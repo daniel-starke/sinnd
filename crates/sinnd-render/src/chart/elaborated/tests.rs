@@ -256,3 +256,16 @@ fn repeat_annotations_count_per_call_13() {
 	assert_eq!(repeat("M/Pair#2").as_deref(), Some("6"));
 	assert!(!chart.item(chart.find("M/MultiHeadAttention").unwrap()).unwrap().has_deck());
 }
+
+/// spec §13: `@dims(n)` appends the number of dims of each call to the label, for ops and layers.
+#[test]
+fn dims_annotations_label_each_call_13() {
+	let text = "import std.nn\n\n@dims(len(S))\nlayer Smooth(x: [N, C, S...]) -> (y) {\n    y = AvgPool(x, kernel=3, stride=1, pad=1)\n}\n\nmodel M(a: [1, 3, 16], b: [1, 3, 8, 8], c: [1, 3, 4, 4, 4]) -> (x, y, z) {\n    x = Conv(a, out=4, kernel=3)\n    y = MaxPool(Smooth(b), kernel=2)\n    z = GlobalAvgPool(c)\n}\n";
+	let chart = default_chart(text);
+	let label = |id: &str| chart.item(chart.find(id).expect(id)).unwrap().label.clone();
+	assert_eq!(label("M/x"), "Conv1d");
+	assert_eq!(label("M/Smooth"), "Smooth2d");
+	assert_eq!(label("M/Smooth/y"), "AvgPool2d");
+	assert_eq!(label("M/y"), "MaxPool2d");
+	assert_eq!(label("M/z"), "GlobalAvgPool3d");
+}

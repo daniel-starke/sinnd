@@ -1,0 +1,725 @@
+model PSPNet
+  doc "\n    PSPNet-50 on ADE20K (`pspnet50_ADE20K_473.prototxt`): a dilated ResNet-50 with a deep stem\n    gives stride-8 features, the pyramid pooling module adds global context of bins 6, 3, 2 and 1,\n    and a 3x3 convolution and a classifier score every pixel; the scores are upsampled 8x.\n    `img` is a mean-subtracted BGR crop.\n    "
+  hparam classes = 150
+  input PSPNet/img: [N, 3, 473, 473]
+  layer PSPNet/ConvBN = ConvBN(x=PSPNet/img; out=64, kernel=3, stride=2, pad=1, dilation=1) -> PSPNet/ConvBN/y#2
+    param ConvBN/y.weight -> PSPNet/ConvBN/y/weight: [64, 3, 3, 3]
+    op PSPNet/ConvBN/y = Conv(x=PSPNet/img; out=64, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/ConvBN/y/weight) -> PSPNet/ConvBN/y: [N, 64, 237, 237]
+    param ConvBN/y#2.scale -> PSPNet/ConvBN/y#2/scale: [64]
+    param ConvBN/y#2.bias -> PSPNet/ConvBN/y#2/bias: [64]
+    state ConvBN/y#2.mean -> PSPNet/ConvBN/y#2/mean: [64]
+      doc "Running mean."
+    state ConvBN/y#2.var -> PSPNet/ConvBN/y#2/var: [64]
+      doc "Running variance."
+    op PSPNet/ConvBN/y#2 = BatchNorm(x=PSPNet/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/ConvBN/y#2/scale, bias=PSPNet/ConvBN/y#2/bias, mean=PSPNet/ConvBN/y#2/mean, var=PSPNet/ConvBN/y#2/var) -> PSPNet/ConvBN/y#2: [N, 64, 237, 237]
+  op PSPNet/x = ReLU(x=PSPNet/ConvBN/y#2) -> PSPNet/x: [N, 64, 237, 237]
+  layer PSPNet/ConvBN#2 = ConvBN(x=PSPNet/x; out=64, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/ConvBN#2/y#2
+    param ConvBN#2/y.weight -> PSPNet/ConvBN#2/y/weight: [64, 64, 3, 3]
+    op PSPNet/ConvBN#2/y = Conv(x=PSPNet/x; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/ConvBN#2/y/weight) -> PSPNet/ConvBN#2/y: [N, 64, 237, 237]
+    param ConvBN#2/y#2.scale -> PSPNet/ConvBN#2/y#2/scale: [64]
+    param ConvBN#2/y#2.bias -> PSPNet/ConvBN#2/y#2/bias: [64]
+    state ConvBN#2/y#2.mean -> PSPNet/ConvBN#2/y#2/mean: [64]
+      doc "Running mean."
+    state ConvBN#2/y#2.var -> PSPNet/ConvBN#2/y#2/var: [64]
+      doc "Running variance."
+    op PSPNet/ConvBN#2/y#2 = BatchNorm(x=PSPNet/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/ConvBN#2/y#2/scale, bias=PSPNet/ConvBN#2/y#2/bias, mean=PSPNet/ConvBN#2/y#2/mean, var=PSPNet/ConvBN#2/y#2/var) -> PSPNet/ConvBN#2/y#2: [N, 64, 237, 237]
+  op PSPNet/x#2 = ReLU(x=PSPNet/ConvBN#2/y#2) -> PSPNet/x#2: [N, 64, 237, 237]
+  layer PSPNet/ConvBN#3 = ConvBN(x=PSPNet/x#2; out=128, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/ConvBN#3/y#2
+    param ConvBN#3/y.weight -> PSPNet/ConvBN#3/y/weight: [128, 64, 3, 3]
+    op PSPNet/ConvBN#3/y = Conv(x=PSPNet/x#2; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/ConvBN#3/y/weight) -> PSPNet/ConvBN#3/y: [N, 128, 237, 237]
+    param ConvBN#3/y#2.scale -> PSPNet/ConvBN#3/y#2/scale: [128]
+    param ConvBN#3/y#2.bias -> PSPNet/ConvBN#3/y#2/bias: [128]
+    state ConvBN#3/y#2.mean -> PSPNet/ConvBN#3/y#2/mean: [128]
+      doc "Running mean."
+    state ConvBN#3/y#2.var -> PSPNet/ConvBN#3/y#2/var: [128]
+      doc "Running variance."
+    op PSPNet/ConvBN#3/y#2 = BatchNorm(x=PSPNet/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/ConvBN#3/y#2/scale, bias=PSPNet/ConvBN#3/y#2/bias, mean=PSPNet/ConvBN#3/y#2/mean, var=PSPNet/ConvBN#3/y#2/var) -> PSPNet/ConvBN#3/y#2: [N, 128, 237, 237]
+  op PSPNet/x#3 = ReLU(x=PSPNet/ConvBN#3/y#2) -> PSPNet/x#3: [N, 128, 237, 237]
+  op PSPNet/x#4 = MaxPool(x=PSPNet/x#3; kernel=(3,), stride=(2,), pad=:same, dilation=(1,), ceil=true) -> PSPNet/x#4: [N, 128, 119, 119]
+  layer PSPNet/Stage = Stage(x=PSPNet/x#4; out=256, blocks=3, stride=1, dilation=1) -> PSPNet/Stage/for[2]/y
+    for PSPNet/Stage/for × 3
+      iteration PSPNet/Stage/for[0]
+        layer PSPNet/Stage/for[0]/ConvBN = ConvBN(x=PSPNet/x#4; out=64, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage/for[0]/ConvBN/y#2
+          param Stage/for[0]/ConvBN/y.weight -> PSPNet/Stage/for[0]/ConvBN/y/weight: [64, 128, 1, 1]
+          op PSPNet/Stage/for[0]/ConvBN/y = Conv(x=PSPNet/x#4; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[0]/ConvBN/y/weight) -> PSPNet/Stage/for[0]/ConvBN/y: [N, 64, 119, 119]
+          param Stage/for[0]/ConvBN/y#2.scale -> PSPNet/Stage/for[0]/ConvBN/y#2/scale: [64]
+          param Stage/for[0]/ConvBN/y#2.bias -> PSPNet/Stage/for[0]/ConvBN/y#2/bias: [64]
+          state Stage/for[0]/ConvBN/y#2.mean -> PSPNet/Stage/for[0]/ConvBN/y#2/mean: [64]
+            doc "Running mean."
+          state Stage/for[0]/ConvBN/y#2.var -> PSPNet/Stage/for[0]/ConvBN/y#2/var: [64]
+            doc "Running variance."
+          op PSPNet/Stage/for[0]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage/for[0]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[0]/ConvBN/y#2/scale, bias=PSPNet/Stage/for[0]/ConvBN/y#2/bias, mean=PSPNet/Stage/for[0]/ConvBN/y#2/mean, var=PSPNet/Stage/for[0]/ConvBN/y#2/var) -> PSPNet/Stage/for[0]/ConvBN/y#2: [N, 64, 119, 119]
+        op PSPNet/Stage/for[0]/b = ReLU(x=PSPNet/Stage/for[0]/ConvBN/y#2) -> PSPNet/Stage/for[0]/b: [N, 64, 119, 119]
+        layer PSPNet/Stage/for[0]/ConvBN#2 = ConvBN(x=PSPNet/Stage/for[0]/b; out=64, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/Stage/for[0]/ConvBN#2/y#2
+          param Stage/for[0]/ConvBN#2/y.weight -> PSPNet/Stage/for[0]/ConvBN#2/y/weight: [64, 64, 3, 3]
+          op PSPNet/Stage/for[0]/ConvBN#2/y = Conv(x=PSPNet/Stage/for[0]/b; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[0]/ConvBN#2/y/weight) -> PSPNet/Stage/for[0]/ConvBN#2/y: [N, 64, 119, 119]
+          param Stage/for[0]/ConvBN#2/y#2.scale -> PSPNet/Stage/for[0]/ConvBN#2/y#2/scale: [64]
+          param Stage/for[0]/ConvBN#2/y#2.bias -> PSPNet/Stage/for[0]/ConvBN#2/y#2/bias: [64]
+          state Stage/for[0]/ConvBN#2/y#2.mean -> PSPNet/Stage/for[0]/ConvBN#2/y#2/mean: [64]
+            doc "Running mean."
+          state Stage/for[0]/ConvBN#2/y#2.var -> PSPNet/Stage/for[0]/ConvBN#2/y#2/var: [64]
+            doc "Running variance."
+          op PSPNet/Stage/for[0]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage/for[0]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[0]/ConvBN#2/y#2/scale, bias=PSPNet/Stage/for[0]/ConvBN#2/y#2/bias, mean=PSPNet/Stage/for[0]/ConvBN#2/y#2/mean, var=PSPNet/Stage/for[0]/ConvBN#2/y#2/var) -> PSPNet/Stage/for[0]/ConvBN#2/y#2: [N, 64, 119, 119]
+        op PSPNet/Stage/for[0]/b#2 = ReLU(x=PSPNet/Stage/for[0]/ConvBN#2/y#2) -> PSPNet/Stage/for[0]/b#2: [N, 64, 119, 119]
+        layer PSPNet/Stage/for[0]/ConvBN#3 = ConvBN(x=PSPNet/Stage/for[0]/b#2; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage/for[0]/ConvBN#3/y#2
+          param Stage/for[0]/ConvBN#3/y.weight -> PSPNet/Stage/for[0]/ConvBN#3/y/weight: [256, 64, 1, 1]
+          op PSPNet/Stage/for[0]/ConvBN#3/y = Conv(x=PSPNet/Stage/for[0]/b#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[0]/ConvBN#3/y/weight) -> PSPNet/Stage/for[0]/ConvBN#3/y: [N, 256, 119, 119]
+          param Stage/for[0]/ConvBN#3/y#2.scale -> PSPNet/Stage/for[0]/ConvBN#3/y#2/scale: [256]
+          param Stage/for[0]/ConvBN#3/y#2.bias -> PSPNet/Stage/for[0]/ConvBN#3/y#2/bias: [256]
+          state Stage/for[0]/ConvBN#3/y#2.mean -> PSPNet/Stage/for[0]/ConvBN#3/y#2/mean: [256]
+            doc "Running mean."
+          state Stage/for[0]/ConvBN#3/y#2.var -> PSPNet/Stage/for[0]/ConvBN#3/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage/for[0]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage/for[0]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[0]/ConvBN#3/y#2/scale, bias=PSPNet/Stage/for[0]/ConvBN#3/y#2/bias, mean=PSPNet/Stage/for[0]/ConvBN#3/y#2/mean, var=PSPNet/Stage/for[0]/ConvBN#3/y#2/var) -> PSPNet/Stage/for[0]/ConvBN#3/y#2: [N, 256, 119, 119]
+        layer PSPNet/Stage/for[0]/ConvBN#4 = ConvBN(x=PSPNet/x#4; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage/for[0]/ConvBN#4/y#2
+          param Stage/for[0]/ConvBN#4/y.weight -> PSPNet/Stage/for[0]/ConvBN#4/y/weight: [256, 128, 1, 1]
+          op PSPNet/Stage/for[0]/ConvBN#4/y = Conv(x=PSPNet/x#4; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[0]/ConvBN#4/y/weight) -> PSPNet/Stage/for[0]/ConvBN#4/y: [N, 256, 119, 119]
+          param Stage/for[0]/ConvBN#4/y#2.scale -> PSPNet/Stage/for[0]/ConvBN#4/y#2/scale: [256]
+          param Stage/for[0]/ConvBN#4/y#2.bias -> PSPNet/Stage/for[0]/ConvBN#4/y#2/bias: [256]
+          state Stage/for[0]/ConvBN#4/y#2.mean -> PSPNet/Stage/for[0]/ConvBN#4/y#2/mean: [256]
+            doc "Running mean."
+          state Stage/for[0]/ConvBN#4/y#2.var -> PSPNet/Stage/for[0]/ConvBN#4/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage/for[0]/ConvBN#4/y#2 = BatchNorm(x=PSPNet/Stage/for[0]/ConvBN#4/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[0]/ConvBN#4/y#2/scale, bias=PSPNet/Stage/for[0]/ConvBN#4/y#2/bias, mean=PSPNet/Stage/for[0]/ConvBN#4/y#2/mean, var=PSPNet/Stage/for[0]/ConvBN#4/y#2/var) -> PSPNet/Stage/for[0]/ConvBN#4/y#2: [N, 256, 119, 119]
+        op PSPNet/Stage/for[0]/Add = Add "+"(a=PSPNet/Stage/for[0]/ConvBN#4/y#2, b=PSPNet/Stage/for[0]/ConvBN#3/y#2) -> PSPNet/Stage/for[0]/Add: [N, 256, 119, 119]
+        op PSPNet/Stage/for[0]/y = ReLU(x=PSPNet/Stage/for[0]/Add) -> PSPNet/Stage/for[0]/y: [N, 256, 119, 119]
+      iteration PSPNet/Stage/for[1]
+        layer PSPNet/Stage/for[1]/ConvBN = ConvBN(x=PSPNet/Stage/for[0]/y; out=64, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage/for[1]/ConvBN/y#2
+          param Stage/for[1]/ConvBN/y.weight -> PSPNet/Stage/for[1]/ConvBN/y/weight: [64, 256, 1, 1]
+          op PSPNet/Stage/for[1]/ConvBN/y = Conv(x=PSPNet/Stage/for[0]/y; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[1]/ConvBN/y/weight) -> PSPNet/Stage/for[1]/ConvBN/y: [N, 64, 119, 119]
+          param Stage/for[1]/ConvBN/y#2.scale -> PSPNet/Stage/for[1]/ConvBN/y#2/scale: [64]
+          param Stage/for[1]/ConvBN/y#2.bias -> PSPNet/Stage/for[1]/ConvBN/y#2/bias: [64]
+          state Stage/for[1]/ConvBN/y#2.mean -> PSPNet/Stage/for[1]/ConvBN/y#2/mean: [64]
+            doc "Running mean."
+          state Stage/for[1]/ConvBN/y#2.var -> PSPNet/Stage/for[1]/ConvBN/y#2/var: [64]
+            doc "Running variance."
+          op PSPNet/Stage/for[1]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage/for[1]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[1]/ConvBN/y#2/scale, bias=PSPNet/Stage/for[1]/ConvBN/y#2/bias, mean=PSPNet/Stage/for[1]/ConvBN/y#2/mean, var=PSPNet/Stage/for[1]/ConvBN/y#2/var) -> PSPNet/Stage/for[1]/ConvBN/y#2: [N, 64, 119, 119]
+        op PSPNet/Stage/for[1]/b = ReLU(x=PSPNet/Stage/for[1]/ConvBN/y#2) -> PSPNet/Stage/for[1]/b: [N, 64, 119, 119]
+        layer PSPNet/Stage/for[1]/ConvBN#2 = ConvBN(x=PSPNet/Stage/for[1]/b; out=64, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/Stage/for[1]/ConvBN#2/y#2
+          param Stage/for[1]/ConvBN#2/y.weight -> PSPNet/Stage/for[1]/ConvBN#2/y/weight: [64, 64, 3, 3]
+          op PSPNet/Stage/for[1]/ConvBN#2/y = Conv(x=PSPNet/Stage/for[1]/b; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[1]/ConvBN#2/y/weight) -> PSPNet/Stage/for[1]/ConvBN#2/y: [N, 64, 119, 119]
+          param Stage/for[1]/ConvBN#2/y#2.scale -> PSPNet/Stage/for[1]/ConvBN#2/y#2/scale: [64]
+          param Stage/for[1]/ConvBN#2/y#2.bias -> PSPNet/Stage/for[1]/ConvBN#2/y#2/bias: [64]
+          state Stage/for[1]/ConvBN#2/y#2.mean -> PSPNet/Stage/for[1]/ConvBN#2/y#2/mean: [64]
+            doc "Running mean."
+          state Stage/for[1]/ConvBN#2/y#2.var -> PSPNet/Stage/for[1]/ConvBN#2/y#2/var: [64]
+            doc "Running variance."
+          op PSPNet/Stage/for[1]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage/for[1]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[1]/ConvBN#2/y#2/scale, bias=PSPNet/Stage/for[1]/ConvBN#2/y#2/bias, mean=PSPNet/Stage/for[1]/ConvBN#2/y#2/mean, var=PSPNet/Stage/for[1]/ConvBN#2/y#2/var) -> PSPNet/Stage/for[1]/ConvBN#2/y#2: [N, 64, 119, 119]
+        op PSPNet/Stage/for[1]/b#2 = ReLU(x=PSPNet/Stage/for[1]/ConvBN#2/y#2) -> PSPNet/Stage/for[1]/b#2: [N, 64, 119, 119]
+        layer PSPNet/Stage/for[1]/ConvBN#3 = ConvBN(x=PSPNet/Stage/for[1]/b#2; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage/for[1]/ConvBN#3/y#2
+          param Stage/for[1]/ConvBN#3/y.weight -> PSPNet/Stage/for[1]/ConvBN#3/y/weight: [256, 64, 1, 1]
+          op PSPNet/Stage/for[1]/ConvBN#3/y = Conv(x=PSPNet/Stage/for[1]/b#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[1]/ConvBN#3/y/weight) -> PSPNet/Stage/for[1]/ConvBN#3/y: [N, 256, 119, 119]
+          param Stage/for[1]/ConvBN#3/y#2.scale -> PSPNet/Stage/for[1]/ConvBN#3/y#2/scale: [256]
+          param Stage/for[1]/ConvBN#3/y#2.bias -> PSPNet/Stage/for[1]/ConvBN#3/y#2/bias: [256]
+          state Stage/for[1]/ConvBN#3/y#2.mean -> PSPNet/Stage/for[1]/ConvBN#3/y#2/mean: [256]
+            doc "Running mean."
+          state Stage/for[1]/ConvBN#3/y#2.var -> PSPNet/Stage/for[1]/ConvBN#3/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage/for[1]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage/for[1]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[1]/ConvBN#3/y#2/scale, bias=PSPNet/Stage/for[1]/ConvBN#3/y#2/bias, mean=PSPNet/Stage/for[1]/ConvBN#3/y#2/mean, var=PSPNet/Stage/for[1]/ConvBN#3/y#2/var) -> PSPNet/Stage/for[1]/ConvBN#3/y#2: [N, 256, 119, 119]
+        op PSPNet/Stage/for[1]/Add = Add "+"(a=PSPNet/Stage/for[0]/y, b=PSPNet/Stage/for[1]/ConvBN#3/y#2) -> PSPNet/Stage/for[1]/Add: [N, 256, 119, 119]
+        op PSPNet/Stage/for[1]/y = ReLU(x=PSPNet/Stage/for[1]/Add) -> PSPNet/Stage/for[1]/y: [N, 256, 119, 119]
+      iteration PSPNet/Stage/for[2]
+        layer PSPNet/Stage/for[2]/ConvBN = ConvBN(x=PSPNet/Stage/for[1]/y; out=64, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage/for[2]/ConvBN/y#2
+          param Stage/for[2]/ConvBN/y.weight -> PSPNet/Stage/for[2]/ConvBN/y/weight: [64, 256, 1, 1]
+          op PSPNet/Stage/for[2]/ConvBN/y = Conv(x=PSPNet/Stage/for[1]/y; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[2]/ConvBN/y/weight) -> PSPNet/Stage/for[2]/ConvBN/y: [N, 64, 119, 119]
+          param Stage/for[2]/ConvBN/y#2.scale -> PSPNet/Stage/for[2]/ConvBN/y#2/scale: [64]
+          param Stage/for[2]/ConvBN/y#2.bias -> PSPNet/Stage/for[2]/ConvBN/y#2/bias: [64]
+          state Stage/for[2]/ConvBN/y#2.mean -> PSPNet/Stage/for[2]/ConvBN/y#2/mean: [64]
+            doc "Running mean."
+          state Stage/for[2]/ConvBN/y#2.var -> PSPNet/Stage/for[2]/ConvBN/y#2/var: [64]
+            doc "Running variance."
+          op PSPNet/Stage/for[2]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage/for[2]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[2]/ConvBN/y#2/scale, bias=PSPNet/Stage/for[2]/ConvBN/y#2/bias, mean=PSPNet/Stage/for[2]/ConvBN/y#2/mean, var=PSPNet/Stage/for[2]/ConvBN/y#2/var) -> PSPNet/Stage/for[2]/ConvBN/y#2: [N, 64, 119, 119]
+        op PSPNet/Stage/for[2]/b = ReLU(x=PSPNet/Stage/for[2]/ConvBN/y#2) -> PSPNet/Stage/for[2]/b: [N, 64, 119, 119]
+        layer PSPNet/Stage/for[2]/ConvBN#2 = ConvBN(x=PSPNet/Stage/for[2]/b; out=64, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/Stage/for[2]/ConvBN#2/y#2
+          param Stage/for[2]/ConvBN#2/y.weight -> PSPNet/Stage/for[2]/ConvBN#2/y/weight: [64, 64, 3, 3]
+          op PSPNet/Stage/for[2]/ConvBN#2/y = Conv(x=PSPNet/Stage/for[2]/b; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[2]/ConvBN#2/y/weight) -> PSPNet/Stage/for[2]/ConvBN#2/y: [N, 64, 119, 119]
+          param Stage/for[2]/ConvBN#2/y#2.scale -> PSPNet/Stage/for[2]/ConvBN#2/y#2/scale: [64]
+          param Stage/for[2]/ConvBN#2/y#2.bias -> PSPNet/Stage/for[2]/ConvBN#2/y#2/bias: [64]
+          state Stage/for[2]/ConvBN#2/y#2.mean -> PSPNet/Stage/for[2]/ConvBN#2/y#2/mean: [64]
+            doc "Running mean."
+          state Stage/for[2]/ConvBN#2/y#2.var -> PSPNet/Stage/for[2]/ConvBN#2/y#2/var: [64]
+            doc "Running variance."
+          op PSPNet/Stage/for[2]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage/for[2]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[2]/ConvBN#2/y#2/scale, bias=PSPNet/Stage/for[2]/ConvBN#2/y#2/bias, mean=PSPNet/Stage/for[2]/ConvBN#2/y#2/mean, var=PSPNet/Stage/for[2]/ConvBN#2/y#2/var) -> PSPNet/Stage/for[2]/ConvBN#2/y#2: [N, 64, 119, 119]
+        op PSPNet/Stage/for[2]/b#2 = ReLU(x=PSPNet/Stage/for[2]/ConvBN#2/y#2) -> PSPNet/Stage/for[2]/b#2: [N, 64, 119, 119]
+        layer PSPNet/Stage/for[2]/ConvBN#3 = ConvBN(x=PSPNet/Stage/for[2]/b#2; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage/for[2]/ConvBN#3/y#2
+          param Stage/for[2]/ConvBN#3/y.weight -> PSPNet/Stage/for[2]/ConvBN#3/y/weight: [256, 64, 1, 1]
+          op PSPNet/Stage/for[2]/ConvBN#3/y = Conv(x=PSPNet/Stage/for[2]/b#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage/for[2]/ConvBN#3/y/weight) -> PSPNet/Stage/for[2]/ConvBN#3/y: [N, 256, 119, 119]
+          param Stage/for[2]/ConvBN#3/y#2.scale -> PSPNet/Stage/for[2]/ConvBN#3/y#2/scale: [256]
+          param Stage/for[2]/ConvBN#3/y#2.bias -> PSPNet/Stage/for[2]/ConvBN#3/y#2/bias: [256]
+          state Stage/for[2]/ConvBN#3/y#2.mean -> PSPNet/Stage/for[2]/ConvBN#3/y#2/mean: [256]
+            doc "Running mean."
+          state Stage/for[2]/ConvBN#3/y#2.var -> PSPNet/Stage/for[2]/ConvBN#3/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage/for[2]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage/for[2]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage/for[2]/ConvBN#3/y#2/scale, bias=PSPNet/Stage/for[2]/ConvBN#3/y#2/bias, mean=PSPNet/Stage/for[2]/ConvBN#3/y#2/mean, var=PSPNet/Stage/for[2]/ConvBN#3/y#2/var) -> PSPNet/Stage/for[2]/ConvBN#3/y#2: [N, 256, 119, 119]
+        op PSPNet/Stage/for[2]/Add = Add "+"(a=PSPNet/Stage/for[1]/y, b=PSPNet/Stage/for[2]/ConvBN#3/y#2) -> PSPNet/Stage/for[2]/Add: [N, 256, 119, 119]
+        op PSPNet/Stage/for[2]/y = ReLU(x=PSPNet/Stage/for[2]/Add) -> PSPNet/Stage/for[2]/y: [N, 256, 119, 119]
+  layer PSPNet/Stage#2 = Stage(x=PSPNet/Stage/for[2]/y; out=512, blocks=4, stride=2, dilation=1) -> PSPNet/Stage#2/for[3]/y
+    for PSPNet/Stage#2/for × 4
+      iteration PSPNet/Stage#2/for[0]
+        layer PSPNet/Stage#2/for[0]/ConvBN = ConvBN(x=PSPNet/Stage/for[2]/y; out=128, kernel=1, stride=2, pad=0, dilation=1) -> PSPNet/Stage#2/for[0]/ConvBN/y#2
+          param Stage#2/for[0]/ConvBN/y.weight -> PSPNet/Stage#2/for[0]/ConvBN/y/weight: [128, 256, 1, 1]
+          op PSPNet/Stage#2/for[0]/ConvBN/y = Conv(x=PSPNet/Stage/for[2]/y; out=128, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[0]/ConvBN/y/weight) -> PSPNet/Stage#2/for[0]/ConvBN/y: [N, 128, 60, 60]
+          param Stage#2/for[0]/ConvBN/y#2.scale -> PSPNet/Stage#2/for[0]/ConvBN/y#2/scale: [128]
+          param Stage#2/for[0]/ConvBN/y#2.bias -> PSPNet/Stage#2/for[0]/ConvBN/y#2/bias: [128]
+          state Stage#2/for[0]/ConvBN/y#2.mean -> PSPNet/Stage#2/for[0]/ConvBN/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[0]/ConvBN/y#2.var -> PSPNet/Stage#2/for[0]/ConvBN/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[0]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#2/for[0]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[0]/ConvBN/y#2/scale, bias=PSPNet/Stage#2/for[0]/ConvBN/y#2/bias, mean=PSPNet/Stage#2/for[0]/ConvBN/y#2/mean, var=PSPNet/Stage#2/for[0]/ConvBN/y#2/var) -> PSPNet/Stage#2/for[0]/ConvBN/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[0]/b = ReLU(x=PSPNet/Stage#2/for[0]/ConvBN/y#2) -> PSPNet/Stage#2/for[0]/b: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[0]/ConvBN#2 = ConvBN(x=PSPNet/Stage#2/for[0]/b; out=128, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/Stage#2/for[0]/ConvBN#2/y#2
+          param Stage#2/for[0]/ConvBN#2/y.weight -> PSPNet/Stage#2/for[0]/ConvBN#2/y/weight: [128, 128, 3, 3]
+          op PSPNet/Stage#2/for[0]/ConvBN#2/y = Conv(x=PSPNet/Stage#2/for[0]/b; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[0]/ConvBN#2/y/weight) -> PSPNet/Stage#2/for[0]/ConvBN#2/y: [N, 128, 60, 60]
+          param Stage#2/for[0]/ConvBN#2/y#2.scale -> PSPNet/Stage#2/for[0]/ConvBN#2/y#2/scale: [128]
+          param Stage#2/for[0]/ConvBN#2/y#2.bias -> PSPNet/Stage#2/for[0]/ConvBN#2/y#2/bias: [128]
+          state Stage#2/for[0]/ConvBN#2/y#2.mean -> PSPNet/Stage#2/for[0]/ConvBN#2/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[0]/ConvBN#2/y#2.var -> PSPNet/Stage#2/for[0]/ConvBN#2/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[0]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#2/for[0]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[0]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#2/for[0]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#2/for[0]/ConvBN#2/y#2/mean, var=PSPNet/Stage#2/for[0]/ConvBN#2/y#2/var) -> PSPNet/Stage#2/for[0]/ConvBN#2/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[0]/b#2 = ReLU(x=PSPNet/Stage#2/for[0]/ConvBN#2/y#2) -> PSPNet/Stage#2/for[0]/b#2: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[0]/ConvBN#3 = ConvBN(x=PSPNet/Stage#2/for[0]/b#2; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#2/for[0]/ConvBN#3/y#2
+          param Stage#2/for[0]/ConvBN#3/y.weight -> PSPNet/Stage#2/for[0]/ConvBN#3/y/weight: [512, 128, 1, 1]
+          op PSPNet/Stage#2/for[0]/ConvBN#3/y = Conv(x=PSPNet/Stage#2/for[0]/b#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[0]/ConvBN#3/y/weight) -> PSPNet/Stage#2/for[0]/ConvBN#3/y: [N, 512, 60, 60]
+          param Stage#2/for[0]/ConvBN#3/y#2.scale -> PSPNet/Stage#2/for[0]/ConvBN#3/y#2/scale: [512]
+          param Stage#2/for[0]/ConvBN#3/y#2.bias -> PSPNet/Stage#2/for[0]/ConvBN#3/y#2/bias: [512]
+          state Stage#2/for[0]/ConvBN#3/y#2.mean -> PSPNet/Stage#2/for[0]/ConvBN#3/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#2/for[0]/ConvBN#3/y#2.var -> PSPNet/Stage#2/for[0]/ConvBN#3/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[0]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#2/for[0]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[0]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#2/for[0]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#2/for[0]/ConvBN#3/y#2/mean, var=PSPNet/Stage#2/for[0]/ConvBN#3/y#2/var) -> PSPNet/Stage#2/for[0]/ConvBN#3/y#2: [N, 512, 60, 60]
+        layer PSPNet/Stage#2/for[0]/ConvBN#4 = ConvBN(x=PSPNet/Stage/for[2]/y; out=512, kernel=1, stride=2, pad=0, dilation=1) -> PSPNet/Stage#2/for[0]/ConvBN#4/y#2
+          param Stage#2/for[0]/ConvBN#4/y.weight -> PSPNet/Stage#2/for[0]/ConvBN#4/y/weight: [512, 256, 1, 1]
+          op PSPNet/Stage#2/for[0]/ConvBN#4/y = Conv(x=PSPNet/Stage/for[2]/y; out=512, kernel=(1,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[0]/ConvBN#4/y/weight) -> PSPNet/Stage#2/for[0]/ConvBN#4/y: [N, 512, 60, 60]
+          param Stage#2/for[0]/ConvBN#4/y#2.scale -> PSPNet/Stage#2/for[0]/ConvBN#4/y#2/scale: [512]
+          param Stage#2/for[0]/ConvBN#4/y#2.bias -> PSPNet/Stage#2/for[0]/ConvBN#4/y#2/bias: [512]
+          state Stage#2/for[0]/ConvBN#4/y#2.mean -> PSPNet/Stage#2/for[0]/ConvBN#4/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#2/for[0]/ConvBN#4/y#2.var -> PSPNet/Stage#2/for[0]/ConvBN#4/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[0]/ConvBN#4/y#2 = BatchNorm(x=PSPNet/Stage#2/for[0]/ConvBN#4/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[0]/ConvBN#4/y#2/scale, bias=PSPNet/Stage#2/for[0]/ConvBN#4/y#2/bias, mean=PSPNet/Stage#2/for[0]/ConvBN#4/y#2/mean, var=PSPNet/Stage#2/for[0]/ConvBN#4/y#2/var) -> PSPNet/Stage#2/for[0]/ConvBN#4/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[0]/Add = Add "+"(a=PSPNet/Stage#2/for[0]/ConvBN#4/y#2, b=PSPNet/Stage#2/for[0]/ConvBN#3/y#2) -> PSPNet/Stage#2/for[0]/Add: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[0]/y = ReLU(x=PSPNet/Stage#2/for[0]/Add) -> PSPNet/Stage#2/for[0]/y: [N, 512, 60, 60]
+      iteration PSPNet/Stage#2/for[1]
+        layer PSPNet/Stage#2/for[1]/ConvBN = ConvBN(x=PSPNet/Stage#2/for[0]/y; out=128, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#2/for[1]/ConvBN/y#2
+          param Stage#2/for[1]/ConvBN/y.weight -> PSPNet/Stage#2/for[1]/ConvBN/y/weight: [128, 512, 1, 1]
+          op PSPNet/Stage#2/for[1]/ConvBN/y = Conv(x=PSPNet/Stage#2/for[0]/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[1]/ConvBN/y/weight) -> PSPNet/Stage#2/for[1]/ConvBN/y: [N, 128, 60, 60]
+          param Stage#2/for[1]/ConvBN/y#2.scale -> PSPNet/Stage#2/for[1]/ConvBN/y#2/scale: [128]
+          param Stage#2/for[1]/ConvBN/y#2.bias -> PSPNet/Stage#2/for[1]/ConvBN/y#2/bias: [128]
+          state Stage#2/for[1]/ConvBN/y#2.mean -> PSPNet/Stage#2/for[1]/ConvBN/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[1]/ConvBN/y#2.var -> PSPNet/Stage#2/for[1]/ConvBN/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[1]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#2/for[1]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[1]/ConvBN/y#2/scale, bias=PSPNet/Stage#2/for[1]/ConvBN/y#2/bias, mean=PSPNet/Stage#2/for[1]/ConvBN/y#2/mean, var=PSPNet/Stage#2/for[1]/ConvBN/y#2/var) -> PSPNet/Stage#2/for[1]/ConvBN/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[1]/b = ReLU(x=PSPNet/Stage#2/for[1]/ConvBN/y#2) -> PSPNet/Stage#2/for[1]/b: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[1]/ConvBN#2 = ConvBN(x=PSPNet/Stage#2/for[1]/b; out=128, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/Stage#2/for[1]/ConvBN#2/y#2
+          param Stage#2/for[1]/ConvBN#2/y.weight -> PSPNet/Stage#2/for[1]/ConvBN#2/y/weight: [128, 128, 3, 3]
+          op PSPNet/Stage#2/for[1]/ConvBN#2/y = Conv(x=PSPNet/Stage#2/for[1]/b; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[1]/ConvBN#2/y/weight) -> PSPNet/Stage#2/for[1]/ConvBN#2/y: [N, 128, 60, 60]
+          param Stage#2/for[1]/ConvBN#2/y#2.scale -> PSPNet/Stage#2/for[1]/ConvBN#2/y#2/scale: [128]
+          param Stage#2/for[1]/ConvBN#2/y#2.bias -> PSPNet/Stage#2/for[1]/ConvBN#2/y#2/bias: [128]
+          state Stage#2/for[1]/ConvBN#2/y#2.mean -> PSPNet/Stage#2/for[1]/ConvBN#2/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[1]/ConvBN#2/y#2.var -> PSPNet/Stage#2/for[1]/ConvBN#2/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[1]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#2/for[1]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[1]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#2/for[1]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#2/for[1]/ConvBN#2/y#2/mean, var=PSPNet/Stage#2/for[1]/ConvBN#2/y#2/var) -> PSPNet/Stage#2/for[1]/ConvBN#2/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[1]/b#2 = ReLU(x=PSPNet/Stage#2/for[1]/ConvBN#2/y#2) -> PSPNet/Stage#2/for[1]/b#2: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[1]/ConvBN#3 = ConvBN(x=PSPNet/Stage#2/for[1]/b#2; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#2/for[1]/ConvBN#3/y#2
+          param Stage#2/for[1]/ConvBN#3/y.weight -> PSPNet/Stage#2/for[1]/ConvBN#3/y/weight: [512, 128, 1, 1]
+          op PSPNet/Stage#2/for[1]/ConvBN#3/y = Conv(x=PSPNet/Stage#2/for[1]/b#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[1]/ConvBN#3/y/weight) -> PSPNet/Stage#2/for[1]/ConvBN#3/y: [N, 512, 60, 60]
+          param Stage#2/for[1]/ConvBN#3/y#2.scale -> PSPNet/Stage#2/for[1]/ConvBN#3/y#2/scale: [512]
+          param Stage#2/for[1]/ConvBN#3/y#2.bias -> PSPNet/Stage#2/for[1]/ConvBN#3/y#2/bias: [512]
+          state Stage#2/for[1]/ConvBN#3/y#2.mean -> PSPNet/Stage#2/for[1]/ConvBN#3/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#2/for[1]/ConvBN#3/y#2.var -> PSPNet/Stage#2/for[1]/ConvBN#3/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[1]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#2/for[1]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[1]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#2/for[1]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#2/for[1]/ConvBN#3/y#2/mean, var=PSPNet/Stage#2/for[1]/ConvBN#3/y#2/var) -> PSPNet/Stage#2/for[1]/ConvBN#3/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[1]/Add = Add "+"(a=PSPNet/Stage#2/for[0]/y, b=PSPNet/Stage#2/for[1]/ConvBN#3/y#2) -> PSPNet/Stage#2/for[1]/Add: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[1]/y = ReLU(x=PSPNet/Stage#2/for[1]/Add) -> PSPNet/Stage#2/for[1]/y: [N, 512, 60, 60]
+      iteration PSPNet/Stage#2/for[2]
+        layer PSPNet/Stage#2/for[2]/ConvBN = ConvBN(x=PSPNet/Stage#2/for[1]/y; out=128, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#2/for[2]/ConvBN/y#2
+          param Stage#2/for[2]/ConvBN/y.weight -> PSPNet/Stage#2/for[2]/ConvBN/y/weight: [128, 512, 1, 1]
+          op PSPNet/Stage#2/for[2]/ConvBN/y = Conv(x=PSPNet/Stage#2/for[1]/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[2]/ConvBN/y/weight) -> PSPNet/Stage#2/for[2]/ConvBN/y: [N, 128, 60, 60]
+          param Stage#2/for[2]/ConvBN/y#2.scale -> PSPNet/Stage#2/for[2]/ConvBN/y#2/scale: [128]
+          param Stage#2/for[2]/ConvBN/y#2.bias -> PSPNet/Stage#2/for[2]/ConvBN/y#2/bias: [128]
+          state Stage#2/for[2]/ConvBN/y#2.mean -> PSPNet/Stage#2/for[2]/ConvBN/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[2]/ConvBN/y#2.var -> PSPNet/Stage#2/for[2]/ConvBN/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[2]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#2/for[2]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[2]/ConvBN/y#2/scale, bias=PSPNet/Stage#2/for[2]/ConvBN/y#2/bias, mean=PSPNet/Stage#2/for[2]/ConvBN/y#2/mean, var=PSPNet/Stage#2/for[2]/ConvBN/y#2/var) -> PSPNet/Stage#2/for[2]/ConvBN/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[2]/b = ReLU(x=PSPNet/Stage#2/for[2]/ConvBN/y#2) -> PSPNet/Stage#2/for[2]/b: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[2]/ConvBN#2 = ConvBN(x=PSPNet/Stage#2/for[2]/b; out=128, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/Stage#2/for[2]/ConvBN#2/y#2
+          param Stage#2/for[2]/ConvBN#2/y.weight -> PSPNet/Stage#2/for[2]/ConvBN#2/y/weight: [128, 128, 3, 3]
+          op PSPNet/Stage#2/for[2]/ConvBN#2/y = Conv(x=PSPNet/Stage#2/for[2]/b; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[2]/ConvBN#2/y/weight) -> PSPNet/Stage#2/for[2]/ConvBN#2/y: [N, 128, 60, 60]
+          param Stage#2/for[2]/ConvBN#2/y#2.scale -> PSPNet/Stage#2/for[2]/ConvBN#2/y#2/scale: [128]
+          param Stage#2/for[2]/ConvBN#2/y#2.bias -> PSPNet/Stage#2/for[2]/ConvBN#2/y#2/bias: [128]
+          state Stage#2/for[2]/ConvBN#2/y#2.mean -> PSPNet/Stage#2/for[2]/ConvBN#2/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[2]/ConvBN#2/y#2.var -> PSPNet/Stage#2/for[2]/ConvBN#2/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[2]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#2/for[2]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[2]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#2/for[2]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#2/for[2]/ConvBN#2/y#2/mean, var=PSPNet/Stage#2/for[2]/ConvBN#2/y#2/var) -> PSPNet/Stage#2/for[2]/ConvBN#2/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[2]/b#2 = ReLU(x=PSPNet/Stage#2/for[2]/ConvBN#2/y#2) -> PSPNet/Stage#2/for[2]/b#2: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[2]/ConvBN#3 = ConvBN(x=PSPNet/Stage#2/for[2]/b#2; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#2/for[2]/ConvBN#3/y#2
+          param Stage#2/for[2]/ConvBN#3/y.weight -> PSPNet/Stage#2/for[2]/ConvBN#3/y/weight: [512, 128, 1, 1]
+          op PSPNet/Stage#2/for[2]/ConvBN#3/y = Conv(x=PSPNet/Stage#2/for[2]/b#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[2]/ConvBN#3/y/weight) -> PSPNet/Stage#2/for[2]/ConvBN#3/y: [N, 512, 60, 60]
+          param Stage#2/for[2]/ConvBN#3/y#2.scale -> PSPNet/Stage#2/for[2]/ConvBN#3/y#2/scale: [512]
+          param Stage#2/for[2]/ConvBN#3/y#2.bias -> PSPNet/Stage#2/for[2]/ConvBN#3/y#2/bias: [512]
+          state Stage#2/for[2]/ConvBN#3/y#2.mean -> PSPNet/Stage#2/for[2]/ConvBN#3/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#2/for[2]/ConvBN#3/y#2.var -> PSPNet/Stage#2/for[2]/ConvBN#3/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[2]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#2/for[2]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[2]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#2/for[2]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#2/for[2]/ConvBN#3/y#2/mean, var=PSPNet/Stage#2/for[2]/ConvBN#3/y#2/var) -> PSPNet/Stage#2/for[2]/ConvBN#3/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[2]/Add = Add "+"(a=PSPNet/Stage#2/for[1]/y, b=PSPNet/Stage#2/for[2]/ConvBN#3/y#2) -> PSPNet/Stage#2/for[2]/Add: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[2]/y = ReLU(x=PSPNet/Stage#2/for[2]/Add) -> PSPNet/Stage#2/for[2]/y: [N, 512, 60, 60]
+      iteration PSPNet/Stage#2/for[3]
+        layer PSPNet/Stage#2/for[3]/ConvBN = ConvBN(x=PSPNet/Stage#2/for[2]/y; out=128, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#2/for[3]/ConvBN/y#2
+          param Stage#2/for[3]/ConvBN/y.weight -> PSPNet/Stage#2/for[3]/ConvBN/y/weight: [128, 512, 1, 1]
+          op PSPNet/Stage#2/for[3]/ConvBN/y = Conv(x=PSPNet/Stage#2/for[2]/y; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[3]/ConvBN/y/weight) -> PSPNet/Stage#2/for[3]/ConvBN/y: [N, 128, 60, 60]
+          param Stage#2/for[3]/ConvBN/y#2.scale -> PSPNet/Stage#2/for[3]/ConvBN/y#2/scale: [128]
+          param Stage#2/for[3]/ConvBN/y#2.bias -> PSPNet/Stage#2/for[3]/ConvBN/y#2/bias: [128]
+          state Stage#2/for[3]/ConvBN/y#2.mean -> PSPNet/Stage#2/for[3]/ConvBN/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[3]/ConvBN/y#2.var -> PSPNet/Stage#2/for[3]/ConvBN/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[3]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#2/for[3]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[3]/ConvBN/y#2/scale, bias=PSPNet/Stage#2/for[3]/ConvBN/y#2/bias, mean=PSPNet/Stage#2/for[3]/ConvBN/y#2/mean, var=PSPNet/Stage#2/for[3]/ConvBN/y#2/var) -> PSPNet/Stage#2/for[3]/ConvBN/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[3]/b = ReLU(x=PSPNet/Stage#2/for[3]/ConvBN/y#2) -> PSPNet/Stage#2/for[3]/b: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[3]/ConvBN#2 = ConvBN(x=PSPNet/Stage#2/for[3]/b; out=128, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/Stage#2/for[3]/ConvBN#2/y#2
+          param Stage#2/for[3]/ConvBN#2/y.weight -> PSPNet/Stage#2/for[3]/ConvBN#2/y/weight: [128, 128, 3, 3]
+          op PSPNet/Stage#2/for[3]/ConvBN#2/y = Conv(x=PSPNet/Stage#2/for[3]/b; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[3]/ConvBN#2/y/weight) -> PSPNet/Stage#2/for[3]/ConvBN#2/y: [N, 128, 60, 60]
+          param Stage#2/for[3]/ConvBN#2/y#2.scale -> PSPNet/Stage#2/for[3]/ConvBN#2/y#2/scale: [128]
+          param Stage#2/for[3]/ConvBN#2/y#2.bias -> PSPNet/Stage#2/for[3]/ConvBN#2/y#2/bias: [128]
+          state Stage#2/for[3]/ConvBN#2/y#2.mean -> PSPNet/Stage#2/for[3]/ConvBN#2/y#2/mean: [128]
+            doc "Running mean."
+          state Stage#2/for[3]/ConvBN#2/y#2.var -> PSPNet/Stage#2/for[3]/ConvBN#2/y#2/var: [128]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[3]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#2/for[3]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[3]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#2/for[3]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#2/for[3]/ConvBN#2/y#2/mean, var=PSPNet/Stage#2/for[3]/ConvBN#2/y#2/var) -> PSPNet/Stage#2/for[3]/ConvBN#2/y#2: [N, 128, 60, 60]
+        op PSPNet/Stage#2/for[3]/b#2 = ReLU(x=PSPNet/Stage#2/for[3]/ConvBN#2/y#2) -> PSPNet/Stage#2/for[3]/b#2: [N, 128, 60, 60]
+        layer PSPNet/Stage#2/for[3]/ConvBN#3 = ConvBN(x=PSPNet/Stage#2/for[3]/b#2; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#2/for[3]/ConvBN#3/y#2
+          param Stage#2/for[3]/ConvBN#3/y.weight -> PSPNet/Stage#2/for[3]/ConvBN#3/y/weight: [512, 128, 1, 1]
+          op PSPNet/Stage#2/for[3]/ConvBN#3/y = Conv(x=PSPNet/Stage#2/for[3]/b#2; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#2/for[3]/ConvBN#3/y/weight) -> PSPNet/Stage#2/for[3]/ConvBN#3/y: [N, 512, 60, 60]
+          param Stage#2/for[3]/ConvBN#3/y#2.scale -> PSPNet/Stage#2/for[3]/ConvBN#3/y#2/scale: [512]
+          param Stage#2/for[3]/ConvBN#3/y#2.bias -> PSPNet/Stage#2/for[3]/ConvBN#3/y#2/bias: [512]
+          state Stage#2/for[3]/ConvBN#3/y#2.mean -> PSPNet/Stage#2/for[3]/ConvBN#3/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#2/for[3]/ConvBN#3/y#2.var -> PSPNet/Stage#2/for[3]/ConvBN#3/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#2/for[3]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#2/for[3]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#2/for[3]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#2/for[3]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#2/for[3]/ConvBN#3/y#2/mean, var=PSPNet/Stage#2/for[3]/ConvBN#3/y#2/var) -> PSPNet/Stage#2/for[3]/ConvBN#3/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[3]/Add = Add "+"(a=PSPNet/Stage#2/for[2]/y, b=PSPNet/Stage#2/for[3]/ConvBN#3/y#2) -> PSPNet/Stage#2/for[3]/Add: [N, 512, 60, 60]
+        op PSPNet/Stage#2/for[3]/y = ReLU(x=PSPNet/Stage#2/for[3]/Add) -> PSPNet/Stage#2/for[3]/y: [N, 512, 60, 60]
+  layer PSPNet/Stage#3 = Stage(x=PSPNet/Stage#2/for[3]/y; out=1024, blocks=6, stride=1, dilation=2) -> PSPNet/Stage#3/for[5]/y
+    for PSPNet/Stage#3/for × 6
+      iteration PSPNet/Stage#3/for[0]
+        layer PSPNet/Stage#3/for[0]/ConvBN = ConvBN(x=PSPNet/Stage#2/for[3]/y; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[0]/ConvBN/y#2
+          param Stage#3/for[0]/ConvBN/y.weight -> PSPNet/Stage#3/for[0]/ConvBN/y/weight: [256, 512, 1, 1]
+          op PSPNet/Stage#3/for[0]/ConvBN/y = Conv(x=PSPNet/Stage#2/for[3]/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[0]/ConvBN/y/weight) -> PSPNet/Stage#3/for[0]/ConvBN/y: [N, 256, 60, 60]
+          param Stage#3/for[0]/ConvBN/y#2.scale -> PSPNet/Stage#3/for[0]/ConvBN/y#2/scale: [256]
+          param Stage#3/for[0]/ConvBN/y#2.bias -> PSPNet/Stage#3/for[0]/ConvBN/y#2/bias: [256]
+          state Stage#3/for[0]/ConvBN/y#2.mean -> PSPNet/Stage#3/for[0]/ConvBN/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[0]/ConvBN/y#2.var -> PSPNet/Stage#3/for[0]/ConvBN/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[0]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#3/for[0]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[0]/ConvBN/y#2/scale, bias=PSPNet/Stage#3/for[0]/ConvBN/y#2/bias, mean=PSPNet/Stage#3/for[0]/ConvBN/y#2/mean, var=PSPNet/Stage#3/for[0]/ConvBN/y#2/var) -> PSPNet/Stage#3/for[0]/ConvBN/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[0]/b = ReLU(x=PSPNet/Stage#3/for[0]/ConvBN/y#2) -> PSPNet/Stage#3/for[0]/b: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[0]/ConvBN#2 = ConvBN(x=PSPNet/Stage#3/for[0]/b; out=256, kernel=3, stride=1, pad=2, dilation=2) -> PSPNet/Stage#3/for[0]/ConvBN#2/y#2
+          param Stage#3/for[0]/ConvBN#2/y.weight -> PSPNet/Stage#3/for[0]/ConvBN#2/y/weight: [256, 256, 3, 3]
+          op PSPNet/Stage#3/for[0]/ConvBN#2/y = Conv(x=PSPNet/Stage#3/for[0]/b; out=256, kernel=(3,), stride=(1,), pad=(2,), dilation=(2,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[0]/ConvBN#2/y/weight) -> PSPNet/Stage#3/for[0]/ConvBN#2/y: [N, 256, 60, 60]
+          param Stage#3/for[0]/ConvBN#2/y#2.scale -> PSPNet/Stage#3/for[0]/ConvBN#2/y#2/scale: [256]
+          param Stage#3/for[0]/ConvBN#2/y#2.bias -> PSPNet/Stage#3/for[0]/ConvBN#2/y#2/bias: [256]
+          state Stage#3/for[0]/ConvBN#2/y#2.mean -> PSPNet/Stage#3/for[0]/ConvBN#2/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[0]/ConvBN#2/y#2.var -> PSPNet/Stage#3/for[0]/ConvBN#2/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[0]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#3/for[0]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[0]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#3/for[0]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#3/for[0]/ConvBN#2/y#2/mean, var=PSPNet/Stage#3/for[0]/ConvBN#2/y#2/var) -> PSPNet/Stage#3/for[0]/ConvBN#2/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[0]/b#2 = ReLU(x=PSPNet/Stage#3/for[0]/ConvBN#2/y#2) -> PSPNet/Stage#3/for[0]/b#2: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[0]/ConvBN#3 = ConvBN(x=PSPNet/Stage#3/for[0]/b#2; out=1024, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[0]/ConvBN#3/y#2
+          param Stage#3/for[0]/ConvBN#3/y.weight -> PSPNet/Stage#3/for[0]/ConvBN#3/y/weight: [1024, 256, 1, 1]
+          op PSPNet/Stage#3/for[0]/ConvBN#3/y = Conv(x=PSPNet/Stage#3/for[0]/b#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[0]/ConvBN#3/y/weight) -> PSPNet/Stage#3/for[0]/ConvBN#3/y: [N, 1024, 60, 60]
+          param Stage#3/for[0]/ConvBN#3/y#2.scale -> PSPNet/Stage#3/for[0]/ConvBN#3/y#2/scale: [1024]
+          param Stage#3/for[0]/ConvBN#3/y#2.bias -> PSPNet/Stage#3/for[0]/ConvBN#3/y#2/bias: [1024]
+          state Stage#3/for[0]/ConvBN#3/y#2.mean -> PSPNet/Stage#3/for[0]/ConvBN#3/y#2/mean: [1024]
+            doc "Running mean."
+          state Stage#3/for[0]/ConvBN#3/y#2.var -> PSPNet/Stage#3/for[0]/ConvBN#3/y#2/var: [1024]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[0]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#3/for[0]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[0]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#3/for[0]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#3/for[0]/ConvBN#3/y#2/mean, var=PSPNet/Stage#3/for[0]/ConvBN#3/y#2/var) -> PSPNet/Stage#3/for[0]/ConvBN#3/y#2: [N, 1024, 60, 60]
+        layer PSPNet/Stage#3/for[0]/ConvBN#4 = ConvBN(x=PSPNet/Stage#2/for[3]/y; out=1024, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[0]/ConvBN#4/y#2
+          param Stage#3/for[0]/ConvBN#4/y.weight -> PSPNet/Stage#3/for[0]/ConvBN#4/y/weight: [1024, 512, 1, 1]
+          op PSPNet/Stage#3/for[0]/ConvBN#4/y = Conv(x=PSPNet/Stage#2/for[3]/y; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[0]/ConvBN#4/y/weight) -> PSPNet/Stage#3/for[0]/ConvBN#4/y: [N, 1024, 60, 60]
+          param Stage#3/for[0]/ConvBN#4/y#2.scale -> PSPNet/Stage#3/for[0]/ConvBN#4/y#2/scale: [1024]
+          param Stage#3/for[0]/ConvBN#4/y#2.bias -> PSPNet/Stage#3/for[0]/ConvBN#4/y#2/bias: [1024]
+          state Stage#3/for[0]/ConvBN#4/y#2.mean -> PSPNet/Stage#3/for[0]/ConvBN#4/y#2/mean: [1024]
+            doc "Running mean."
+          state Stage#3/for[0]/ConvBN#4/y#2.var -> PSPNet/Stage#3/for[0]/ConvBN#4/y#2/var: [1024]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[0]/ConvBN#4/y#2 = BatchNorm(x=PSPNet/Stage#3/for[0]/ConvBN#4/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[0]/ConvBN#4/y#2/scale, bias=PSPNet/Stage#3/for[0]/ConvBN#4/y#2/bias, mean=PSPNet/Stage#3/for[0]/ConvBN#4/y#2/mean, var=PSPNet/Stage#3/for[0]/ConvBN#4/y#2/var) -> PSPNet/Stage#3/for[0]/ConvBN#4/y#2: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[0]/Add = Add "+"(a=PSPNet/Stage#3/for[0]/ConvBN#4/y#2, b=PSPNet/Stage#3/for[0]/ConvBN#3/y#2) -> PSPNet/Stage#3/for[0]/Add: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[0]/y = ReLU(x=PSPNet/Stage#3/for[0]/Add) -> PSPNet/Stage#3/for[0]/y: [N, 1024, 60, 60]
+      iteration PSPNet/Stage#3/for[1]
+        layer PSPNet/Stage#3/for[1]/ConvBN = ConvBN(x=PSPNet/Stage#3/for[0]/y; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[1]/ConvBN/y#2
+          param Stage#3/for[1]/ConvBN/y.weight -> PSPNet/Stage#3/for[1]/ConvBN/y/weight: [256, 1024, 1, 1]
+          op PSPNet/Stage#3/for[1]/ConvBN/y = Conv(x=PSPNet/Stage#3/for[0]/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[1]/ConvBN/y/weight) -> PSPNet/Stage#3/for[1]/ConvBN/y: [N, 256, 60, 60]
+          param Stage#3/for[1]/ConvBN/y#2.scale -> PSPNet/Stage#3/for[1]/ConvBN/y#2/scale: [256]
+          param Stage#3/for[1]/ConvBN/y#2.bias -> PSPNet/Stage#3/for[1]/ConvBN/y#2/bias: [256]
+          state Stage#3/for[1]/ConvBN/y#2.mean -> PSPNet/Stage#3/for[1]/ConvBN/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[1]/ConvBN/y#2.var -> PSPNet/Stage#3/for[1]/ConvBN/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[1]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#3/for[1]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[1]/ConvBN/y#2/scale, bias=PSPNet/Stage#3/for[1]/ConvBN/y#2/bias, mean=PSPNet/Stage#3/for[1]/ConvBN/y#2/mean, var=PSPNet/Stage#3/for[1]/ConvBN/y#2/var) -> PSPNet/Stage#3/for[1]/ConvBN/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[1]/b = ReLU(x=PSPNet/Stage#3/for[1]/ConvBN/y#2) -> PSPNet/Stage#3/for[1]/b: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[1]/ConvBN#2 = ConvBN(x=PSPNet/Stage#3/for[1]/b; out=256, kernel=3, stride=1, pad=2, dilation=2) -> PSPNet/Stage#3/for[1]/ConvBN#2/y#2
+          param Stage#3/for[1]/ConvBN#2/y.weight -> PSPNet/Stage#3/for[1]/ConvBN#2/y/weight: [256, 256, 3, 3]
+          op PSPNet/Stage#3/for[1]/ConvBN#2/y = Conv(x=PSPNet/Stage#3/for[1]/b; out=256, kernel=(3,), stride=(1,), pad=(2,), dilation=(2,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[1]/ConvBN#2/y/weight) -> PSPNet/Stage#3/for[1]/ConvBN#2/y: [N, 256, 60, 60]
+          param Stage#3/for[1]/ConvBN#2/y#2.scale -> PSPNet/Stage#3/for[1]/ConvBN#2/y#2/scale: [256]
+          param Stage#3/for[1]/ConvBN#2/y#2.bias -> PSPNet/Stage#3/for[1]/ConvBN#2/y#2/bias: [256]
+          state Stage#3/for[1]/ConvBN#2/y#2.mean -> PSPNet/Stage#3/for[1]/ConvBN#2/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[1]/ConvBN#2/y#2.var -> PSPNet/Stage#3/for[1]/ConvBN#2/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[1]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#3/for[1]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[1]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#3/for[1]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#3/for[1]/ConvBN#2/y#2/mean, var=PSPNet/Stage#3/for[1]/ConvBN#2/y#2/var) -> PSPNet/Stage#3/for[1]/ConvBN#2/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[1]/b#2 = ReLU(x=PSPNet/Stage#3/for[1]/ConvBN#2/y#2) -> PSPNet/Stage#3/for[1]/b#2: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[1]/ConvBN#3 = ConvBN(x=PSPNet/Stage#3/for[1]/b#2; out=1024, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[1]/ConvBN#3/y#2
+          param Stage#3/for[1]/ConvBN#3/y.weight -> PSPNet/Stage#3/for[1]/ConvBN#3/y/weight: [1024, 256, 1, 1]
+          op PSPNet/Stage#3/for[1]/ConvBN#3/y = Conv(x=PSPNet/Stage#3/for[1]/b#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[1]/ConvBN#3/y/weight) -> PSPNet/Stage#3/for[1]/ConvBN#3/y: [N, 1024, 60, 60]
+          param Stage#3/for[1]/ConvBN#3/y#2.scale -> PSPNet/Stage#3/for[1]/ConvBN#3/y#2/scale: [1024]
+          param Stage#3/for[1]/ConvBN#3/y#2.bias -> PSPNet/Stage#3/for[1]/ConvBN#3/y#2/bias: [1024]
+          state Stage#3/for[1]/ConvBN#3/y#2.mean -> PSPNet/Stage#3/for[1]/ConvBN#3/y#2/mean: [1024]
+            doc "Running mean."
+          state Stage#3/for[1]/ConvBN#3/y#2.var -> PSPNet/Stage#3/for[1]/ConvBN#3/y#2/var: [1024]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[1]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#3/for[1]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[1]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#3/for[1]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#3/for[1]/ConvBN#3/y#2/mean, var=PSPNet/Stage#3/for[1]/ConvBN#3/y#2/var) -> PSPNet/Stage#3/for[1]/ConvBN#3/y#2: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[1]/Add = Add "+"(a=PSPNet/Stage#3/for[0]/y, b=PSPNet/Stage#3/for[1]/ConvBN#3/y#2) -> PSPNet/Stage#3/for[1]/Add: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[1]/y = ReLU(x=PSPNet/Stage#3/for[1]/Add) -> PSPNet/Stage#3/for[1]/y: [N, 1024, 60, 60]
+      iteration PSPNet/Stage#3/for[2]
+        layer PSPNet/Stage#3/for[2]/ConvBN = ConvBN(x=PSPNet/Stage#3/for[1]/y; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[2]/ConvBN/y#2
+          param Stage#3/for[2]/ConvBN/y.weight -> PSPNet/Stage#3/for[2]/ConvBN/y/weight: [256, 1024, 1, 1]
+          op PSPNet/Stage#3/for[2]/ConvBN/y = Conv(x=PSPNet/Stage#3/for[1]/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[2]/ConvBN/y/weight) -> PSPNet/Stage#3/for[2]/ConvBN/y: [N, 256, 60, 60]
+          param Stage#3/for[2]/ConvBN/y#2.scale -> PSPNet/Stage#3/for[2]/ConvBN/y#2/scale: [256]
+          param Stage#3/for[2]/ConvBN/y#2.bias -> PSPNet/Stage#3/for[2]/ConvBN/y#2/bias: [256]
+          state Stage#3/for[2]/ConvBN/y#2.mean -> PSPNet/Stage#3/for[2]/ConvBN/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[2]/ConvBN/y#2.var -> PSPNet/Stage#3/for[2]/ConvBN/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[2]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#3/for[2]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[2]/ConvBN/y#2/scale, bias=PSPNet/Stage#3/for[2]/ConvBN/y#2/bias, mean=PSPNet/Stage#3/for[2]/ConvBN/y#2/mean, var=PSPNet/Stage#3/for[2]/ConvBN/y#2/var) -> PSPNet/Stage#3/for[2]/ConvBN/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[2]/b = ReLU(x=PSPNet/Stage#3/for[2]/ConvBN/y#2) -> PSPNet/Stage#3/for[2]/b: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[2]/ConvBN#2 = ConvBN(x=PSPNet/Stage#3/for[2]/b; out=256, kernel=3, stride=1, pad=2, dilation=2) -> PSPNet/Stage#3/for[2]/ConvBN#2/y#2
+          param Stage#3/for[2]/ConvBN#2/y.weight -> PSPNet/Stage#3/for[2]/ConvBN#2/y/weight: [256, 256, 3, 3]
+          op PSPNet/Stage#3/for[2]/ConvBN#2/y = Conv(x=PSPNet/Stage#3/for[2]/b; out=256, kernel=(3,), stride=(1,), pad=(2,), dilation=(2,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[2]/ConvBN#2/y/weight) -> PSPNet/Stage#3/for[2]/ConvBN#2/y: [N, 256, 60, 60]
+          param Stage#3/for[2]/ConvBN#2/y#2.scale -> PSPNet/Stage#3/for[2]/ConvBN#2/y#2/scale: [256]
+          param Stage#3/for[2]/ConvBN#2/y#2.bias -> PSPNet/Stage#3/for[2]/ConvBN#2/y#2/bias: [256]
+          state Stage#3/for[2]/ConvBN#2/y#2.mean -> PSPNet/Stage#3/for[2]/ConvBN#2/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[2]/ConvBN#2/y#2.var -> PSPNet/Stage#3/for[2]/ConvBN#2/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[2]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#3/for[2]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[2]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#3/for[2]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#3/for[2]/ConvBN#2/y#2/mean, var=PSPNet/Stage#3/for[2]/ConvBN#2/y#2/var) -> PSPNet/Stage#3/for[2]/ConvBN#2/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[2]/b#2 = ReLU(x=PSPNet/Stage#3/for[2]/ConvBN#2/y#2) -> PSPNet/Stage#3/for[2]/b#2: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[2]/ConvBN#3 = ConvBN(x=PSPNet/Stage#3/for[2]/b#2; out=1024, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[2]/ConvBN#3/y#2
+          param Stage#3/for[2]/ConvBN#3/y.weight -> PSPNet/Stage#3/for[2]/ConvBN#3/y/weight: [1024, 256, 1, 1]
+          op PSPNet/Stage#3/for[2]/ConvBN#3/y = Conv(x=PSPNet/Stage#3/for[2]/b#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[2]/ConvBN#3/y/weight) -> PSPNet/Stage#3/for[2]/ConvBN#3/y: [N, 1024, 60, 60]
+          param Stage#3/for[2]/ConvBN#3/y#2.scale -> PSPNet/Stage#3/for[2]/ConvBN#3/y#2/scale: [1024]
+          param Stage#3/for[2]/ConvBN#3/y#2.bias -> PSPNet/Stage#3/for[2]/ConvBN#3/y#2/bias: [1024]
+          state Stage#3/for[2]/ConvBN#3/y#2.mean -> PSPNet/Stage#3/for[2]/ConvBN#3/y#2/mean: [1024]
+            doc "Running mean."
+          state Stage#3/for[2]/ConvBN#3/y#2.var -> PSPNet/Stage#3/for[2]/ConvBN#3/y#2/var: [1024]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[2]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#3/for[2]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[2]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#3/for[2]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#3/for[2]/ConvBN#3/y#2/mean, var=PSPNet/Stage#3/for[2]/ConvBN#3/y#2/var) -> PSPNet/Stage#3/for[2]/ConvBN#3/y#2: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[2]/Add = Add "+"(a=PSPNet/Stage#3/for[1]/y, b=PSPNet/Stage#3/for[2]/ConvBN#3/y#2) -> PSPNet/Stage#3/for[2]/Add: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[2]/y = ReLU(x=PSPNet/Stage#3/for[2]/Add) -> PSPNet/Stage#3/for[2]/y: [N, 1024, 60, 60]
+      iteration PSPNet/Stage#3/for[3]
+        layer PSPNet/Stage#3/for[3]/ConvBN = ConvBN(x=PSPNet/Stage#3/for[2]/y; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[3]/ConvBN/y#2
+          param Stage#3/for[3]/ConvBN/y.weight -> PSPNet/Stage#3/for[3]/ConvBN/y/weight: [256, 1024, 1, 1]
+          op PSPNet/Stage#3/for[3]/ConvBN/y = Conv(x=PSPNet/Stage#3/for[2]/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[3]/ConvBN/y/weight) -> PSPNet/Stage#3/for[3]/ConvBN/y: [N, 256, 60, 60]
+          param Stage#3/for[3]/ConvBN/y#2.scale -> PSPNet/Stage#3/for[3]/ConvBN/y#2/scale: [256]
+          param Stage#3/for[3]/ConvBN/y#2.bias -> PSPNet/Stage#3/for[3]/ConvBN/y#2/bias: [256]
+          state Stage#3/for[3]/ConvBN/y#2.mean -> PSPNet/Stage#3/for[3]/ConvBN/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[3]/ConvBN/y#2.var -> PSPNet/Stage#3/for[3]/ConvBN/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[3]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#3/for[3]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[3]/ConvBN/y#2/scale, bias=PSPNet/Stage#3/for[3]/ConvBN/y#2/bias, mean=PSPNet/Stage#3/for[3]/ConvBN/y#2/mean, var=PSPNet/Stage#3/for[3]/ConvBN/y#2/var) -> PSPNet/Stage#3/for[3]/ConvBN/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[3]/b = ReLU(x=PSPNet/Stage#3/for[3]/ConvBN/y#2) -> PSPNet/Stage#3/for[3]/b: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[3]/ConvBN#2 = ConvBN(x=PSPNet/Stage#3/for[3]/b; out=256, kernel=3, stride=1, pad=2, dilation=2) -> PSPNet/Stage#3/for[3]/ConvBN#2/y#2
+          param Stage#3/for[3]/ConvBN#2/y.weight -> PSPNet/Stage#3/for[3]/ConvBN#2/y/weight: [256, 256, 3, 3]
+          op PSPNet/Stage#3/for[3]/ConvBN#2/y = Conv(x=PSPNet/Stage#3/for[3]/b; out=256, kernel=(3,), stride=(1,), pad=(2,), dilation=(2,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[3]/ConvBN#2/y/weight) -> PSPNet/Stage#3/for[3]/ConvBN#2/y: [N, 256, 60, 60]
+          param Stage#3/for[3]/ConvBN#2/y#2.scale -> PSPNet/Stage#3/for[3]/ConvBN#2/y#2/scale: [256]
+          param Stage#3/for[3]/ConvBN#2/y#2.bias -> PSPNet/Stage#3/for[3]/ConvBN#2/y#2/bias: [256]
+          state Stage#3/for[3]/ConvBN#2/y#2.mean -> PSPNet/Stage#3/for[3]/ConvBN#2/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[3]/ConvBN#2/y#2.var -> PSPNet/Stage#3/for[3]/ConvBN#2/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[3]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#3/for[3]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[3]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#3/for[3]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#3/for[3]/ConvBN#2/y#2/mean, var=PSPNet/Stage#3/for[3]/ConvBN#2/y#2/var) -> PSPNet/Stage#3/for[3]/ConvBN#2/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[3]/b#2 = ReLU(x=PSPNet/Stage#3/for[3]/ConvBN#2/y#2) -> PSPNet/Stage#3/for[3]/b#2: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[3]/ConvBN#3 = ConvBN(x=PSPNet/Stage#3/for[3]/b#2; out=1024, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[3]/ConvBN#3/y#2
+          param Stage#3/for[3]/ConvBN#3/y.weight -> PSPNet/Stage#3/for[3]/ConvBN#3/y/weight: [1024, 256, 1, 1]
+          op PSPNet/Stage#3/for[3]/ConvBN#3/y = Conv(x=PSPNet/Stage#3/for[3]/b#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[3]/ConvBN#3/y/weight) -> PSPNet/Stage#3/for[3]/ConvBN#3/y: [N, 1024, 60, 60]
+          param Stage#3/for[3]/ConvBN#3/y#2.scale -> PSPNet/Stage#3/for[3]/ConvBN#3/y#2/scale: [1024]
+          param Stage#3/for[3]/ConvBN#3/y#2.bias -> PSPNet/Stage#3/for[3]/ConvBN#3/y#2/bias: [1024]
+          state Stage#3/for[3]/ConvBN#3/y#2.mean -> PSPNet/Stage#3/for[3]/ConvBN#3/y#2/mean: [1024]
+            doc "Running mean."
+          state Stage#3/for[3]/ConvBN#3/y#2.var -> PSPNet/Stage#3/for[3]/ConvBN#3/y#2/var: [1024]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[3]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#3/for[3]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[3]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#3/for[3]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#3/for[3]/ConvBN#3/y#2/mean, var=PSPNet/Stage#3/for[3]/ConvBN#3/y#2/var) -> PSPNet/Stage#3/for[3]/ConvBN#3/y#2: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[3]/Add = Add "+"(a=PSPNet/Stage#3/for[2]/y, b=PSPNet/Stage#3/for[3]/ConvBN#3/y#2) -> PSPNet/Stage#3/for[3]/Add: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[3]/y = ReLU(x=PSPNet/Stage#3/for[3]/Add) -> PSPNet/Stage#3/for[3]/y: [N, 1024, 60, 60]
+      iteration PSPNet/Stage#3/for[4]
+        layer PSPNet/Stage#3/for[4]/ConvBN = ConvBN(x=PSPNet/Stage#3/for[3]/y; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[4]/ConvBN/y#2
+          param Stage#3/for[4]/ConvBN/y.weight -> PSPNet/Stage#3/for[4]/ConvBN/y/weight: [256, 1024, 1, 1]
+          op PSPNet/Stage#3/for[4]/ConvBN/y = Conv(x=PSPNet/Stage#3/for[3]/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[4]/ConvBN/y/weight) -> PSPNet/Stage#3/for[4]/ConvBN/y: [N, 256, 60, 60]
+          param Stage#3/for[4]/ConvBN/y#2.scale -> PSPNet/Stage#3/for[4]/ConvBN/y#2/scale: [256]
+          param Stage#3/for[4]/ConvBN/y#2.bias -> PSPNet/Stage#3/for[4]/ConvBN/y#2/bias: [256]
+          state Stage#3/for[4]/ConvBN/y#2.mean -> PSPNet/Stage#3/for[4]/ConvBN/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[4]/ConvBN/y#2.var -> PSPNet/Stage#3/for[4]/ConvBN/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[4]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#3/for[4]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[4]/ConvBN/y#2/scale, bias=PSPNet/Stage#3/for[4]/ConvBN/y#2/bias, mean=PSPNet/Stage#3/for[4]/ConvBN/y#2/mean, var=PSPNet/Stage#3/for[4]/ConvBN/y#2/var) -> PSPNet/Stage#3/for[4]/ConvBN/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[4]/b = ReLU(x=PSPNet/Stage#3/for[4]/ConvBN/y#2) -> PSPNet/Stage#3/for[4]/b: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[4]/ConvBN#2 = ConvBN(x=PSPNet/Stage#3/for[4]/b; out=256, kernel=3, stride=1, pad=2, dilation=2) -> PSPNet/Stage#3/for[4]/ConvBN#2/y#2
+          param Stage#3/for[4]/ConvBN#2/y.weight -> PSPNet/Stage#3/for[4]/ConvBN#2/y/weight: [256, 256, 3, 3]
+          op PSPNet/Stage#3/for[4]/ConvBN#2/y = Conv(x=PSPNet/Stage#3/for[4]/b; out=256, kernel=(3,), stride=(1,), pad=(2,), dilation=(2,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[4]/ConvBN#2/y/weight) -> PSPNet/Stage#3/for[4]/ConvBN#2/y: [N, 256, 60, 60]
+          param Stage#3/for[4]/ConvBN#2/y#2.scale -> PSPNet/Stage#3/for[4]/ConvBN#2/y#2/scale: [256]
+          param Stage#3/for[4]/ConvBN#2/y#2.bias -> PSPNet/Stage#3/for[4]/ConvBN#2/y#2/bias: [256]
+          state Stage#3/for[4]/ConvBN#2/y#2.mean -> PSPNet/Stage#3/for[4]/ConvBN#2/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[4]/ConvBN#2/y#2.var -> PSPNet/Stage#3/for[4]/ConvBN#2/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[4]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#3/for[4]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[4]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#3/for[4]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#3/for[4]/ConvBN#2/y#2/mean, var=PSPNet/Stage#3/for[4]/ConvBN#2/y#2/var) -> PSPNet/Stage#3/for[4]/ConvBN#2/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[4]/b#2 = ReLU(x=PSPNet/Stage#3/for[4]/ConvBN#2/y#2) -> PSPNet/Stage#3/for[4]/b#2: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[4]/ConvBN#3 = ConvBN(x=PSPNet/Stage#3/for[4]/b#2; out=1024, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[4]/ConvBN#3/y#2
+          param Stage#3/for[4]/ConvBN#3/y.weight -> PSPNet/Stage#3/for[4]/ConvBN#3/y/weight: [1024, 256, 1, 1]
+          op PSPNet/Stage#3/for[4]/ConvBN#3/y = Conv(x=PSPNet/Stage#3/for[4]/b#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[4]/ConvBN#3/y/weight) -> PSPNet/Stage#3/for[4]/ConvBN#3/y: [N, 1024, 60, 60]
+          param Stage#3/for[4]/ConvBN#3/y#2.scale -> PSPNet/Stage#3/for[4]/ConvBN#3/y#2/scale: [1024]
+          param Stage#3/for[4]/ConvBN#3/y#2.bias -> PSPNet/Stage#3/for[4]/ConvBN#3/y#2/bias: [1024]
+          state Stage#3/for[4]/ConvBN#3/y#2.mean -> PSPNet/Stage#3/for[4]/ConvBN#3/y#2/mean: [1024]
+            doc "Running mean."
+          state Stage#3/for[4]/ConvBN#3/y#2.var -> PSPNet/Stage#3/for[4]/ConvBN#3/y#2/var: [1024]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[4]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#3/for[4]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[4]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#3/for[4]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#3/for[4]/ConvBN#3/y#2/mean, var=PSPNet/Stage#3/for[4]/ConvBN#3/y#2/var) -> PSPNet/Stage#3/for[4]/ConvBN#3/y#2: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[4]/Add = Add "+"(a=PSPNet/Stage#3/for[3]/y, b=PSPNet/Stage#3/for[4]/ConvBN#3/y#2) -> PSPNet/Stage#3/for[4]/Add: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[4]/y = ReLU(x=PSPNet/Stage#3/for[4]/Add) -> PSPNet/Stage#3/for[4]/y: [N, 1024, 60, 60]
+      iteration PSPNet/Stage#3/for[5]
+        layer PSPNet/Stage#3/for[5]/ConvBN = ConvBN(x=PSPNet/Stage#3/for[4]/y; out=256, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[5]/ConvBN/y#2
+          param Stage#3/for[5]/ConvBN/y.weight -> PSPNet/Stage#3/for[5]/ConvBN/y/weight: [256, 1024, 1, 1]
+          op PSPNet/Stage#3/for[5]/ConvBN/y = Conv(x=PSPNet/Stage#3/for[4]/y; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[5]/ConvBN/y/weight) -> PSPNet/Stage#3/for[5]/ConvBN/y: [N, 256, 60, 60]
+          param Stage#3/for[5]/ConvBN/y#2.scale -> PSPNet/Stage#3/for[5]/ConvBN/y#2/scale: [256]
+          param Stage#3/for[5]/ConvBN/y#2.bias -> PSPNet/Stage#3/for[5]/ConvBN/y#2/bias: [256]
+          state Stage#3/for[5]/ConvBN/y#2.mean -> PSPNet/Stage#3/for[5]/ConvBN/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[5]/ConvBN/y#2.var -> PSPNet/Stage#3/for[5]/ConvBN/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[5]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#3/for[5]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[5]/ConvBN/y#2/scale, bias=PSPNet/Stage#3/for[5]/ConvBN/y#2/bias, mean=PSPNet/Stage#3/for[5]/ConvBN/y#2/mean, var=PSPNet/Stage#3/for[5]/ConvBN/y#2/var) -> PSPNet/Stage#3/for[5]/ConvBN/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[5]/b = ReLU(x=PSPNet/Stage#3/for[5]/ConvBN/y#2) -> PSPNet/Stage#3/for[5]/b: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[5]/ConvBN#2 = ConvBN(x=PSPNet/Stage#3/for[5]/b; out=256, kernel=3, stride=1, pad=2, dilation=2) -> PSPNet/Stage#3/for[5]/ConvBN#2/y#2
+          param Stage#3/for[5]/ConvBN#2/y.weight -> PSPNet/Stage#3/for[5]/ConvBN#2/y/weight: [256, 256, 3, 3]
+          op PSPNet/Stage#3/for[5]/ConvBN#2/y = Conv(x=PSPNet/Stage#3/for[5]/b; out=256, kernel=(3,), stride=(1,), pad=(2,), dilation=(2,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[5]/ConvBN#2/y/weight) -> PSPNet/Stage#3/for[5]/ConvBN#2/y: [N, 256, 60, 60]
+          param Stage#3/for[5]/ConvBN#2/y#2.scale -> PSPNet/Stage#3/for[5]/ConvBN#2/y#2/scale: [256]
+          param Stage#3/for[5]/ConvBN#2/y#2.bias -> PSPNet/Stage#3/for[5]/ConvBN#2/y#2/bias: [256]
+          state Stage#3/for[5]/ConvBN#2/y#2.mean -> PSPNet/Stage#3/for[5]/ConvBN#2/y#2/mean: [256]
+            doc "Running mean."
+          state Stage#3/for[5]/ConvBN#2/y#2.var -> PSPNet/Stage#3/for[5]/ConvBN#2/y#2/var: [256]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[5]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#3/for[5]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[5]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#3/for[5]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#3/for[5]/ConvBN#2/y#2/mean, var=PSPNet/Stage#3/for[5]/ConvBN#2/y#2/var) -> PSPNet/Stage#3/for[5]/ConvBN#2/y#2: [N, 256, 60, 60]
+        op PSPNet/Stage#3/for[5]/b#2 = ReLU(x=PSPNet/Stage#3/for[5]/ConvBN#2/y#2) -> PSPNet/Stage#3/for[5]/b#2: [N, 256, 60, 60]
+        layer PSPNet/Stage#3/for[5]/ConvBN#3 = ConvBN(x=PSPNet/Stage#3/for[5]/b#2; out=1024, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#3/for[5]/ConvBN#3/y#2
+          param Stage#3/for[5]/ConvBN#3/y.weight -> PSPNet/Stage#3/for[5]/ConvBN#3/y/weight: [1024, 256, 1, 1]
+          op PSPNet/Stage#3/for[5]/ConvBN#3/y = Conv(x=PSPNet/Stage#3/for[5]/b#2; out=1024, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#3/for[5]/ConvBN#3/y/weight) -> PSPNet/Stage#3/for[5]/ConvBN#3/y: [N, 1024, 60, 60]
+          param Stage#3/for[5]/ConvBN#3/y#2.scale -> PSPNet/Stage#3/for[5]/ConvBN#3/y#2/scale: [1024]
+          param Stage#3/for[5]/ConvBN#3/y#2.bias -> PSPNet/Stage#3/for[5]/ConvBN#3/y#2/bias: [1024]
+          state Stage#3/for[5]/ConvBN#3/y#2.mean -> PSPNet/Stage#3/for[5]/ConvBN#3/y#2/mean: [1024]
+            doc "Running mean."
+          state Stage#3/for[5]/ConvBN#3/y#2.var -> PSPNet/Stage#3/for[5]/ConvBN#3/y#2/var: [1024]
+            doc "Running variance."
+          op PSPNet/Stage#3/for[5]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#3/for[5]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#3/for[5]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#3/for[5]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#3/for[5]/ConvBN#3/y#2/mean, var=PSPNet/Stage#3/for[5]/ConvBN#3/y#2/var) -> PSPNet/Stage#3/for[5]/ConvBN#3/y#2: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[5]/Add = Add "+"(a=PSPNet/Stage#3/for[4]/y, b=PSPNet/Stage#3/for[5]/ConvBN#3/y#2) -> PSPNet/Stage#3/for[5]/Add: [N, 1024, 60, 60]
+        op PSPNet/Stage#3/for[5]/y = ReLU(x=PSPNet/Stage#3/for[5]/Add) -> PSPNet/Stage#3/for[5]/y: [N, 1024, 60, 60]
+  layer PSPNet/Stage#4 = Stage(x=PSPNet/Stage#3/for[5]/y; out=2048, blocks=3, stride=1, dilation=4) -> PSPNet/Stage#4/for[2]/y
+    for PSPNet/Stage#4/for × 3
+      iteration PSPNet/Stage#4/for[0]
+        layer PSPNet/Stage#4/for[0]/ConvBN = ConvBN(x=PSPNet/Stage#3/for[5]/y; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#4/for[0]/ConvBN/y#2
+          param Stage#4/for[0]/ConvBN/y.weight -> PSPNet/Stage#4/for[0]/ConvBN/y/weight: [512, 1024, 1, 1]
+          op PSPNet/Stage#4/for[0]/ConvBN/y = Conv(x=PSPNet/Stage#3/for[5]/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[0]/ConvBN/y/weight) -> PSPNet/Stage#4/for[0]/ConvBN/y: [N, 512, 60, 60]
+          param Stage#4/for[0]/ConvBN/y#2.scale -> PSPNet/Stage#4/for[0]/ConvBN/y#2/scale: [512]
+          param Stage#4/for[0]/ConvBN/y#2.bias -> PSPNet/Stage#4/for[0]/ConvBN/y#2/bias: [512]
+          state Stage#4/for[0]/ConvBN/y#2.mean -> PSPNet/Stage#4/for[0]/ConvBN/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#4/for[0]/ConvBN/y#2.var -> PSPNet/Stage#4/for[0]/ConvBN/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[0]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#4/for[0]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[0]/ConvBN/y#2/scale, bias=PSPNet/Stage#4/for[0]/ConvBN/y#2/bias, mean=PSPNet/Stage#4/for[0]/ConvBN/y#2/mean, var=PSPNet/Stage#4/for[0]/ConvBN/y#2/var) -> PSPNet/Stage#4/for[0]/ConvBN/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#4/for[0]/b = ReLU(x=PSPNet/Stage#4/for[0]/ConvBN/y#2) -> PSPNet/Stage#4/for[0]/b: [N, 512, 60, 60]
+        layer PSPNet/Stage#4/for[0]/ConvBN#2 = ConvBN(x=PSPNet/Stage#4/for[0]/b; out=512, kernel=3, stride=1, pad=4, dilation=4) -> PSPNet/Stage#4/for[0]/ConvBN#2/y#2
+          param Stage#4/for[0]/ConvBN#2/y.weight -> PSPNet/Stage#4/for[0]/ConvBN#2/y/weight: [512, 512, 3, 3]
+          op PSPNet/Stage#4/for[0]/ConvBN#2/y = Conv(x=PSPNet/Stage#4/for[0]/b; out=512, kernel=(3,), stride=(1,), pad=(4,), dilation=(4,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[0]/ConvBN#2/y/weight) -> PSPNet/Stage#4/for[0]/ConvBN#2/y: [N, 512, 60, 60]
+          param Stage#4/for[0]/ConvBN#2/y#2.scale -> PSPNet/Stage#4/for[0]/ConvBN#2/y#2/scale: [512]
+          param Stage#4/for[0]/ConvBN#2/y#2.bias -> PSPNet/Stage#4/for[0]/ConvBN#2/y#2/bias: [512]
+          state Stage#4/for[0]/ConvBN#2/y#2.mean -> PSPNet/Stage#4/for[0]/ConvBN#2/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#4/for[0]/ConvBN#2/y#2.var -> PSPNet/Stage#4/for[0]/ConvBN#2/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[0]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#4/for[0]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[0]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#4/for[0]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#4/for[0]/ConvBN#2/y#2/mean, var=PSPNet/Stage#4/for[0]/ConvBN#2/y#2/var) -> PSPNet/Stage#4/for[0]/ConvBN#2/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#4/for[0]/b#2 = ReLU(x=PSPNet/Stage#4/for[0]/ConvBN#2/y#2) -> PSPNet/Stage#4/for[0]/b#2: [N, 512, 60, 60]
+        layer PSPNet/Stage#4/for[0]/ConvBN#3 = ConvBN(x=PSPNet/Stage#4/for[0]/b#2; out=2048, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#4/for[0]/ConvBN#3/y#2
+          param Stage#4/for[0]/ConvBN#3/y.weight -> PSPNet/Stage#4/for[0]/ConvBN#3/y/weight: [2048, 512, 1, 1]
+          op PSPNet/Stage#4/for[0]/ConvBN#3/y = Conv(x=PSPNet/Stage#4/for[0]/b#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[0]/ConvBN#3/y/weight) -> PSPNet/Stage#4/for[0]/ConvBN#3/y: [N, 2048, 60, 60]
+          param Stage#4/for[0]/ConvBN#3/y#2.scale -> PSPNet/Stage#4/for[0]/ConvBN#3/y#2/scale: [2048]
+          param Stage#4/for[0]/ConvBN#3/y#2.bias -> PSPNet/Stage#4/for[0]/ConvBN#3/y#2/bias: [2048]
+          state Stage#4/for[0]/ConvBN#3/y#2.mean -> PSPNet/Stage#4/for[0]/ConvBN#3/y#2/mean: [2048]
+            doc "Running mean."
+          state Stage#4/for[0]/ConvBN#3/y#2.var -> PSPNet/Stage#4/for[0]/ConvBN#3/y#2/var: [2048]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[0]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#4/for[0]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[0]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#4/for[0]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#4/for[0]/ConvBN#3/y#2/mean, var=PSPNet/Stage#4/for[0]/ConvBN#3/y#2/var) -> PSPNet/Stage#4/for[0]/ConvBN#3/y#2: [N, 2048, 60, 60]
+        layer PSPNet/Stage#4/for[0]/ConvBN#4 = ConvBN(x=PSPNet/Stage#3/for[5]/y; out=2048, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#4/for[0]/ConvBN#4/y#2
+          param Stage#4/for[0]/ConvBN#4/y.weight -> PSPNet/Stage#4/for[0]/ConvBN#4/y/weight: [2048, 1024, 1, 1]
+          op PSPNet/Stage#4/for[0]/ConvBN#4/y = Conv(x=PSPNet/Stage#3/for[5]/y; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[0]/ConvBN#4/y/weight) -> PSPNet/Stage#4/for[0]/ConvBN#4/y: [N, 2048, 60, 60]
+          param Stage#4/for[0]/ConvBN#4/y#2.scale -> PSPNet/Stage#4/for[0]/ConvBN#4/y#2/scale: [2048]
+          param Stage#4/for[0]/ConvBN#4/y#2.bias -> PSPNet/Stage#4/for[0]/ConvBN#4/y#2/bias: [2048]
+          state Stage#4/for[0]/ConvBN#4/y#2.mean -> PSPNet/Stage#4/for[0]/ConvBN#4/y#2/mean: [2048]
+            doc "Running mean."
+          state Stage#4/for[0]/ConvBN#4/y#2.var -> PSPNet/Stage#4/for[0]/ConvBN#4/y#2/var: [2048]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[0]/ConvBN#4/y#2 = BatchNorm(x=PSPNet/Stage#4/for[0]/ConvBN#4/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[0]/ConvBN#4/y#2/scale, bias=PSPNet/Stage#4/for[0]/ConvBN#4/y#2/bias, mean=PSPNet/Stage#4/for[0]/ConvBN#4/y#2/mean, var=PSPNet/Stage#4/for[0]/ConvBN#4/y#2/var) -> PSPNet/Stage#4/for[0]/ConvBN#4/y#2: [N, 2048, 60, 60]
+        op PSPNet/Stage#4/for[0]/Add = Add "+"(a=PSPNet/Stage#4/for[0]/ConvBN#4/y#2, b=PSPNet/Stage#4/for[0]/ConvBN#3/y#2) -> PSPNet/Stage#4/for[0]/Add: [N, 2048, 60, 60]
+        op PSPNet/Stage#4/for[0]/y = ReLU(x=PSPNet/Stage#4/for[0]/Add) -> PSPNet/Stage#4/for[0]/y: [N, 2048, 60, 60]
+      iteration PSPNet/Stage#4/for[1]
+        layer PSPNet/Stage#4/for[1]/ConvBN = ConvBN(x=PSPNet/Stage#4/for[0]/y; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#4/for[1]/ConvBN/y#2
+          param Stage#4/for[1]/ConvBN/y.weight -> PSPNet/Stage#4/for[1]/ConvBN/y/weight: [512, 2048, 1, 1]
+          op PSPNet/Stage#4/for[1]/ConvBN/y = Conv(x=PSPNet/Stage#4/for[0]/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[1]/ConvBN/y/weight) -> PSPNet/Stage#4/for[1]/ConvBN/y: [N, 512, 60, 60]
+          param Stage#4/for[1]/ConvBN/y#2.scale -> PSPNet/Stage#4/for[1]/ConvBN/y#2/scale: [512]
+          param Stage#4/for[1]/ConvBN/y#2.bias -> PSPNet/Stage#4/for[1]/ConvBN/y#2/bias: [512]
+          state Stage#4/for[1]/ConvBN/y#2.mean -> PSPNet/Stage#4/for[1]/ConvBN/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#4/for[1]/ConvBN/y#2.var -> PSPNet/Stage#4/for[1]/ConvBN/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[1]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#4/for[1]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[1]/ConvBN/y#2/scale, bias=PSPNet/Stage#4/for[1]/ConvBN/y#2/bias, mean=PSPNet/Stage#4/for[1]/ConvBN/y#2/mean, var=PSPNet/Stage#4/for[1]/ConvBN/y#2/var) -> PSPNet/Stage#4/for[1]/ConvBN/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#4/for[1]/b = ReLU(x=PSPNet/Stage#4/for[1]/ConvBN/y#2) -> PSPNet/Stage#4/for[1]/b: [N, 512, 60, 60]
+        layer PSPNet/Stage#4/for[1]/ConvBN#2 = ConvBN(x=PSPNet/Stage#4/for[1]/b; out=512, kernel=3, stride=1, pad=4, dilation=4) -> PSPNet/Stage#4/for[1]/ConvBN#2/y#2
+          param Stage#4/for[1]/ConvBN#2/y.weight -> PSPNet/Stage#4/for[1]/ConvBN#2/y/weight: [512, 512, 3, 3]
+          op PSPNet/Stage#4/for[1]/ConvBN#2/y = Conv(x=PSPNet/Stage#4/for[1]/b; out=512, kernel=(3,), stride=(1,), pad=(4,), dilation=(4,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[1]/ConvBN#2/y/weight) -> PSPNet/Stage#4/for[1]/ConvBN#2/y: [N, 512, 60, 60]
+          param Stage#4/for[1]/ConvBN#2/y#2.scale -> PSPNet/Stage#4/for[1]/ConvBN#2/y#2/scale: [512]
+          param Stage#4/for[1]/ConvBN#2/y#2.bias -> PSPNet/Stage#4/for[1]/ConvBN#2/y#2/bias: [512]
+          state Stage#4/for[1]/ConvBN#2/y#2.mean -> PSPNet/Stage#4/for[1]/ConvBN#2/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#4/for[1]/ConvBN#2/y#2.var -> PSPNet/Stage#4/for[1]/ConvBN#2/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[1]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#4/for[1]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[1]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#4/for[1]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#4/for[1]/ConvBN#2/y#2/mean, var=PSPNet/Stage#4/for[1]/ConvBN#2/y#2/var) -> PSPNet/Stage#4/for[1]/ConvBN#2/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#4/for[1]/b#2 = ReLU(x=PSPNet/Stage#4/for[1]/ConvBN#2/y#2) -> PSPNet/Stage#4/for[1]/b#2: [N, 512, 60, 60]
+        layer PSPNet/Stage#4/for[1]/ConvBN#3 = ConvBN(x=PSPNet/Stage#4/for[1]/b#2; out=2048, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#4/for[1]/ConvBN#3/y#2
+          param Stage#4/for[1]/ConvBN#3/y.weight -> PSPNet/Stage#4/for[1]/ConvBN#3/y/weight: [2048, 512, 1, 1]
+          op PSPNet/Stage#4/for[1]/ConvBN#3/y = Conv(x=PSPNet/Stage#4/for[1]/b#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[1]/ConvBN#3/y/weight) -> PSPNet/Stage#4/for[1]/ConvBN#3/y: [N, 2048, 60, 60]
+          param Stage#4/for[1]/ConvBN#3/y#2.scale -> PSPNet/Stage#4/for[1]/ConvBN#3/y#2/scale: [2048]
+          param Stage#4/for[1]/ConvBN#3/y#2.bias -> PSPNet/Stage#4/for[1]/ConvBN#3/y#2/bias: [2048]
+          state Stage#4/for[1]/ConvBN#3/y#2.mean -> PSPNet/Stage#4/for[1]/ConvBN#3/y#2/mean: [2048]
+            doc "Running mean."
+          state Stage#4/for[1]/ConvBN#3/y#2.var -> PSPNet/Stage#4/for[1]/ConvBN#3/y#2/var: [2048]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[1]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#4/for[1]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[1]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#4/for[1]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#4/for[1]/ConvBN#3/y#2/mean, var=PSPNet/Stage#4/for[1]/ConvBN#3/y#2/var) -> PSPNet/Stage#4/for[1]/ConvBN#3/y#2: [N, 2048, 60, 60]
+        op PSPNet/Stage#4/for[1]/Add = Add "+"(a=PSPNet/Stage#4/for[0]/y, b=PSPNet/Stage#4/for[1]/ConvBN#3/y#2) -> PSPNet/Stage#4/for[1]/Add: [N, 2048, 60, 60]
+        op PSPNet/Stage#4/for[1]/y = ReLU(x=PSPNet/Stage#4/for[1]/Add) -> PSPNet/Stage#4/for[1]/y: [N, 2048, 60, 60]
+      iteration PSPNet/Stage#4/for[2]
+        layer PSPNet/Stage#4/for[2]/ConvBN = ConvBN(x=PSPNet/Stage#4/for[1]/y; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#4/for[2]/ConvBN/y#2
+          param Stage#4/for[2]/ConvBN/y.weight -> PSPNet/Stage#4/for[2]/ConvBN/y/weight: [512, 2048, 1, 1]
+          op PSPNet/Stage#4/for[2]/ConvBN/y = Conv(x=PSPNet/Stage#4/for[1]/y; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[2]/ConvBN/y/weight) -> PSPNet/Stage#4/for[2]/ConvBN/y: [N, 512, 60, 60]
+          param Stage#4/for[2]/ConvBN/y#2.scale -> PSPNet/Stage#4/for[2]/ConvBN/y#2/scale: [512]
+          param Stage#4/for[2]/ConvBN/y#2.bias -> PSPNet/Stage#4/for[2]/ConvBN/y#2/bias: [512]
+          state Stage#4/for[2]/ConvBN/y#2.mean -> PSPNet/Stage#4/for[2]/ConvBN/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#4/for[2]/ConvBN/y#2.var -> PSPNet/Stage#4/for[2]/ConvBN/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[2]/ConvBN/y#2 = BatchNorm(x=PSPNet/Stage#4/for[2]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[2]/ConvBN/y#2/scale, bias=PSPNet/Stage#4/for[2]/ConvBN/y#2/bias, mean=PSPNet/Stage#4/for[2]/ConvBN/y#2/mean, var=PSPNet/Stage#4/for[2]/ConvBN/y#2/var) -> PSPNet/Stage#4/for[2]/ConvBN/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#4/for[2]/b = ReLU(x=PSPNet/Stage#4/for[2]/ConvBN/y#2) -> PSPNet/Stage#4/for[2]/b: [N, 512, 60, 60]
+        layer PSPNet/Stage#4/for[2]/ConvBN#2 = ConvBN(x=PSPNet/Stage#4/for[2]/b; out=512, kernel=3, stride=1, pad=4, dilation=4) -> PSPNet/Stage#4/for[2]/ConvBN#2/y#2
+          param Stage#4/for[2]/ConvBN#2/y.weight -> PSPNet/Stage#4/for[2]/ConvBN#2/y/weight: [512, 512, 3, 3]
+          op PSPNet/Stage#4/for[2]/ConvBN#2/y = Conv(x=PSPNet/Stage#4/for[2]/b; out=512, kernel=(3,), stride=(1,), pad=(4,), dilation=(4,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[2]/ConvBN#2/y/weight) -> PSPNet/Stage#4/for[2]/ConvBN#2/y: [N, 512, 60, 60]
+          param Stage#4/for[2]/ConvBN#2/y#2.scale -> PSPNet/Stage#4/for[2]/ConvBN#2/y#2/scale: [512]
+          param Stage#4/for[2]/ConvBN#2/y#2.bias -> PSPNet/Stage#4/for[2]/ConvBN#2/y#2/bias: [512]
+          state Stage#4/for[2]/ConvBN#2/y#2.mean -> PSPNet/Stage#4/for[2]/ConvBN#2/y#2/mean: [512]
+            doc "Running mean."
+          state Stage#4/for[2]/ConvBN#2/y#2.var -> PSPNet/Stage#4/for[2]/ConvBN#2/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[2]/ConvBN#2/y#2 = BatchNorm(x=PSPNet/Stage#4/for[2]/ConvBN#2/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[2]/ConvBN#2/y#2/scale, bias=PSPNet/Stage#4/for[2]/ConvBN#2/y#2/bias, mean=PSPNet/Stage#4/for[2]/ConvBN#2/y#2/mean, var=PSPNet/Stage#4/for[2]/ConvBN#2/y#2/var) -> PSPNet/Stage#4/for[2]/ConvBN#2/y#2: [N, 512, 60, 60]
+        op PSPNet/Stage#4/for[2]/b#2 = ReLU(x=PSPNet/Stage#4/for[2]/ConvBN#2/y#2) -> PSPNet/Stage#4/for[2]/b#2: [N, 512, 60, 60]
+        layer PSPNet/Stage#4/for[2]/ConvBN#3 = ConvBN(x=PSPNet/Stage#4/for[2]/b#2; out=2048, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/Stage#4/for[2]/ConvBN#3/y#2
+          param Stage#4/for[2]/ConvBN#3/y.weight -> PSPNet/Stage#4/for[2]/ConvBN#3/y/weight: [2048, 512, 1, 1]
+          op PSPNet/Stage#4/for[2]/ConvBN#3/y = Conv(x=PSPNet/Stage#4/for[2]/b#2; out=2048, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/Stage#4/for[2]/ConvBN#3/y/weight) -> PSPNet/Stage#4/for[2]/ConvBN#3/y: [N, 2048, 60, 60]
+          param Stage#4/for[2]/ConvBN#3/y#2.scale -> PSPNet/Stage#4/for[2]/ConvBN#3/y#2/scale: [2048]
+          param Stage#4/for[2]/ConvBN#3/y#2.bias -> PSPNet/Stage#4/for[2]/ConvBN#3/y#2/bias: [2048]
+          state Stage#4/for[2]/ConvBN#3/y#2.mean -> PSPNet/Stage#4/for[2]/ConvBN#3/y#2/mean: [2048]
+            doc "Running mean."
+          state Stage#4/for[2]/ConvBN#3/y#2.var -> PSPNet/Stage#4/for[2]/ConvBN#3/y#2/var: [2048]
+            doc "Running variance."
+          op PSPNet/Stage#4/for[2]/ConvBN#3/y#2 = BatchNorm(x=PSPNet/Stage#4/for[2]/ConvBN#3/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/Stage#4/for[2]/ConvBN#3/y#2/scale, bias=PSPNet/Stage#4/for[2]/ConvBN#3/y#2/bias, mean=PSPNet/Stage#4/for[2]/ConvBN#3/y#2/mean, var=PSPNet/Stage#4/for[2]/ConvBN#3/y#2/var) -> PSPNet/Stage#4/for[2]/ConvBN#3/y#2: [N, 2048, 60, 60]
+        op PSPNet/Stage#4/for[2]/Add = Add "+"(a=PSPNet/Stage#4/for[1]/y, b=PSPNet/Stage#4/for[2]/ConvBN#3/y#2) -> PSPNet/Stage#4/for[2]/Add: [N, 2048, 60, 60]
+        op PSPNet/Stage#4/for[2]/y = ReLU(x=PSPNet/Stage#4/for[2]/Add) -> PSPNet/Stage#4/for[2]/y: [N, 2048, 60, 60]
+  layer PSPNet/PyramidPooling = PyramidPooling(x=PSPNet/Stage#4/for[2]/y; bins=(6, 3, 2, 1)) -> PSPNet/PyramidPooling/y
+    for PSPNet/PyramidPooling/for × 4
+      iteration PSPNet/PyramidPooling/for[0]
+        op PSPNet/PyramidPooling/for[0]/p = AvgPool(x=PSPNet/Stage#4/for[2]/y; kernel=(10, 10), stride=(10, 10), pad=(0,), ceil=false, count_pad=false) -> PSPNet/PyramidPooling/for[0]/p: [N, 2048, 6, 6]
+        layer PSPNet/PyramidPooling/for[0]/ConvBN = ConvBN(x=PSPNet/PyramidPooling/for[0]/p; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/PyramidPooling/for[0]/ConvBN/y#2
+          param PyramidPooling/for[0]/ConvBN/y.weight -> PSPNet/PyramidPooling/for[0]/ConvBN/y/weight: [512, 2048, 1, 1]
+          op PSPNet/PyramidPooling/for[0]/ConvBN/y = Conv(x=PSPNet/PyramidPooling/for[0]/p; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/PyramidPooling/for[0]/ConvBN/y/weight) -> PSPNet/PyramidPooling/for[0]/ConvBN/y: [N, 512, 6, 6]
+          param PyramidPooling/for[0]/ConvBN/y#2.scale -> PSPNet/PyramidPooling/for[0]/ConvBN/y#2/scale: [512]
+          param PyramidPooling/for[0]/ConvBN/y#2.bias -> PSPNet/PyramidPooling/for[0]/ConvBN/y#2/bias: [512]
+          state PyramidPooling/for[0]/ConvBN/y#2.mean -> PSPNet/PyramidPooling/for[0]/ConvBN/y#2/mean: [512]
+            doc "Running mean."
+          state PyramidPooling/for[0]/ConvBN/y#2.var -> PSPNet/PyramidPooling/for[0]/ConvBN/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/PyramidPooling/for[0]/ConvBN/y#2 = BatchNorm(x=PSPNet/PyramidPooling/for[0]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/PyramidPooling/for[0]/ConvBN/y#2/scale, bias=PSPNet/PyramidPooling/for[0]/ConvBN/y#2/bias, mean=PSPNet/PyramidPooling/for[0]/ConvBN/y#2/mean, var=PSPNet/PyramidPooling/for[0]/ConvBN/y#2/var) -> PSPNet/PyramidPooling/for[0]/ConvBN/y#2: [N, 512, 6, 6]
+        op PSPNet/PyramidPooling/for[0]/p#2 = ReLU(x=PSPNet/PyramidPooling/for[0]/ConvBN/y#2) -> PSPNet/PyramidPooling/for[0]/p#2: [N, 512, 6, 6]
+        op PSPNet/PyramidPooling/for[0]/Resize = Resize(x=PSPNet/PyramidPooling/for[0]/p#2; size=(60, 60), scale=nothing, mode=:linear, coordinates=:align_corners, antialias=false) -> PSPNet/PyramidPooling/for[0]/Resize: [N, 512, 60, 60]
+      iteration PSPNet/PyramidPooling/for[1]
+        op PSPNet/PyramidPooling/for[1]/p = AvgPool(x=PSPNet/Stage#4/for[2]/y; kernel=(20, 20), stride=(20, 20), pad=(0,), ceil=false, count_pad=false) -> PSPNet/PyramidPooling/for[1]/p: [N, 2048, 3, 3]
+        layer PSPNet/PyramidPooling/for[1]/ConvBN = ConvBN(x=PSPNet/PyramidPooling/for[1]/p; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/PyramidPooling/for[1]/ConvBN/y#2
+          param PyramidPooling/for[1]/ConvBN/y.weight -> PSPNet/PyramidPooling/for[1]/ConvBN/y/weight: [512, 2048, 1, 1]
+          op PSPNet/PyramidPooling/for[1]/ConvBN/y = Conv(x=PSPNet/PyramidPooling/for[1]/p; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/PyramidPooling/for[1]/ConvBN/y/weight) -> PSPNet/PyramidPooling/for[1]/ConvBN/y: [N, 512, 3, 3]
+          param PyramidPooling/for[1]/ConvBN/y#2.scale -> PSPNet/PyramidPooling/for[1]/ConvBN/y#2/scale: [512]
+          param PyramidPooling/for[1]/ConvBN/y#2.bias -> PSPNet/PyramidPooling/for[1]/ConvBN/y#2/bias: [512]
+          state PyramidPooling/for[1]/ConvBN/y#2.mean -> PSPNet/PyramidPooling/for[1]/ConvBN/y#2/mean: [512]
+            doc "Running mean."
+          state PyramidPooling/for[1]/ConvBN/y#2.var -> PSPNet/PyramidPooling/for[1]/ConvBN/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/PyramidPooling/for[1]/ConvBN/y#2 = BatchNorm(x=PSPNet/PyramidPooling/for[1]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/PyramidPooling/for[1]/ConvBN/y#2/scale, bias=PSPNet/PyramidPooling/for[1]/ConvBN/y#2/bias, mean=PSPNet/PyramidPooling/for[1]/ConvBN/y#2/mean, var=PSPNet/PyramidPooling/for[1]/ConvBN/y#2/var) -> PSPNet/PyramidPooling/for[1]/ConvBN/y#2: [N, 512, 3, 3]
+        op PSPNet/PyramidPooling/for[1]/p#2 = ReLU(x=PSPNet/PyramidPooling/for[1]/ConvBN/y#2) -> PSPNet/PyramidPooling/for[1]/p#2: [N, 512, 3, 3]
+        op PSPNet/PyramidPooling/for[1]/Resize = Resize(x=PSPNet/PyramidPooling/for[1]/p#2; size=(60, 60), scale=nothing, mode=:linear, coordinates=:align_corners, antialias=false) -> PSPNet/PyramidPooling/for[1]/Resize: [N, 512, 60, 60]
+      iteration PSPNet/PyramidPooling/for[2]
+        op PSPNet/PyramidPooling/for[2]/p = AvgPool(x=PSPNet/Stage#4/for[2]/y; kernel=(30, 30), stride=(30, 30), pad=(0,), ceil=false, count_pad=false) -> PSPNet/PyramidPooling/for[2]/p: [N, 2048, 2, 2]
+        layer PSPNet/PyramidPooling/for[2]/ConvBN = ConvBN(x=PSPNet/PyramidPooling/for[2]/p; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/PyramidPooling/for[2]/ConvBN/y#2
+          param PyramidPooling/for[2]/ConvBN/y.weight -> PSPNet/PyramidPooling/for[2]/ConvBN/y/weight: [512, 2048, 1, 1]
+          op PSPNet/PyramidPooling/for[2]/ConvBN/y = Conv(x=PSPNet/PyramidPooling/for[2]/p; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/PyramidPooling/for[2]/ConvBN/y/weight) -> PSPNet/PyramidPooling/for[2]/ConvBN/y: [N, 512, 2, 2]
+          param PyramidPooling/for[2]/ConvBN/y#2.scale -> PSPNet/PyramidPooling/for[2]/ConvBN/y#2/scale: [512]
+          param PyramidPooling/for[2]/ConvBN/y#2.bias -> PSPNet/PyramidPooling/for[2]/ConvBN/y#2/bias: [512]
+          state PyramidPooling/for[2]/ConvBN/y#2.mean -> PSPNet/PyramidPooling/for[2]/ConvBN/y#2/mean: [512]
+            doc "Running mean."
+          state PyramidPooling/for[2]/ConvBN/y#2.var -> PSPNet/PyramidPooling/for[2]/ConvBN/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/PyramidPooling/for[2]/ConvBN/y#2 = BatchNorm(x=PSPNet/PyramidPooling/for[2]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/PyramidPooling/for[2]/ConvBN/y#2/scale, bias=PSPNet/PyramidPooling/for[2]/ConvBN/y#2/bias, mean=PSPNet/PyramidPooling/for[2]/ConvBN/y#2/mean, var=PSPNet/PyramidPooling/for[2]/ConvBN/y#2/var) -> PSPNet/PyramidPooling/for[2]/ConvBN/y#2: [N, 512, 2, 2]
+        op PSPNet/PyramidPooling/for[2]/p#2 = ReLU(x=PSPNet/PyramidPooling/for[2]/ConvBN/y#2) -> PSPNet/PyramidPooling/for[2]/p#2: [N, 512, 2, 2]
+        op PSPNet/PyramidPooling/for[2]/Resize = Resize(x=PSPNet/PyramidPooling/for[2]/p#2; size=(60, 60), scale=nothing, mode=:linear, coordinates=:align_corners, antialias=false) -> PSPNet/PyramidPooling/for[2]/Resize: [N, 512, 60, 60]
+      iteration PSPNet/PyramidPooling/for[3]
+        op PSPNet/PyramidPooling/for[3]/p = AvgPool(x=PSPNet/Stage#4/for[2]/y; kernel=(60, 60), stride=(60, 60), pad=(0,), ceil=false, count_pad=false) -> PSPNet/PyramidPooling/for[3]/p: [N, 2048, 1, 1]
+        layer PSPNet/PyramidPooling/for[3]/ConvBN = ConvBN(x=PSPNet/PyramidPooling/for[3]/p; out=512, kernel=1, stride=1, pad=0, dilation=1) -> PSPNet/PyramidPooling/for[3]/ConvBN/y#2
+          param PyramidPooling/for[3]/ConvBN/y.weight -> PSPNet/PyramidPooling/for[3]/ConvBN/y/weight: [512, 2048, 1, 1]
+          op PSPNet/PyramidPooling/for[3]/ConvBN/y = Conv(x=PSPNet/PyramidPooling/for[3]/p; out=512, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/PyramidPooling/for[3]/ConvBN/y/weight) -> PSPNet/PyramidPooling/for[3]/ConvBN/y: [N, 512, 1, 1]
+          param PyramidPooling/for[3]/ConvBN/y#2.scale -> PSPNet/PyramidPooling/for[3]/ConvBN/y#2/scale: [512]
+          param PyramidPooling/for[3]/ConvBN/y#2.bias -> PSPNet/PyramidPooling/for[3]/ConvBN/y#2/bias: [512]
+          state PyramidPooling/for[3]/ConvBN/y#2.mean -> PSPNet/PyramidPooling/for[3]/ConvBN/y#2/mean: [512]
+            doc "Running mean."
+          state PyramidPooling/for[3]/ConvBN/y#2.var -> PSPNet/PyramidPooling/for[3]/ConvBN/y#2/var: [512]
+            doc "Running variance."
+          op PSPNet/PyramidPooling/for[3]/ConvBN/y#2 = BatchNorm(x=PSPNet/PyramidPooling/for[3]/ConvBN/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/PyramidPooling/for[3]/ConvBN/y#2/scale, bias=PSPNet/PyramidPooling/for[3]/ConvBN/y#2/bias, mean=PSPNet/PyramidPooling/for[3]/ConvBN/y#2/mean, var=PSPNet/PyramidPooling/for[3]/ConvBN/y#2/var) -> PSPNet/PyramidPooling/for[3]/ConvBN/y#2: [N, 512, 1, 1]
+        op PSPNet/PyramidPooling/for[3]/p#2 = ReLU(x=PSPNet/PyramidPooling/for[3]/ConvBN/y#2) -> PSPNet/PyramidPooling/for[3]/p#2: [N, 512, 1, 1]
+        op PSPNet/PyramidPooling/for[3]/Resize = Resize(x=PSPNet/PyramidPooling/for[3]/p#2; size=(60, 60), scale=nothing, mode=:linear, coordinates=:align_corners, antialias=false) -> PSPNet/PyramidPooling/for[3]/Resize: [N, 512, 60, 60]
+    op PSPNet/PyramidPooling/y = Concat(xs=PSPNet/Stage#4/for[2]/y, xs=PSPNet/PyramidPooling/for[0]/Resize, xs=PSPNet/PyramidPooling/for[1]/Resize, xs=PSPNet/PyramidPooling/for[2]/Resize, xs=PSPNet/PyramidPooling/for[3]/Resize; axis=1) -> PSPNet/PyramidPooling/y: [N, 4096, 60, 60]
+  layer PSPNet/ConvBN#4 = ConvBN(x=PSPNet/PyramidPooling/y; out=512, kernel=3, stride=1, pad=1, dilation=1) -> PSPNet/ConvBN#4/y#2
+    param ConvBN#4/y.weight -> PSPNet/ConvBN#4/y/weight: [512, 4096, 3, 3]
+    op PSPNet/ConvBN#4/y = Conv(x=PSPNet/PyramidPooling/y; out=512, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=PSPNet/ConvBN#4/y/weight) -> PSPNet/ConvBN#4/y: [N, 512, 60, 60]
+    param ConvBN#4/y#2.scale -> PSPNet/ConvBN#4/y#2/scale: [512]
+    param ConvBN#4/y#2.bias -> PSPNet/ConvBN#4/y#2/bias: [512]
+    state ConvBN#4/y#2.mean -> PSPNet/ConvBN#4/y#2/mean: [512]
+      doc "Running mean."
+    state ConvBN#4/y#2.var -> PSPNet/ConvBN#4/y#2/var: [512]
+      doc "Running variance."
+    op PSPNet/ConvBN#4/y#2 = BatchNorm(x=PSPNet/ConvBN#4/y; eps=1e-5, momentum=0.9) params(scale=PSPNet/ConvBN#4/y#2/scale, bias=PSPNet/ConvBN#4/y#2/bias, mean=PSPNet/ConvBN#4/y#2/mean, var=PSPNet/ConvBN#4/y#2/var) -> PSPNet/ConvBN#4/y#2: [N, 512, 60, 60]
+  op PSPNet/ReLU = ReLU(x=PSPNet/ConvBN#4/y#2) -> PSPNet/ReLU: [N, 512, 60, 60]
+  op PSPNet/x#10 = Dropout(x=PSPNet/ReLU; p=0.1) -> PSPNet/x#10: [N, 512, 60, 60]
+  param score.weight -> PSPNet/score/weight: [150, 512, 1, 1]
+  param score.bias -> PSPNet/score/bias: [150]
+  op PSPNet/score = Conv(x=PSPNet/x#10; out=150, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=PSPNet/score/weight, bias=PSPNet/score/bias) -> PSPNet/score: [N, 150, 60, 60]
+  op PSPNet/score#2 = Resize(x=PSPNet/score; size=(473, 473), scale=nothing, mode=:linear, coordinates=:align_corners, antialias=false) -> PSPNet/score#2: [N, 150, 473, 473]
+  op PSPNet/prob = Softmax(x=PSPNet/score#2; axis=1) -> PSPNet/prob: [N, 150, 473, 473]
+  op PSPNet/labels = ArgMax(x=PSPNet/score#2; axis=1, keepdims=false) -> PSPNet/labels: [N, 473, 473]
+  output prob = PSPNet/prob: [N, 150, 473, 473]
+  output labels = PSPNet/labels: [N, 473, 473]

@@ -11,7 +11,7 @@ model GreedyDecode
     carry tok = GreedyDecode/while/tok: [N] -> GreedyDecode/while/tok#2
     carry done = GreedyDecode/while/done: [N] -> GreedyDecode/while/done#2
     yield GreedyDecode/while/tok#2
-    op GreedyDecode/while/All = All(x=GreedyDecode/while/done; axes=nothing) -> GreedyDecode/while/All: []
+    op GreedyDecode/while/All = All(x=GreedyDecode/while/done; axes=nothing, keepdims=false) -> GreedyDecode/while/All: []
     op GreedyDecode/while/Not = Not "!"(x=GreedyDecode/while/All) -> GreedyDecode/while/Not: []
     layer GreedyDecode/while/decoder = TransformerDecoder(tok=GreedyDecode/while/tok, memory=GreedyDecode/memory; dim=512, vocab=32000, depth=6) shared decoder -> GreedyDecode/while/decoder/logits
       param decoder/x.weight -> GreedyDecode/while/decoder/x/weight: [32000, 512]
@@ -20,7 +20,7 @@ model GreedyDecode
         iteration GreedyDecode/while/decoder/for[0]
           param decoder/for[0]/LayerNorm.scale -> GreedyDecode/while/decoder/for[0]/LayerNorm/scale: [512]
           param decoder/for[0]/LayerNorm.bias -> GreedyDecode/while/decoder/for[0]/LayerNorm/bias: [512]
-          op GreedyDecode/while/decoder/for[0]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/x; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[0]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[0]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[0]/LayerNorm: [N, 512]
+          op GreedyDecode/while/decoder/for[0]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[0]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[0]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[0]/LayerNorm: [N, 512]
           layer GreedyDecode/while/decoder/for[0]/CrossAttention = CrossAttention(x=GreedyDecode/while/decoder/for[0]/LayerNorm, memory=GreedyDecode/memory) -> GreedyDecode/while/decoder/for[0]/CrossAttention/y
             param decoder/for[0]/CrossAttention/Linear.weight -> GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/weight: [512, 512]
             param decoder/for[0]/CrossAttention/Linear.bias -> GreedyDecode/while/decoder/for[0]/CrossAttention/Linear/bias: [512]
@@ -42,7 +42,7 @@ model GreedyDecode
           op GreedyDecode/while/decoder/for[0]/x = Add "+"(a=GreedyDecode/while/decoder/x, b=GreedyDecode/while/decoder/for[0]/CrossAttention/y) -> GreedyDecode/while/decoder/for[0]/x: [N, 512]
           param decoder/for[0]/LayerNorm#2.scale -> GreedyDecode/while/decoder/for[0]/LayerNorm#2/scale: [512]
           param decoder/for[0]/LayerNorm#2.bias -> GreedyDecode/while/decoder/for[0]/LayerNorm#2/bias: [512]
-          op GreedyDecode/while/decoder/for[0]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[0]/x; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[0]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[0]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[0]/LayerNorm#2: [N, 512]
+          op GreedyDecode/while/decoder/for[0]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[0]/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[0]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[0]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[0]/LayerNorm#2: [N, 512]
           layer GreedyDecode/while/decoder/for[0]/MLP = MLP(x=GreedyDecode/while/decoder/for[0]/LayerNorm#2; hidden=2048, act=GELU) -> GreedyDecode/while/decoder/for[0]/MLP/y
             param decoder/for[0]/MLP/Linear.weight -> GreedyDecode/while/decoder/for[0]/MLP/Linear/weight: [512, 2048]
             param decoder/for[0]/MLP/Linear.bias -> GreedyDecode/while/decoder/for[0]/MLP/Linear/bias: [2048]
@@ -55,7 +55,7 @@ model GreedyDecode
         iteration GreedyDecode/while/decoder/for[1]
           param decoder/for[1]/LayerNorm.scale -> GreedyDecode/while/decoder/for[1]/LayerNorm/scale: [512]
           param decoder/for[1]/LayerNorm.bias -> GreedyDecode/while/decoder/for[1]/LayerNorm/bias: [512]
-          op GreedyDecode/while/decoder/for[1]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[0]/x#2; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[1]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[1]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[1]/LayerNorm: [N, 512]
+          op GreedyDecode/while/decoder/for[1]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[0]/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[1]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[1]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[1]/LayerNorm: [N, 512]
           layer GreedyDecode/while/decoder/for[1]/CrossAttention = CrossAttention(x=GreedyDecode/while/decoder/for[1]/LayerNorm, memory=GreedyDecode/memory) -> GreedyDecode/while/decoder/for[1]/CrossAttention/y
             param decoder/for[1]/CrossAttention/Linear.weight -> GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/weight: [512, 512]
             param decoder/for[1]/CrossAttention/Linear.bias -> GreedyDecode/while/decoder/for[1]/CrossAttention/Linear/bias: [512]
@@ -77,7 +77,7 @@ model GreedyDecode
           op GreedyDecode/while/decoder/for[1]/x = Add "+"(a=GreedyDecode/while/decoder/for[0]/x#2, b=GreedyDecode/while/decoder/for[1]/CrossAttention/y) -> GreedyDecode/while/decoder/for[1]/x: [N, 512]
           param decoder/for[1]/LayerNorm#2.scale -> GreedyDecode/while/decoder/for[1]/LayerNorm#2/scale: [512]
           param decoder/for[1]/LayerNorm#2.bias -> GreedyDecode/while/decoder/for[1]/LayerNorm#2/bias: [512]
-          op GreedyDecode/while/decoder/for[1]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[1]/x; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[1]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[1]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[1]/LayerNorm#2: [N, 512]
+          op GreedyDecode/while/decoder/for[1]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[1]/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[1]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[1]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[1]/LayerNorm#2: [N, 512]
           layer GreedyDecode/while/decoder/for[1]/MLP = MLP(x=GreedyDecode/while/decoder/for[1]/LayerNorm#2; hidden=2048, act=GELU) -> GreedyDecode/while/decoder/for[1]/MLP/y
             param decoder/for[1]/MLP/Linear.weight -> GreedyDecode/while/decoder/for[1]/MLP/Linear/weight: [512, 2048]
             param decoder/for[1]/MLP/Linear.bias -> GreedyDecode/while/decoder/for[1]/MLP/Linear/bias: [2048]
@@ -90,7 +90,7 @@ model GreedyDecode
         iteration GreedyDecode/while/decoder/for[2]
           param decoder/for[2]/LayerNorm.scale -> GreedyDecode/while/decoder/for[2]/LayerNorm/scale: [512]
           param decoder/for[2]/LayerNorm.bias -> GreedyDecode/while/decoder/for[2]/LayerNorm/bias: [512]
-          op GreedyDecode/while/decoder/for[2]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[1]/x#2; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[2]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[2]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[2]/LayerNorm: [N, 512]
+          op GreedyDecode/while/decoder/for[2]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[1]/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[2]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[2]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[2]/LayerNorm: [N, 512]
           layer GreedyDecode/while/decoder/for[2]/CrossAttention = CrossAttention(x=GreedyDecode/while/decoder/for[2]/LayerNorm, memory=GreedyDecode/memory) -> GreedyDecode/while/decoder/for[2]/CrossAttention/y
             param decoder/for[2]/CrossAttention/Linear.weight -> GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/weight: [512, 512]
             param decoder/for[2]/CrossAttention/Linear.bias -> GreedyDecode/while/decoder/for[2]/CrossAttention/Linear/bias: [512]
@@ -112,7 +112,7 @@ model GreedyDecode
           op GreedyDecode/while/decoder/for[2]/x = Add "+"(a=GreedyDecode/while/decoder/for[1]/x#2, b=GreedyDecode/while/decoder/for[2]/CrossAttention/y) -> GreedyDecode/while/decoder/for[2]/x: [N, 512]
           param decoder/for[2]/LayerNorm#2.scale -> GreedyDecode/while/decoder/for[2]/LayerNorm#2/scale: [512]
           param decoder/for[2]/LayerNorm#2.bias -> GreedyDecode/while/decoder/for[2]/LayerNorm#2/bias: [512]
-          op GreedyDecode/while/decoder/for[2]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[2]/x; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[2]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[2]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[2]/LayerNorm#2: [N, 512]
+          op GreedyDecode/while/decoder/for[2]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[2]/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[2]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[2]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[2]/LayerNorm#2: [N, 512]
           layer GreedyDecode/while/decoder/for[2]/MLP = MLP(x=GreedyDecode/while/decoder/for[2]/LayerNorm#2; hidden=2048, act=GELU) -> GreedyDecode/while/decoder/for[2]/MLP/y
             param decoder/for[2]/MLP/Linear.weight -> GreedyDecode/while/decoder/for[2]/MLP/Linear/weight: [512, 2048]
             param decoder/for[2]/MLP/Linear.bias -> GreedyDecode/while/decoder/for[2]/MLP/Linear/bias: [2048]
@@ -125,7 +125,7 @@ model GreedyDecode
         iteration GreedyDecode/while/decoder/for[3]
           param decoder/for[3]/LayerNorm.scale -> GreedyDecode/while/decoder/for[3]/LayerNorm/scale: [512]
           param decoder/for[3]/LayerNorm.bias -> GreedyDecode/while/decoder/for[3]/LayerNorm/bias: [512]
-          op GreedyDecode/while/decoder/for[3]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[2]/x#2; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[3]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[3]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[3]/LayerNorm: [N, 512]
+          op GreedyDecode/while/decoder/for[3]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[2]/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[3]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[3]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[3]/LayerNorm: [N, 512]
           layer GreedyDecode/while/decoder/for[3]/CrossAttention = CrossAttention(x=GreedyDecode/while/decoder/for[3]/LayerNorm, memory=GreedyDecode/memory) -> GreedyDecode/while/decoder/for[3]/CrossAttention/y
             param decoder/for[3]/CrossAttention/Linear.weight -> GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/weight: [512, 512]
             param decoder/for[3]/CrossAttention/Linear.bias -> GreedyDecode/while/decoder/for[3]/CrossAttention/Linear/bias: [512]
@@ -147,7 +147,7 @@ model GreedyDecode
           op GreedyDecode/while/decoder/for[3]/x = Add "+"(a=GreedyDecode/while/decoder/for[2]/x#2, b=GreedyDecode/while/decoder/for[3]/CrossAttention/y) -> GreedyDecode/while/decoder/for[3]/x: [N, 512]
           param decoder/for[3]/LayerNorm#2.scale -> GreedyDecode/while/decoder/for[3]/LayerNorm#2/scale: [512]
           param decoder/for[3]/LayerNorm#2.bias -> GreedyDecode/while/decoder/for[3]/LayerNorm#2/bias: [512]
-          op GreedyDecode/while/decoder/for[3]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[3]/x; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[3]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[3]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[3]/LayerNorm#2: [N, 512]
+          op GreedyDecode/while/decoder/for[3]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[3]/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[3]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[3]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[3]/LayerNorm#2: [N, 512]
           layer GreedyDecode/while/decoder/for[3]/MLP = MLP(x=GreedyDecode/while/decoder/for[3]/LayerNorm#2; hidden=2048, act=GELU) -> GreedyDecode/while/decoder/for[3]/MLP/y
             param decoder/for[3]/MLP/Linear.weight -> GreedyDecode/while/decoder/for[3]/MLP/Linear/weight: [512, 2048]
             param decoder/for[3]/MLP/Linear.bias -> GreedyDecode/while/decoder/for[3]/MLP/Linear/bias: [2048]
@@ -160,7 +160,7 @@ model GreedyDecode
         iteration GreedyDecode/while/decoder/for[4]
           param decoder/for[4]/LayerNorm.scale -> GreedyDecode/while/decoder/for[4]/LayerNorm/scale: [512]
           param decoder/for[4]/LayerNorm.bias -> GreedyDecode/while/decoder/for[4]/LayerNorm/bias: [512]
-          op GreedyDecode/while/decoder/for[4]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[3]/x#2; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[4]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[4]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[4]/LayerNorm: [N, 512]
+          op GreedyDecode/while/decoder/for[4]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[3]/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[4]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[4]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[4]/LayerNorm: [N, 512]
           layer GreedyDecode/while/decoder/for[4]/CrossAttention = CrossAttention(x=GreedyDecode/while/decoder/for[4]/LayerNorm, memory=GreedyDecode/memory) -> GreedyDecode/while/decoder/for[4]/CrossAttention/y
             param decoder/for[4]/CrossAttention/Linear.weight -> GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/weight: [512, 512]
             param decoder/for[4]/CrossAttention/Linear.bias -> GreedyDecode/while/decoder/for[4]/CrossAttention/Linear/bias: [512]
@@ -182,7 +182,7 @@ model GreedyDecode
           op GreedyDecode/while/decoder/for[4]/x = Add "+"(a=GreedyDecode/while/decoder/for[3]/x#2, b=GreedyDecode/while/decoder/for[4]/CrossAttention/y) -> GreedyDecode/while/decoder/for[4]/x: [N, 512]
           param decoder/for[4]/LayerNorm#2.scale -> GreedyDecode/while/decoder/for[4]/LayerNorm#2/scale: [512]
           param decoder/for[4]/LayerNorm#2.bias -> GreedyDecode/while/decoder/for[4]/LayerNorm#2/bias: [512]
-          op GreedyDecode/while/decoder/for[4]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[4]/x; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[4]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[4]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[4]/LayerNorm#2: [N, 512]
+          op GreedyDecode/while/decoder/for[4]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[4]/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[4]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[4]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[4]/LayerNorm#2: [N, 512]
           layer GreedyDecode/while/decoder/for[4]/MLP = MLP(x=GreedyDecode/while/decoder/for[4]/LayerNorm#2; hidden=2048, act=GELU) -> GreedyDecode/while/decoder/for[4]/MLP/y
             param decoder/for[4]/MLP/Linear.weight -> GreedyDecode/while/decoder/for[4]/MLP/Linear/weight: [512, 2048]
             param decoder/for[4]/MLP/Linear.bias -> GreedyDecode/while/decoder/for[4]/MLP/Linear/bias: [2048]
@@ -195,7 +195,7 @@ model GreedyDecode
         iteration GreedyDecode/while/decoder/for[5]
           param decoder/for[5]/LayerNorm.scale -> GreedyDecode/while/decoder/for[5]/LayerNorm/scale: [512]
           param decoder/for[5]/LayerNorm.bias -> GreedyDecode/while/decoder/for[5]/LayerNorm/bias: [512]
-          op GreedyDecode/while/decoder/for[5]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[4]/x#2; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[5]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[5]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[5]/LayerNorm: [N, 512]
+          op GreedyDecode/while/decoder/for[5]/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[4]/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[5]/LayerNorm/scale, bias=GreedyDecode/while/decoder/for[5]/LayerNorm/bias) -> GreedyDecode/while/decoder/for[5]/LayerNorm: [N, 512]
           layer GreedyDecode/while/decoder/for[5]/CrossAttention = CrossAttention(x=GreedyDecode/while/decoder/for[5]/LayerNorm, memory=GreedyDecode/memory) -> GreedyDecode/while/decoder/for[5]/CrossAttention/y
             param decoder/for[5]/CrossAttention/Linear.weight -> GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/weight: [512, 512]
             param decoder/for[5]/CrossAttention/Linear.bias -> GreedyDecode/while/decoder/for[5]/CrossAttention/Linear/bias: [512]
@@ -217,7 +217,7 @@ model GreedyDecode
           op GreedyDecode/while/decoder/for[5]/x = Add "+"(a=GreedyDecode/while/decoder/for[4]/x#2, b=GreedyDecode/while/decoder/for[5]/CrossAttention/y) -> GreedyDecode/while/decoder/for[5]/x: [N, 512]
           param decoder/for[5]/LayerNorm#2.scale -> GreedyDecode/while/decoder/for[5]/LayerNorm#2/scale: [512]
           param decoder/for[5]/LayerNorm#2.bias -> GreedyDecode/while/decoder/for[5]/LayerNorm#2/bias: [512]
-          op GreedyDecode/while/decoder/for[5]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[5]/x; eps=1e-5) params(scale=GreedyDecode/while/decoder/for[5]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[5]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[5]/LayerNorm#2: [N, 512]
+          op GreedyDecode/while/decoder/for[5]/LayerNorm#2 = LayerNorm(x=GreedyDecode/while/decoder/for[5]/x; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/for[5]/LayerNorm#2/scale, bias=GreedyDecode/while/decoder/for[5]/LayerNorm#2/bias) -> GreedyDecode/while/decoder/for[5]/LayerNorm#2: [N, 512]
           layer GreedyDecode/while/decoder/for[5]/MLP = MLP(x=GreedyDecode/while/decoder/for[5]/LayerNorm#2; hidden=2048, act=GELU) -> GreedyDecode/while/decoder/for[5]/MLP/y
             param decoder/for[5]/MLP/Linear.weight -> GreedyDecode/while/decoder/for[5]/MLP/Linear/weight: [512, 2048]
             param decoder/for[5]/MLP/Linear.bias -> GreedyDecode/while/decoder/for[5]/MLP/Linear/bias: [2048]
@@ -229,7 +229,7 @@ model GreedyDecode
           op GreedyDecode/while/decoder/for[5]/x#2 = Add "+"(a=GreedyDecode/while/decoder/for[5]/x, b=GreedyDecode/while/decoder/for[5]/MLP/y) -> GreedyDecode/while/decoder/for[5]/x#2: [N, 512]
       param decoder/LayerNorm.scale -> GreedyDecode/while/decoder/LayerNorm/scale: [512]
       param decoder/LayerNorm.bias -> GreedyDecode/while/decoder/LayerNorm/bias: [512]
-      op GreedyDecode/while/decoder/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[5]/x#2; eps=1e-5) params(scale=GreedyDecode/while/decoder/LayerNorm/scale, bias=GreedyDecode/while/decoder/LayerNorm/bias) -> GreedyDecode/while/decoder/LayerNorm: [N, 512]
+      op GreedyDecode/while/decoder/LayerNorm = LayerNorm(x=GreedyDecode/while/decoder/for[5]/x#2; axis=-1, eps=1e-5, affine=true, use_bias=true) params(scale=GreedyDecode/while/decoder/LayerNorm/scale, bias=GreedyDecode/while/decoder/LayerNorm/bias) -> GreedyDecode/while/decoder/LayerNorm: [N, 512]
       param decoder/logits.weight -> GreedyDecode/while/decoder/logits/weight: [512, 32000]
       param decoder/logits.bias -> GreedyDecode/while/decoder/logits/bias: [32000]
       op GreedyDecode/while/decoder/logits = Linear(x=GreedyDecode/while/decoder/LayerNorm; out=32000, use_bias=true) params(weight=GreedyDecode/while/decoder/logits/weight, bias=GreedyDecode/while/decoder/logits/bias) -> GreedyDecode/while/decoder/logits: [N, 32000]

@@ -6,7 +6,9 @@
 //! assignment rebinds a name for the statements after it (spec §6.2), names bound in branches are
 //! merged after them (spec §12.3) and names rebound in a loop body are carried (spec §12.4).
 
-use super::{Chart, Edge, Edges, Endpoint, Item, ItemId, ItemKind, Style, display_name};
+use super::{
+	Chart, Edge, Edges, Endpoint, Item, ItemId, ItemKind, Style, call_label, display_name,
+};
 use sinnd::ast::{
 	Arg, Args, Block, Conditional, Definition, DefinitionKind, Else, Expr, ExprKind, Index, Loop,
 	LoopKind, ParamKind, Pattern, Stmt, StmtKind, Targets, Value as AstValue,
@@ -156,7 +158,7 @@ fn call_repeat(callee: &Definition, args: &Args) -> Option<String> {
 		ExprKind::Name(name) => {
 			let position = callee.signature.hparams.iter().position(|h| h.name.name == *name);
 			let named = args.items.iter().find_map(|arg| match arg {
-				Arg::Named { name: arg_name, value } if arg_name.name == *name => Some(value),
+				Arg::Named { name: arg_name, value, .. } if arg_name.name == *name => Some(value),
 				_ => None,
 			});
 			let default = position.and_then(|p| callee.signature.hparams.get(p)?.default.as_ref());
@@ -938,7 +940,7 @@ impl Builder<'_, '_> {
 						}
 					}
 				}
-				Arg::Named { name, value } => match self.expr(value, parent, None) {
+				Arg::Named { name, value, .. } => match self.expr(value, parent, None) {
 					Flow::Static => statics.push(format!("{}={}", name.name, format_expr(value))),
 					flow => inputs.push((name.name.clone(), flow.sources())),
 				},
@@ -970,6 +972,15 @@ impl Builder<'_, '_> {
 				let shared = self.shared_instance(callee);
 				(kind, callee_definition.name.name.clone(), outputs, shared)
 			}
+			// spec §7.5: the builtin op `Rearrange`, whose patterns are static arguments
+			None if matches!(&callee.kind, ExprKind::Name(name) if name == sinnd::rearrange::NAME)
+				&& !inputs.is_empty() =>
+			{
+				if let Some(first) = inputs.first_mut() {
+					first.0 = "x".to_owned();
+				}
+				(ItemKind::Op, sinnd::rearrange::NAME.to_owned(), vec![String::new()], None)
+			}
 			None => {
 				// a call of a layer value that the definition view does not know (spec §9.3)
 				let builtin = matches!(&callee.kind, ExprKind::Name(name) if Builtin::from_name(name).is_some());
@@ -981,7 +992,15 @@ impl Builder<'_, '_> {
 			}
 		};
 		let id = self.node_id(hint, &label);
-		let mut item = Item::new(id.clone(), kind.clone(), label.clone());
+		// spec §13: `@dims(n)` of the callee with the symbolic names of this call
+		let shown = match definition {
+			Some(definition) => {
+				let names = self.view.call_statics.get(&expr.span).map_or(&[][..], Vec::as_slice);
+				call_label(self.program, definition, names)
+			}
+			None => label.clone(),
+		};
+		let mut item = Item::new(id.clone(), kind.clone(), shown);
 		item.collapsed = kind == ItemKind::Layer;
 		item.shared = shared;
 		item.repeat = callee_definition.and_then(|callee| call_repeat(callee, args));

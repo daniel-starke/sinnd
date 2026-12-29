@@ -1,0 +1,17 @@
+model GAN
+  doc "\n    Generator G of the MNIST experiment: rectified linear hidden layers and sigmoid pixel\n    intensities. Noise z is uniform on [-sqrt(3), sqrt(3)] (zero mean, unit variance) and enters\n    only at the bottom layer.\n    "
+  hparam hidden = 1200
+  input GAN/z: [N, 100]
+  param Linear.weight -> GAN/Linear/weight: [100, 1200]
+  param Linear.bias -> GAN/Linear/bias: [1200]
+  op GAN/Linear = Linear(x=GAN/z; out=1200, use_bias=true) params(weight=GAN/Linear/weight, bias=GAN/Linear/bias) -> GAN/Linear: [N, 1200]
+  op GAN/ReLU = ReLU(x=GAN/Linear) -> GAN/ReLU: [N, 1200]
+  param Linear#2.weight -> GAN/Linear#2/weight: [1200, 1200]
+  param Linear#2.bias -> GAN/Linear#2/bias: [1200]
+  op GAN/Linear#2 = Linear(x=GAN/ReLU; out=1200, use_bias=true) params(weight=GAN/Linear#2/weight, bias=GAN/Linear#2/bias) -> GAN/Linear#2: [N, 1200]
+  op GAN/h = ReLU(x=GAN/Linear#2) -> GAN/h: [N, 1200]
+  param Linear#3.weight -> GAN/Linear#3/weight: [1200, 784]
+  param Linear#3.bias -> GAN/Linear#3/bias: [784]
+  op GAN/Linear#3 = Linear(x=GAN/h; out=784, use_bias=true) params(weight=GAN/Linear#3/weight, bias=GAN/Linear#3/bias) -> GAN/Linear#3: [N, 784]
+  op GAN/x = Sigmoid(x=GAN/Linear#3) -> GAN/x: [N, 784]
+  output x = GAN/x: [N, 784]

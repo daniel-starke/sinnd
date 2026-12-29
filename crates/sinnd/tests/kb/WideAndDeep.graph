@@ -1,0 +1,68 @@
+model WideAndDeep
+  doc "\n    Ranking of apps in Google Play (Figure 4): the probability that the user installs the shown app.\n    `installed` lists the M apps the user has, 0 fills up shorter lists. `categorical` holds the ids of the\n    other categorical features in one common vocabulary, `continuous` the numbers, scaled to 0..1.\n    "
+  hparam features = 34
+  hparam numbers = 48
+  hparam apps = 1000000
+  hparam vocabulary = 100000
+  hparam buckets = 10000000
+  hparam dim = 32
+  hparam widths = (1024, 512, 256)
+  input WideAndDeep/installed: [N, M] @dtype(:int64)
+  input WideAndDeep/shown: [N] @dtype(:int64)
+  input WideAndDeep/categorical: [N, 34] @dtype(:int64)
+  input WideAndDeep/continuous: [N, 48]
+  const WideAndDeep/Const = 0 -> WideAndDeep/Const: []
+  op WideAndDeep/Greater = Greater ".>"(a=WideAndDeep/installed, b=WideAndDeep/Const) -> WideAndDeep/Greater: [N, M]
+  const WideAndDeep/Const#2 = 1.0 -> WideAndDeep/Const#2: []
+  const WideAndDeep/Const#3 = 0.0 -> WideAndDeep/Const#3: []
+  op WideAndDeep/present = Where(condition=WideAndDeep/Greater, a=WideAndDeep/Const#2, b=WideAndDeep/Const#3) -> WideAndDeep/present: [N, M]
+  const WideAndDeep/Const#4 = 1000000 -> WideAndDeep/Const#4: []
+  op WideAndDeep/Mul = Mul "*"(a=WideAndDeep/installed, b=WideAndDeep/Const#4) -> WideAndDeep/Mul: [N, M]
+  op WideAndDeep/Unsqueeze = Unsqueeze(x=WideAndDeep/shown; axis=1) -> WideAndDeep/Unsqueeze: [N, 1]
+  op WideAndDeep/Add = Add "+"(a=WideAndDeep/Mul, b=WideAndDeep/Unsqueeze) -> WideAndDeep/Add: [N, M]
+  const WideAndDeep/Const#5 = 10000000 -> WideAndDeep/Const#5: []
+  op WideAndDeep/pair = Mod(a=WideAndDeep/Add, b=WideAndDeep/Const#5) -> WideAndDeep/pair: [N, M]
+  param Embedding.weight -> WideAndDeep/Embedding/weight: [10000000, 1]
+  op WideAndDeep/Embedding = Embedding(tokens=WideAndDeep/pair; num=10000000, dim=1) params(weight=WideAndDeep/Embedding/weight) -> WideAndDeep/Embedding: [N, M, 1]
+  rearrange WideAndDeep/Rearrange = WideAndDeep/Embedding [N=N, M=M, 1] -> [N=N, M=M] -> WideAndDeep/Rearrange: [N, M]
+  op WideAndDeep/Mul#2 = Mul ".*"(a=WideAndDeep/Rearrange, b=WideAndDeep/present) -> WideAndDeep/Mul#2: [N, M]
+  op WideAndDeep/wide = Sum(x=WideAndDeep/Mul#2; axes=(1,), keepdims=false) -> WideAndDeep/wide: [N]
+  param app.weight -> WideAndDeep/app/weight: [1000000, 32]
+  op WideAndDeep/Sum = Sum(x=WideAndDeep/present; axes=(1,), keepdims=true) -> WideAndDeep/Sum: [N, 1]
+  const WideAndDeep/Const#6 = 1.0 -> WideAndDeep/Const#6: []
+  op WideAndDeep/count = max(a=WideAndDeep/Sum, b=WideAndDeep/Const#6) -> WideAndDeep/count: [N, 1]
+  op WideAndDeep/app = Embedding(tokens=WideAndDeep/installed; num=1000000, dim=32) shared app params(weight=WideAndDeep/app/weight) -> WideAndDeep/app: [N, M, 32]
+  op WideAndDeep/Unsqueeze#2 = Unsqueeze(x=WideAndDeep/present; axis=2) -> WideAndDeep/Unsqueeze#2: [N, M, 1]
+  op WideAndDeep/Mul#3 = Mul ".*"(a=WideAndDeep/app, b=WideAndDeep/Unsqueeze#2) -> WideAndDeep/Mul#3: [N, M, 32]
+  op WideAndDeep/Sum#2 = Sum(x=WideAndDeep/Mul#3; axes=(1,), keepdims=false) -> WideAndDeep/Sum#2: [N, 32]
+  op WideAndDeep/owned = Div "./"(a=WideAndDeep/Sum#2, b=WideAndDeep/count) -> WideAndDeep/owned: [N, 32]
+  param Embedding#2.weight -> WideAndDeep/Embedding#2/weight: [100000, 32]
+  op WideAndDeep/Embedding#2 = Embedding(tokens=WideAndDeep/categorical; num=100000, dim=32) params(weight=WideAndDeep/Embedding#2/weight) -> WideAndDeep/Embedding#2: [N, 34, 32]
+  rearrange WideAndDeep/others = WideAndDeep/Embedding#2 [N=N, F=34, D=32] -> [N=N, (F=34, D=32)] -> WideAndDeep/others: [N, 1088]
+  op WideAndDeep/app#2 = Embedding(tokens=WideAndDeep/shown; num=1000000, dim=32) shared app params(weight=WideAndDeep/app/weight) -> WideAndDeep/app#2: [N, 32]
+  op WideAndDeep/Concat = Concat(xs=WideAndDeep/owned, xs=WideAndDeep/app#2, xs=WideAndDeep/others, xs=WideAndDeep/continuous; axis=1) -> WideAndDeep/Concat: [N, 1200]
+  layer WideAndDeep/DeepNetwork = DeepNetwork(x=WideAndDeep/Concat; widths=(1024, 512, 256)) -> WideAndDeep/DeepNetwork/y
+    for WideAndDeep/DeepNetwork/for × 3
+      iteration WideAndDeep/DeepNetwork/for[0]
+        param DeepNetwork/for[0]/Linear.weight -> WideAndDeep/DeepNetwork/for[0]/Linear/weight: [1200, 1024]
+        param DeepNetwork/for[0]/Linear.bias -> WideAndDeep/DeepNetwork/for[0]/Linear/bias: [1024]
+        op WideAndDeep/DeepNetwork/for[0]/Linear = Linear(x=WideAndDeep/Concat; out=1024, use_bias=true) params(weight=WideAndDeep/DeepNetwork/for[0]/Linear/weight, bias=WideAndDeep/DeepNetwork/for[0]/Linear/bias) -> WideAndDeep/DeepNetwork/for[0]/Linear: [N, 1024]
+        op WideAndDeep/DeepNetwork/for[0]/h = ReLU(x=WideAndDeep/DeepNetwork/for[0]/Linear) -> WideAndDeep/DeepNetwork/for[0]/h: [N, 1024]
+      iteration WideAndDeep/DeepNetwork/for[1]
+        param DeepNetwork/for[1]/Linear.weight -> WideAndDeep/DeepNetwork/for[1]/Linear/weight: [1024, 512]
+        param DeepNetwork/for[1]/Linear.bias -> WideAndDeep/DeepNetwork/for[1]/Linear/bias: [512]
+        op WideAndDeep/DeepNetwork/for[1]/Linear = Linear(x=WideAndDeep/DeepNetwork/for[0]/h; out=512, use_bias=true) params(weight=WideAndDeep/DeepNetwork/for[1]/Linear/weight, bias=WideAndDeep/DeepNetwork/for[1]/Linear/bias) -> WideAndDeep/DeepNetwork/for[1]/Linear: [N, 512]
+        op WideAndDeep/DeepNetwork/for[1]/h = ReLU(x=WideAndDeep/DeepNetwork/for[1]/Linear) -> WideAndDeep/DeepNetwork/for[1]/h: [N, 512]
+      iteration WideAndDeep/DeepNetwork/for[2]
+        param DeepNetwork/for[2]/Linear.weight -> WideAndDeep/DeepNetwork/for[2]/Linear/weight: [512, 256]
+        param DeepNetwork/for[2]/Linear.bias -> WideAndDeep/DeepNetwork/for[2]/Linear/bias: [256]
+        op WideAndDeep/DeepNetwork/for[2]/Linear = Linear(x=WideAndDeep/DeepNetwork/for[1]/h; out=256, use_bias=true) params(weight=WideAndDeep/DeepNetwork/for[2]/Linear/weight, bias=WideAndDeep/DeepNetwork/for[2]/Linear/bias) -> WideAndDeep/DeepNetwork/for[2]/Linear: [N, 256]
+        op WideAndDeep/DeepNetwork/for[2]/h = ReLU(x=WideAndDeep/DeepNetwork/for[2]/Linear) -> WideAndDeep/DeepNetwork/for[2]/h: [N, 256]
+    param DeepNetwork/Linear.weight -> WideAndDeep/DeepNetwork/Linear/weight: [256, 1]
+    param DeepNetwork/Linear.bias -> WideAndDeep/DeepNetwork/Linear/bias: [1]
+    op WideAndDeep/DeepNetwork/Linear = Linear(x=WideAndDeep/DeepNetwork/for[2]/h; out=1, use_bias=true) params(weight=WideAndDeep/DeepNetwork/Linear/weight, bias=WideAndDeep/DeepNetwork/Linear/bias) -> WideAndDeep/DeepNetwork/Linear: [N, 1]
+    rearrange WideAndDeep/DeepNetwork/y = WideAndDeep/DeepNetwork/Linear [N=N, 1] -> [N=N] -> WideAndDeep/DeepNetwork/y: [N]
+  op WideAndDeep/logit = Add "+"(a=WideAndDeep/wide, b=WideAndDeep/DeepNetwork/y) -> WideAndDeep/logit: [N]
+  op WideAndDeep/probability = sigmoid(x=WideAndDeep/logit) -> WideAndDeep/probability: [N]
+  output probability = WideAndDeep/probability: [N]
+  output logit = WideAndDeep/logit: [N]

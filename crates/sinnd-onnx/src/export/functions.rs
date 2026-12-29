@@ -123,15 +123,19 @@ impl Exporter<'_> {
 		let saved_names = std::mem::take(&mut self.used_names);
 		let saved_nodes = std::mem::take(&mut self.used_node_names);
 		let saved_sources = std::mem::take(&mut self.dim_sources);
+		let saved_whole = self.whole.clone();
 		let saved_metadata = std::mem::take(&mut self.metadata);
 		let saved_diagnostics = std::mem::replace(self.diagnostics, Diagnostics::new());
+		let saved_in_function = std::mem::replace(&mut self.in_function, true);
 		let built = self.function_body(cx, &mut callee, node, &tensors, &params, &layer);
+		self.in_function = saved_in_function;
 		let found = std::mem::replace(self.diagnostics, saved_diagnostics);
 		let metadata = std::mem::replace(&mut self.metadata, saved_metadata);
 		self.bodies = saved_bodies;
 		self.used_names = saved_names;
 		self.used_node_names = saved_nodes;
 		self.dim_sources = saved_sources;
+		self.whole = saved_whole;
 		let Ok((inputs, mut function)) = built else {
 			// interop §3.1: what a function cannot express is inlined
 			return Ok(false);
@@ -160,8 +164,12 @@ impl Exporter<'_> {
 		let node_name = self.fresh_node(&cx.id(&node.id));
 		let names = outputs.iter().map(|(name, _)| name.clone()).collect();
 		self.push_node(&name, LOCAL_DOMAIN, node_name, inputs, names, Vec::new());
-		for ((&value, (output, shape)), dtype) in node.outputs.iter().zip(outputs).zip(output_types)
+		for ((&value, (output, shape)), (dtype, whole)) in
+			node.outputs.iter().zip(outputs).zip(output_types)
 		{
+			if let Some(whole) = whole {
+				self.whole.insert(output.clone(), whole);
+			}
 			cx.slots.insert(value, Slot::Value(Emitted { name: output, dtype, shape }));
 		}
 		Ok(true)
@@ -184,6 +192,8 @@ impl Exporter<'_> {
 			}
 			_ => String::new(),
 		};
+		// the names of the function are apart from those of the caller
+		let caller_whole = std::mem::take(&mut self.whole);
 		let mut caller_inputs = Vec::new();
 		let mut inputs = Vec::new();
 		let mut seen = BTreeSet::new();
@@ -203,6 +213,9 @@ impl Exporter<'_> {
 					let inner =
 						Emitted { name: local, dtype: emitted.dtype, shape: emitted.shape.clone() };
 					self.add_dim_sources(&inner);
+					if let Some(&whole) = caller_whole.get(&emitted.name) {
+						self.whole.insert(inner.name.clone(), whole);
+					}
 					callee.slots.insert(*value, Slot::Value(inner.clone()));
 					caller_inputs.push(emitted.name);
 					inputs.push(inner);
@@ -234,7 +247,10 @@ impl Exporter<'_> {
 		for &value in &node.outputs {
 			outputs.push(self.materialize(callee, value, None, node.span)?);
 		}
-		self.function_output_types = outputs.iter().map(|output| output.dtype).collect();
+		self.function_output_types = outputs
+			.iter()
+			.map(|output| (output.dtype, self.whole.get(&output.name).copied()))
+			.collect();
 		let body = self.finish_body(layer.to_owned(), inputs, outputs);
 		let mut opset_import =
 			vec![OperatorSetIdProto { domain: String::new(), version: self.options.opset }];

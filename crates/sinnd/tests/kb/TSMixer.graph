@@ -1,0 +1,261 @@
+model TSMixer
+  doc "\n    TSMixer for the hourly data of a transformer (ETTh1): 512 hours of the past give the next 96. Without\n    `mix_features` it is TMix-Only, where no variable sees another.\n    "
+  hparam window = 512
+  hparam horizon = 96
+  hparam features = 7
+  hparam blocks = 6
+  hparam hidden = 512
+  hparam mix_features = true
+  input TSMixer/past: [N, 512, 7]
+  param gain -> TSMixer/gain: [7]
+  param shift -> TSMixer/shift: [7]
+  layer TSMixer/SeriesNorm = SeriesNorm(x=TSMixer/past; axis=1, eps=1e-5, guard=:inside) -> TSMixer/SeriesNorm/y, TSMixer/SeriesNorm/mean, TSMixer/SeriesNorm/std
+    op TSMixer/SeriesNorm/mean = Mean(x=TSMixer/past; axes=(1,), keepdims=true) -> TSMixer/SeriesNorm/mean: [N, 1, 7]
+    op TSMixer/SeriesNorm/centered = Sub ".-"(a=TSMixer/past, b=TSMixer/SeriesNorm/mean) -> TSMixer/SeriesNorm/centered: [N, 512, 7]
+    op TSMixer/SeriesNorm/Mul = Mul ".*"(a=TSMixer/SeriesNorm/centered, b=TSMixer/SeriesNorm/centered) -> TSMixer/SeriesNorm/Mul: [N, 512, 7]
+    op TSMixer/SeriesNorm/variance = Mean(x=TSMixer/SeriesNorm/Mul; axes=(1,), keepdims=true) -> TSMixer/SeriesNorm/variance: [N, 1, 7]
+    const TSMixer/SeriesNorm/Const = 1e-5 -> TSMixer/SeriesNorm/Const: []
+    op TSMixer/SeriesNorm/Add = Add "+"(a=TSMixer/SeriesNorm/variance, b=TSMixer/SeriesNorm/Const) -> TSMixer/SeriesNorm/Add: [N, 1, 7]
+    op TSMixer/SeriesNorm/std = sqrt(x=TSMixer/SeriesNorm/Add) -> TSMixer/SeriesNorm/std: [N, 1, 7]
+    op TSMixer/SeriesNorm/y = Div "./"(a=TSMixer/SeriesNorm/centered, b=TSMixer/SeriesNorm/std) -> TSMixer/SeriesNorm/y: [N, 512, 7]
+  op TSMixer/Mul = Mul ".*"(a=TSMixer/SeriesNorm/y, b=TSMixer/gain) -> TSMixer/Mul: [N, 512, 7]
+  op TSMixer/h = Add ".+"(a=TSMixer/Mul, b=TSMixer/shift) -> TSMixer/h: [N, 512, 7]
+  for TSMixer/for × 6
+    iteration TSMixer/for[0]
+      layer TSMixer/for[0]/Mixer = Mixer(x=TSMixer/h; hidden=512, mix_features=true) -> TSMixer/for[0]/Mixer/y#2
+        layer TSMixer/for[0]/Mixer/GridNorm = GridNorm(x=TSMixer/h) -> TSMixer/for[0]/Mixer/GridNorm/y
+          op TSMixer/for[0]/Mixer/GridNorm/Reshape = Reshape(x=TSMixer/h; shape=[N, 3584]) -> TSMixer/for[0]/Mixer/GridNorm/Reshape: [N, 3584]
+          param for[0]/Mixer/GridNorm/BatchNorm.scale -> TSMixer/for[0]/Mixer/GridNorm/BatchNorm/scale: [3584]
+          param for[0]/Mixer/GridNorm/BatchNorm.bias -> TSMixer/for[0]/Mixer/GridNorm/BatchNorm/bias: [3584]
+          state for[0]/Mixer/GridNorm/BatchNorm.mean -> TSMixer/for[0]/Mixer/GridNorm/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[0]/Mixer/GridNorm/BatchNorm.var -> TSMixer/for[0]/Mixer/GridNorm/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[0]/Mixer/GridNorm/BatchNorm = BatchNorm(x=TSMixer/for[0]/Mixer/GridNorm/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[0]/Mixer/GridNorm/BatchNorm/scale, bias=TSMixer/for[0]/Mixer/GridNorm/BatchNorm/bias, mean=TSMixer/for[0]/Mixer/GridNorm/BatchNorm/mean, var=TSMixer/for[0]/Mixer/GridNorm/BatchNorm/var) -> TSMixer/for[0]/Mixer/GridNorm/BatchNorm: [N, 3584]
+          op TSMixer/for[0]/Mixer/GridNorm/y = Reshape(x=TSMixer/for[0]/Mixer/GridNorm/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[0]/Mixer/GridNorm/y: [N, 512, 7]
+        op TSMixer/for[0]/Mixer/Transpose = Transpose "'"(x=TSMixer/for[0]/Mixer/GridNorm/y) -> TSMixer/for[0]/Mixer/Transpose: [N, 7, 512]
+        param for[0]/Mixer/Linear.weight -> TSMixer/for[0]/Mixer/Linear/weight: [512, 512]
+        param for[0]/Mixer/Linear.bias -> TSMixer/for[0]/Mixer/Linear/bias: [512]
+        op TSMixer/for[0]/Mixer/Linear = Linear(x=TSMixer/for[0]/Mixer/Transpose; out=512, use_bias=true) params(weight=TSMixer/for[0]/Mixer/Linear/weight, bias=TSMixer/for[0]/Mixer/Linear/bias) -> TSMixer/for[0]/Mixer/Linear: [N, 7, 512]
+        op TSMixer/for[0]/Mixer/ReLU = ReLU(x=TSMixer/for[0]/Mixer/Linear) -> TSMixer/for[0]/Mixer/ReLU: [N, 7, 512]
+        op TSMixer/for[0]/Mixer/Transpose#2 = Transpose "'"(x=TSMixer/for[0]/Mixer/ReLU) -> TSMixer/for[0]/Mixer/Transpose#2: [N, 512, 7]
+        op TSMixer/for[0]/Mixer/y = Add "+"(a=TSMixer/h, b=TSMixer/for[0]/Mixer/Transpose#2) -> TSMixer/for[0]/Mixer/y: [N, 512, 7]
+        layer TSMixer/for[0]/Mixer/GridNorm#2 = GridNorm(x=TSMixer/for[0]/Mixer/y) -> TSMixer/for[0]/Mixer/GridNorm#2/y
+          op TSMixer/for[0]/Mixer/GridNorm#2/Reshape = Reshape(x=TSMixer/for[0]/Mixer/y; shape=[N, 3584]) -> TSMixer/for[0]/Mixer/GridNorm#2/Reshape: [N, 3584]
+          param for[0]/Mixer/GridNorm#2/BatchNorm.scale -> TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/scale: [3584]
+          param for[0]/Mixer/GridNorm#2/BatchNorm.bias -> TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/bias: [3584]
+          state for[0]/Mixer/GridNorm#2/BatchNorm.mean -> TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[0]/Mixer/GridNorm#2/BatchNorm.var -> TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm = BatchNorm(x=TSMixer/for[0]/Mixer/GridNorm#2/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/scale, bias=TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/bias, mean=TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/mean, var=TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm/var) -> TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm: [N, 3584]
+          op TSMixer/for[0]/Mixer/GridNorm#2/y = Reshape(x=TSMixer/for[0]/Mixer/GridNorm#2/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[0]/Mixer/GridNorm#2/y: [N, 512, 7]
+        layer TSMixer/for[0]/Mixer/MLP = MLP(x=TSMixer/for[0]/Mixer/GridNorm#2/y; hidden=512, act=ReLU) -> TSMixer/for[0]/Mixer/MLP/y
+          param for[0]/Mixer/MLP/Linear.weight -> TSMixer/for[0]/Mixer/MLP/Linear/weight: [7, 512]
+          param for[0]/Mixer/MLP/Linear.bias -> TSMixer/for[0]/Mixer/MLP/Linear/bias: [512]
+          op TSMixer/for[0]/Mixer/MLP/Linear = Linear(x=TSMixer/for[0]/Mixer/GridNorm#2/y; out=512, use_bias=true) params(weight=TSMixer/for[0]/Mixer/MLP/Linear/weight, bias=TSMixer/for[0]/Mixer/MLP/Linear/bias) -> TSMixer/for[0]/Mixer/MLP/Linear: [N, 512, 512]
+          op TSMixer/for[0]/Mixer/MLP/ReLU = ReLU(x=TSMixer/for[0]/Mixer/MLP/Linear) -> TSMixer/for[0]/Mixer/MLP/ReLU: [N, 512, 512]
+          param for[0]/Mixer/MLP/y.weight -> TSMixer/for[0]/Mixer/MLP/y/weight: [512, 7]
+          param for[0]/Mixer/MLP/y.bias -> TSMixer/for[0]/Mixer/MLP/y/bias: [7]
+          op TSMixer/for[0]/Mixer/MLP/y = Linear(x=TSMixer/for[0]/Mixer/MLP/ReLU; out=7, use_bias=true) params(weight=TSMixer/for[0]/Mixer/MLP/y/weight, bias=TSMixer/for[0]/Mixer/MLP/y/bias) -> TSMixer/for[0]/Mixer/MLP/y: [N, 512, 7]
+        op TSMixer/for[0]/Mixer/y#2 = Add "+"(a=TSMixer/for[0]/Mixer/y, b=TSMixer/for[0]/Mixer/MLP/y) -> TSMixer/for[0]/Mixer/y#2: [N, 512, 7]
+    iteration TSMixer/for[1]
+      layer TSMixer/for[1]/Mixer = Mixer(x=TSMixer/for[0]/Mixer/y#2; hidden=512, mix_features=true) -> TSMixer/for[1]/Mixer/y#2
+        layer TSMixer/for[1]/Mixer/GridNorm = GridNorm(x=TSMixer/for[0]/Mixer/y#2) -> TSMixer/for[1]/Mixer/GridNorm/y
+          op TSMixer/for[1]/Mixer/GridNorm/Reshape = Reshape(x=TSMixer/for[0]/Mixer/y#2; shape=[N, 3584]) -> TSMixer/for[1]/Mixer/GridNorm/Reshape: [N, 3584]
+          param for[1]/Mixer/GridNorm/BatchNorm.scale -> TSMixer/for[1]/Mixer/GridNorm/BatchNorm/scale: [3584]
+          param for[1]/Mixer/GridNorm/BatchNorm.bias -> TSMixer/for[1]/Mixer/GridNorm/BatchNorm/bias: [3584]
+          state for[1]/Mixer/GridNorm/BatchNorm.mean -> TSMixer/for[1]/Mixer/GridNorm/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[1]/Mixer/GridNorm/BatchNorm.var -> TSMixer/for[1]/Mixer/GridNorm/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[1]/Mixer/GridNorm/BatchNorm = BatchNorm(x=TSMixer/for[1]/Mixer/GridNorm/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[1]/Mixer/GridNorm/BatchNorm/scale, bias=TSMixer/for[1]/Mixer/GridNorm/BatchNorm/bias, mean=TSMixer/for[1]/Mixer/GridNorm/BatchNorm/mean, var=TSMixer/for[1]/Mixer/GridNorm/BatchNorm/var) -> TSMixer/for[1]/Mixer/GridNorm/BatchNorm: [N, 3584]
+          op TSMixer/for[1]/Mixer/GridNorm/y = Reshape(x=TSMixer/for[1]/Mixer/GridNorm/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[1]/Mixer/GridNorm/y: [N, 512, 7]
+        op TSMixer/for[1]/Mixer/Transpose = Transpose "'"(x=TSMixer/for[1]/Mixer/GridNorm/y) -> TSMixer/for[1]/Mixer/Transpose: [N, 7, 512]
+        param for[1]/Mixer/Linear.weight -> TSMixer/for[1]/Mixer/Linear/weight: [512, 512]
+        param for[1]/Mixer/Linear.bias -> TSMixer/for[1]/Mixer/Linear/bias: [512]
+        op TSMixer/for[1]/Mixer/Linear = Linear(x=TSMixer/for[1]/Mixer/Transpose; out=512, use_bias=true) params(weight=TSMixer/for[1]/Mixer/Linear/weight, bias=TSMixer/for[1]/Mixer/Linear/bias) -> TSMixer/for[1]/Mixer/Linear: [N, 7, 512]
+        op TSMixer/for[1]/Mixer/ReLU = ReLU(x=TSMixer/for[1]/Mixer/Linear) -> TSMixer/for[1]/Mixer/ReLU: [N, 7, 512]
+        op TSMixer/for[1]/Mixer/Transpose#2 = Transpose "'"(x=TSMixer/for[1]/Mixer/ReLU) -> TSMixer/for[1]/Mixer/Transpose#2: [N, 512, 7]
+        op TSMixer/for[1]/Mixer/y = Add "+"(a=TSMixer/for[0]/Mixer/y#2, b=TSMixer/for[1]/Mixer/Transpose#2) -> TSMixer/for[1]/Mixer/y: [N, 512, 7]
+        layer TSMixer/for[1]/Mixer/GridNorm#2 = GridNorm(x=TSMixer/for[1]/Mixer/y) -> TSMixer/for[1]/Mixer/GridNorm#2/y
+          op TSMixer/for[1]/Mixer/GridNorm#2/Reshape = Reshape(x=TSMixer/for[1]/Mixer/y; shape=[N, 3584]) -> TSMixer/for[1]/Mixer/GridNorm#2/Reshape: [N, 3584]
+          param for[1]/Mixer/GridNorm#2/BatchNorm.scale -> TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/scale: [3584]
+          param for[1]/Mixer/GridNorm#2/BatchNorm.bias -> TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/bias: [3584]
+          state for[1]/Mixer/GridNorm#2/BatchNorm.mean -> TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[1]/Mixer/GridNorm#2/BatchNorm.var -> TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm = BatchNorm(x=TSMixer/for[1]/Mixer/GridNorm#2/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/scale, bias=TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/bias, mean=TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/mean, var=TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm/var) -> TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm: [N, 3584]
+          op TSMixer/for[1]/Mixer/GridNorm#2/y = Reshape(x=TSMixer/for[1]/Mixer/GridNorm#2/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[1]/Mixer/GridNorm#2/y: [N, 512, 7]
+        layer TSMixer/for[1]/Mixer/MLP = MLP(x=TSMixer/for[1]/Mixer/GridNorm#2/y; hidden=512, act=ReLU) -> TSMixer/for[1]/Mixer/MLP/y
+          param for[1]/Mixer/MLP/Linear.weight -> TSMixer/for[1]/Mixer/MLP/Linear/weight: [7, 512]
+          param for[1]/Mixer/MLP/Linear.bias -> TSMixer/for[1]/Mixer/MLP/Linear/bias: [512]
+          op TSMixer/for[1]/Mixer/MLP/Linear = Linear(x=TSMixer/for[1]/Mixer/GridNorm#2/y; out=512, use_bias=true) params(weight=TSMixer/for[1]/Mixer/MLP/Linear/weight, bias=TSMixer/for[1]/Mixer/MLP/Linear/bias) -> TSMixer/for[1]/Mixer/MLP/Linear: [N, 512, 512]
+          op TSMixer/for[1]/Mixer/MLP/ReLU = ReLU(x=TSMixer/for[1]/Mixer/MLP/Linear) -> TSMixer/for[1]/Mixer/MLP/ReLU: [N, 512, 512]
+          param for[1]/Mixer/MLP/y.weight -> TSMixer/for[1]/Mixer/MLP/y/weight: [512, 7]
+          param for[1]/Mixer/MLP/y.bias -> TSMixer/for[1]/Mixer/MLP/y/bias: [7]
+          op TSMixer/for[1]/Mixer/MLP/y = Linear(x=TSMixer/for[1]/Mixer/MLP/ReLU; out=7, use_bias=true) params(weight=TSMixer/for[1]/Mixer/MLP/y/weight, bias=TSMixer/for[1]/Mixer/MLP/y/bias) -> TSMixer/for[1]/Mixer/MLP/y: [N, 512, 7]
+        op TSMixer/for[1]/Mixer/y#2 = Add "+"(a=TSMixer/for[1]/Mixer/y, b=TSMixer/for[1]/Mixer/MLP/y) -> TSMixer/for[1]/Mixer/y#2: [N, 512, 7]
+    iteration TSMixer/for[2]
+      layer TSMixer/for[2]/Mixer = Mixer(x=TSMixer/for[1]/Mixer/y#2; hidden=512, mix_features=true) -> TSMixer/for[2]/Mixer/y#2
+        layer TSMixer/for[2]/Mixer/GridNorm = GridNorm(x=TSMixer/for[1]/Mixer/y#2) -> TSMixer/for[2]/Mixer/GridNorm/y
+          op TSMixer/for[2]/Mixer/GridNorm/Reshape = Reshape(x=TSMixer/for[1]/Mixer/y#2; shape=[N, 3584]) -> TSMixer/for[2]/Mixer/GridNorm/Reshape: [N, 3584]
+          param for[2]/Mixer/GridNorm/BatchNorm.scale -> TSMixer/for[2]/Mixer/GridNorm/BatchNorm/scale: [3584]
+          param for[2]/Mixer/GridNorm/BatchNorm.bias -> TSMixer/for[2]/Mixer/GridNorm/BatchNorm/bias: [3584]
+          state for[2]/Mixer/GridNorm/BatchNorm.mean -> TSMixer/for[2]/Mixer/GridNorm/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[2]/Mixer/GridNorm/BatchNorm.var -> TSMixer/for[2]/Mixer/GridNorm/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[2]/Mixer/GridNorm/BatchNorm = BatchNorm(x=TSMixer/for[2]/Mixer/GridNorm/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[2]/Mixer/GridNorm/BatchNorm/scale, bias=TSMixer/for[2]/Mixer/GridNorm/BatchNorm/bias, mean=TSMixer/for[2]/Mixer/GridNorm/BatchNorm/mean, var=TSMixer/for[2]/Mixer/GridNorm/BatchNorm/var) -> TSMixer/for[2]/Mixer/GridNorm/BatchNorm: [N, 3584]
+          op TSMixer/for[2]/Mixer/GridNorm/y = Reshape(x=TSMixer/for[2]/Mixer/GridNorm/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[2]/Mixer/GridNorm/y: [N, 512, 7]
+        op TSMixer/for[2]/Mixer/Transpose = Transpose "'"(x=TSMixer/for[2]/Mixer/GridNorm/y) -> TSMixer/for[2]/Mixer/Transpose: [N, 7, 512]
+        param for[2]/Mixer/Linear.weight -> TSMixer/for[2]/Mixer/Linear/weight: [512, 512]
+        param for[2]/Mixer/Linear.bias -> TSMixer/for[2]/Mixer/Linear/bias: [512]
+        op TSMixer/for[2]/Mixer/Linear = Linear(x=TSMixer/for[2]/Mixer/Transpose; out=512, use_bias=true) params(weight=TSMixer/for[2]/Mixer/Linear/weight, bias=TSMixer/for[2]/Mixer/Linear/bias) -> TSMixer/for[2]/Mixer/Linear: [N, 7, 512]
+        op TSMixer/for[2]/Mixer/ReLU = ReLU(x=TSMixer/for[2]/Mixer/Linear) -> TSMixer/for[2]/Mixer/ReLU: [N, 7, 512]
+        op TSMixer/for[2]/Mixer/Transpose#2 = Transpose "'"(x=TSMixer/for[2]/Mixer/ReLU) -> TSMixer/for[2]/Mixer/Transpose#2: [N, 512, 7]
+        op TSMixer/for[2]/Mixer/y = Add "+"(a=TSMixer/for[1]/Mixer/y#2, b=TSMixer/for[2]/Mixer/Transpose#2) -> TSMixer/for[2]/Mixer/y: [N, 512, 7]
+        layer TSMixer/for[2]/Mixer/GridNorm#2 = GridNorm(x=TSMixer/for[2]/Mixer/y) -> TSMixer/for[2]/Mixer/GridNorm#2/y
+          op TSMixer/for[2]/Mixer/GridNorm#2/Reshape = Reshape(x=TSMixer/for[2]/Mixer/y; shape=[N, 3584]) -> TSMixer/for[2]/Mixer/GridNorm#2/Reshape: [N, 3584]
+          param for[2]/Mixer/GridNorm#2/BatchNorm.scale -> TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/scale: [3584]
+          param for[2]/Mixer/GridNorm#2/BatchNorm.bias -> TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/bias: [3584]
+          state for[2]/Mixer/GridNorm#2/BatchNorm.mean -> TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[2]/Mixer/GridNorm#2/BatchNorm.var -> TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm = BatchNorm(x=TSMixer/for[2]/Mixer/GridNorm#2/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/scale, bias=TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/bias, mean=TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/mean, var=TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm/var) -> TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm: [N, 3584]
+          op TSMixer/for[2]/Mixer/GridNorm#2/y = Reshape(x=TSMixer/for[2]/Mixer/GridNorm#2/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[2]/Mixer/GridNorm#2/y: [N, 512, 7]
+        layer TSMixer/for[2]/Mixer/MLP = MLP(x=TSMixer/for[2]/Mixer/GridNorm#2/y; hidden=512, act=ReLU) -> TSMixer/for[2]/Mixer/MLP/y
+          param for[2]/Mixer/MLP/Linear.weight -> TSMixer/for[2]/Mixer/MLP/Linear/weight: [7, 512]
+          param for[2]/Mixer/MLP/Linear.bias -> TSMixer/for[2]/Mixer/MLP/Linear/bias: [512]
+          op TSMixer/for[2]/Mixer/MLP/Linear = Linear(x=TSMixer/for[2]/Mixer/GridNorm#2/y; out=512, use_bias=true) params(weight=TSMixer/for[2]/Mixer/MLP/Linear/weight, bias=TSMixer/for[2]/Mixer/MLP/Linear/bias) -> TSMixer/for[2]/Mixer/MLP/Linear: [N, 512, 512]
+          op TSMixer/for[2]/Mixer/MLP/ReLU = ReLU(x=TSMixer/for[2]/Mixer/MLP/Linear) -> TSMixer/for[2]/Mixer/MLP/ReLU: [N, 512, 512]
+          param for[2]/Mixer/MLP/y.weight -> TSMixer/for[2]/Mixer/MLP/y/weight: [512, 7]
+          param for[2]/Mixer/MLP/y.bias -> TSMixer/for[2]/Mixer/MLP/y/bias: [7]
+          op TSMixer/for[2]/Mixer/MLP/y = Linear(x=TSMixer/for[2]/Mixer/MLP/ReLU; out=7, use_bias=true) params(weight=TSMixer/for[2]/Mixer/MLP/y/weight, bias=TSMixer/for[2]/Mixer/MLP/y/bias) -> TSMixer/for[2]/Mixer/MLP/y: [N, 512, 7]
+        op TSMixer/for[2]/Mixer/y#2 = Add "+"(a=TSMixer/for[2]/Mixer/y, b=TSMixer/for[2]/Mixer/MLP/y) -> TSMixer/for[2]/Mixer/y#2: [N, 512, 7]
+    iteration TSMixer/for[3]
+      layer TSMixer/for[3]/Mixer = Mixer(x=TSMixer/for[2]/Mixer/y#2; hidden=512, mix_features=true) -> TSMixer/for[3]/Mixer/y#2
+        layer TSMixer/for[3]/Mixer/GridNorm = GridNorm(x=TSMixer/for[2]/Mixer/y#2) -> TSMixer/for[3]/Mixer/GridNorm/y
+          op TSMixer/for[3]/Mixer/GridNorm/Reshape = Reshape(x=TSMixer/for[2]/Mixer/y#2; shape=[N, 3584]) -> TSMixer/for[3]/Mixer/GridNorm/Reshape: [N, 3584]
+          param for[3]/Mixer/GridNorm/BatchNorm.scale -> TSMixer/for[3]/Mixer/GridNorm/BatchNorm/scale: [3584]
+          param for[3]/Mixer/GridNorm/BatchNorm.bias -> TSMixer/for[3]/Mixer/GridNorm/BatchNorm/bias: [3584]
+          state for[3]/Mixer/GridNorm/BatchNorm.mean -> TSMixer/for[3]/Mixer/GridNorm/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[3]/Mixer/GridNorm/BatchNorm.var -> TSMixer/for[3]/Mixer/GridNorm/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[3]/Mixer/GridNorm/BatchNorm = BatchNorm(x=TSMixer/for[3]/Mixer/GridNorm/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[3]/Mixer/GridNorm/BatchNorm/scale, bias=TSMixer/for[3]/Mixer/GridNorm/BatchNorm/bias, mean=TSMixer/for[3]/Mixer/GridNorm/BatchNorm/mean, var=TSMixer/for[3]/Mixer/GridNorm/BatchNorm/var) -> TSMixer/for[3]/Mixer/GridNorm/BatchNorm: [N, 3584]
+          op TSMixer/for[3]/Mixer/GridNorm/y = Reshape(x=TSMixer/for[3]/Mixer/GridNorm/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[3]/Mixer/GridNorm/y: [N, 512, 7]
+        op TSMixer/for[3]/Mixer/Transpose = Transpose "'"(x=TSMixer/for[3]/Mixer/GridNorm/y) -> TSMixer/for[3]/Mixer/Transpose: [N, 7, 512]
+        param for[3]/Mixer/Linear.weight -> TSMixer/for[3]/Mixer/Linear/weight: [512, 512]
+        param for[3]/Mixer/Linear.bias -> TSMixer/for[3]/Mixer/Linear/bias: [512]
+        op TSMixer/for[3]/Mixer/Linear = Linear(x=TSMixer/for[3]/Mixer/Transpose; out=512, use_bias=true) params(weight=TSMixer/for[3]/Mixer/Linear/weight, bias=TSMixer/for[3]/Mixer/Linear/bias) -> TSMixer/for[3]/Mixer/Linear: [N, 7, 512]
+        op TSMixer/for[3]/Mixer/ReLU = ReLU(x=TSMixer/for[3]/Mixer/Linear) -> TSMixer/for[3]/Mixer/ReLU: [N, 7, 512]
+        op TSMixer/for[3]/Mixer/Transpose#2 = Transpose "'"(x=TSMixer/for[3]/Mixer/ReLU) -> TSMixer/for[3]/Mixer/Transpose#2: [N, 512, 7]
+        op TSMixer/for[3]/Mixer/y = Add "+"(a=TSMixer/for[2]/Mixer/y#2, b=TSMixer/for[3]/Mixer/Transpose#2) -> TSMixer/for[3]/Mixer/y: [N, 512, 7]
+        layer TSMixer/for[3]/Mixer/GridNorm#2 = GridNorm(x=TSMixer/for[3]/Mixer/y) -> TSMixer/for[3]/Mixer/GridNorm#2/y
+          op TSMixer/for[3]/Mixer/GridNorm#2/Reshape = Reshape(x=TSMixer/for[3]/Mixer/y; shape=[N, 3584]) -> TSMixer/for[3]/Mixer/GridNorm#2/Reshape: [N, 3584]
+          param for[3]/Mixer/GridNorm#2/BatchNorm.scale -> TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/scale: [3584]
+          param for[3]/Mixer/GridNorm#2/BatchNorm.bias -> TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/bias: [3584]
+          state for[3]/Mixer/GridNorm#2/BatchNorm.mean -> TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[3]/Mixer/GridNorm#2/BatchNorm.var -> TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm = BatchNorm(x=TSMixer/for[3]/Mixer/GridNorm#2/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/scale, bias=TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/bias, mean=TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/mean, var=TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm/var) -> TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm: [N, 3584]
+          op TSMixer/for[3]/Mixer/GridNorm#2/y = Reshape(x=TSMixer/for[3]/Mixer/GridNorm#2/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[3]/Mixer/GridNorm#2/y: [N, 512, 7]
+        layer TSMixer/for[3]/Mixer/MLP = MLP(x=TSMixer/for[3]/Mixer/GridNorm#2/y; hidden=512, act=ReLU) -> TSMixer/for[3]/Mixer/MLP/y
+          param for[3]/Mixer/MLP/Linear.weight -> TSMixer/for[3]/Mixer/MLP/Linear/weight: [7, 512]
+          param for[3]/Mixer/MLP/Linear.bias -> TSMixer/for[3]/Mixer/MLP/Linear/bias: [512]
+          op TSMixer/for[3]/Mixer/MLP/Linear = Linear(x=TSMixer/for[3]/Mixer/GridNorm#2/y; out=512, use_bias=true) params(weight=TSMixer/for[3]/Mixer/MLP/Linear/weight, bias=TSMixer/for[3]/Mixer/MLP/Linear/bias) -> TSMixer/for[3]/Mixer/MLP/Linear: [N, 512, 512]
+          op TSMixer/for[3]/Mixer/MLP/ReLU = ReLU(x=TSMixer/for[3]/Mixer/MLP/Linear) -> TSMixer/for[3]/Mixer/MLP/ReLU: [N, 512, 512]
+          param for[3]/Mixer/MLP/y.weight -> TSMixer/for[3]/Mixer/MLP/y/weight: [512, 7]
+          param for[3]/Mixer/MLP/y.bias -> TSMixer/for[3]/Mixer/MLP/y/bias: [7]
+          op TSMixer/for[3]/Mixer/MLP/y = Linear(x=TSMixer/for[3]/Mixer/MLP/ReLU; out=7, use_bias=true) params(weight=TSMixer/for[3]/Mixer/MLP/y/weight, bias=TSMixer/for[3]/Mixer/MLP/y/bias) -> TSMixer/for[3]/Mixer/MLP/y: [N, 512, 7]
+        op TSMixer/for[3]/Mixer/y#2 = Add "+"(a=TSMixer/for[3]/Mixer/y, b=TSMixer/for[3]/Mixer/MLP/y) -> TSMixer/for[3]/Mixer/y#2: [N, 512, 7]
+    iteration TSMixer/for[4]
+      layer TSMixer/for[4]/Mixer = Mixer(x=TSMixer/for[3]/Mixer/y#2; hidden=512, mix_features=true) -> TSMixer/for[4]/Mixer/y#2
+        layer TSMixer/for[4]/Mixer/GridNorm = GridNorm(x=TSMixer/for[3]/Mixer/y#2) -> TSMixer/for[4]/Mixer/GridNorm/y
+          op TSMixer/for[4]/Mixer/GridNorm/Reshape = Reshape(x=TSMixer/for[3]/Mixer/y#2; shape=[N, 3584]) -> TSMixer/for[4]/Mixer/GridNorm/Reshape: [N, 3584]
+          param for[4]/Mixer/GridNorm/BatchNorm.scale -> TSMixer/for[4]/Mixer/GridNorm/BatchNorm/scale: [3584]
+          param for[4]/Mixer/GridNorm/BatchNorm.bias -> TSMixer/for[4]/Mixer/GridNorm/BatchNorm/bias: [3584]
+          state for[4]/Mixer/GridNorm/BatchNorm.mean -> TSMixer/for[4]/Mixer/GridNorm/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[4]/Mixer/GridNorm/BatchNorm.var -> TSMixer/for[4]/Mixer/GridNorm/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[4]/Mixer/GridNorm/BatchNorm = BatchNorm(x=TSMixer/for[4]/Mixer/GridNorm/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[4]/Mixer/GridNorm/BatchNorm/scale, bias=TSMixer/for[4]/Mixer/GridNorm/BatchNorm/bias, mean=TSMixer/for[4]/Mixer/GridNorm/BatchNorm/mean, var=TSMixer/for[4]/Mixer/GridNorm/BatchNorm/var) -> TSMixer/for[4]/Mixer/GridNorm/BatchNorm: [N, 3584]
+          op TSMixer/for[4]/Mixer/GridNorm/y = Reshape(x=TSMixer/for[4]/Mixer/GridNorm/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[4]/Mixer/GridNorm/y: [N, 512, 7]
+        op TSMixer/for[4]/Mixer/Transpose = Transpose "'"(x=TSMixer/for[4]/Mixer/GridNorm/y) -> TSMixer/for[4]/Mixer/Transpose: [N, 7, 512]
+        param for[4]/Mixer/Linear.weight -> TSMixer/for[4]/Mixer/Linear/weight: [512, 512]
+        param for[4]/Mixer/Linear.bias -> TSMixer/for[4]/Mixer/Linear/bias: [512]
+        op TSMixer/for[4]/Mixer/Linear = Linear(x=TSMixer/for[4]/Mixer/Transpose; out=512, use_bias=true) params(weight=TSMixer/for[4]/Mixer/Linear/weight, bias=TSMixer/for[4]/Mixer/Linear/bias) -> TSMixer/for[4]/Mixer/Linear: [N, 7, 512]
+        op TSMixer/for[4]/Mixer/ReLU = ReLU(x=TSMixer/for[4]/Mixer/Linear) -> TSMixer/for[4]/Mixer/ReLU: [N, 7, 512]
+        op TSMixer/for[4]/Mixer/Transpose#2 = Transpose "'"(x=TSMixer/for[4]/Mixer/ReLU) -> TSMixer/for[4]/Mixer/Transpose#2: [N, 512, 7]
+        op TSMixer/for[4]/Mixer/y = Add "+"(a=TSMixer/for[3]/Mixer/y#2, b=TSMixer/for[4]/Mixer/Transpose#2) -> TSMixer/for[4]/Mixer/y: [N, 512, 7]
+        layer TSMixer/for[4]/Mixer/GridNorm#2 = GridNorm(x=TSMixer/for[4]/Mixer/y) -> TSMixer/for[4]/Mixer/GridNorm#2/y
+          op TSMixer/for[4]/Mixer/GridNorm#2/Reshape = Reshape(x=TSMixer/for[4]/Mixer/y; shape=[N, 3584]) -> TSMixer/for[4]/Mixer/GridNorm#2/Reshape: [N, 3584]
+          param for[4]/Mixer/GridNorm#2/BatchNorm.scale -> TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/scale: [3584]
+          param for[4]/Mixer/GridNorm#2/BatchNorm.bias -> TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/bias: [3584]
+          state for[4]/Mixer/GridNorm#2/BatchNorm.mean -> TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[4]/Mixer/GridNorm#2/BatchNorm.var -> TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm = BatchNorm(x=TSMixer/for[4]/Mixer/GridNorm#2/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/scale, bias=TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/bias, mean=TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/mean, var=TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm/var) -> TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm: [N, 3584]
+          op TSMixer/for[4]/Mixer/GridNorm#2/y = Reshape(x=TSMixer/for[4]/Mixer/GridNorm#2/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[4]/Mixer/GridNorm#2/y: [N, 512, 7]
+        layer TSMixer/for[4]/Mixer/MLP = MLP(x=TSMixer/for[4]/Mixer/GridNorm#2/y; hidden=512, act=ReLU) -> TSMixer/for[4]/Mixer/MLP/y
+          param for[4]/Mixer/MLP/Linear.weight -> TSMixer/for[4]/Mixer/MLP/Linear/weight: [7, 512]
+          param for[4]/Mixer/MLP/Linear.bias -> TSMixer/for[4]/Mixer/MLP/Linear/bias: [512]
+          op TSMixer/for[4]/Mixer/MLP/Linear = Linear(x=TSMixer/for[4]/Mixer/GridNorm#2/y; out=512, use_bias=true) params(weight=TSMixer/for[4]/Mixer/MLP/Linear/weight, bias=TSMixer/for[4]/Mixer/MLP/Linear/bias) -> TSMixer/for[4]/Mixer/MLP/Linear: [N, 512, 512]
+          op TSMixer/for[4]/Mixer/MLP/ReLU = ReLU(x=TSMixer/for[4]/Mixer/MLP/Linear) -> TSMixer/for[4]/Mixer/MLP/ReLU: [N, 512, 512]
+          param for[4]/Mixer/MLP/y.weight -> TSMixer/for[4]/Mixer/MLP/y/weight: [512, 7]
+          param for[4]/Mixer/MLP/y.bias -> TSMixer/for[4]/Mixer/MLP/y/bias: [7]
+          op TSMixer/for[4]/Mixer/MLP/y = Linear(x=TSMixer/for[4]/Mixer/MLP/ReLU; out=7, use_bias=true) params(weight=TSMixer/for[4]/Mixer/MLP/y/weight, bias=TSMixer/for[4]/Mixer/MLP/y/bias) -> TSMixer/for[4]/Mixer/MLP/y: [N, 512, 7]
+        op TSMixer/for[4]/Mixer/y#2 = Add "+"(a=TSMixer/for[4]/Mixer/y, b=TSMixer/for[4]/Mixer/MLP/y) -> TSMixer/for[4]/Mixer/y#2: [N, 512, 7]
+    iteration TSMixer/for[5]
+      layer TSMixer/for[5]/Mixer = Mixer(x=TSMixer/for[4]/Mixer/y#2; hidden=512, mix_features=true) -> TSMixer/for[5]/Mixer/y#2
+        layer TSMixer/for[5]/Mixer/GridNorm = GridNorm(x=TSMixer/for[4]/Mixer/y#2) -> TSMixer/for[5]/Mixer/GridNorm/y
+          op TSMixer/for[5]/Mixer/GridNorm/Reshape = Reshape(x=TSMixer/for[4]/Mixer/y#2; shape=[N, 3584]) -> TSMixer/for[5]/Mixer/GridNorm/Reshape: [N, 3584]
+          param for[5]/Mixer/GridNorm/BatchNorm.scale -> TSMixer/for[5]/Mixer/GridNorm/BatchNorm/scale: [3584]
+          param for[5]/Mixer/GridNorm/BatchNorm.bias -> TSMixer/for[5]/Mixer/GridNorm/BatchNorm/bias: [3584]
+          state for[5]/Mixer/GridNorm/BatchNorm.mean -> TSMixer/for[5]/Mixer/GridNorm/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[5]/Mixer/GridNorm/BatchNorm.var -> TSMixer/for[5]/Mixer/GridNorm/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[5]/Mixer/GridNorm/BatchNorm = BatchNorm(x=TSMixer/for[5]/Mixer/GridNorm/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[5]/Mixer/GridNorm/BatchNorm/scale, bias=TSMixer/for[5]/Mixer/GridNorm/BatchNorm/bias, mean=TSMixer/for[5]/Mixer/GridNorm/BatchNorm/mean, var=TSMixer/for[5]/Mixer/GridNorm/BatchNorm/var) -> TSMixer/for[5]/Mixer/GridNorm/BatchNorm: [N, 3584]
+          op TSMixer/for[5]/Mixer/GridNorm/y = Reshape(x=TSMixer/for[5]/Mixer/GridNorm/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[5]/Mixer/GridNorm/y: [N, 512, 7]
+        op TSMixer/for[5]/Mixer/Transpose = Transpose "'"(x=TSMixer/for[5]/Mixer/GridNorm/y) -> TSMixer/for[5]/Mixer/Transpose: [N, 7, 512]
+        param for[5]/Mixer/Linear.weight -> TSMixer/for[5]/Mixer/Linear/weight: [512, 512]
+        param for[5]/Mixer/Linear.bias -> TSMixer/for[5]/Mixer/Linear/bias: [512]
+        op TSMixer/for[5]/Mixer/Linear = Linear(x=TSMixer/for[5]/Mixer/Transpose; out=512, use_bias=true) params(weight=TSMixer/for[5]/Mixer/Linear/weight, bias=TSMixer/for[5]/Mixer/Linear/bias) -> TSMixer/for[5]/Mixer/Linear: [N, 7, 512]
+        op TSMixer/for[5]/Mixer/ReLU = ReLU(x=TSMixer/for[5]/Mixer/Linear) -> TSMixer/for[5]/Mixer/ReLU: [N, 7, 512]
+        op TSMixer/for[5]/Mixer/Transpose#2 = Transpose "'"(x=TSMixer/for[5]/Mixer/ReLU) -> TSMixer/for[5]/Mixer/Transpose#2: [N, 512, 7]
+        op TSMixer/for[5]/Mixer/y = Add "+"(a=TSMixer/for[4]/Mixer/y#2, b=TSMixer/for[5]/Mixer/Transpose#2) -> TSMixer/for[5]/Mixer/y: [N, 512, 7]
+        layer TSMixer/for[5]/Mixer/GridNorm#2 = GridNorm(x=TSMixer/for[5]/Mixer/y) -> TSMixer/for[5]/Mixer/GridNorm#2/y
+          op TSMixer/for[5]/Mixer/GridNorm#2/Reshape = Reshape(x=TSMixer/for[5]/Mixer/y; shape=[N, 3584]) -> TSMixer/for[5]/Mixer/GridNorm#2/Reshape: [N, 3584]
+          param for[5]/Mixer/GridNorm#2/BatchNorm.scale -> TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/scale: [3584]
+          param for[5]/Mixer/GridNorm#2/BatchNorm.bias -> TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/bias: [3584]
+          state for[5]/Mixer/GridNorm#2/BatchNorm.mean -> TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/mean: [3584]
+            doc "Running mean."
+          state for[5]/Mixer/GridNorm#2/BatchNorm.var -> TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/var: [3584]
+            doc "Running variance."
+          op TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm = BatchNorm(x=TSMixer/for[5]/Mixer/GridNorm#2/Reshape; eps=0.001, momentum=0.99) params(scale=TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/scale, bias=TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/bias, mean=TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/mean, var=TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm/var) -> TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm: [N, 3584]
+          op TSMixer/for[5]/Mixer/GridNorm#2/y = Reshape(x=TSMixer/for[5]/Mixer/GridNorm#2/BatchNorm; shape=[N, 512, 7]) -> TSMixer/for[5]/Mixer/GridNorm#2/y: [N, 512, 7]
+        layer TSMixer/for[5]/Mixer/MLP = MLP(x=TSMixer/for[5]/Mixer/GridNorm#2/y; hidden=512, act=ReLU) -> TSMixer/for[5]/Mixer/MLP/y
+          param for[5]/Mixer/MLP/Linear.weight -> TSMixer/for[5]/Mixer/MLP/Linear/weight: [7, 512]
+          param for[5]/Mixer/MLP/Linear.bias -> TSMixer/for[5]/Mixer/MLP/Linear/bias: [512]
+          op TSMixer/for[5]/Mixer/MLP/Linear = Linear(x=TSMixer/for[5]/Mixer/GridNorm#2/y; out=512, use_bias=true) params(weight=TSMixer/for[5]/Mixer/MLP/Linear/weight, bias=TSMixer/for[5]/Mixer/MLP/Linear/bias) -> TSMixer/for[5]/Mixer/MLP/Linear: [N, 512, 512]
+          op TSMixer/for[5]/Mixer/MLP/ReLU = ReLU(x=TSMixer/for[5]/Mixer/MLP/Linear) -> TSMixer/for[5]/Mixer/MLP/ReLU: [N, 512, 512]
+          param for[5]/Mixer/MLP/y.weight -> TSMixer/for[5]/Mixer/MLP/y/weight: [512, 7]
+          param for[5]/Mixer/MLP/y.bias -> TSMixer/for[5]/Mixer/MLP/y/bias: [7]
+          op TSMixer/for[5]/Mixer/MLP/y = Linear(x=TSMixer/for[5]/Mixer/MLP/ReLU; out=7, use_bias=true) params(weight=TSMixer/for[5]/Mixer/MLP/y/weight, bias=TSMixer/for[5]/Mixer/MLP/y/bias) -> TSMixer/for[5]/Mixer/MLP/y: [N, 512, 7]
+        op TSMixer/for[5]/Mixer/y#2 = Add "+"(a=TSMixer/for[5]/Mixer/y, b=TSMixer/for[5]/Mixer/MLP/y) -> TSMixer/for[5]/Mixer/y#2: [N, 512, 7]
+  op TSMixer/Transpose = Transpose "'"(x=TSMixer/for[5]/Mixer/y#2) -> TSMixer/Transpose: [N, 7, 512]
+  param Linear.weight -> TSMixer/Linear/weight: [512, 96]
+  param Linear.bias -> TSMixer/Linear/bias: [96]
+  op TSMixer/Linear = Linear(x=TSMixer/Transpose; out=96, use_bias=true) params(weight=TSMixer/Linear/weight, bias=TSMixer/Linear/bias) -> TSMixer/Linear: [N, 7, 96]
+  op TSMixer/Transpose#2 = Transpose "'"(x=TSMixer/Linear) -> TSMixer/Transpose#2: [N, 96, 7]
+  op TSMixer/Sub = Sub ".-"(a=TSMixer/Transpose#2, b=TSMixer/shift) -> TSMixer/Sub: [N, 96, 7]
+  op TSMixer/Div = Div "./"(a=TSMixer/Sub, b=TSMixer/gain) -> TSMixer/Div: [N, 96, 7]
+  op TSMixer/Mul#2 = Mul ".*"(a=TSMixer/Div, b=TSMixer/SeriesNorm/std) -> TSMixer/Mul#2: [N, 96, 7]
+  op TSMixer/forecast = Add ".+"(a=TSMixer/Mul#2, b=TSMixer/SeriesNorm/mean) -> TSMixer/forecast: [N, 96, 7]
+  output forecast = TSMixer/forecast: [N, 96, 7]

@@ -1,0 +1,20 @@
+model GMF
+  doc "Matrix factorization with a learned weight for each factor."
+  hparam users = 6040
+  hparam items = 3706
+  hparam dim = 8
+  input GMF/user: [N] @dtype(:int64)
+  input GMF/item: [N] @dtype(:int64)
+  layer GMF/Product = Product(user=GMF/user, item=GMF/item; users=6040, items=3706, dim=8) -> GMF/Product/y
+    param Product/Embedding.weight -> GMF/Product/Embedding/weight: [6040, 8]
+    op GMF/Product/Embedding = Embedding(tokens=GMF/user; num=6040, dim=8) params(weight=GMF/Product/Embedding/weight) -> GMF/Product/Embedding: [N, 8]
+    param Product/Embedding#2.weight -> GMF/Product/Embedding#2/weight: [3706, 8]
+    op GMF/Product/Embedding#2 = Embedding(tokens=GMF/item; num=3706, dim=8) params(weight=GMF/Product/Embedding#2/weight) -> GMF/Product/Embedding#2: [N, 8]
+    op GMF/Product/y = Mul ".*"(a=GMF/Product/Embedding, b=GMF/Product/Embedding#2) -> GMF/Product/y: [N, 8]
+  layer GMF/Prediction = Prediction(x=GMF/Product/y) -> GMF/Prediction/y
+    param Prediction/Linear.weight -> GMF/Prediction/Linear/weight: [8, 1]
+    param Prediction/Linear.bias -> GMF/Prediction/Linear/bias: [1]
+    op GMF/Prediction/Linear = Linear(x=GMF/Product/y; out=1, use_bias=true) params(weight=GMF/Prediction/Linear/weight, bias=GMF/Prediction/Linear/bias) -> GMF/Prediction/Linear: [N, 1]
+    op GMF/Prediction/sigmoid = sigmoid(x=GMF/Prediction/Linear) -> GMF/Prediction/sigmoid: [N, 1]
+    rearrange GMF/Prediction/y = GMF/Prediction/sigmoid [N=N, 1] -> [N=N] -> GMF/Prediction/y: [N]
+  output probability = GMF/Prediction/y: [N]

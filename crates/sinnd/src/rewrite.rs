@@ -311,7 +311,7 @@ fn try_rule(
 	}
 	let node = graph.node(anchor)?;
 	match &node.kind {
-		NodeKind::Op { .. } | NodeKind::Index { .. } => {}
+		NodeKind::Op { .. } | NodeKind::Index { .. } | NodeKind::Rearrange { .. } => {}
 		// a call of the rule itself, e.g. a match of an earlier pass, is no new match
 		NodeKind::Layer { definition: called, .. } if *called != rule => {}
 		_ => return None,

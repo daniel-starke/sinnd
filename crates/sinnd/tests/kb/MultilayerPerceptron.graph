@@ -1,0 +1,22 @@
+model MultilayerPerceptron
+  doc "784-300-100-10 network of logistic units, the MNIST baseline of LeCun et al. (1998)."
+  hparam widths = (300, 100)
+  hparam classes = 10
+  input MultilayerPerceptron/x: [N, 784]
+  for MultilayerPerceptron/for × 2
+    iteration MultilayerPerceptron/for[0]
+      layer MultilayerPerceptron/for[0]/HiddenLayer = HiddenLayer(x=MultilayerPerceptron/x; units=300, act=Sigmoid) -> MultilayerPerceptron/for[0]/HiddenLayer/y
+        param for[0]/HiddenLayer/Linear.weight -> MultilayerPerceptron/for[0]/HiddenLayer/Linear/weight: [784, 300]
+        param for[0]/HiddenLayer/Linear.bias -> MultilayerPerceptron/for[0]/HiddenLayer/Linear/bias: [300]
+        op MultilayerPerceptron/for[0]/HiddenLayer/Linear = Linear(x=MultilayerPerceptron/x; out=300, use_bias=true) params(weight=MultilayerPerceptron/for[0]/HiddenLayer/Linear/weight, bias=MultilayerPerceptron/for[0]/HiddenLayer/Linear/bias) -> MultilayerPerceptron/for[0]/HiddenLayer/Linear: [N, 300]
+        op MultilayerPerceptron/for[0]/HiddenLayer/y = Sigmoid(x=MultilayerPerceptron/for[0]/HiddenLayer/Linear) -> MultilayerPerceptron/for[0]/HiddenLayer/y: [N, 300]
+    iteration MultilayerPerceptron/for[1]
+      layer MultilayerPerceptron/for[1]/HiddenLayer = HiddenLayer(x=MultilayerPerceptron/for[0]/HiddenLayer/y; units=100, act=Sigmoid) -> MultilayerPerceptron/for[1]/HiddenLayer/y
+        param for[1]/HiddenLayer/Linear.weight -> MultilayerPerceptron/for[1]/HiddenLayer/Linear/weight: [300, 100]
+        param for[1]/HiddenLayer/Linear.bias -> MultilayerPerceptron/for[1]/HiddenLayer/Linear/bias: [100]
+        op MultilayerPerceptron/for[1]/HiddenLayer/Linear = Linear(x=MultilayerPerceptron/for[0]/HiddenLayer/y; out=100, use_bias=true) params(weight=MultilayerPerceptron/for[1]/HiddenLayer/Linear/weight, bias=MultilayerPerceptron/for[1]/HiddenLayer/Linear/bias) -> MultilayerPerceptron/for[1]/HiddenLayer/Linear: [N, 100]
+        op MultilayerPerceptron/for[1]/HiddenLayer/y = Sigmoid(x=MultilayerPerceptron/for[1]/HiddenLayer/Linear) -> MultilayerPerceptron/for[1]/HiddenLayer/y: [N, 100]
+  param logits.weight -> MultilayerPerceptron/logits/weight: [100, 10]
+  param logits.bias -> MultilayerPerceptron/logits/bias: [10]
+  op MultilayerPerceptron/logits = Linear(x=MultilayerPerceptron/for[1]/HiddenLayer/y; out=10, use_bias=true) params(weight=MultilayerPerceptron/logits/weight, bias=MultilayerPerceptron/logits/bias) -> MultilayerPerceptron/logits: [N, 10]
+  output logits = MultilayerPerceptron/logits: [N, 10]

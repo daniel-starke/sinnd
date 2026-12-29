@@ -9,6 +9,7 @@ use crate::ast::{
 use crate::diag::{Code, Diagnostic};
 use crate::graph::{InstanceId, LayerValue, NodeId, NodeInput, NodeKind, ValueId};
 use crate::modules::{DefinitionId, StdModule};
+use crate::rearrange::SizedDim;
 use crate::shapes::walker::Walker;
 use crate::shapes::{LayerInfo, conflict};
 use crate::source::Span;
@@ -22,7 +23,7 @@ pub(crate) struct Applied {
 	/// an absent optional input.
 	inputs: Vec<(String, Vec<Option<TensorRef>>)>,
 	hparams: Vec<(String, Value)>,
-	/// Other static names of an op body (spec §5.3).
+	/// Other static names of the body (spec §5.3).
 	statics: Vec<(String, Value)>,
 	/// The parameters of an op, with their shapes.
 	params: Vec<(String, ParamKind, ShapeValue)>,
@@ -179,6 +180,11 @@ impl Walker<'_, '_> {
 	/// Links the tensor `new` to the value of `old`, whose shape a declaration refined.
 	pub(crate) fn same_value(&mut self, old: TensorRef, new: TensorRef, shape: ShapeValue) {
 		let Some(builder) = self.builder() else { return };
+		let shape = builder.runtime_dims(shape);
+		if let Some(slot) = self.store.tensors.get_mut(new.0 as usize) {
+			*slot = shape.clone();
+		}
+		let Some(builder) = self.builder() else { return };
 		if let Some(value) = builder.value_of(old) {
 			builder.link(new, value);
 			builder.set_shape(value, shape);
@@ -189,6 +195,11 @@ impl Walker<'_, '_> {
 	fn output(&mut self, node: NodeId, name: String, tensor: &Value) -> Option<ValueId> {
 		let Value::Tensor(handle) = tensor else { return None };
 		let shape = self.shape(*handle);
+		let builder = self.builder()?;
+		let shape = builder.runtime_dims(shape);
+		if let Some(slot) = self.store.tensors.get_mut(handle.0 as usize) {
+			*slot = shape.clone();
+		}
 		let builder = self.builder()?;
 		let value = builder.add_output(node, name, shape);
 		builder.link(*handle, value);
@@ -338,6 +349,26 @@ impl Walker<'_, '_> {
 		}
 	}
 
+	/// The node of `Rearrange(x, from, to)` (spec §7.5).
+	pub(crate) fn rearrange_node(
+		&mut self,
+		tensor: TensorRef,
+		from: Vec<SizedDim>,
+		to: Vec<SizedDim>,
+		result: &Value,
+		span: Span,
+	) {
+		let Some(builder) = self.builder() else { return };
+		let value = builder.value_of(tensor);
+		let segment = builder.named_segment(span, crate::rearrange::NAME);
+		let id = builder.id_of(&segment);
+		let inputs = vec![NodeInput { name: "x".to_owned(), value }];
+		let kind = NodeKind::Rearrange { from, to };
+		if let Some(node) = builder.add_node(id.clone(), kind, inputs, span) {
+			self.output(node, id, result);
+		}
+	}
+
 	// --- calls (spec §9) ---
 
 	/// The name of the instance of a shared layer value, for the node of its call.
@@ -370,7 +401,8 @@ impl Walker<'_, '_> {
 			}
 		};
 		let node_id = builder.id_of(&segment);
-		let kind = NodeKind::Layer { definition: id, instance, hparams: Vec::new() };
+		let kind =
+			NodeKind::Layer { definition: id, instance, hparams: Vec::new(), statics: Vec::new() };
 		let node = builder.add_node(node_id, kind, Vec::new(), span)?;
 		builder.open_body(node, &segment, Some(instance));
 		Some(node)
@@ -397,19 +429,17 @@ impl Walker<'_, '_> {
 		self.input_tensors = inputs;
 	}
 
-	/// The static names of an op body after its static statements: shape symbols and `let`
-	/// values, without the signature names and parameters (for interop annotations, interop §2.2).
-	fn op_statics(&self) -> Vec<(String, Value)> {
+	/// The static names of a body after its static statements: shape symbols and `let` values,
+	/// without the signature names and parameters (for interop annotations, interop §2.2, and
+	/// `@dims`, spec §13).
+	fn body_statics(&self) -> Vec<(String, Value)> {
 		let definition = self.definition;
 		let mut statics = Vec::new();
-		if definition.kind != crate::ast::DefinitionKind::Op {
-			return statics;
-		}
 		let Some(root) = self.frames.first() else { return statics };
 		for (name, value) in root {
 			let is_signature = definition.signature.inputs.iter().any(|i| i.name.name == *name)
 				|| definition.signature.hparams.iter().any(|hparam| hparam.name.name == *name);
-			let is_static = !matches!(value, Value::Tensor(_) | Value::Layer(_));
+			let is_static = !value.holds_tensor_or_layer();
 			if !is_signature && is_static && !self.params.contains_key(name) {
 				statics.push((name.clone(), value.clone()));
 			}
@@ -442,7 +472,7 @@ impl Walker<'_, '_> {
 					.collect();
 				let (inputs, hparams) = callee.bind_arguments(args);
 				callee.instantiate(inputs, hparams);
-				callee.op_statics()
+				callee.body_statics()
 			}
 			None => Vec::new(),
 		};
@@ -465,7 +495,7 @@ impl Walker<'_, '_> {
 				(name, value)
 			})
 			.collect();
-		let statics = self.op_statics();
+		let statics = self.body_statics();
 		let params = self
 			.param_kinds
 			.iter()
@@ -503,6 +533,7 @@ impl Walker<'_, '_> {
 	pub(crate) fn close_layer(&mut self, node: NodeId, applied: Applied, outputs: Value) -> Value {
 		let inputs = self.node_inputs(&applied);
 		let hparams = self.graph_hparams(applied.hparams);
+		let statics = self.graph_hparams(applied.statics);
 		let values: Vec<ValueId> = {
 			let tensors: Vec<TensorRef> = match &outputs {
 				Value::Tensor(tensor) => vec![*tensor],
@@ -523,8 +554,11 @@ impl Walker<'_, '_> {
 		if let Some(info) = builder.node_mut(node) {
 			info.inputs = inputs;
 			info.outputs = values;
-			if let NodeKind::Layer { hparams: slot, .. } = &mut info.kind {
-				*slot = hparams;
+			if let NodeKind::Layer { hparams: hparams_slot, statics: statics_slot, .. } =
+				&mut info.kind
+			{
+				*hparams_slot = hparams;
+				*statics_slot = statics;
 			}
 		}
 		outputs
@@ -563,6 +597,19 @@ impl Walker<'_, '_> {
 		let mut params = Vec::with_capacity(applied.params.len());
 		for (param, kind, shape) in applied.params {
 			if let Some(value) = self.builder().and_then(|b| b.param(instance, &param)) {
+				// spec §9.2: every application of a shared instance has the same parameters
+				if let Some(builder) = self.builder()
+					&& let Some(first) = builder.graph.values.get(value.0 as usize)
+					&& conflict(&shape, &first.shape).is_some()
+				{
+					let path = builder.param_path(instance, &param);
+					let message = format!(
+						"parameter `{path}` of a shared instance has shape {} from its first application, found {shape}",
+						first.shape
+					);
+					self.report(Diagnostic::new(Code::SharedParamMismatch, span, message));
+					return outputs;
+				}
 				params.push((param, value));
 				continue;
 			}

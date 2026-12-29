@@ -104,7 +104,7 @@ impl Walker<'_, '_> {
 			for arg in annotation.args.iter().flat_map(|args| &args.items) {
 				let (name, expr) = match arg {
 					crate::ast::Arg::Positional(expr) => (None, expr),
-					crate::ast::Arg::Named { name, value } => (Some(name.name.clone()), value),
+					crate::ast::Arg::Named { name, value, .. } => (Some(name.name.clone()), value),
 				};
 				let mut evaluator = Evaluator::new(self);
 				evaluator.set_lenient(true);

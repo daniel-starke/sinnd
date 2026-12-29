@@ -7,7 +7,8 @@
 //! iteration to the next become back-edges, like the carried values of `scan` and `while`.
 
 use super::{
-	Chart, ChartOptions, Edge, Edges, Endpoint, Item, ItemId, ItemKind, Style, display_name,
+	Chart, ChartOptions, Edge, Edges, Endpoint, Item, ItemId, ItemKind, Style, call_label,
+	display_name,
 };
 use sinnd::graph::{Graph, LoopBody, NodeId, NodeKind, Producer, ValueId};
 use sinnd::modules::{DefinitionId, Program};
@@ -134,6 +135,7 @@ impl Builder<'_> {
 			let anonymous = match self.graph.node(node).map(|node| &node.kind) {
 				Some(NodeKind::Op { definition, .. }) => base == self.definition_name(*definition),
 				Some(NodeKind::Index { .. }) => base == "Index",
+				Some(NodeKind::Rearrange { .. }) => base == sinnd::rearrange::NAME,
 				Some(NodeKind::Const { .. }) => true,
 				_ => false,
 			};
@@ -255,17 +257,17 @@ impl Builder<'_> {
 			}
 			NodeKind::Op { definition, instance, operator, hparams, statics, .. } => {
 				let callee = self.definition_name(*definition);
+				let names: Vec<(String, Value)> =
+					hparams.iter().chain(statics.iter()).cloned().collect();
 				let (kind, label) = match operator {
 					Some(symbol) => (ItemKind::Operator, symbol.clone()),
-					None => (ItemKind::Op, callee.clone()),
+					None => (ItemKind::Op, call_label(self.program, *definition, &names)),
 				};
 				let mut item = Item::new(id, kind, label);
 				item.inputs = input_names;
 				item.outputs = output_names;
 				item.shared = self.shared_path(*instance);
 				item.tooltip = self.tooltip(node, Some(callee), hparams);
-				let names: Vec<(String, Value)> =
-					hparams.iter().chain(statics.iter()).cloned().collect();
 				item.repeat = self.repeat(*definition, &names);
 				item
 			}
@@ -284,9 +286,22 @@ impl Builder<'_> {
 				item.outputs = output_names;
 				item
 			}
-			NodeKind::Layer { definition, instance, hparams } => {
+			NodeKind::Rearrange { from, to } => {
+				let name = sinnd::rearrange::NAME;
+				let mut item = Item::new(id.clone(), ItemKind::Op, name.to_owned());
+				item.inputs = input_names;
+				item.outputs = output_names;
+				let from = sinnd::rearrange::display_pattern(from);
+				let to = sinnd::rearrange::display_pattern(to);
+				item.tooltip = vec![id, format!("{name}({from} -> {to})")];
+				item
+			}
+			NodeKind::Layer { definition, instance, hparams, statics } => {
 				let callee = self.definition_name(*definition);
-				let mut item = Item::new(id, ItemKind::Layer, callee.clone());
+				let names: Vec<(String, Value)> =
+					hparams.iter().chain(statics.iter()).cloned().collect();
+				let label = call_label(self.program, *definition, &names);
+				let mut item = Item::new(id, ItemKind::Layer, label);
 				item.inputs = input_names;
 				item.outputs = output_names;
 				item.shared = self.shared_path(Some(*instance));

@@ -1,0 +1,98 @@
+model DCN
+  doc "Deep & Cross Network: six cross layers next to two ReLU layers, for the click data of Criteo."
+  hparam categories = 26
+  hparam count = 13
+  hparam vocabulary = 1000000
+  hparam dim = 39
+  hparam layers = 6
+  hparam widths = (1024, 1024)
+  input DCN/ids: [N, 26] @dtype(:int64)
+  input DCN/numbers: [N, 13]
+  layer DCN/InputLayer = InputLayer(ids=DCN/ids, numbers=DCN/numbers; vocabulary=1000000, dim=39) -> DCN/InputLayer/x0
+    param InputLayer/Embedding.weight -> DCN/InputLayer/Embedding/weight: [1000000, 39]
+    op DCN/InputLayer/Embedding = Embedding(tokens=DCN/ids; num=1000000, dim=39) params(weight=DCN/InputLayer/Embedding/weight) -> DCN/InputLayer/Embedding: [N, 26, 39]
+    rearrange DCN/InputLayer/Rearrange = DCN/InputLayer/Embedding [N=N, F=26, D=39] -> [N=N, (F=26, D=39)] -> DCN/InputLayer/Rearrange: [N, 1014]
+    op DCN/InputLayer/x0 = Concat(xs=DCN/InputLayer/Rearrange, xs=DCN/numbers; axis=1) -> DCN/InputLayer/x0: [N, 1027]
+  for DCN/for × 6
+    iteration DCN/for[0]
+      layer DCN/for[0]/VectorCross = VectorCross(x0=DCN/InputLayer/x0, x=DCN/InputLayer/x0) -> DCN/for[0]/VectorCross/y
+        param for[0]/VectorCross.bias -> DCN/for[0]/VectorCross/bias: [1027]
+        param for[0]/VectorCross/Linear.weight -> DCN/for[0]/VectorCross/Linear/weight: [1027, 1]
+        op DCN/for[0]/VectorCross/Linear = Linear(x=DCN/InputLayer/x0; out=1, use_bias=false) params(weight=DCN/for[0]/VectorCross/Linear/weight) -> DCN/for[0]/VectorCross/Linear: [N, 1]
+        op DCN/for[0]/VectorCross/Mul = Mul ".*"(a=DCN/InputLayer/x0, b=DCN/for[0]/VectorCross/Linear) -> DCN/for[0]/VectorCross/Mul: [N, 1027]
+        op DCN/for[0]/VectorCross/Add = Add ".+"(a=DCN/for[0]/VectorCross/Mul, b=DCN/for[0]/VectorCross/bias) -> DCN/for[0]/VectorCross/Add: [N, 1027]
+        op DCN/for[0]/VectorCross/y = Add "+"(a=DCN/for[0]/VectorCross/Add, b=DCN/InputLayer/x0) -> DCN/for[0]/VectorCross/y: [N, 1027]
+    iteration DCN/for[1]
+      layer DCN/for[1]/VectorCross = VectorCross(x0=DCN/InputLayer/x0, x=DCN/for[0]/VectorCross/y) -> DCN/for[1]/VectorCross/y
+        param for[1]/VectorCross.bias -> DCN/for[1]/VectorCross/bias: [1027]
+        param for[1]/VectorCross/Linear.weight -> DCN/for[1]/VectorCross/Linear/weight: [1027, 1]
+        op DCN/for[1]/VectorCross/Linear = Linear(x=DCN/for[0]/VectorCross/y; out=1, use_bias=false) params(weight=DCN/for[1]/VectorCross/Linear/weight) -> DCN/for[1]/VectorCross/Linear: [N, 1]
+        op DCN/for[1]/VectorCross/Mul = Mul ".*"(a=DCN/InputLayer/x0, b=DCN/for[1]/VectorCross/Linear) -> DCN/for[1]/VectorCross/Mul: [N, 1027]
+        op DCN/for[1]/VectorCross/Add = Add ".+"(a=DCN/for[1]/VectorCross/Mul, b=DCN/for[1]/VectorCross/bias) -> DCN/for[1]/VectorCross/Add: [N, 1027]
+        op DCN/for[1]/VectorCross/y = Add "+"(a=DCN/for[1]/VectorCross/Add, b=DCN/for[0]/VectorCross/y) -> DCN/for[1]/VectorCross/y: [N, 1027]
+    iteration DCN/for[2]
+      layer DCN/for[2]/VectorCross = VectorCross(x0=DCN/InputLayer/x0, x=DCN/for[1]/VectorCross/y) -> DCN/for[2]/VectorCross/y
+        param for[2]/VectorCross.bias -> DCN/for[2]/VectorCross/bias: [1027]
+        param for[2]/VectorCross/Linear.weight -> DCN/for[2]/VectorCross/Linear/weight: [1027, 1]
+        op DCN/for[2]/VectorCross/Linear = Linear(x=DCN/for[1]/VectorCross/y; out=1, use_bias=false) params(weight=DCN/for[2]/VectorCross/Linear/weight) -> DCN/for[2]/VectorCross/Linear: [N, 1]
+        op DCN/for[2]/VectorCross/Mul = Mul ".*"(a=DCN/InputLayer/x0, b=DCN/for[2]/VectorCross/Linear) -> DCN/for[2]/VectorCross/Mul: [N, 1027]
+        op DCN/for[2]/VectorCross/Add = Add ".+"(a=DCN/for[2]/VectorCross/Mul, b=DCN/for[2]/VectorCross/bias) -> DCN/for[2]/VectorCross/Add: [N, 1027]
+        op DCN/for[2]/VectorCross/y = Add "+"(a=DCN/for[2]/VectorCross/Add, b=DCN/for[1]/VectorCross/y) -> DCN/for[2]/VectorCross/y: [N, 1027]
+    iteration DCN/for[3]
+      layer DCN/for[3]/VectorCross = VectorCross(x0=DCN/InputLayer/x0, x=DCN/for[2]/VectorCross/y) -> DCN/for[3]/VectorCross/y
+        param for[3]/VectorCross.bias -> DCN/for[3]/VectorCross/bias: [1027]
+        param for[3]/VectorCross/Linear.weight -> DCN/for[3]/VectorCross/Linear/weight: [1027, 1]
+        op DCN/for[3]/VectorCross/Linear = Linear(x=DCN/for[2]/VectorCross/y; out=1, use_bias=false) params(weight=DCN/for[3]/VectorCross/Linear/weight) -> DCN/for[3]/VectorCross/Linear: [N, 1]
+        op DCN/for[3]/VectorCross/Mul = Mul ".*"(a=DCN/InputLayer/x0, b=DCN/for[3]/VectorCross/Linear) -> DCN/for[3]/VectorCross/Mul: [N, 1027]
+        op DCN/for[3]/VectorCross/Add = Add ".+"(a=DCN/for[3]/VectorCross/Mul, b=DCN/for[3]/VectorCross/bias) -> DCN/for[3]/VectorCross/Add: [N, 1027]
+        op DCN/for[3]/VectorCross/y = Add "+"(a=DCN/for[3]/VectorCross/Add, b=DCN/for[2]/VectorCross/y) -> DCN/for[3]/VectorCross/y: [N, 1027]
+    iteration DCN/for[4]
+      layer DCN/for[4]/VectorCross = VectorCross(x0=DCN/InputLayer/x0, x=DCN/for[3]/VectorCross/y) -> DCN/for[4]/VectorCross/y
+        param for[4]/VectorCross.bias -> DCN/for[4]/VectorCross/bias: [1027]
+        param for[4]/VectorCross/Linear.weight -> DCN/for[4]/VectorCross/Linear/weight: [1027, 1]
+        op DCN/for[4]/VectorCross/Linear = Linear(x=DCN/for[3]/VectorCross/y; out=1, use_bias=false) params(weight=DCN/for[4]/VectorCross/Linear/weight) -> DCN/for[4]/VectorCross/Linear: [N, 1]
+        op DCN/for[4]/VectorCross/Mul = Mul ".*"(a=DCN/InputLayer/x0, b=DCN/for[4]/VectorCross/Linear) -> DCN/for[4]/VectorCross/Mul: [N, 1027]
+        op DCN/for[4]/VectorCross/Add = Add ".+"(a=DCN/for[4]/VectorCross/Mul, b=DCN/for[4]/VectorCross/bias) -> DCN/for[4]/VectorCross/Add: [N, 1027]
+        op DCN/for[4]/VectorCross/y = Add "+"(a=DCN/for[4]/VectorCross/Add, b=DCN/for[3]/VectorCross/y) -> DCN/for[4]/VectorCross/y: [N, 1027]
+    iteration DCN/for[5]
+      layer DCN/for[5]/VectorCross = VectorCross(x0=DCN/InputLayer/x0, x=DCN/for[4]/VectorCross/y) -> DCN/for[5]/VectorCross/y
+        param for[5]/VectorCross.bias -> DCN/for[5]/VectorCross/bias: [1027]
+        param for[5]/VectorCross/Linear.weight -> DCN/for[5]/VectorCross/Linear/weight: [1027, 1]
+        op DCN/for[5]/VectorCross/Linear = Linear(x=DCN/for[4]/VectorCross/y; out=1, use_bias=false) params(weight=DCN/for[5]/VectorCross/Linear/weight) -> DCN/for[5]/VectorCross/Linear: [N, 1]
+        op DCN/for[5]/VectorCross/Mul = Mul ".*"(a=DCN/InputLayer/x0, b=DCN/for[5]/VectorCross/Linear) -> DCN/for[5]/VectorCross/Mul: [N, 1027]
+        op DCN/for[5]/VectorCross/Add = Add ".+"(a=DCN/for[5]/VectorCross/Mul, b=DCN/for[5]/VectorCross/bias) -> DCN/for[5]/VectorCross/Add: [N, 1027]
+        op DCN/for[5]/VectorCross/y = Add "+"(a=DCN/for[5]/VectorCross/Add, b=DCN/for[4]/VectorCross/y) -> DCN/for[5]/VectorCross/y: [N, 1027]
+  layer DCN/DeepNetwork = DeepNetwork(x=DCN/InputLayer/x0; widths=(1024, 1024), normalize=true) -> DCN/DeepNetwork/for[1]/h#3
+    for DCN/DeepNetwork/for × 2
+      iteration DCN/DeepNetwork/for[0]
+        param DeepNetwork/for[0]/h.weight -> DCN/DeepNetwork/for[0]/h/weight: [1027, 1024]
+        param DeepNetwork/for[0]/h.bias -> DCN/DeepNetwork/for[0]/h/bias: [1024]
+        op DCN/DeepNetwork/for[0]/h = Linear(x=DCN/InputLayer/x0; out=1024, use_bias=true) params(weight=DCN/DeepNetwork/for[0]/h/weight, bias=DCN/DeepNetwork/for[0]/h/bias) -> DCN/DeepNetwork/for[0]/h: [N, 1024]
+        param DeepNetwork/for[0]/h#2.scale -> DCN/DeepNetwork/for[0]/h#2/scale: [1024]
+        param DeepNetwork/for[0]/h#2.bias -> DCN/DeepNetwork/for[0]/h#2/bias: [1024]
+        state DeepNetwork/for[0]/h#2.mean -> DCN/DeepNetwork/for[0]/h#2/mean: [1024]
+          doc "Running mean."
+        state DeepNetwork/for[0]/h#2.var -> DCN/DeepNetwork/for[0]/h#2/var: [1024]
+          doc "Running variance."
+        op DCN/DeepNetwork/for[0]/h#2 = BatchNorm(x=DCN/DeepNetwork/for[0]/h; eps=0.001, momentum=0.9) params(scale=DCN/DeepNetwork/for[0]/h#2/scale, bias=DCN/DeepNetwork/for[0]/h#2/bias, mean=DCN/DeepNetwork/for[0]/h#2/mean, var=DCN/DeepNetwork/for[0]/h#2/var) -> DCN/DeepNetwork/for[0]/h#2: [N, 1024]
+        op DCN/DeepNetwork/for[0]/h#3 = ReLU(x=DCN/DeepNetwork/for[0]/h#2) -> DCN/DeepNetwork/for[0]/h#3: [N, 1024]
+      iteration DCN/DeepNetwork/for[1]
+        param DeepNetwork/for[1]/h.weight -> DCN/DeepNetwork/for[1]/h/weight: [1024, 1024]
+        param DeepNetwork/for[1]/h.bias -> DCN/DeepNetwork/for[1]/h/bias: [1024]
+        op DCN/DeepNetwork/for[1]/h = Linear(x=DCN/DeepNetwork/for[0]/h#3; out=1024, use_bias=true) params(weight=DCN/DeepNetwork/for[1]/h/weight, bias=DCN/DeepNetwork/for[1]/h/bias) -> DCN/DeepNetwork/for[1]/h: [N, 1024]
+        param DeepNetwork/for[1]/h#2.scale -> DCN/DeepNetwork/for[1]/h#2/scale: [1024]
+        param DeepNetwork/for[1]/h#2.bias -> DCN/DeepNetwork/for[1]/h#2/bias: [1024]
+        state DeepNetwork/for[1]/h#2.mean -> DCN/DeepNetwork/for[1]/h#2/mean: [1024]
+          doc "Running mean."
+        state DeepNetwork/for[1]/h#2.var -> DCN/DeepNetwork/for[1]/h#2/var: [1024]
+          doc "Running variance."
+        op DCN/DeepNetwork/for[1]/h#2 = BatchNorm(x=DCN/DeepNetwork/for[1]/h; eps=0.001, momentum=0.9) params(scale=DCN/DeepNetwork/for[1]/h#2/scale, bias=DCN/DeepNetwork/for[1]/h#2/bias, mean=DCN/DeepNetwork/for[1]/h#2/mean, var=DCN/DeepNetwork/for[1]/h#2/var) -> DCN/DeepNetwork/for[1]/h#2: [N, 1024]
+        op DCN/DeepNetwork/for[1]/h#3 = ReLU(x=DCN/DeepNetwork/for[1]/h#2) -> DCN/DeepNetwork/for[1]/h#3: [N, 1024]
+  op DCN/Concat = Concat(xs=DCN/for[5]/VectorCross/y, xs=DCN/DeepNetwork/for[1]/h#3; axis=1) -> DCN/Concat: [N, 2051]
+  layer DCN/Click = Click(x=DCN/Concat) -> DCN/Click/probability
+    param Click/Linear.weight -> DCN/Click/Linear/weight: [2051, 1]
+    param Click/Linear.bias -> DCN/Click/Linear/bias: [1]
+    op DCN/Click/Linear = Linear(x=DCN/Concat; out=1, use_bias=true) params(weight=DCN/Click/Linear/weight, bias=DCN/Click/Linear/bias) -> DCN/Click/Linear: [N, 1]
+    op DCN/Click/sigmoid = sigmoid(x=DCN/Click/Linear) -> DCN/Click/sigmoid: [N, 1]
+    rearrange DCN/Click/probability = DCN/Click/sigmoid [N=N, 1] -> [N=N] -> DCN/Click/probability: [N]
+  output probability = DCN/Click/probability: [N]

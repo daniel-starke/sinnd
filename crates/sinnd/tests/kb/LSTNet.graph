@@ -1,0 +1,50 @@
+model LSTNet
+  doc "\n    The values of all variables a fixed time after the window, in the released setting for electricity. Each variable\n    is divided by its largest value beforehand.\n    "
+  hparam window = 168
+  hparam variables = 321
+  hparam filters = 100
+  hparam kernel = 6
+  hparam hidden = 100
+  hparam memory = :skip
+  hparam period = 24
+  hparam skip_hidden = 5
+  hparam linear_steps = 24
+  hparam output = :none
+  hparam dropout = 0.2
+  input LSTNet/x: [N, 168, 321]
+  op LSTNet/Transpose = Transpose "'"(x=LSTNet/x) -> LSTNet/Transpose: [N, 321, 168]
+  param Conv.weight -> LSTNet/Conv/weight: [100, 321, 6]
+  param Conv.bias -> LSTNet/Conv/bias: [100]
+  op LSTNet/Conv = Conv(x=LSTNet/Transpose; out=100, kernel=(6,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=LSTNet/Conv/weight, bias=LSTNet/Conv/bias) -> LSTNet/Conv: [N, 100, 163]
+  op LSTNet/c = ReLU(x=LSTNet/Conv) -> LSTNet/c: [N, 100, 163]
+  op LSTNet/Dropout = Dropout(x=LSTNet/c; p=0.2) -> LSTNet/Dropout: [N, 100, 163]
+  op LSTNet/c#2 = Transpose "'"(x=LSTNet/Dropout) -> LSTNet/c#2: [N, 163, 100]
+  param GRU.weight_ih -> LSTNet/GRU/weight_ih: [100, 300]
+  param GRU.weight_hh -> LSTNet/GRU/weight_hh: [100, 300]
+  param GRU.bias_ih -> LSTNet/GRU/bias_ih: [300]
+  param GRU.bias_hh -> LSTNet/GRU/bias_hh: [300]
+  op LSTNet/GRU = GRU(x=LSTNet/c#2, h0=nothing; hidden=100, use_bias=true, direction=:forward) params(weight_ih=LSTNet/GRU/weight_ih, weight_hh=LSTNet/GRU/weight_hh, bias_ih=LSTNet/GRU/bias_ih, bias_hh=LSTNet/GRU/bias_hh) -> LSTNet/GRU:ys: [N, 163, 100], LSTNet/GRU:h: [N, 100]
+  layer LSTNet/RecurrentSkip = RecurrentSkip(h=LSTNet/c#2; period=24, hidden=5) -> LSTNet/RecurrentSkip/y
+    index LSTNet/RecurrentSkip/Index = LSTNet/c#2[:, 19:163] -> LSTNet/RecurrentSkip/Index: [N, 144, 100]
+    rearrange LSTNet/RecurrentSkip/phases = LSTNet/RecurrentSkip/Index [N=N, (periods=6, period=24), C=100] -> [(N=N, period=24), periods=6, C=100] -> LSTNet/RecurrentSkip/phases: [24N, 6, 100]
+    param RecurrentSkip/GRU.weight_ih -> LSTNet/RecurrentSkip/GRU/weight_ih: [100, 15]
+    param RecurrentSkip/GRU.weight_hh -> LSTNet/RecurrentSkip/GRU/weight_hh: [5, 15]
+    param RecurrentSkip/GRU.bias_ih -> LSTNet/RecurrentSkip/GRU/bias_ih: [15]
+    param RecurrentSkip/GRU.bias_hh -> LSTNet/RecurrentSkip/GRU/bias_hh: [15]
+    op LSTNet/RecurrentSkip/GRU = GRU(x=LSTNet/RecurrentSkip/phases, h0=nothing; hidden=5, use_bias=true, direction=:forward) params(weight_ih=LSTNet/RecurrentSkip/GRU/weight_ih, weight_hh=LSTNet/RecurrentSkip/GRU/weight_hh, bias_ih=LSTNet/RecurrentSkip/GRU/bias_ih, bias_hh=LSTNet/RecurrentSkip/GRU/bias_hh) -> LSTNet/RecurrentSkip/GRU:ys: [24N, 6, 5], LSTNet/RecurrentSkip/GRU:h: [24N, 5]
+    rearrange LSTNet/RecurrentSkip/y = LSTNet/RecurrentSkip/GRU:h [(N=N, period=24), hidden=5] -> [N=N, (period=24, hidden=5)] -> LSTNet/RecurrentSkip/y: [N, 120]
+  op LSTNet/skipped = Dropout(x=LSTNet/RecurrentSkip/y; p=0.2) -> LSTNet/skipped: [N, 120]
+  op LSTNet/Dropout#2 = Dropout(x=LSTNet/GRU:h; p=0.2) -> LSTNet/Dropout#2: [N, 100]
+  op LSTNet/summary = Concat(xs=LSTNet/Dropout#2, xs=LSTNet/skipped; axis=1) -> LSTNet/summary: [N, 220]
+  param Linear.weight -> LSTNet/Linear/weight: [220, 321]
+  param Linear.bias -> LSTNet/Linear/bias: [321]
+  op LSTNet/Linear = Linear(x=LSTNet/summary; out=321, use_bias=true) params(weight=LSTNet/Linear/weight, bias=LSTNet/Linear/bias) -> LSTNet/Linear: [N, 321]
+  layer LSTNet/Autoregression = Autoregression(x=LSTNet/x; steps=24) -> LSTNet/Autoregression/y
+    index LSTNet/Autoregression/Index = LSTNet/x[:, 144:168] -> LSTNet/Autoregression/Index: [N, 24, 321]
+    op LSTNet/Autoregression/Transpose = Transpose "'"(x=LSTNet/Autoregression/Index) -> LSTNet/Autoregression/Transpose: [N, 321, 24]
+    param Autoregression/Linear.weight -> LSTNet/Autoregression/Linear/weight: [24, 1]
+    param Autoregression/Linear.bias -> LSTNet/Autoregression/Linear/bias: [1]
+    op LSTNet/Autoregression/Linear = Linear(x=LSTNet/Autoregression/Transpose; out=1, use_bias=true) params(weight=LSTNet/Autoregression/Linear/weight, bias=LSTNet/Autoregression/Linear/bias) -> LSTNet/Autoregression/Linear: [N, 321, 1]
+    index LSTNet/Autoregression/y = LSTNet/Autoregression/Linear[:, :, 0] -> LSTNet/Autoregression/y: [N, 321]
+  op LSTNet/forecast = Add "+"(a=LSTNet/Linear, b=LSTNet/Autoregression/y) -> LSTNet/forecast: [N, 321]
+  output forecast = LSTNet/forecast: [N, 321]

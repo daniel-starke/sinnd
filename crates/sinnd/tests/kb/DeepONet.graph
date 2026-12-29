@@ -1,0 +1,28 @@
+model DeepONet
+  doc "\n    Unstacked DeepONet with bias of the antiderivative example (100 sensors, 1-D query\n    locations, width = p = 40, ReLU): the branch network encodes the values of the input\n    function at the sensors, the trunk network the query location, and their dot product\n    gives `G(u)(y) = sum_k b_k t_k + b_0`. Row `i` pairs the input function `u[i]` with the\n    location `y[i]`, as `einsum(\"bi,bi->b\")` of the official code does; one function at many\n    locations is evaluated by repeating its row.\n    "
+  hparam width = 40
+  hparam p = 40
+  input DeepONet/u: [N, 100]
+  input DeepONet/y: [N, 1]
+  param bias -> DeepONet/bias: [1]
+  layer DeepONet/BranchNet = BranchNet(u=DeepONet/u; width=40, p=40) -> DeepONet/BranchNet/b
+    param BranchNet/Linear.weight -> DeepONet/BranchNet/Linear/weight: [100, 40]
+    param BranchNet/Linear.bias -> DeepONet/BranchNet/Linear/bias: [40]
+    op DeepONet/BranchNet/Linear = Linear(x=DeepONet/u; out=40, use_bias=true) params(weight=DeepONet/BranchNet/Linear/weight, bias=DeepONet/BranchNet/Linear/bias) -> DeepONet/BranchNet/Linear: [N, 40]
+    op DeepONet/BranchNet/h = ReLU(x=DeepONet/BranchNet/Linear) -> DeepONet/BranchNet/h: [N, 40]
+    param BranchNet/b.weight -> DeepONet/BranchNet/b/weight: [40, 40]
+    param BranchNet/b.bias -> DeepONet/BranchNet/b/bias: [40]
+    op DeepONet/BranchNet/b = Linear(x=DeepONet/BranchNet/h; out=40, use_bias=true) params(weight=DeepONet/BranchNet/b/weight, bias=DeepONet/BranchNet/b/bias) -> DeepONet/BranchNet/b: [N, 40]
+  layer DeepONet/TrunkNet = TrunkNet(y=DeepONet/y; width=40, p=40) -> DeepONet/TrunkNet/t
+    param TrunkNet/Linear.weight -> DeepONet/TrunkNet/Linear/weight: [1, 40]
+    param TrunkNet/Linear.bias -> DeepONet/TrunkNet/Linear/bias: [40]
+    op DeepONet/TrunkNet/Linear = Linear(x=DeepONet/y; out=40, use_bias=true) params(weight=DeepONet/TrunkNet/Linear/weight, bias=DeepONet/TrunkNet/Linear/bias) -> DeepONet/TrunkNet/Linear: [N, 40]
+    op DeepONet/TrunkNet/h = ReLU(x=DeepONet/TrunkNet/Linear) -> DeepONet/TrunkNet/h: [N, 40]
+    param TrunkNet/Linear#2.weight -> DeepONet/TrunkNet/Linear#2/weight: [40, 40]
+    param TrunkNet/Linear#2.bias -> DeepONet/TrunkNet/Linear#2/bias: [40]
+    op DeepONet/TrunkNet/Linear#2 = Linear(x=DeepONet/TrunkNet/h; out=40, use_bias=true) params(weight=DeepONet/TrunkNet/Linear#2/weight, bias=DeepONet/TrunkNet/Linear#2/bias) -> DeepONet/TrunkNet/Linear#2: [N, 40]
+    op DeepONet/TrunkNet/t = ReLU(x=DeepONet/TrunkNet/Linear#2) -> DeepONet/TrunkNet/t: [N, 40]
+  op DeepONet/Mul = Mul ".*"(a=DeepONet/BranchNet/b, b=DeepONet/TrunkNet/t) -> DeepONet/Mul: [N, 40]
+  op DeepONet/Sum = Sum(x=DeepONet/Mul; axes=(-1,), keepdims=true) -> DeepONet/Sum: [N, 1]
+  op DeepONet/g = Add ".+"(a=DeepONet/Sum, b=DeepONet/bias) -> DeepONet/g: [N, 1]
+  output g = DeepONet/g: [N, 1]

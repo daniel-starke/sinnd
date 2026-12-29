@@ -4,7 +4,8 @@ SiNND (Simple Neural Network Definition) is a human-oriented language for descri
 network models. It borrows the graph semantics of ONNX and the textual approach of NNEF, but
 optimizes for the reader instead of a runtime.
 
-This repository holds the language specification and its Rust toolchain.
+This repository holds the language specification, its Rust toolchain and a knowledge base of model
+sheets.
 
 ## Documents
 
@@ -13,6 +14,13 @@ This repository holds the language specification and its Rust toolchain.
 | [`doc/sinnd-spec.md`](doc/sinnd-spec.md)               | Language specification.              |
 | [`doc/sinnd-interop.md`](doc/sinnd-interop.md)         | Mapping to and from ONNX (and NNEF). |
 | [`doc/sinnd-diagnostics.md`](doc/sinnd-diagnostics.md) | Diagnostic codes of the toolchain.   |
+
+## Knowledge base
+
+[`kb/`](kb/README.md) holds model sheets of common neural network architecture families, from the
+multilayer perceptron to current language models. Each sheet explains the architecture with its
+variants, strengths and references, and describes it as a complete SiNND model that passes
+`sinnd-check`. The conventions are in [`doc/model-sheet.md`](doc/model-sheet.md).
 
 ## Apps
 
@@ -119,6 +127,7 @@ need them. The model is binary, so `-o` is needed (`-o -` for stdout).
 | `--no-custom-ops`                         | Report ops without ONNX mapping as errors instead of exporting them as custom ops (`sinnd.custom`).                                                                                                                                                                                  |
 | `--drop-dropout`                          | Leave `Dropout` out of the model.                                                                                                                                                                                                                                                    |
 | `--dim-names unnamed\|generated`          | Dims of symbolic expressions without name (default) or with a generated `dim_param` (`H_div_2`).                                                                                                                                                                                     |
+| `--external-data <file>`                  | Write the data of initializers of at least 1 KiB to `<file>`, a relative path from the directory of `-o` (ONNX external data), so models beyond protobuf's 2 GiB export. External data of ONNX inputs and checkpoints is read from next to them.                                     |
 | `-W error`                                | Turn warnings (inserted casts, custom ops) into errors.                                                                                                                                                                                                                              |
 
 ```sh
@@ -168,7 +177,7 @@ sinnd-onnx resnet.sinnd --weights resnet.onnx -o resnet-edited.onnx
 
 ## Build
 
-Needs a stable Rust toolchain (edition 2024) and nothing else; it builds on every platform the
+Needs a stable Rust toolchain (1.88 or later) and nothing else; it builds on every platform the
 Rust standard library supports.
 
 ```sh

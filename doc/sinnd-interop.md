@@ -1,6 +1,6 @@
 # SiNND Interop — ONNX and NNEF
 
-**Status:** Version 1.0.0 (2026-11-30)  
+**Status:** Version 1.2.0 (2026-12-26)  
 **Companion to:** `doc/sinnd-spec.md` (referred to as "the spec", sections as §n)
 
 ---
@@ -47,21 +47,22 @@ to the op declaration with annotations. These never change semantics
 ```sinnd partial
 @onnx("Conv")
 @nnef("conv")
-op Conv2d(x: [N, C, H, W]; out: int, kernel: (int, int), ...) -> (y: ...) { ... }
+op Conv(x: [N, C, S...]; out: int, kernel: (int...), ...) -> (y: ...) { ... }
 
-@onnx("DeformConv", domain="com.example", version=1)
-op DeformConv2d(...) -> (...) { ... }
+@onnx("Correlation", domain="com.example", version=1)
+op Correlation(...) -> (...) { ... }
 ```
 
-| Annotation                                                 | Meaning                                                                                                                                                                                                                                      |
-|------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `@onnx(op, domain="", version=nothing)`                    | ONNX op type and domain. Default domain is the standard `ai.onnx` domain. In that domain, `version` is the opset that introduced the op: a lower configured opset uses the decomposition (§4.4). In another domain it is the domain version. |
-| `@onnx_inputs(expr, ...)`                                  | the ONNX node inputs in order, see below                                                                                                                                                                                                     |
-| `@onnx_attr(name=expr, ...)`                               | renames or computes ONNX attributes from hyper-parameters when the names differ                                                                                                                                                              |
-| `@nnef(fragment)`                                          | NNEF operation or fragment name                                                                                                                                                                                                              |
-| `@nnef_attr(name=expr, ...)`                               | same as `@onnx_attr`, for NNEF                                                                                                                                                                                                               |
-| `@dtype(:int64)`                                           | element type hint on a model input (spec §13, here §2.3). Importers also use it to keep ONNX/NNEF types (§5.1)                                                                                                                               |
-| `@onnx_name("x.1")`, `@onnx_name(weight="fc.weight", ...)` | the ONNX name of a model input, `param` or `state`, or (named arguments) of the params of an op call; exporters use it instead of the SiNND name or member path (§3.5)                                                                       |
+| Annotation                                                 | Meaning                                                                                                                                                                                                                                                           |
+|------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `@onnx(op, domain="", version=nothing)`                    | ONNX op type and domain. Default domain is the standard `ai.onnx` domain. In that domain, `version` is the opset that introduced the op: a lower configured opset uses the decomposition (§4.4). In another domain it is the domain version.                      |
+| `@onnx_inputs(expr, ...)`                                  | the ONNX node inputs in order, see below                                                                                                                                                                                                                          |
+| `@onnx_attr(name=expr, ...)`                               | renames or computes ONNX attributes from hyper-parameters when the names differ                                                                                                                                                                                   |
+| `@onnx_decompose_if(cond)`                                 | a static condition over the same names: where it holds, the op is exported as its decomposition (§4.4), or as a custom op without one, because the operator means something else for these hyper-parameters. Importers do not map a node to the op where it holds |
+| `@nnef(fragment)`                                          | NNEF operation or fragment name                                                                                                                                                                                                                                   |
+| `@nnef_attr(name=expr, ...)`                               | same as `@onnx_attr`, for NNEF                                                                                                                                                                                                                                    |
+| `@dtype(:int64)`                                           | element type hint on a model input (spec §13, here §2.3). Importers also use it to keep ONNX/NNEF types (§5.1). On a layer input, a float hint says that the layer computes with floats, so casts of integers to it are not reported (§2.3)                       |
+| `@onnx_name("x.1")`, `@onnx_name(weight="fc.weight", ...)` | the ONNX name of a model input, `param` or `state`, or (named arguments) of the params of an op call; exporters use it instead of the SiNND name or member path (§3.5)                                                                                            |
 
 The standard library (`std/`) carries these annotations for all of its ops.
 An `op` without a mapping for the chosen target is exported as a **custom
@@ -102,25 +103,39 @@ Exporters assign types with a **dtype policy**:
    input type.
 4. **Constructors** (`zeros`, `ones`, `full`, `const`) take their type from the
    static fill value: `bool` becomes `bool`, `float` becomes the real type, and
-   `int` becomes the *index type* (`int64`) when every consumer requires
-   indices and the real type otherwise.
+   `int` becomes the *index type* (`int64`) when all its uses are indices,
+   and the real type otherwise. Ops that only move values (`Gather`,
+   `GatherElements`, `Slice`, `Split`, `Reshape`, `Rearrange`, `Permute`,
+   `Flatten`, `Squeeze`, `Unsqueeze`, `Expand`, `Identity`, `'` and
+   indexing) pass the uses of their results on: in `Gather(w, Gather(const((2, 0)), i))`
+   the lookup table is `int64`. `arange` gives the real type if any
+   of its arguments is a `float`, else `int64`. Integer tensors divide as
+   integers in ONNX (`Div` truncates), so positions that are scaled are floats:
+   `arange(T, step=1.0) / T`.
 5. **Static scalars** used as tensors (spec §8.5), and the scalar values of
    `@onnx_inputs`, take the element type of the other inputs of their
    consumer: in `tok .== eos` with an `int64` `tok`, `eos` is `int64`; in
    `x .* 2`, `2` is the real type. An input of a fixed type (indices, a
    condition) gets that type. A static `float` that is no integer never takes
    an integer type; the partners are cast instead. Without typed partners,
-   rule 4 applies.
+   rule 4 applies to all of them together: one `float` among the scalars makes
+   them the real type (`Where(m, 1, 0.5)`).
 6. Where two inputs of one op disagree, the exporter inserts a `Cast` (ONNX)
    or `cast` (NNEF) to the type the op requires, and reports a warning. The
    joined type is the first float type among the inputs, else the first
    integer type, else `bool`. Casts of values that a std decomposition
    (§4.4) computes itself are by design and not reported, nor are the casts
    of boolean reductions (`All`, `Any`), which run on integers; casts of the
-   values a decomposition gets from its caller are reported. NNEF only
+   values a decomposition gets from its caller are reported. Two more casts
+   are not reported, because they keep the numbers and are what the model
+   means: rounded floats used as indices (results of `floor`, `ceil` and
+   `round`, also after moving them, or combining them with whole numbers by
+   `+`, `-`, `*`, `min` and `max`), and integers given to a layer input with a
+   float `@dtype` hint, such as the `positions` of `RotaryCache` and
+   `SinusoidalPositions` and the `t` of `TimestepEmbedding`. NNEF only
    distinguishes `scalar`, `integer` and `logical`.
 
-Apart from the optional `@dtype` hints on model inputs, the policy is a tool
+Apart from the optional `@dtype` hints on inputs, the policy is a tool
 setting. `@dtype` is a hint only: SiNND tools never check element types.
 
 ---
@@ -241,6 +256,36 @@ divided by the common denominator; `÷`, `cdiv` and `%` are floored with
 | `Reshape(x, [N, T, heads, Dh])` | `Reshape(x, Concat(...))` (with `allowzero=0` and no literal `0` dims; otherwise `allowzero=1`) |
 | `pos[0:T, :]` | `Slice(pos, starts=[0], ends=Gather(Shape(x), 1), axes=[0])` |
 
+**Run-time dims** (dims `_` of elaborated tensors, spec §7.4) are computed
+the same way, from the tensor that has the dim: `Gather(Shape(t), [axis])`.
+In `TensorShapeProto`s they and every expression of them are unknown dims.
+The importer reads such a `Gather(Shape(t), [axis])` of a dim it does not
+know as a static name, `let t_dim1 = size(t, 1)`, used where the value is
+read (`arange(t_dim1)`, `zeros([t_dim1 + 1, 2])`); signatures show it as `_`.
+
+**Declared shapes.** ONNX infers the shapes of values between nodes, but not
+that of a `Reshape` to a shape computed at run time. The shape inference of
+`Attention` (ONNX and onnxruntime) takes an unknown last dim of `V` as 0 and
+gives its output a wrong shape. The exporter therefore writes the type of the
+`V` of every `Attention` node that a node computes to the `value_info` of the
+graph with that node. Other values have no `value_info`. Shape inference does
+not read the `value_info` of functions, so in a function a `Reshape` that
+leaves every symbolic dim at its axis takes a constant shape with `0` for
+these dims (`[N, T, 4, 16]` of an input `[N, T, 64]` is `[0, 0, 4, 16]`). The
+importer reads such a `0` as the dim of the input. A last dim of `V` that is
+symbolic stays unknown to shape inference; give it a value with `-D`.
+
+**Static floats of symbolic dims** (spec §7.4) become scalars computed at
+run time as well: the dims as above, `Cast` to the float type of the op input
+(the real type if that input is an integer, cast at the end), then the
+operations of the expression: `Add`, `Sub`, `Mul`, `Div`, `Pow`, `Neg`,
+`Floor` of `Div` for `÷`, `a - b * Floor(a / b)` for `%` (ONNX `Mod` of floats
+truncates), and the ONNX operator of each math function (`Sqrt`, `Exp`, `Min`,
+...); `atan2` has none and is an error. An attribute needs a concrete value
+(E0106). For example, `x * (2.0 / (W - 1))` is
+`Mul(x, Div(2.0, Cast(Add(Gather(Shape(x), 1), -1))))`. The importer folds
+such computations back into static floats (`Floor(Div(a, b))` is `a ÷ b`).
+
 NNEF has no runtime shapes, so every symbolic dim must be given a concrete
 value in the export configuration (e.g. `N=1, T=128`). Extents of NNEF
 `external` tensors must be strictly positive. In NNEF `reshape`, `0` means
@@ -267,11 +312,29 @@ Every `param` and `state` reads the tensor named like its ONNX name:
 - A missing `param` is an error. A missing `state` gets zeros, with a
   warning.
 - Tensors that no `param` or `state` reads are reported in one warning.
-- Tensors whose data cannot be used (data in external files, element types
-  ONNX initializers cannot hold) are errors only where they are read.
+- Tensors whose data cannot be used (external data that cannot be read,
+  element types ONNX initializers cannot hold) are errors only where they are
+  read.
 
 So an imported ONNX model can be edited in SiNND and exported again with its
 original weights (its `@onnx_name`s keep the names).
+
+**External data.** A protobuf message, and so an ONNX model, holds at most
+2 GiB. With `external_data=<file>` (the SiNND tools: `--external-data <file>`)
+the exporter writes the data of every initializer of at least 1 KiB to
+`<file>` instead, in the order of the initializers, each starting at a
+multiple of 64 bytes. The initializer gets `data_location = EXTERNAL` and the
+`external_data` entries `location` (`<file>`), `offset` and `length`, as
+onnx's `external_data_helper` writes them. `<file>` is a relative path with
+`/` separators from the directory of the model that stays in that directory
+(no `..`), and is written there. Smaller initializers stay in the model.
+Without external data, initializers or a model beyond 2 GiB are an error.
+
+External data is read the same way: relative to the directory of the ONNX
+file, `length` bytes from `offset` (default 0), where `length` defaults to
+what the element type and dims need and must equal it if given; other keys
+are ignored. Checkpoints read it for their initializers; the import reads it
+for the tensors it may fold or write as constants (§5.1).
 
 `@init(...)` hints may be used by `weights=random`. Unknown hints fall back to
 the tool's default initializer.
@@ -339,7 +402,7 @@ pos                                 # param of the model body
 embed.weight                        # let-bound
 blocks[3].attn.weight               # instance tuple (spec §12.5)
 for[2]/Block/Linear#2.weight        # anonymous instance inside an unrolled for
-Stem/Conv2d.weight                  # anonymous instance inside a group
+Stem/Conv.weight                  # anonymous instance inside a group
 for[2]/Block.attn.weight            # let-bound inside an anonymous instance
 enc/Linear#2.weight                 # anonymous inside a let-bound instance
 ```
@@ -388,62 +451,149 @@ involved.
 
 ### 4.2 `std.core`
 
-| SiNND                                   | ONNX                                                | NNEF                                           |
-|-----------------------------------------|-----------------------------------------------------|------------------------------------------------|
-| `exp log sqrt abs sin cos tanh sigmoid` | `Exp Log Sqrt Abs Sin Cos Tanh Sigmoid`             | `exp log sqrt abs sin cos tanh sigmoid`        |
-| `Erf`                                   | `Erf`                                               | —                                              |
-| `min`, `max` (elementwise)              | `Min`, `Max`                                        | `min`, `max`                                   |
-| `zeros`, `ones`, `full`                 | `ConstantOfShape` (or `Constant` if fully concrete) | `constant`                                     |
-| `zeros_like`, `ones_like`               | `ConstantOfShape(Shape(x))`                         | `constant` with the input's concrete shape     |
-| `arange`                                | `Range`                                             | —                                              |
-| `const`                                 | `Constant`                                          | `constant`                                     |
-| `Reshape`                               | `Reshape` (`_` → `-1`)                              | `reshape` (`_` → `-1`)                         |
-| `Permute`                               | `Transpose`                                         | `transpose`                                    |
-| `Flatten`                               | `Flatten` or `Reshape`                              | `reshape`                                      |
-| `Squeeze`, `Unsqueeze`                  | `Squeeze`, `Unsqueeze`                              | `squeeze`, `unsqueeze`                         |
-| `Expand`                                | `Expand`                                            | — (`tile` when concrete)                       |
-| `Concat`, `Stack`, `Split`              | `Concat`, `Unsqueeze`+`Concat`, `Split`             | `concat`, `stack`, `split`                     |
-| `Slice`, `Gather`                       | `Slice`, `Gather`                                   | `slice`, `gather`                              |
-| `Shape`                                 | `Shape`                                             | — (shapes are static)                          |
-| `Where`                                 | `Where`                                             | `select`                                       |
-| `Trilu`                                 | `Trilu`                                             | —                                              |
-| `Sum Mean Max Min`                      | `ReduceSum ReduceMean ReduceMax ReduceMin`          | `sum_reduce mean_reduce max_reduce min_reduce` |
-| `ArgMax`, `ArgMin`                      | `ArgMax`, `ArgMin`                                  | `argmax_reduce`, `argmin_reduce`               |
-| `All`, `Any`                            | `Cast`+`ReduceMin` / `ReduceMax`                    | `all_reduce`, `any_reduce`                     |
-| `Identity`                              | `Identity`                                          | `copy`                                         |
+| SiNND                                        | ONNX                                                                                 | NNEF                                           |
+|----------------------------------------------|--------------------------------------------------------------------------------------|------------------------------------------------|
+| `exp log sqrt abs sin cos tanh sigmoid`      | `Exp Log Sqrt Abs Sin Cos Tanh Sigmoid`                                              | `exp log sqrt abs sin cos tanh sigmoid`        |
+| `floor ceil sign`                            | `Floor Ceil Sign`                                                                    | `floor ceil sign`                              |
+| `round`                                      | `Round`                                                                              | `round` (halves up, not to the even one)       |
+| `Erf`                                        | `Erf`                                                                                | —                                              |
+| `Mod`                                        | `Mod` (`fmod=0`, floored)                                                            | —                                              |
+| `FloorDiv`                                   | `Div` of `a - Mod(a, b)` (decomposition)                                             | —                                              |
+| `BitwiseAnd BitwiseOr BitwiseXor BitwiseNot` | `BitwiseAnd BitwiseOr BitwiseXor BitwiseNot`                                         | —                                              |
+| `BitShift`                                   | `Mul` or `FloorDiv` by `Pow(2, b)` (decomposition; ONNX `BitShift` is unsigned only) | —                                              |
+| `atan`                                       | `Atan`                                                                               | —                                              |
+| `atan2`                                      | `Atan` of `y / x` with `Where` quadrant fixes (decomposition)                        | —                                              |
+| `Det`                                        | `Det`                                                                                | —                                              |
+| `Inverse`                                    | Gauss-Jordan elimination with partial pivoting (decomposition, not raised)           | —                                              |
+| `min`, `max` (elementwise)                   | `Min`, `Max`                                                                         | `min`, `max`                                   |
+| `zeros`, `ones`, `full`                      | `ConstantOfShape` (or `Constant` if fully concrete)                                  | `constant`                                     |
+| `zeros_like`, `ones_like`                    | `ConstantOfShape(Shape(x))`                                                          | `constant` with the input's concrete shape     |
+| `arange`                                     | `Range` (a float argument makes all three inputs floats)                             | —                                              |
+| `random_uniform`, `random_normal`            | `RandomUniform`, `RandomNormal` (concrete shape)                                     | —                                              |
+| `random_uniform_like`, `random_normal_like`  | `RandomUniformLike`, `RandomNormalLike`                                              | —                                              |
+| `const`                                      | `Constant`                                                                           | `constant`                                     |
+| `Reshape`                                    | `Reshape` (`_` → `-1`)                                                               | `reshape` (`_` → `-1`)                         |
+| `Permute`                                    | `Transpose`                                                                          | `transpose`                                    |
+| `Rearrange` (spec §7.5)                      | `Reshape`, `Transpose`, `Reshape`, each only where it changes something              | `reshape`, `transpose`, `reshape`              |
+| `Flatten`                                    | `Flatten` or `Reshape`                                                               | `reshape`                                      |
+| `Squeeze`, `Unsqueeze`                       | `Squeeze`, `Unsqueeze`                                                               | `squeeze`, `unsqueeze`                         |
+| `Expand`                                     | `Expand`                                                                             | — (`tile` when concrete)                       |
+| `Concat`, `Stack`, `Split`                   | `Concat`, `Unsqueeze`+`Concat`, `Split`                                              | `concat`, `stack`, `split`                     |
+| `Slice`, `Gather`                            | `Slice`, `Gather`                                                                    | `slice`, `gather`                              |
+| `GatherElements`                             | `GatherElements`                                                                     | —                                              |
+| `ScatterND`                                  | `ScatterND` (`reduction` attribute)                                                  | —                                              |
+| `Shape`                                      | `Shape`                                                                              | — (shapes are static)                          |
+| `Where`                                      | `Where`                                                                              | `select`                                       |
+| `Trilu`                                      | `Trilu`                                                                              | —                                              |
+| `Sum Mean Max Min`                           | `ReduceSum ReduceMean ReduceMax ReduceMin` (`keepdims` as `keepdims`)                | `sum_reduce mean_reduce max_reduce min_reduce` |
+| `ArgMax`, `ArgMin`                           | `ArgMax`, `ArgMin`                                                                   | `argmax_reduce`, `argmin_reduce`               |
+| `TopK`                                       | `TopK` (`k` as a one-element input)                                                  | —                                              |
+| `CumSum`                                     | `CumSum` (`axis` as a one-element input)                                             | —                                              |
+| `ArgSort`                                    | `TopK` of all entries, indices output (decomposition)                                | —                                              |
+| `Unique`                                     | `Unique` (`sorted=1`, no `axis`)                                                     | —                                              |
+| `All`, `Any`                                 | `Cast`+`ReduceMin` / `ReduceMax`                                                     | `all_reduce`, `any_reduce`                     |
+| `Identity`                                   | `Identity`                                                                           | `copy`                                         |
 
 ### 4.3 `std.nn`
 
-| SiNND                            | ONNX                                                                                                                                                                                                                                                | NNEF                                                                                                                                   |
-|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| `Linear`                         | `MatMul` + `Add`                                                                                                                                                                                                                                    | `linear` (rank 2; the weight is transposed if NNEF's filter layout requires it), else `matmul` + `add`                                 |
-| `Embedding`                      | `Gather(weight, tokens)`                                                                                                                                                                                                                            | `gather(weight, tokens, axis = 0)`                                                                                                     |
-| `Conv1d/2d/3d`                   | `Conv`                                                                                                                                                                                                                                              | `conv`                                                                                                                                 |
-| `ConvTranspose2d`                | `ConvTranspose`                                                                                                                                                                                                                                     | `deconv`                                                                                                                               |
-| `MaxPool2d`, `AvgPool2d`         | `MaxPool`, `AveragePool`                                                                                                                                                                                                                            | `max_pool`, `avg_pool`                                                                                                                 |
-| `GlobalAvgPool2d`                | `ReduceMean` over the spatial axes (decomposition, SiNND returns `[N, C]`)                                                                                                                                                                          | `mean_reduce` over spatial axes + `reshape`                                                                                            |
-| `Pad`                            | `Pad`                                                                                                                                                                                                                                               | `pad`                                                                                                                                  |
-| `Resize`                         | `Resize`                                                                                                                                                                                                                                            | `multilinear_upsample` / `nearest_upsample` (integer factors only)                                                                     |
-| `BatchNorm`                      | `BatchNormalization`                                                                                                                                                                                                                                | `batch_normalization`                                                                                                                  |
-| `LayerNorm`                      | `LayerNormalization`                                                                                                                                                                                                                                | —                                                                                                                                      |
-| `GroupNorm`                      | `GroupNormalization`                                                                                                                                                                                                                                | —                                                                                                                                      |
-| `RMSNorm`                        | `RMSNormalization` (opset 23; decomposed for lower opsets)                                                                                                                                                                                          | —                                                                                                                                      |
-| `ReLU`, `LeakyReLU`              | `Relu`, `LeakyRelu`                                                                                                                                                                                                                                 | `relu`, `leaky_relu`                                                                                                                   |
-| `GELU`                           | `Gelu`                                                                                                                                                                                                                                              | `gelu` (NNEF defines it as the approximation `x * sigmoid(1.702 * x)` and has no `erf`, so the exporter warns about the inexact match) |
-| `SiLU`                           | `Mul(x, Sigmoid(x))`                                                                                                                                                                                                                                | `silu`                                                                                                                                 |
-| `Sigmoid`, `Tanh`                | `Sigmoid`, `Tanh`                                                                                                                                                                                                                                   | `sigmoid`, `tanh`                                                                                                                      |
-| `Softmax`, `LogSoftmax`          | `Softmax`, `LogSoftmax`                                                                                                                                                                                                                             | `softmax`, `log(softmax)`                                                                                                              |
-| `Dropout`                        | `Dropout` (or omitted, configurable)                                                                                                                                                                                                                | omitted                                                                                                                                |
-| `MultiHeadAttention`             | a `layer`: four `Linear` projections around `ScaledDotProductAttention`                                                                                                                                                                             | its parts                                                                                                                              |
-| `ScaledDotProductAttention`      | `Attention` (opset 23; decomposed for lower opsets)                                                                                                                                                                                                 | —                                                                                                                                      |
-| `CausalMask`                     | `Trilu` of a `-inf` `ConstantOfShape` (decomposition), or `Constant` when the sizes are concrete                                                                                                                                                    | `constant`                                                                                                                             |
-| `RNN`, `GRU`, `LSTM`             | `RNN`, `GRU`, `LSTM` (weights re-packed into ONNX gate order and direction axis, one bias `B` from both biases; `layout=0`, so `x` and `Y` are transposed between `[N, T, ...]` and `[T, N, ...]` and the states get and lose their direction axis) | —                                                                                                                                      |
-| `RNNCell`, `GRUCell`, `LSTMCell` | —                                                                                                                                                                                                                                                   | —                                                                                                                                      |
+| SiNND                            | ONNX                                                                                                                                                                                                                                                                                                | NNEF                                                                                                                                   |
+|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `Linear`                         | `MatMul` + `Add`                                                                                                                                                                                                                                                                                    | `linear` (rank 2; the weight is transposed if NNEF's filter layout requires it), else `matmul` + `add`                                 |
+| `Embedding`                      | `Gather(weight, tokens)`                                                                                                                                                                                                                                                                            | `gather(weight, tokens, axis = 0)`                                                                                                     |
+| `Conv`                           | `Conv`                                                                                                                                                                                                                                                                                              | `conv`                                                                                                                                 |
+| `ConvTranspose`                  | `ConvTranspose`                                                                                                                                                                                                                                                                                     | `deconv`                                                                                                                               |
+| `Convolve`                       | `Conv` with the weight (and bias) as node inputs computed in the graph; the importer maps `Conv` nodes whose weight is no initializer to it                                                                                                                                                         | `conv` with the filter as a tensor input                                                                                               |
+| `ConvolveTranspose`              | `ConvTranspose` with the weight (and bias) as node inputs computed in the graph; the importer maps `ConvTranspose` nodes whose weight is no initializer to it                                                                                                                                       | `deconv` with the filter as a tensor input                                                                                             |
+| `DeformConv`                     | `DeformConv` (opset 19; decomposed for lower opsets for 2 spatial dims with symmetric padding)                                                                                                                                                                                                      | —                                                                                                                                      |
+| `MaxPool`, `AvgPool`             | `MaxPool`, `AveragePool`                                                                                                                                                                                                                                                                            | `max_pool`, `avg_pool`                                                                                                                 |
+| `MaxPoolIndexed`                 | `MaxPool` with its `Indices` output                                                                                                                                                                                                                                                                 | —                                                                                                                                      |
+| `MaxUnpool`                      | `ScatterND` into a zero tensor (decomposition; onnxruntime rejects `MaxUnpool` outputs below its default size)                                                                                                                                                                                      | —                                                                                                                                      |
+| `VoxelNeighbors`                 | a `layer`: voxel keys, `ArgSort` of keys and neighbor keys, `CumSum` ranks, `Gather`, `Where` (no dense grid)                                                                                                                                                                                       | its parts                                                                                                                              |
+| `SubmanifoldConv3d`              | a `layer`: `Gather` of the neighbor features (a zero row for missing ones), `MatMul` with the reshaped weight, `Add`                                                                                                                                                                                | its parts                                                                                                                              |
+| `GlobalAvgPool`                  | `ReduceMean` over the spatial axes (decomposition, SiNND returns `[N, C]`)                                                                                                                                                                                                                          | `mean_reduce` over spatial axes + `reshape`                                                                                            |
+| `Pad`                            | `Pad`                                                                                                                                                                                                                                                                                               | `pad`                                                                                                                                  |
+| `Resize`                         | `Resize` with `axes` of the spatial dims (`coordinates` as `coordinate_transformation_mode`, `scale` as `scales`, `antialias` as `antialias` and `exclude_outside`, with `cubic_coeff_a` -0.5 for `:cubic`)                                                                                         | `multilinear_upsample` / `nearest_upsample` (integer factors only)                                                                     |
+| `GridSample`                     | `GridSample` (opset 20; decomposed for lower opsets for 2 spatial dims, `mode=:linear` with `padding=:zeros` or `:border` only)                                                                                                                                                                     | —                                                                                                                                      |
+| `PixelShuffle`                   | `DepthToSpace` (`mode="CRD"`)                                                                                                                                                                                                                                                                       | —                                                                                                                                      |
+| `PixelUnshuffle`                 | a `layer`: `Reshape` into blocks, `Transpose`, `Reshape` (ONNX `SpaceToDepth` orders the channels differently)                                                                                                                                                                                      | its parts                                                                                                                              |
+| `RoiPool`                        | `MaxRoiPool`                                                                                                                                                                                                                                                                                        | —                                                                                                                                      |
+| `RoiAlign`                       | `RoiAlign`                                                                                                                                                                                                                                                                                          | —                                                                                                                                      |
+| `NonMaxSuppression`              | `NonMaxSuppression` (`max_boxes`, `iou_threshold` and `score_threshold` as scalar inputs)                                                                                                                                                                                                           | —                                                                                                                                      |
+| `BatchNorm`                      | `BatchNormalization`                                                                                                                                                                                                                                                                                | `batch_normalization`                                                                                                                  |
+| `LayerNorm`                      | `LayerNormalization` (without its bias input for `use_bias=false`); without `affine` or with an `axis` other than the last dim: decomposition (`ReduceMean` with `keepdims`, `Sub`, `Mul`, `Add`, `Sqrt`, `Div`, scale and bias through `Reshape`)                                                  | —                                                                                                                                      |
+| `GroupNorm`                      | `GroupNormalization`                                                                                                                                                                                                                                                                                | —                                                                                                                                      |
+| `InstanceNorm`                   | `InstanceNormalization`; without `affine` a `layer`: `Reshape`, `ReduceMean`, `Sub`, `Mul`, `ReduceMean`, `Add`, `Sqrt`, `Div`, `Reshape`                                                                                                                                                           | —                                                                                                                                      |
+| `RMSNorm`                        | `RMSNormalization` (opset 23; decomposed for lower opsets)                                                                                                                                                                                                                                          | —                                                                                                                                      |
+| `LocalResponseNorm`              | `LRN`                                                                                                                                                                                                                                                                                               | `local_response_normalization` (`size` as `[1, size, 1, ...]`)                                                                         |
+| `L2Normalize`                    | a `layer`: `Mul`, `ReduceSum`, `Sqrt`, `Max` or `Add` with `eps`, `Div`                                                                                                                                                                                                                             | its parts                                                                                                                              |
+| `ReLU`, `LeakyReLU`              | `Relu`, `LeakyRelu`                                                                                                                                                                                                                                                                                 | `relu`, `leaky_relu`                                                                                                                   |
+| `ELU`                            | `Elu` (`alpha`)                                                                                                                                                                                                                                                                                     | `elu` (`alpha = 1` only)                                                                                                               |
+| `PReLU`                          | `PRelu` (`slope` as `[C, 1, ...]`)                                                                                                                                                                                                                                                                  | `prelu`                                                                                                                                |
+| `GELU`                           | `Gelu`                                                                                                                                                                                                                                                                                              | `gelu` (NNEF defines it as the approximation `x * sigmoid(1.702 * x)` and has no `erf`, so the exporter warns about the inexact match) |
+| `QuickGELU`                      | a `layer`: `Mul`, `Sigmoid`, `Mul`                                                                                                                                                                                                                                                                  | `gelu` (exact)                                                                                                                         |
+| `SiLU`                           | `Mul(x, Sigmoid(x))`                                                                                                                                                                                                                                                                                | `silu`                                                                                                                                 |
+| `Sigmoid`, `Tanh`                | `Sigmoid`, `Tanh`                                                                                                                                                                                                                                                                                   | `sigmoid`, `tanh`                                                                                                                      |
+| `HardSigmoid`                    | `HardSigmoid` (SiNND defaults `alpha = 1/6`, `beta = 0.5` as in PyTorch; ONNX defaults `alpha = 0.2`)                                                                                                                                                                                               | `clamp(alpha * x + beta, 0.0, 1.0)`                                                                                                    |
+| `HardSwish`                      | `HardSwish`                                                                                                                                                                                                                                                                                         | `x * clamp(x / 6.0 + 0.5, 0.0, 1.0)`                                                                                                   |
+| `Mish`                           | `Mish`                                                                                                                                                                                                                                                                                              | —                                                                                                                                      |
+| `Softplus`                       | `Softplus`                                                                                                                                                                                                                                                                                          | `softplus`                                                                                                                             |
+| `Softmax`, `LogSoftmax`          | `Softmax`, `LogSoftmax`                                                                                                                                                                                                                                                                             | `softmax`, `log(softmax)`                                                                                                              |
+| `Dropout`                        | `Dropout` (or omitted, configurable)                                                                                                                                                                                                                                                                | omitted                                                                                                                                |
+| `MultiHeadAttention`             | a `layer`: four `Linear` projections (`kv_heads` heads for the keys and values) around `ScaledDotProductAttention`                                                                                                                                                                                  | its parts                                                                                                                              |
+| `PatchEmbed`                     | a `layer`: `Conv` with kernel and stride `patch`, `Reshape` to `[N, dim, L]`, `Transpose`                                                                                                                                                                                                           | its parts                                                                                                                              |
+| `MultiScaleDeformableAttention`  | a `layer`: `Linear` offsets and weights, `Softmax`, `Split` of the levels, one `GridSample` per level, weighted `ReduceSum`                                                                                                                                                                         | its parts                                                                                                                              |
+| `GatedMLP`                       | a `layer`: `Linear` gate and up projections, the activation, `Mul`, `Linear` down projection                                                                                                                                                                                                        | its parts                                                                                                                              |
+| `TimestepEmbedding`              | a `layer`: `SinusoidalPositions` of the timesteps                                                                                                                                                                                                                                                   | its parts                                                                                                                              |
+| `Modulation`                     | a `layer`: `SiLU`, `Linear`, `Reshape`                                                                                                                                                                                                                                                              | its parts                                                                                                                              |
+| `Modulate`                       | a `layer`: `Add`, `Unsqueeze`, `Mul`, `Add`                                                                                                                                                                                                                                                         | its parts                                                                                                                              |
+| `MixtureOfExperts`               | a `layer`: router `Linear` (with its bias for `router_bias`), `Softmax` or `Sigmoid`, the selection bias, group-limited routing (`TopK`, `ReduceSum`, `Where`), `TopK`, `Where` of the kept gates, then every expert weighted by its gate (dense dispatch), plus the shared experts                 | its parts                                                                                                                              |
+| `SelectiveScan`                  | a `layer`: `scan` over the sequence axis (`Scan`) with the state `[N, D, S]` carried; `reverse` scans backwards                                                                                                                                                                                     | not exportable (`scan`)                                                                                                                |
+| `DeltaRule`                      | a `layer`: `scan` over the sequence axis (`Scan`) with the state `[N, H, K, V]` carried                                                                                                                                                                                                             | not exportable (`scan`)                                                                                                                |
+| `GatedLinearAttention`           | a `layer`: `scan` over the sequence axis (`Scan`) with the state `[N, H, K, V]` carried                                                                                                                                                                                                             | not exportable (`scan`)                                                                                                                |
+| `ScaledDotProductAttention`      | `Attention` (opset 23; decomposed for lower opsets). `kv_heads`, `scale` and `softcap` as `kv_num_heads`, `scale` and `softcap`. Decomposed with a `window` (ONNX has no sliding window) and with a `softcap` under `causal` or a `mask` (`Attention` caps after masking, SiNND before, as Gemma 2) | —                                                                                                                                      |
+| `RotaryEmbedding`                | `RotaryEmbedding` (opset 23; decomposed for lower opsets; `dim` as `rotary_embedding_dim`, left out for all features)                                                                                                                                                                               | —                                                                                                                                      |
+| `RotaryCache`                    | a `layer`: `Unsqueeze`, `Mul` by the constant frequencies, `Cos`, `Sin`                                                                                                                                                                                                                             | its parts                                                                                                                              |
+| `SinusoidalPositions`            | a `layer`: `Unsqueeze`, `Mul` by the constant frequencies, `Sin`, `Cos`, then `Concat` of the halves, or `Unsqueeze`, `Concat` and `Reshape` for `:interleaved`                                                                                                                                     | its parts                                                                                                                              |
+| `CausalMask`                     | `Trilu` of a `-inf` `ConstantOfShape` (decomposition), or `Constant` when the sizes are concrete                                                                                                                                                                                                    | `constant`                                                                                                                             |
+| `AlibiBias`                      | the slopes as `Constant`, times the distances from two `Range`s (decomposition)                                                                                                                                                                                                                     | —                                                                                                                                      |
+| `RelativePositionBuckets`        | a `layer`: `Max` and `Min` clamp the distances, `Add`, `Gather` from a `Constant` table of the buckets                                                                                                                                                                                              | its parts                                                                                                                              |
+| `RelativePositionBias`           | a `layer`: the distances from two `Range`s (`Unsqueeze`, `Sub`), `RelativePositionBuckets`, `Gather` from the weight, `Transpose`                                                                                                                                                                   | its parts                                                                                                                              |
+| `RelativeShift`                  | a `layer`: `Pad` of one column, `Reshape`, `Slice`, `Reshape`, `Slice` for `cols`                                                                                                                                                                                                                   | its parts                                                                                                                              |
+| `RNN`, `GRU`, `LSTM`             | `RNN`, `GRU`, `LSTM` (weights re-packed into ONNX gate order, one bias `B` from both biases; `layout=0`, so `x` and `Y` are transposed between `[N, T, ...]` and `[T, N, ...]`; the states get and lose the direction axis, `:bidirectional` ones by `Split` and `Concat` of their last dim)        | —                                                                                                                                      |
+| `RNNCell`, `GRUCell`, `LSTMCell` | —                                                                                                                                                                                                                                                                                                   | —                                                                                                                                      |
+| `DFT`                            | `DFT` (opset 20; decomposed for lower opsets), `length` and `axis` as scalar inputs; the importer also maps the `axis` attribute of opsets 17 to 19                                                                                                                                                 | —                                                                                                                                      |
+| `RFFT`                           | a `layer`: `Unsqueeze`, one-sided `DFT`, the two parts by indexing                                                                                                                                                                                                                                  | —                                                                                                                                      |
+| `IRFFT`                          | a `layer`: the bins weighted by 2 for their conjugates (`Range`, `Equal`, `Or`, `Where`, `Mul`), then the real part of the inverse `DFT` with `dft_length` (ONNX has no one-sided inverse)                                                                                                          | —                                                                                                                                      |
+| `STFT`                           | `STFT` (`hop` as `frame_step`, `length` as `frame_length`)                                                                                                                                                                                                                                          | —                                                                                                                                      |
+| `ISTFT`                          | a `layer`: `IRFFT` of the frames, `Mul` by the window, `ScatterND` with `reduction="add"` for the overlap-add of the frames and of the squared window, `Div`                                                                                                                                        | —                                                                                                                                      |
+| `SegmentReduce`                  | a `layer`: `ScatterND` with `reduction` into a constant tensor (`:mean` divides by the counts of a second one, `:max` and `:min` replace the infinity of empty segments with `Equal` and `Where`), between two `Transpose` for another `axis`                                                       | its parts                                                                                                                              |
+| `SegmentSoftmax`                 | a `layer`: `SegmentReduce` of the maximum, `Gather`, `Sub`, `Exp`, `SegmentReduce` of the sum, `Gather`, `Div`                                                                                                                                                                                      | its parts                                                                                                                              |
+| `SeriesDecomposition`            | a `layer`: `Pad` with `mode="edge"`, `Transpose`, `AveragePool`, `Transpose`, `Sub`                                                                                                                                                                                                                 | its parts                                                                                                                              |
+| `SeriesNorm`                     | a `layer`: `ReduceMean`, `Sub`, `Mul`, `ReduceMean`, `Add` and `Sqrt` (in the other order for `guard=:add`), `Div`                                                                                                                                                                                  | its parts                                                                                                                              |
+
+onnxruntime (up to 1.32) has no kernels for the opset 22 versions of
+`MaxRoiPool` and `RoiAlign`, so models with `RoiPool` or `RoiAlign` exported
+at opset 22 or 23 need `--opset 21` or lower to run there. The rows of `NonMaxSuppression`'s result
+are data dependent (`_`, spec §7).
+
+onnxruntime (up to 1.32) computes `DFT` and `STFT` in the type of the input.
+In `float`, lengths that are no powers of two have errors of about `2e-4` of
+the largest value at length 720.
+
+onnxruntime (up to 1.32) computes `ScatterND` with a `reduction` wrongly if
+indices repeat and it splits the updates between threads, as it does for large
+inputs. Models with `SegmentReduce`, `SegmentSoftmax` or `ISTFT` need a session
+with one thread there (`intra_op_num_threads = 1`).
+
+The random ops are run-time values (spec §6.5); `seed` becomes the ONNX `seed`
+attribute and is left out when absent. onnxruntime (up to 1.32) has no kernels
+for their opset 22 versions, so models with random ops exported at opset 22
+or 23 pass `onnx.checker` but need `--opset 21` or lower to run there.
 
 ### 4.4 Decomposition
 
-When a target has no direct operator (`—`), or the configured opset is too
-old, the exporter:
+When a target has no direct operator (`—`), the configured opset is too
+old, or the op's `@onnx_decompose_if` condition holds (§2.2), the exporter:
 
 1. uses the op's **body**, if the op is backed by a SiNND `layer` of the same
    name in `std/decomp/` (e.g. `LayerNorm` written with `Mean`, `Sub`,
@@ -460,7 +610,8 @@ sequence layers decompose into `scan` + cell, which needs ONNX.
 - Symbols become string attributes (`:same` → `"SAME_UPPER"` via
   `@onnx_attr` where ONNX names differ).
 - `pad=(p0, p1)` style values are expanded to the target's begin/end layout
-  (`pads=[p0, p1, p0, p1]` for ONNX).
+  (`pads=[p0, p1, p0, p1]` for ONNX). `pad=:same` gives `dilation * (kernel -
+  1)` per spatial dim, the begin rounded down; imports write the numbers.
 - Axis values are passed through, since SiNND and both targets use 0-based
   axes with negative indices counted from the end.
 
@@ -484,6 +635,7 @@ sequence layers decompose into `scan` + cell, which needs ONNX.
 | main graph                                                                                                                | `model` named after the graph (sanitized), or `Imported`                                                                 |
 | graph input that is not an initializer                                                                                    | tensor input, with shape from `TensorShapeProto`                                                                         |
 | initializer or graph input read only at the `param`/`state` slots of one op call (per the op's interop annotations, §2.2) | `param` or `state` of that call, with `@onnx_name`                                                                       |
+| initializers read only at the same `param`/`state` slots of several calls of one std op with equal hyper-parameters       | calls of one shared instance (spec §9.2) declared with `let` before the first call                                       |
 | other float initializer                                                                                                   | `param` of the model, `state` if the model metadata `sinnd.state:<name>` names it (§3.5)                                 |
 | other initializer (running statistics, lookup tables, ...)                                                                | `state` of the model                                                                                                     |
 | initializer read only as a static value (shapes, axes)                                                                    | folded into the value, no declaration                                                                                    |
@@ -491,13 +643,14 @@ sequence layers decompose into `scan` + cell, which needs ONNX.
 | node with a known op (§4)                                                                                                 | call of the SiNND op                                                                                                     |
 | node with an unknown op                                                                                                   | call of a generated `op` declaration, with signature inferred from the node's inputs, outputs and attributes (warning)   |
 | `Cast`, `CastLike`                                                                                                        | dropped (SiNND tensors have no element type)                                                                             |
-| model-local function                                                                                                      | `layer` (its inputs are tensor inputs, its attributes are not supported)                                                 |
+| model-local function                                                                                                      | `layer` (its inputs are tensor inputs, their shapes bind only the symbols its body uses; its attributes are not supported)                                                 |
 | `If`, `Scan`, `Loop`                                                                                                      | `cond`, `scan`, `while`                                                                                                  |
 | `dim_param`                                                                                                               | shape symbol (sanitized to an identifier)                                                                                |
 | `doc_string`                                                                                                              | docstring                                                                                                                |
 | `metadata_props` `sinnd.*`                                                                                                | the corresponding annotation; `sinnd.group` becomes a `group`                                                            |
 | element type                                                                                                              | kept as `@dtype` on model inputs other than `float`, dropped elsewhere                                                   |
 | initializer data                                                                                                          | dropped (SiNND has no weights), except where read as a static value                                                      |
+| external data (§3.4)                                                                                                      | read for tensors of at most 65536 values; a warning if it cannot be read, the tensor is then imported without values     |
 | names that are no identifiers or that member paths do not reproduce                                                       | sanitized names, with `@onnx_name` (§3.5)                                                                                |
 
 **Known ops.** A node maps to the first std op with its operator (`@onnx`)
@@ -512,7 +665,8 @@ Hyper-parameters equal to their defaults are left out.
 shapes, `Squeeze` axes, slice bounds, ...) must be known at import time:
 constants, small initializers and the run-time dim computations of §3.3
 (`Shape`, `Gather`, `Concat`, `int64` arithmetic) are computed with the
-symbolic dims of the known shapes. `Slice` with such bounds, then `Squeeze` of
+symbolic dims of the known shapes; `(a - a % b) / b` is read as `a ÷ b` and
+`-(-a ÷ b)` as `cdiv(a, b)`. `Slice` with such bounds, then `Squeeze` of
 single elements, is indexing (§4.1). Rules the annotations cannot express are
 read backwards: `ConstantOfShape(Shape(x))` filled with 0 or 1 is
 `zeros_like`/`ones_like` (§4.2), and `RNN`, `GRU` and `LSTM` with the
@@ -562,7 +716,14 @@ initializers or inputs that only the matched nodes read. Larger patterns are
 tried first, and passes repeat, so patterns that use raised ops (attention
 with `CausalMask`) match too. `All` and `Any` equal `Min` and `Max` up to
 element types; they are raised only between the casts the exporter writes
-(§2.3). Layers with loops (`Stack`) are not raised.
+(§2.3). Inside a pattern, the casts the exporter inserts between values the
+decomposition computes (§2.3) are skipped, and `const(v)` matches an ONNX
+`Constant` whose value equals `v`. If the
+nodes do not show the `axis` of the op (`DFT`), the default and every axis of
+its first input are compared. Layers with loops (`Stack`, `Inverse`) are not
+raised.
+`Rearrange` (spec §7.5) imports as the `Reshape` and `Permute` calls it is
+exported as.
 
 Rebinding (spec §6.2) makes imported code readable: a chain of single-use
 values is emitted as repeated bindings of one name (`x = ...`, `x = ...`)
@@ -591,7 +752,8 @@ it.
 Known limits of the SiNND importer for ONNX models of other tools: graph
 output names that are no identifiers are sanitized (`@onnx_name` does not
 apply to outputs), and layers imported from functions take the weights as
-tensor inputs, since function inputs carry no `param` information.
+tensor inputs, since function inputs carry no `param` information. Ops that
+need them as `param` (the normalizations) become generated ops there.
 
 ---
 
@@ -625,13 +787,14 @@ drops annotations.
 
 ## 8. Decisions
 
-| Topic         | Decision                                                                                   |
-|---------------|--------------------------------------------------------------------------------------------|
-| Element types | Tool-side dtype policy, plus optional `@dtype` hints on model inputs (§2.3)                |
-| ONNX baseline | Opset 23 by default. Lower opsets are configurable and decompose what they lack (§1, §4.4) |
-| ONNX weights  | `weights=inputs` by default: params become graph inputs (§3.4)                             |
-| NNEF weights  | `weights=zeros` by default (§3.4)                                                          |
-| Layers        | Inlined by default. Optional ONNX functions / NNEF fragments (§3.1)                        |
-| Checkpoints   | safetensors files or the initializers of an ONNX model, by ONNX name (§3.4)                |
+| Topic         | Decision                                                                                    |
+|---------------|---------------------------------------------------------------------------------------------|
+| Element types | Tool-side dtype policy, plus optional `@dtype` hints on model inputs (§2.3)                 |
+| ONNX baseline | Opset 23 by default. Lower opsets are configurable and decompose what they lack (§1, §4.4)  |
+| ONNX weights  | `weights=inputs` by default: params become graph inputs (§3.4)                              |
+| NNEF weights  | `weights=zeros` by default (§3.4)                                                           |
+| Layers        | Inlined by default. Optional ONNX functions / NNEF fragments (§3.1)                         |
+| Checkpoints   | safetensors files or the initializers of an ONNX model, by ONNX name (§3.4)                 |
+| Large models  | Initializers of at least 1 KiB optionally in an external data file next to the model (§3.4) |
 
 Open questions: none at the moment.

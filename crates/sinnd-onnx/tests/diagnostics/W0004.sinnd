@@ -1,5 +1,8 @@
 import std.nn
 
-model M(tokens: [N, T]) -> (y) {
+model M(tokens: [N, T], x: [N, 8], @dtype(:int64) step: [N]) -> (y, z, w) {
     y = Embedding(tokens, num=10, dim=4)
+    # interop §2.3: half a rounded number is no index, and only some layers expect integer steps
+    z = Gather(x, floor(x[0, :]) / 2, axis=1)
+    w = x .* Unsqueeze(step, axis=1)
 }

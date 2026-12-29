@@ -4,30 +4,66 @@ import std.nn
 # options: --opset 18
 
 model Convolutions(img: [N, 3, 16, 16], seq: [N, 3, 10], vol: [N, 2, 6, 6, 6]) -> (a, b, c, d, e, f, g, h) {
-    a = Conv2d(img, out=8, kernel=(3, 3), stride=(2, 2), pad=(1, 1))
-    b = Conv1d(seq, out=4, kernel=(3,), use_bias=false)
-    c = Conv3d(vol, out=2, kernel=(3, 3, 3), groups=2)
-    d = ConvTranspose2d(a, out=3, kernel=(2, 2), stride=(2, 2))
-    e = MaxPool2d(img, kernel=(2, 2))
-    f = AvgPool2d(img, kernel=(3, 3), stride=(2, 2), pad=(1, 1), ceil=true)
-    g = GlobalAvgPool2d(a)
+    a = Conv(img, out=8, kernel=(3, 3), stride=(2, 2), pad=(1, 1))
+    b = Conv(seq, out=4, kernel=(3,), use_bias=false)
+    c = Conv(vol, out=2, kernel=(3, 3, 3), groups=2)
+    d = ConvTranspose(a, out=3, kernel=(2, 2), stride=(2, 2))
+    e = MaxPool(img, kernel=(2, 2))
+    f = AvgPool(img, kernel=(3, 3), stride=(2, 2), pad=(1, 1), ceil=true)
+    g = GlobalAvgPool(a)
     h = Resize(Pad(img, pads=(0, 0, 1, 1, 0, 0, 1, 1), mode=:reflect), scale=(2, 2))
 }
 
-model Norms(x: [N, 8, 4, 4], t: [N, T, 8]) -> (bn, gn, ln, rn) {
-    bn = BatchNorm(x)
-    gn = GroupNorm(x, groups=2)
-    ln = LayerNorm(t)
-    rn = RMSNorm(t, eps=1e-6)
+model SamePadding(img: [N, 3, 16, 16], seq: [N, 3, 10], k: [4, 3, 3, 3]) -> (a, b, c, d, e, f, g) {
+    # `dilation * (kernel - 1)` zeros, the odd one at the end
+    a = Conv(img, out=4, kernel=3, pad=:same)
+    b = Conv(img, out=4, kernel=(4, 3), stride=2, dilation=2, pad=:same)
+    c = Conv(seq, out=2, kernel=4, pad=:same)
+    d = MaxPool(img, kernel=3, stride=1, pad=:same)
+    e = AvgPool(img, kernel=3, stride=2, pad=:same)
+    f = Convolve(img, k .* 2.0, pad=:same)
+    (g, _) = MaxPoolIndexed(img, kernel=2, stride=1, pad=:same)
 }
 
-model Activations(x: [N, 8]) -> (r, l, g, gt, s, sg, th, sm, ls, dr, sized) {
+model ChannelNorms(x: [N, 8, 4, 4], t: [N, T, 8]) -> (c, h, l, s, p, q, r) {
+    # a dim other than the last one is exported through the decomposition
+    c = LayerNorm(x, axis=1)
+    h = LayerNorm(x, axis=-2, eps=1e-6)
+    l = LayerNorm(t, axis=2)
+    # one operator without its bias input; without a scale it is the decomposition again
+    s = LayerNorm(t, use_bias=false)
+    p = LayerNorm(t, affine=false, eps=1e-6)
+    q = LayerNorm(x, axis=1, affine=false)
+    r = LayerNorm(x, axis=1, use_bias=false)
+}
+
+model Norms(x: [N, 8, 4, 4], t: [N, T, 8]) -> (bn, gn, inn, inn2, ln, rn, lrn, lrn2) {
+    bn = BatchNorm(x)
+    gn = GroupNorm(x, groups=2)
+    inn = InstanceNorm(x)
+    inn2 = InstanceNorm(x, eps=1e-3, affine=false)
+    ln = LayerNorm(t)
+    rn = RMSNorm(t, eps=1e-6)
+    lrn = LocalResponseNorm(x, size=5)
+    lrn2 = LocalResponseNorm(x, size=3, alpha=5e-4, beta=0.5, bias=2.0)
+}
+
+model Activations(x: [N, 8], img: [N, 4, 3, 3]) -> (r, l, pr, pr2, g, gt, q, s, sg, hs, hs2, hw, sp, mi, elu, th, sm, ls, dr, sized) {
     r = ReLU(x)
     l = LeakyReLU(x, slope=0.2)
+    pr = PReLU(x)
+    pr2 = PReLU(img)
     g = GELU(x)
     gt = GELU(x, approximate=:tanh)
+    q = QuickGELU(x)
     s = SiLU(x)
     sg = Sigmoid(x)
+    hs = HardSigmoid(x)
+    hs2 = HardSigmoid(x, alpha=0.2, beta=0.4)
+    hw = HardSwish(x)
+    sp = Softplus(x)
+    mi = Mish(x)
+    elu = ELU(x, alpha=0.5)
     th = Tanh(x)
     sm = Softmax(x)
     ls = LogSoftmax(x, axis=0)
@@ -35,16 +71,94 @@ model Activations(x: [N, 8]) -> (r, l, g, gt, s, sg, th, sm, ls, dr, sized) {
     sized = Resize(Reshape(x, [N, 1, 2, 4]), size=(4, 8), mode=:linear)
 }
 
+model UnitNorms(x: [N, 4, 6]) -> (m, i, a, p) {
+    m = L2Normalize(x)
+    i = L2Normalize(x; axis=1, eps=1e-6, guard=:inside)
+    a = L2Normalize(x; axis=1, eps=1e-6, guard=:add)
+    p = L2Normalize(x; eps=0.0)
+}
+
 model Embeddings(@dtype(:int64) tokens: [N, T]) -> (y, z) {
     y = Embedding(tokens, num=100, dim=8)
     z = Linear(Linear(y, out=4), out=2, use_bias=false)
 }
 
-model Attention(q: [N, T, 16], kv: [N, S, 16], mask: [T, S]) -> (a, b, c, m) {
+model Attention(q: [N, T, 16], kv: [N, S, 16], mask: [T, S]) -> (a, b, c, m, l) {
     a = ScaledDotProductAttention(q, kv, kv, heads=4)
     b = ScaledDotProductAttention(q, kv, kv, mask, heads=2, causal=true)
     c = MultiHeadAttention(q, kv, heads=4)
     m = CausalMask(T)
+    l = ScaledDotProductAttention(q, kv, kv, AlibiBias(heads=4, rows=T, cols=S), heads=4,
+                                  causal=true)
+}
+
+# the values come out of reshapes to run-time dims, whose shape needs a `value_info`
+model AttentionValues(x: [N, T, 16], starts: [K, N, T, 16]) -> (y, zs) {
+    v = Reshape(RMSNorm(Reshape(x, [N, T, 4, 4])), [N, T, 16])
+    y = ScaledDotProductAttention(x, x, v, heads=4)
+    zs = scan start in starts {
+        w = Reshape(Reshape(start, [N, T, 2, 8]) * 2.0, [N, T, 16])
+        z = ScaledDotProductAttention(start, w, v, heads=4)
+        yield ScaledDotProductAttention(z, x, w, heads=4)
+    }
+}
+
+model Rotary(x: [N, T, 16], positions: [N, T]) -> (a, b, c) {
+    (cos_cache, sin_cache) = RotaryCache(positions, dim=4)
+    a = RotaryEmbedding(x, cos_cache, sin_cache, heads=4)
+    b = RotaryEmbedding(x, cos_cache, sin_cache, heads=2, interleaved=true, dim=4)
+    (cos_wide, sin_wide) = RotaryCache(positions, dim=8, theta=500000.0)
+    c = RotaryEmbedding(x, cos_wide, sin_wide, heads=2)
+}
+
+model IntegerPositions(x: [N, T, 8], @dtype(:int64) positions: [N, T], @dtype(:int64) t: [N]) -> (a, b, e) {
+    # interop §2.3: casts of integers to a layer input with a float `@dtype` hint are not reported
+    (cos_cache, sin_cache) = RotaryCache(positions, dim=4)
+    a = RotaryEmbedding(x, cos_cache, sin_cache, heads=2)
+    (cos_steps, sin_steps) = RotaryCache(Expand(Unsqueeze(arange(T), axis=0), [N, T]), dim=4)
+    b = RotaryEmbedding(x, cos_steps, sin_steps, heads=2)
+    e = TimestepEmbedding(t, dim=6)
+}
+
+model Positions(x: [N, T, 8], times: [N, T], @dtype(:int64) steps: [N, T]) -> (a, b, c, d) {
+    a = x .+ SinusoidalPositions(arange(T), dim=8)
+    # relative positions T - 1 .. 1 - T, as in Transformer-XL
+    b = SinusoidalPositions(arange(-T, start=T - 1, step=-1), dim=6, order=:sin_cos)
+    c = SinusoidalPositions(times, dim=4, max_period=100.0, order=:cos_sin, shift=1.0)
+    d = SinusoidalPositions(steps, dim=2)
+}
+
+model GroupedAttention(q: [N, T, 16], kv: [N, S, 8], x: [N, T, 16]) -> (g, s, w, c, b, m) {
+    g = ScaledDotProductAttention(q, kv, kv, heads=4, kv_heads=2)
+    s = ScaledDotProductAttention(q, kv, kv, heads=4, kv_heads=2, scale=0.5, softcap=20.0)
+    w = ScaledDotProductAttention(x, x, x, heads=4, causal=true, window=3)
+    c = ScaledDotProductAttention(x, x, x, heads=2, causal=true, softcap=30.0)
+    b = ScaledDotProductAttention(x, x, x, heads=2, window=4)
+    m = MultiHeadAttention(x, heads=4, kv_heads=1, causal=true, use_bias=false)
+}
+
+model Alibi() -> (p, o) {
+    p = AlibiBias(heads=8, rows=3, cols=5)
+    o = AlibiBias(heads=6, rows=4)
+}
+
+model RelativeBias(q: [N, T, 16], kv: [N, S, 16], @dtype(:int64) left: [N, T]) -> (e, d, m) {
+    # small tables: an import keeps constants of up to 16 values as `const`
+    near = RelativePositionBias(heads=4, rows=T, buckets=8, max_distance=6)
+    e = ScaledDotProductAttention(q, q, q, mask=near, heads=4)
+    bias = RelativePositionBias(heads=4, rows=T, cols=S, buckets=4, max_distance=7,
+                                bidirectional=false)
+    d = ScaledDotProductAttention(q, kv, kv, mask=bias, heads=4)
+    # boxes as in LayoutLMv3
+    gaps = Unsqueeze(left, axis=1) .- Unsqueeze(left, axis=2)
+    m = Embedding(RelativePositionBuckets(gaps, buckets=6, max_distance=5), num=6, dim=2)
+}
+
+model RelativeScores(s: [N, 4, T, M], q: [N, 4, T, 8]) -> (c, f) {
+    c = RelativeShift(s)
+    # relative positions T - 1 .. 1 - T, as in Conformer
+    r = SinusoidalPositions(arange(-T, start=T - 1, step=-1), dim=8)
+    f = RelativeShift(q * r', cols=T)
 }
 
 model Recurrent(x: [N, T, 4], h0: [N, 6], c0: [N, 6]) -> (ys, h, gys, gh, lys, lh, lc) {
@@ -53,9 +167,164 @@ model Recurrent(x: [N, T, 4], h0: [N, 6], c0: [N, 6]) -> (ys, h, gys, gh, lys, l
     (lys, lh, lc) = LSTM(x, h0, c0, hidden=6, use_bias=false)
 }
 
+model RecurrentDirections(x: [N, T, 4], h0: [N, 12], c0: [N, 12]) -> (ys, h, gys, gh, lys, lh, lc, rys, rh, bys) {
+    (ys, h) = RNN(x, h0, hidden=6, direction=:bidirectional, act=:relu)
+    (gys, gh) = GRU(x, hidden=6, direction=:bidirectional, use_bias=false)
+    (lys, lh, lc) = LSTM(x, h0, c0, hidden=6, direction=:bidirectional)
+    (rys, rh) = GRU(x, hidden=5, direction=:reverse)
+    bys = LSTM(x, hidden=3, direction=:bidirectional).ys
+}
+
 model Cells(x: [N, 4], h: [N, 6], c: [N, 6]) -> (r, g, lh, lc, y) {
     r = RNNCell(x, h, hidden=6)
     g = GRUCell(x, h, hidden=6)
     (lh, lc) = LSTMCell(x, h, c, hidden=6)
     y = MLP(x)
+}
+
+model Experts(x: [N, T, 8]) -> (y, switch, swiglu, geglu, deepseek, qwen, oss) {
+    y = MixtureOfExperts(x, experts=4, k=2, expert=MLP(; hidden=16, act=ReLU))
+    switch = MixtureOfExperts(x, experts=3, k=1, normalize=false)
+    swiglu = GatedMLP(x, hidden=12)
+    deepseek = MixtureOfExperts(x, experts=8, k=2, expert=GatedMLP(; hidden=4), gate=:sigmoid,
+                                scaling=2.5, selection_bias=true, groups=4, top_groups=2,
+                                shared=GatedMLP(; hidden=8))
+    qwen = MixtureOfExperts(x, experts=4, k=2, expert=GatedMLP(; hidden=4), normalize=false,
+                            shared=GatedMLP(; hidden=6), shared_gate=true)
+    geglu = MixtureOfExperts(x, experts=2, k=1,
+                             expert=GatedMLP(; hidden=6, act=GELU, use_bias=true))
+    oss = MixtureOfExperts(x, experts=3, k=2, expert=GatedMLP(; hidden=4), router_bias=true)
+}
+
+model ComputedKernels(img: [N, 4, 8, 8], k: [6, 2, 3, 3], bias: [6]) -> (a, b, t, u, v) {
+    a = Convolve(img, k * 2.0, bias, pad=(1, 1), groups=2)
+    b = Convolve(img, Reshape(k, [3, 4, 3, 3]), stride=(2, 2), dilation=(2, 2))
+    u = ConvolveTranspose(img, Reshape(k, [4, 3, 3, 3]) * 2.0, bias[0:3], stride=2, pad=1,
+                          out_pad=1)
+    v = ConvolveTranspose(img, Reshape(k, [4, 9, 1, 3]), stride=(2, 1), groups=2)
+    t = PatchEmbed(img, dim=8, patch=4)
+}
+
+model Deformable(img: [N, 4, 8, 8], offset: [N, 18, 8, 8], mask: [N, 9, 8, 8], shifts: [N, 16, 4, 4])
+    -> (d, g) {
+    d = DeformConv(img, offset, sigmoid(mask), out=6, kernel=(3, 3), pad=(1, 1))
+    g = DeformConv(img, shifts, out=4, kernel=(2, 2), stride=(2, 2), groups=2, offset_groups=2,
+                     use_bias=false)
+}
+
+model Sampling(img: [N, 4, 6, 8], grid: [N, 3, 5, 2], query: [N, 5, 16], points: [N, 5, 2, 2],
+               boxes: [N, 5, 2, 4], memory: [N, 32, 16])
+    -> (s, b, a, r) {
+    s = GridSample(img, grid)
+    b = GridSample(img, grid, padding=:border, align_corners=true)
+    a = MultiScaleDeformableAttention(query, points, memory, levels=((4, 6), (2, 4)), heads=4,
+                                      points=2)
+    r = MultiScaleDeformableAttention(query, boxes, memory, levels=((4, 6), (2, 4)), heads=2)
+}
+
+model StateSpace(u: [N, 5, 6], delta: [N, 5, 6], A: [6, 4], B: [N, 5, 4], C: [N, 5, 4])
+    -> (y, r) {
+    y = SelectiveScan(u, delta, A, B, C)
+    r = SelectiveScan(u, delta, A, B, C, reverse=true)
+}
+
+model LinearRecurrences(q: [N, 5, 2, 4], k: [N, 5, 2, 4], v: [N, 5, 2, 3], beta: [N, 5, 2],
+                        g: [N, 5, 2, 1], gk: [N, 5, 2, 4])
+    -> (delta, gated, kimi, linear, retnet, gla) {
+    delta = DeltaRule(q, k, v, beta)
+    gated = DeltaRule(q, k, v, beta, g)
+    kimi = DeltaRule(q, k, v, beta, gk)
+    linear = GatedLinearAttention(q, k, v)
+    retnet = GatedLinearAttention(q, k, v, g)
+    gla = GatedLinearAttention(q, k, v, gk)
+}
+
+model Detection(img: [N, 8, 16, 16], boxes: [R, 4], @dtype(:int64) image: [R], anchors: [N, K, 4],
+                scores: [N, 3, K]) -> (p, a, m, keep, kept) {
+    # rows of `RoiPool` start with the batch index, which must be valid
+    p = RoiPool(img, Concat(zeros_like(boxes[:, 0:1]), boxes, axis=1), size=(2, 2), scale=0.5)
+    a = RoiAlign(img, boxes, image, size=(3, 3), scale=0.25, samples=2)
+    m = RoiAlign(img, boxes, image, size=(2, 2), mode=:max, coordinates=:output_half_pixel)
+    keep = NonMaxSuppression(anchors, scores, max_boxes=10, iou_threshold=0.5)
+    kept = NonMaxSuppression(anchors, scores, max_boxes=5, iou_threshold=0.7, score_threshold=0.05,
+                             center=true)
+}
+
+model Unpooling(img: [N, 3, 9, 8]) -> (p, u, v, r, a, f, s, t) {
+    (p, where) = MaxPoolIndexed(img, kernel=(2, 2), ceil=true)
+    u = MaxUnpool(p, where, size=(9, 8))
+    (q, at) = MaxPoolIndexed(img, kernel=(3, 2), stride=(2, 2), pad=(1, 0))
+    v = MaxUnpool(q * 2.0, at, size=(9, 8))
+    r = Resize(img, size=(5, 5), mode=:linear, coordinates=:align_corners)
+    a = Resize(img, scale=(2, 2), coordinates=:asymmetric)
+    f = Resize(img, scale=(2.5, 1.5), mode=:cubic)
+    s = Resize(img, size=(5, 8), mode=:cubic, antialias=true)
+    t = Resize(img, size=(4, 3), mode=:linear, antialias=true)
+}
+
+model Diffusion(img: [N, 8, 4, 6], t: [N], c: [N, 5], tokens: [N, L, 4]) -> (s, u, e, d, m) {
+    s = PixelShuffle(img, factor=2)
+    u = PixelUnshuffle(s, factor=2)
+    e = TimestepEmbedding(t, dim=6)
+    d = TimestepEmbedding(t, dim=8, max_period=100.0, order=:sin_cos, shift=1.0)
+    chunks = Modulation(c, dim=4, chunks=3)
+    m = Modulate(tokens, chunks[:, 0], chunks[:, 1]) .* chunks[:, 2:3]
+}
+
+model SparseConv(@dtype(:int64) coords: [P, 3], x: [P, 4]) -> (y, z) {
+    neighbors = VoxelNeighbors(coords)
+    y = SubmanifoldConv3d(x, neighbors, out=8)
+    z = SubmanifoldConv3d(x, VoxelNeighbors(coords, kernel=5), out=2, kernel=5, use_bias=false)
+}
+
+model Volumes(vol: [N, 2, 7, 8, 9], seq: [N, 3, 10]) -> (a, m, p, r, s, t, g, c) {
+    a = Conv(vol, out=4, kernel=(3, 1, 1), stride=(1, 2, 2), pad=(1, 0, 0, 1, 1, 1))
+    m = MaxPool(a, kernel=(1, 3, 3), stride=(1, 2, 2), pad=(0, 0, 0, 0, 1, 1))
+    p = AvgPool(vol, kernel=2, ceil=true)
+    r = Resize(vol, scale=(1, 2, 2), mode=:linear)
+    s = Resize(vol, size=4, mode=:nearest)
+    t = ConvTranspose(p, out=2, kernel=2, stride=2)
+    g = GlobalAvgPool(vol)
+    c = Conv(seq, out=2, kernel=3, pad=(2, 0))
+}
+
+model Fourier(x: [N, T, 12], z: [N, 10, 2]) -> (all, half, back, long, cut, first, y, low) {
+    all = DFT(z)
+    half = DFT(Unsqueeze(x, axis=-1), axis=1, onesided=true)
+    back = DFT(all, inverse=true)
+    long = DFT(z, axis=1, length=16)
+    cut = DFT(Unsqueeze(x, axis=-1), length=7, onesided=true)
+    first = DFT(z, axis=0)
+    (re, im) = RFFT(x, axis=1)
+    y = IRFFT(re, im, axis=1, length=T)
+    (a, b) = RFFT(x, length=20)
+    low = IRFFT(a[..., 0:4], b[..., 0:4], length=15)
+}
+
+model Spectrogram(x: [N, 40], z: [N, 40, 2]) -> (s, plain, both, y, u) {
+    window = 0.5 - 0.5 * cos(arange(16, step=1.0) * (6.283185307179586 / 16))
+    s = STFT(Unsqueeze(Pad(x, pads=(0, 8, 0, 8), mode=:reflect), axis=-1), window, hop=4)
+    plain = STFT(Unsqueeze(x, axis=-1), hop=5, length=10)
+    both = STFT(z, window, hop=3, onesided=false)
+    y = ISTFT(s[..., 0], s[..., 1], window, hop=4)
+    u = ISTFT(plain[..., 0], plain[..., 1], ones([10]), hop=5, center=false)
+}
+
+model Segments(x: [E, 3], b: [N, 2, E], s: [E], h: [V, 4], @dtype(:int64) at: [E])
+    -> (add, mean, top, low, product, soft, one) {
+    add = SegmentReduce(Gather(h, at), at, size=V)
+    mean = SegmentReduce(b, at, size=V, axis=-1, reduction=:mean)
+    top = SegmentReduce(x, at, size=V, reduction=:max)
+    low = SegmentReduce(s, at, size=6, reduction=:min)
+    product = SegmentReduce(x, at, size=V, reduction=:mul)
+    soft = SegmentSoftmax(b, at, size=V, axis=2)
+    one = SegmentSoftmax(s, at, size=V)
+}
+
+model Forecast(x: [N, T, 7], z: [N, 3, 24]) -> (forecast, s, t, w, m, d) {
+    (scaled, mean, std) = SeriesNorm(x)
+    (seasonal, trend) = SeriesDecomposition(scaled, window=5)
+    forecast = (seasonal + trend) .* std .+ mean
+    (s, t) = SeriesDecomposition(x, window=4)
+    (w, m, d) = SeriesNorm(z, axis=-1, eps=1e-3, guard=:add)
 }

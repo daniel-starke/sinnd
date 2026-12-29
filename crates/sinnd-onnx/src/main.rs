@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 use sinnd::modules::SourceLoader;
+use sinnd_cli::files::read_input_range;
 use sinnd_cli::{FileSystemLoader, Host, IoError, read_input, write_output};
 use sinnd_onnx::run;
 use std::io::Write;
@@ -23,6 +24,10 @@ impl Host for FileSystem {
 
 	fn loader(&mut self) -> &mut dyn SourceLoader {
 		&mut self.loader
+	}
+
+	fn read_range(&mut self, path: &str, offset: u64, length: u64) -> Result<Vec<u8>, IoError> {
+		read_input_range(path, offset, length)
 	}
 }
 

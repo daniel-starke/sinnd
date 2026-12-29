@@ -4,7 +4,11 @@
 //! `target/verify-onnx`), and checks them with a local Python that has `onnx` and `onnxruntime`:
 //! every model must pass `onnx.checker` with `full_check` and run in onnxruntime on random
 //! inputs, and the variants of a model must compute the same outputs from the same inputs (the
-//! parameters are graph inputs, so they are fed alike). Development check only.
+//! parameters are graph inputs, so they are fed alike). Models with random ops only pass
+//! `onnx.checker`: onnxruntime lacks their opset 22 kernels and their outputs differ per run.
+//! Models with `MaxRoiPool` or `RoiAlign`, whose opset 22 kernels onnxruntime lacks too, only run at
+//! opset 18.
+//! Development check only.
 
 use crate::font::workspace_root;
 use sinnd::modules::SourceLoader;
@@ -33,14 +37,46 @@ def feeds_of(session, seed):
         # symbolic dims are 4, so exact divisions such as `D / 2` work
         shape = [dim if isinstance(dim, int) else 4 for dim in value.shape]
         dtype = TYPES[value.type]
-        if dtype in (np.int64, np.int32, np.bool_):
-            feeds[value.name] = rng.integers(0, 3 if dtype != np.bool_ else 2, size=shape).astype(dtype)
+        if dtype == np.bool_:
+            feeds[value.name] = rng.integers(0, 2, size=shape).astype(dtype)
+        elif dtype in (np.int64, np.int32):
+            # 1 or 2: valid indices into small axes, and never zero, so integer divisors such as
+            # those of `Div` and `Mod` do not fail in onnxruntime
+            feeds[value.name] = rng.integers(1, 3, size=shape).astype(dtype)
         else:
             feeds[value.name] = rng.standard_normal(shape).astype(dtype)
     return feeds
 
+# onnxruntime (1.32) has no kernels for the opset 22 versions of the random ops, and random
+# outputs cannot be compared between variants, so these models are only checked
+RANDOM_OPS = {"RandomUniform", "RandomNormal", "RandomUniformLike", "RandomNormalLike"}
+
+# onnxruntime (1.32) has no kernels for the opset 22 versions of these ops, so their models only
+# run at lower opsets (the `--opset 18` variant)
+OLD_KERNEL_OPS = {"MaxRoiPool", "RoiAlign"}
+
+def opset_of(model):
+    return next((entry.version for entry in model.opset_import if entry.domain in ("", "ai.onnx")), 1)
+
+def op_types(model):
+    graphs = [model.graph]
+    types = set()
+    while graphs:
+        graph = graphs.pop()
+        for node in graph.node:
+            types.add(node.op_type)
+            for attribute in node.attribute:
+                if attribute.HasField("g"):
+                    graphs.append(attribute.g)
+                graphs.extend(attribute.graphs)
+    for function in model.functions:
+        types.update(node.op_type for node in function.node)
+    return types
+
 failures = 0
 models = 0
+skipped = 0
+old_kernels = 0
 for seed, line in enumerate(open(sys.argv[1], encoding="utf-8")):
     name, *paths = line.rstrip("\n").split("\t")
     feeds = None
@@ -48,7 +84,14 @@ for seed, line in enumerate(open(sys.argv[1], encoding="utf-8")):
     for path in paths:
         models += 1
         try:
-            onnx.checker.check_model(onnx.load(path), full_check=True)
+            model = onnx.load(path)
+            onnx.checker.check_model(model, full_check=True)
+            if op_types(model) & RANDOM_OPS:
+                skipped += 1
+                continue
+            if op_types(model) & OLD_KERNEL_OPS and opset_of(model) >= 22:
+                old_kernels += 1
+                continue
             session = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
             if feeds is None:
                 feeds = feeds_of(session, seed)
@@ -66,6 +109,10 @@ for seed, line in enumerate(open(sys.argv[1], encoding="utf-8")):
             if not same:
                 print(f"verify-onnx: {path}: output {index} differs from {reference[0]}")
                 failures += 1
+if skipped:
+    print(f"verify-onnx: {skipped} models with random ops only checked with onnx.checker")
+if old_kernels:
+    print(f"verify-onnx: {old_kernels} models with ops onnxruntime runs only below opset 22 only checked with onnx.checker")
 print(f"verify-onnx: {models} models checked, {failures} failures")
 sys.exit(1 if failures else 0)
 "#;

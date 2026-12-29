@@ -1,0 +1,198 @@
+model GraphIsomorphismNetwork
+  doc "\n    Scores the classes of `G` graphs, here the molecules of MUTAG. `x` marks the kind of every atom, the edges\n    hold both directions of every bond. The readouts of all layers, with the input as the first one, are\n    scored alone and added (Eq. 4.2). Social networks take the mean as `readout`.\n    "
+  hparam features = 7
+  hparam hidden = 16
+  hparam classes = 2
+  hparam layers = 5
+  hparam dropout = 0.5
+  hparam learn_eps = false
+  hparam pooling = :add
+  hparam readout = :add
+  input GraphIsomorphismNetwork/x: [V, 7]
+  input GraphIsomorphismNetwork/src: [E] @dtype(:int64)
+  input GraphIsomorphismNetwork/dst: [E] @dtype(:int64)
+  input GraphIsomorphismNetwork/nodes: [G] @dtype(:int64)
+  layer GraphIsomorphismNetwork/GraphOfNode = GraphOfNode(nodes=GraphIsomorphismNetwork/nodes; size=V) -> GraphIsomorphismNetwork/GraphOfNode/graph
+    op GraphIsomorphismNetwork/GraphOfNode/ends = CumSum(x=GraphIsomorphismNetwork/nodes; axis=0, exclusive=false, reverse=false) -> GraphIsomorphismNetwork/GraphOfNode/ends: [G]
+    op GraphIsomorphismNetwork/GraphOfNode/arange = arange(; stop=V, start=0, step=1) -> GraphIsomorphismNetwork/GraphOfNode/arange: [V]
+    op GraphIsomorphismNetwork/GraphOfNode/Unsqueeze = Unsqueeze(x=GraphIsomorphismNetwork/GraphOfNode/arange; axis=1) -> GraphIsomorphismNetwork/GraphOfNode/Unsqueeze: [V, 1]
+    op GraphIsomorphismNetwork/GraphOfNode/Unsqueeze#2 = Unsqueeze(x=GraphIsomorphismNetwork/GraphOfNode/ends; axis=0) -> GraphIsomorphismNetwork/GraphOfNode/Unsqueeze#2: [1, G]
+    op GraphIsomorphismNetwork/GraphOfNode/GreaterEqual = GreaterEqual ".>="(a=GraphIsomorphismNetwork/GraphOfNode/Unsqueeze, b=GraphIsomorphismNetwork/GraphOfNode/Unsqueeze#2) -> GraphIsomorphismNetwork/GraphOfNode/GreaterEqual: [V, G]
+    const GraphIsomorphismNetwork/GraphOfNode/Const = 1 -> GraphIsomorphismNetwork/GraphOfNode/Const: []
+    const GraphIsomorphismNetwork/GraphOfNode/Const#2 = 0 -> GraphIsomorphismNetwork/GraphOfNode/Const#2: []
+    op GraphIsomorphismNetwork/GraphOfNode/Where = Where(condition=GraphIsomorphismNetwork/GraphOfNode/GreaterEqual, a=GraphIsomorphismNetwork/GraphOfNode/Const, b=GraphIsomorphismNetwork/GraphOfNode/Const#2) -> GraphIsomorphismNetwork/GraphOfNode/Where: [V, G]
+    op GraphIsomorphismNetwork/GraphOfNode/graph = Sum(x=GraphIsomorphismNetwork/GraphOfNode/Where; axes=(1,), keepdims=false) -> GraphIsomorphismNetwork/GraphOfNode/graph: [V]
+  layer GraphIsomorphismNetwork/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/x, index=GraphIsomorphismNetwork/GraphOfNode/graph; size=G, axis=0, reduction=:add) -> GraphIsomorphismNetwork/SegmentReduce/y
+    op GraphIsomorphismNetwork/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/GraphOfNode/graph; axis=1) -> GraphIsomorphismNetwork/SegmentReduce/at: [V, 1]
+    op GraphIsomorphismNetwork/SegmentReduce/zeros = zeros(; shape=[G, 7]) -> GraphIsomorphismNetwork/SegmentReduce/zeros: [G, 7]
+    op GraphIsomorphismNetwork/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/SegmentReduce/at, updates=GraphIsomorphismNetwork/x; reduction=:add) -> GraphIsomorphismNetwork/SegmentReduce/y: [G, 7]
+  param Linear.weight -> GraphIsomorphismNetwork/Linear/weight: [7, 2]
+  param Linear.bias -> GraphIsomorphismNetwork/Linear/bias: [2]
+  op GraphIsomorphismNetwork/Linear = Linear(x=GraphIsomorphismNetwork/SegmentReduce/y; out=2, use_bias=true) params(weight=GraphIsomorphismNetwork/Linear/weight, bias=GraphIsomorphismNetwork/Linear/bias) -> GraphIsomorphismNetwork/Linear: [G, 2]
+  op GraphIsomorphismNetwork/scores = Dropout(x=GraphIsomorphismNetwork/Linear; p=0.5) -> GraphIsomorphismNetwork/scores: [G, 2]
+  for GraphIsomorphismNetwork/for × 4
+    iteration GraphIsomorphismNetwork/for[0]
+      layer GraphIsomorphismNetwork/for[0]/GINConvolution = GINConvolution(x=GraphIsomorphismNetwork/x, src=GraphIsomorphismNetwork/src, dst=GraphIsomorphismNetwork/dst; hidden=16, learn_eps=false, pooling=:add) -> GraphIsomorphismNetwork/for[0]/GINConvolution/y
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/Gather = Gather(x=GraphIsomorphismNetwork/x, indices=GraphIsomorphismNetwork/src; axis=0) -> GraphIsomorphismNetwork/for[0]/GINConvolution/Gather: [E, 7]
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/messages = Concat(xs=GraphIsomorphismNetwork/for[0]/GINConvolution/Gather, xs=GraphIsomorphismNetwork/x; axis=0) -> GraphIsomorphismNetwork/for[0]/GINConvolution/messages: [E + V, 7]
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/arange = arange(; stop=V, start=0, step=1) -> GraphIsomorphismNetwork/for[0]/GINConvolution/arange: [V]
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/Concat = Concat(xs=GraphIsomorphismNetwork/dst, xs=GraphIsomorphismNetwork/for[0]/GINConvolution/arange; axis=0) -> GraphIsomorphismNetwork/for[0]/GINConvolution/Concat: [E + V]
+        layer GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[0]/GINConvolution/messages, index=GraphIsomorphismNetwork/for[0]/GINConvolution/Concat; size=V, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/y
+          op GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/for[0]/GINConvolution/Concat; axis=1) -> GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/at: [E + V, 1]
+          op GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/zeros = zeros(; shape=[V, 7]) -> GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/zeros: [V, 7]
+          op GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[0]/GINConvolution/messages; reduction=:add) -> GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/y: [V, 7]
+        param for[0]/GINConvolution/Linear.weight -> GraphIsomorphismNetwork/for[0]/GINConvolution/Linear/weight: [7, 16]
+        param for[0]/GINConvolution/Linear.bias -> GraphIsomorphismNetwork/for[0]/GINConvolution/Linear/bias: [16]
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/Linear = Linear(x=GraphIsomorphismNetwork/for[0]/GINConvolution/SegmentReduce/y; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[0]/GINConvolution/Linear/weight, bias=GraphIsomorphismNetwork/for[0]/GINConvolution/Linear/bias) -> GraphIsomorphismNetwork/for[0]/GINConvolution/Linear: [V, 16]
+        param for[0]/GINConvolution/BatchNorm.scale -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/scale: [16]
+        param for[0]/GINConvolution/BatchNorm.bias -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/bias: [16]
+        state for[0]/GINConvolution/BatchNorm.mean -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/mean: [16]
+          doc "Running mean."
+        state for[0]/GINConvolution/BatchNorm.var -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm = BatchNorm(x=GraphIsomorphismNetwork/for[0]/GINConvolution/Linear; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/scale, bias=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/bias, mean=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/mean, var=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm/var) -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm: [V, 16]
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/h = ReLU(x=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm) -> GraphIsomorphismNetwork/for[0]/GINConvolution/h: [V, 16]
+        param for[0]/GINConvolution/Linear#2.weight -> GraphIsomorphismNetwork/for[0]/GINConvolution/Linear#2/weight: [16, 16]
+        param for[0]/GINConvolution/Linear#2.bias -> GraphIsomorphismNetwork/for[0]/GINConvolution/Linear#2/bias: [16]
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/Linear#2 = Linear(x=GraphIsomorphismNetwork/for[0]/GINConvolution/h; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[0]/GINConvolution/Linear#2/weight, bias=GraphIsomorphismNetwork/for[0]/GINConvolution/Linear#2/bias) -> GraphIsomorphismNetwork/for[0]/GINConvolution/Linear#2: [V, 16]
+        param for[0]/GINConvolution/BatchNorm#2.scale -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/scale: [16]
+        param for[0]/GINConvolution/BatchNorm#2.bias -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/bias: [16]
+        state for[0]/GINConvolution/BatchNorm#2.mean -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/mean: [16]
+          doc "Running mean."
+        state for[0]/GINConvolution/BatchNorm#2.var -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2 = BatchNorm(x=GraphIsomorphismNetwork/for[0]/GINConvolution/Linear#2; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/scale, bias=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/bias, mean=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/mean, var=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2/var) -> GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2: [V, 16]
+        op GraphIsomorphismNetwork/for[0]/GINConvolution/y = ReLU(x=GraphIsomorphismNetwork/for[0]/GINConvolution/BatchNorm#2) -> GraphIsomorphismNetwork/for[0]/GINConvolution/y: [V, 16]
+      layer GraphIsomorphismNetwork/for[0]/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[0]/GINConvolution/y, index=GraphIsomorphismNetwork/GraphOfNode/graph; size=G, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[0]/SegmentReduce/y
+        op GraphIsomorphismNetwork/for[0]/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/GraphOfNode/graph; axis=1) -> GraphIsomorphismNetwork/for[0]/SegmentReduce/at: [V, 1]
+        op GraphIsomorphismNetwork/for[0]/SegmentReduce/zeros = zeros(; shape=[G, 16]) -> GraphIsomorphismNetwork/for[0]/SegmentReduce/zeros: [G, 16]
+        op GraphIsomorphismNetwork/for[0]/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[0]/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[0]/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[0]/GINConvolution/y; reduction=:add) -> GraphIsomorphismNetwork/for[0]/SegmentReduce/y: [G, 16]
+      param for[0]/Linear.weight -> GraphIsomorphismNetwork/for[0]/Linear/weight: [16, 2]
+      param for[0]/Linear.bias -> GraphIsomorphismNetwork/for[0]/Linear/bias: [2]
+      op GraphIsomorphismNetwork/for[0]/Linear = Linear(x=GraphIsomorphismNetwork/for[0]/SegmentReduce/y; out=2, use_bias=true) params(weight=GraphIsomorphismNetwork/for[0]/Linear/weight, bias=GraphIsomorphismNetwork/for[0]/Linear/bias) -> GraphIsomorphismNetwork/for[0]/Linear: [G, 2]
+      op GraphIsomorphismNetwork/for[0]/Dropout = Dropout(x=GraphIsomorphismNetwork/for[0]/Linear; p=0.5) -> GraphIsomorphismNetwork/for[0]/Dropout: [G, 2]
+      op GraphIsomorphismNetwork/for[0]/scores = Add "+"(a=GraphIsomorphismNetwork/scores, b=GraphIsomorphismNetwork/for[0]/Dropout) -> GraphIsomorphismNetwork/for[0]/scores: [G, 2]
+    iteration GraphIsomorphismNetwork/for[1]
+      layer GraphIsomorphismNetwork/for[1]/GINConvolution = GINConvolution(x=GraphIsomorphismNetwork/for[0]/GINConvolution/y, src=GraphIsomorphismNetwork/src, dst=GraphIsomorphismNetwork/dst; hidden=16, learn_eps=false, pooling=:add) -> GraphIsomorphismNetwork/for[1]/GINConvolution/y
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/Gather = Gather(x=GraphIsomorphismNetwork/for[0]/GINConvolution/y, indices=GraphIsomorphismNetwork/src; axis=0) -> GraphIsomorphismNetwork/for[1]/GINConvolution/Gather: [E, 16]
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/messages = Concat(xs=GraphIsomorphismNetwork/for[1]/GINConvolution/Gather, xs=GraphIsomorphismNetwork/for[0]/GINConvolution/y; axis=0) -> GraphIsomorphismNetwork/for[1]/GINConvolution/messages: [E + V, 16]
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/arange = arange(; stop=V, start=0, step=1) -> GraphIsomorphismNetwork/for[1]/GINConvolution/arange: [V]
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/Concat = Concat(xs=GraphIsomorphismNetwork/dst, xs=GraphIsomorphismNetwork/for[1]/GINConvolution/arange; axis=0) -> GraphIsomorphismNetwork/for[1]/GINConvolution/Concat: [E + V]
+        layer GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[1]/GINConvolution/messages, index=GraphIsomorphismNetwork/for[1]/GINConvolution/Concat; size=V, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/y
+          op GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/for[1]/GINConvolution/Concat; axis=1) -> GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/at: [E + V, 1]
+          op GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/zeros = zeros(; shape=[V, 16]) -> GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/zeros: [V, 16]
+          op GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[1]/GINConvolution/messages; reduction=:add) -> GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/y: [V, 16]
+        param for[1]/GINConvolution/Linear.weight -> GraphIsomorphismNetwork/for[1]/GINConvolution/Linear/weight: [16, 16]
+        param for[1]/GINConvolution/Linear.bias -> GraphIsomorphismNetwork/for[1]/GINConvolution/Linear/bias: [16]
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/Linear = Linear(x=GraphIsomorphismNetwork/for[1]/GINConvolution/SegmentReduce/y; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[1]/GINConvolution/Linear/weight, bias=GraphIsomorphismNetwork/for[1]/GINConvolution/Linear/bias) -> GraphIsomorphismNetwork/for[1]/GINConvolution/Linear: [V, 16]
+        param for[1]/GINConvolution/BatchNorm.scale -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/scale: [16]
+        param for[1]/GINConvolution/BatchNorm.bias -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/bias: [16]
+        state for[1]/GINConvolution/BatchNorm.mean -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/mean: [16]
+          doc "Running mean."
+        state for[1]/GINConvolution/BatchNorm.var -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm = BatchNorm(x=GraphIsomorphismNetwork/for[1]/GINConvolution/Linear; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/scale, bias=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/bias, mean=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/mean, var=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm/var) -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm: [V, 16]
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/h = ReLU(x=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm) -> GraphIsomorphismNetwork/for[1]/GINConvolution/h: [V, 16]
+        param for[1]/GINConvolution/Linear#2.weight -> GraphIsomorphismNetwork/for[1]/GINConvolution/Linear#2/weight: [16, 16]
+        param for[1]/GINConvolution/Linear#2.bias -> GraphIsomorphismNetwork/for[1]/GINConvolution/Linear#2/bias: [16]
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/Linear#2 = Linear(x=GraphIsomorphismNetwork/for[1]/GINConvolution/h; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[1]/GINConvolution/Linear#2/weight, bias=GraphIsomorphismNetwork/for[1]/GINConvolution/Linear#2/bias) -> GraphIsomorphismNetwork/for[1]/GINConvolution/Linear#2: [V, 16]
+        param for[1]/GINConvolution/BatchNorm#2.scale -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/scale: [16]
+        param for[1]/GINConvolution/BatchNorm#2.bias -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/bias: [16]
+        state for[1]/GINConvolution/BatchNorm#2.mean -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/mean: [16]
+          doc "Running mean."
+        state for[1]/GINConvolution/BatchNorm#2.var -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2 = BatchNorm(x=GraphIsomorphismNetwork/for[1]/GINConvolution/Linear#2; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/scale, bias=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/bias, mean=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/mean, var=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2/var) -> GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2: [V, 16]
+        op GraphIsomorphismNetwork/for[1]/GINConvolution/y = ReLU(x=GraphIsomorphismNetwork/for[1]/GINConvolution/BatchNorm#2) -> GraphIsomorphismNetwork/for[1]/GINConvolution/y: [V, 16]
+      layer GraphIsomorphismNetwork/for[1]/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[1]/GINConvolution/y, index=GraphIsomorphismNetwork/GraphOfNode/graph; size=G, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[1]/SegmentReduce/y
+        op GraphIsomorphismNetwork/for[1]/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/GraphOfNode/graph; axis=1) -> GraphIsomorphismNetwork/for[1]/SegmentReduce/at: [V, 1]
+        op GraphIsomorphismNetwork/for[1]/SegmentReduce/zeros = zeros(; shape=[G, 16]) -> GraphIsomorphismNetwork/for[1]/SegmentReduce/zeros: [G, 16]
+        op GraphIsomorphismNetwork/for[1]/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[1]/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[1]/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[1]/GINConvolution/y; reduction=:add) -> GraphIsomorphismNetwork/for[1]/SegmentReduce/y: [G, 16]
+      param for[1]/Linear.weight -> GraphIsomorphismNetwork/for[1]/Linear/weight: [16, 2]
+      param for[1]/Linear.bias -> GraphIsomorphismNetwork/for[1]/Linear/bias: [2]
+      op GraphIsomorphismNetwork/for[1]/Linear = Linear(x=GraphIsomorphismNetwork/for[1]/SegmentReduce/y; out=2, use_bias=true) params(weight=GraphIsomorphismNetwork/for[1]/Linear/weight, bias=GraphIsomorphismNetwork/for[1]/Linear/bias) -> GraphIsomorphismNetwork/for[1]/Linear: [G, 2]
+      op GraphIsomorphismNetwork/for[1]/Dropout = Dropout(x=GraphIsomorphismNetwork/for[1]/Linear; p=0.5) -> GraphIsomorphismNetwork/for[1]/Dropout: [G, 2]
+      op GraphIsomorphismNetwork/for[1]/scores = Add "+"(a=GraphIsomorphismNetwork/for[0]/scores, b=GraphIsomorphismNetwork/for[1]/Dropout) -> GraphIsomorphismNetwork/for[1]/scores: [G, 2]
+    iteration GraphIsomorphismNetwork/for[2]
+      layer GraphIsomorphismNetwork/for[2]/GINConvolution = GINConvolution(x=GraphIsomorphismNetwork/for[1]/GINConvolution/y, src=GraphIsomorphismNetwork/src, dst=GraphIsomorphismNetwork/dst; hidden=16, learn_eps=false, pooling=:add) -> GraphIsomorphismNetwork/for[2]/GINConvolution/y
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/Gather = Gather(x=GraphIsomorphismNetwork/for[1]/GINConvolution/y, indices=GraphIsomorphismNetwork/src; axis=0) -> GraphIsomorphismNetwork/for[2]/GINConvolution/Gather: [E, 16]
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/messages = Concat(xs=GraphIsomorphismNetwork/for[2]/GINConvolution/Gather, xs=GraphIsomorphismNetwork/for[1]/GINConvolution/y; axis=0) -> GraphIsomorphismNetwork/for[2]/GINConvolution/messages: [E + V, 16]
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/arange = arange(; stop=V, start=0, step=1) -> GraphIsomorphismNetwork/for[2]/GINConvolution/arange: [V]
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/Concat = Concat(xs=GraphIsomorphismNetwork/dst, xs=GraphIsomorphismNetwork/for[2]/GINConvolution/arange; axis=0) -> GraphIsomorphismNetwork/for[2]/GINConvolution/Concat: [E + V]
+        layer GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[2]/GINConvolution/messages, index=GraphIsomorphismNetwork/for[2]/GINConvolution/Concat; size=V, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/y
+          op GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/for[2]/GINConvolution/Concat; axis=1) -> GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/at: [E + V, 1]
+          op GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/zeros = zeros(; shape=[V, 16]) -> GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/zeros: [V, 16]
+          op GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[2]/GINConvolution/messages; reduction=:add) -> GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/y: [V, 16]
+        param for[2]/GINConvolution/Linear.weight -> GraphIsomorphismNetwork/for[2]/GINConvolution/Linear/weight: [16, 16]
+        param for[2]/GINConvolution/Linear.bias -> GraphIsomorphismNetwork/for[2]/GINConvolution/Linear/bias: [16]
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/Linear = Linear(x=GraphIsomorphismNetwork/for[2]/GINConvolution/SegmentReduce/y; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[2]/GINConvolution/Linear/weight, bias=GraphIsomorphismNetwork/for[2]/GINConvolution/Linear/bias) -> GraphIsomorphismNetwork/for[2]/GINConvolution/Linear: [V, 16]
+        param for[2]/GINConvolution/BatchNorm.scale -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/scale: [16]
+        param for[2]/GINConvolution/BatchNorm.bias -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/bias: [16]
+        state for[2]/GINConvolution/BatchNorm.mean -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/mean: [16]
+          doc "Running mean."
+        state for[2]/GINConvolution/BatchNorm.var -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm = BatchNorm(x=GraphIsomorphismNetwork/for[2]/GINConvolution/Linear; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/scale, bias=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/bias, mean=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/mean, var=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm/var) -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm: [V, 16]
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/h = ReLU(x=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm) -> GraphIsomorphismNetwork/for[2]/GINConvolution/h: [V, 16]
+        param for[2]/GINConvolution/Linear#2.weight -> GraphIsomorphismNetwork/for[2]/GINConvolution/Linear#2/weight: [16, 16]
+        param for[2]/GINConvolution/Linear#2.bias -> GraphIsomorphismNetwork/for[2]/GINConvolution/Linear#2/bias: [16]
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/Linear#2 = Linear(x=GraphIsomorphismNetwork/for[2]/GINConvolution/h; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[2]/GINConvolution/Linear#2/weight, bias=GraphIsomorphismNetwork/for[2]/GINConvolution/Linear#2/bias) -> GraphIsomorphismNetwork/for[2]/GINConvolution/Linear#2: [V, 16]
+        param for[2]/GINConvolution/BatchNorm#2.scale -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/scale: [16]
+        param for[2]/GINConvolution/BatchNorm#2.bias -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/bias: [16]
+        state for[2]/GINConvolution/BatchNorm#2.mean -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/mean: [16]
+          doc "Running mean."
+        state for[2]/GINConvolution/BatchNorm#2.var -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2 = BatchNorm(x=GraphIsomorphismNetwork/for[2]/GINConvolution/Linear#2; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/scale, bias=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/bias, mean=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/mean, var=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2/var) -> GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2: [V, 16]
+        op GraphIsomorphismNetwork/for[2]/GINConvolution/y = ReLU(x=GraphIsomorphismNetwork/for[2]/GINConvolution/BatchNorm#2) -> GraphIsomorphismNetwork/for[2]/GINConvolution/y: [V, 16]
+      layer GraphIsomorphismNetwork/for[2]/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[2]/GINConvolution/y, index=GraphIsomorphismNetwork/GraphOfNode/graph; size=G, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[2]/SegmentReduce/y
+        op GraphIsomorphismNetwork/for[2]/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/GraphOfNode/graph; axis=1) -> GraphIsomorphismNetwork/for[2]/SegmentReduce/at: [V, 1]
+        op GraphIsomorphismNetwork/for[2]/SegmentReduce/zeros = zeros(; shape=[G, 16]) -> GraphIsomorphismNetwork/for[2]/SegmentReduce/zeros: [G, 16]
+        op GraphIsomorphismNetwork/for[2]/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[2]/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[2]/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[2]/GINConvolution/y; reduction=:add) -> GraphIsomorphismNetwork/for[2]/SegmentReduce/y: [G, 16]
+      param for[2]/Linear.weight -> GraphIsomorphismNetwork/for[2]/Linear/weight: [16, 2]
+      param for[2]/Linear.bias -> GraphIsomorphismNetwork/for[2]/Linear/bias: [2]
+      op GraphIsomorphismNetwork/for[2]/Linear = Linear(x=GraphIsomorphismNetwork/for[2]/SegmentReduce/y; out=2, use_bias=true) params(weight=GraphIsomorphismNetwork/for[2]/Linear/weight, bias=GraphIsomorphismNetwork/for[2]/Linear/bias) -> GraphIsomorphismNetwork/for[2]/Linear: [G, 2]
+      op GraphIsomorphismNetwork/for[2]/Dropout = Dropout(x=GraphIsomorphismNetwork/for[2]/Linear; p=0.5) -> GraphIsomorphismNetwork/for[2]/Dropout: [G, 2]
+      op GraphIsomorphismNetwork/for[2]/scores = Add "+"(a=GraphIsomorphismNetwork/for[1]/scores, b=GraphIsomorphismNetwork/for[2]/Dropout) -> GraphIsomorphismNetwork/for[2]/scores: [G, 2]
+    iteration GraphIsomorphismNetwork/for[3]
+      layer GraphIsomorphismNetwork/for[3]/GINConvolution = GINConvolution(x=GraphIsomorphismNetwork/for[2]/GINConvolution/y, src=GraphIsomorphismNetwork/src, dst=GraphIsomorphismNetwork/dst; hidden=16, learn_eps=false, pooling=:add) -> GraphIsomorphismNetwork/for[3]/GINConvolution/y
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/Gather = Gather(x=GraphIsomorphismNetwork/for[2]/GINConvolution/y, indices=GraphIsomorphismNetwork/src; axis=0) -> GraphIsomorphismNetwork/for[3]/GINConvolution/Gather: [E, 16]
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/messages = Concat(xs=GraphIsomorphismNetwork/for[3]/GINConvolution/Gather, xs=GraphIsomorphismNetwork/for[2]/GINConvolution/y; axis=0) -> GraphIsomorphismNetwork/for[3]/GINConvolution/messages: [E + V, 16]
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/arange = arange(; stop=V, start=0, step=1) -> GraphIsomorphismNetwork/for[3]/GINConvolution/arange: [V]
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/Concat = Concat(xs=GraphIsomorphismNetwork/dst, xs=GraphIsomorphismNetwork/for[3]/GINConvolution/arange; axis=0) -> GraphIsomorphismNetwork/for[3]/GINConvolution/Concat: [E + V]
+        layer GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[3]/GINConvolution/messages, index=GraphIsomorphismNetwork/for[3]/GINConvolution/Concat; size=V, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/y
+          op GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/for[3]/GINConvolution/Concat; axis=1) -> GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/at: [E + V, 1]
+          op GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/zeros = zeros(; shape=[V, 16]) -> GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/zeros: [V, 16]
+          op GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[3]/GINConvolution/messages; reduction=:add) -> GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/y: [V, 16]
+        param for[3]/GINConvolution/Linear.weight -> GraphIsomorphismNetwork/for[3]/GINConvolution/Linear/weight: [16, 16]
+        param for[3]/GINConvolution/Linear.bias -> GraphIsomorphismNetwork/for[3]/GINConvolution/Linear/bias: [16]
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/Linear = Linear(x=GraphIsomorphismNetwork/for[3]/GINConvolution/SegmentReduce/y; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[3]/GINConvolution/Linear/weight, bias=GraphIsomorphismNetwork/for[3]/GINConvolution/Linear/bias) -> GraphIsomorphismNetwork/for[3]/GINConvolution/Linear: [V, 16]
+        param for[3]/GINConvolution/BatchNorm.scale -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/scale: [16]
+        param for[3]/GINConvolution/BatchNorm.bias -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/bias: [16]
+        state for[3]/GINConvolution/BatchNorm.mean -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/mean: [16]
+          doc "Running mean."
+        state for[3]/GINConvolution/BatchNorm.var -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm = BatchNorm(x=GraphIsomorphismNetwork/for[3]/GINConvolution/Linear; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/scale, bias=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/bias, mean=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/mean, var=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm/var) -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm: [V, 16]
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/h = ReLU(x=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm) -> GraphIsomorphismNetwork/for[3]/GINConvolution/h: [V, 16]
+        param for[3]/GINConvolution/Linear#2.weight -> GraphIsomorphismNetwork/for[3]/GINConvolution/Linear#2/weight: [16, 16]
+        param for[3]/GINConvolution/Linear#2.bias -> GraphIsomorphismNetwork/for[3]/GINConvolution/Linear#2/bias: [16]
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/Linear#2 = Linear(x=GraphIsomorphismNetwork/for[3]/GINConvolution/h; out=16, use_bias=true) params(weight=GraphIsomorphismNetwork/for[3]/GINConvolution/Linear#2/weight, bias=GraphIsomorphismNetwork/for[3]/GINConvolution/Linear#2/bias) -> GraphIsomorphismNetwork/for[3]/GINConvolution/Linear#2: [V, 16]
+        param for[3]/GINConvolution/BatchNorm#2.scale -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/scale: [16]
+        param for[3]/GINConvolution/BatchNorm#2.bias -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/bias: [16]
+        state for[3]/GINConvolution/BatchNorm#2.mean -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/mean: [16]
+          doc "Running mean."
+        state for[3]/GINConvolution/BatchNorm#2.var -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/var: [16]
+          doc "Running variance."
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2 = BatchNorm(x=GraphIsomorphismNetwork/for[3]/GINConvolution/Linear#2; eps=1e-5, momentum=0.9) params(scale=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/scale, bias=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/bias, mean=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/mean, var=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2/var) -> GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2: [V, 16]
+        op GraphIsomorphismNetwork/for[3]/GINConvolution/y = ReLU(x=GraphIsomorphismNetwork/for[3]/GINConvolution/BatchNorm#2) -> GraphIsomorphismNetwork/for[3]/GINConvolution/y: [V, 16]
+      layer GraphIsomorphismNetwork/for[3]/SegmentReduce = SegmentReduce(x=GraphIsomorphismNetwork/for[3]/GINConvolution/y, index=GraphIsomorphismNetwork/GraphOfNode/graph; size=G, axis=0, reduction=:add) -> GraphIsomorphismNetwork/for[3]/SegmentReduce/y
+        op GraphIsomorphismNetwork/for[3]/SegmentReduce/at = Unsqueeze(x=GraphIsomorphismNetwork/GraphOfNode/graph; axis=1) -> GraphIsomorphismNetwork/for[3]/SegmentReduce/at: [V, 1]
+        op GraphIsomorphismNetwork/for[3]/SegmentReduce/zeros = zeros(; shape=[G, 16]) -> GraphIsomorphismNetwork/for[3]/SegmentReduce/zeros: [G, 16]
+        op GraphIsomorphismNetwork/for[3]/SegmentReduce/y = ScatterND(x=GraphIsomorphismNetwork/for[3]/SegmentReduce/zeros, indices=GraphIsomorphismNetwork/for[3]/SegmentReduce/at, updates=GraphIsomorphismNetwork/for[3]/GINConvolution/y; reduction=:add) -> GraphIsomorphismNetwork/for[3]/SegmentReduce/y: [G, 16]
+      param for[3]/Linear.weight -> GraphIsomorphismNetwork/for[3]/Linear/weight: [16, 2]
+      param for[3]/Linear.bias -> GraphIsomorphismNetwork/for[3]/Linear/bias: [2]
+      op GraphIsomorphismNetwork/for[3]/Linear = Linear(x=GraphIsomorphismNetwork/for[3]/SegmentReduce/y; out=2, use_bias=true) params(weight=GraphIsomorphismNetwork/for[3]/Linear/weight, bias=GraphIsomorphismNetwork/for[3]/Linear/bias) -> GraphIsomorphismNetwork/for[3]/Linear: [G, 2]
+      op GraphIsomorphismNetwork/for[3]/Dropout = Dropout(x=GraphIsomorphismNetwork/for[3]/Linear; p=0.5) -> GraphIsomorphismNetwork/for[3]/Dropout: [G, 2]
+      op GraphIsomorphismNetwork/for[3]/scores = Add "+"(a=GraphIsomorphismNetwork/for[2]/scores, b=GraphIsomorphismNetwork/for[3]/Dropout) -> GraphIsomorphismNetwork/for[3]/scores: [G, 2]
+  output scores = GraphIsomorphismNetwork/for[3]/scores: [G, 2]

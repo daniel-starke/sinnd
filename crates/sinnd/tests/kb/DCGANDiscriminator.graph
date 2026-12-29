@@ -1,0 +1,46 @@
+model DCGANDiscriminator
+  doc "\n    DCGAN discriminator: strided convolutions with LeakyReLU, batch normalization except on the\n    first layer, a 4x4 convolution to one logit and the probability that the image is real.\n    "
+  hparam ndf = 64
+  hparam channels = 3
+  input DCGANDiscriminator/img: [N, 3, 64, 64]
+  param Conv.weight -> DCGANDiscriminator/Conv/weight: [64, 3, 4, 4]
+  op DCGANDiscriminator/Conv = Conv(x=DCGANDiscriminator/img; out=64, kernel=(4,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGANDiscriminator/Conv/weight) -> DCGANDiscriminator/Conv: [N, 64, 32, 32]
+  op DCGANDiscriminator/x = LeakyReLU(x=DCGANDiscriminator/Conv; slope=0.2) -> DCGANDiscriminator/x: [N, 64, 32, 32]
+  layer DCGANDiscriminator/DownBlock = DownBlock(x=DCGANDiscriminator/x; out=128) -> DCGANDiscriminator/DownBlock/y
+    param DownBlock/Conv.weight -> DCGANDiscriminator/DownBlock/Conv/weight: [128, 64, 4, 4]
+    op DCGANDiscriminator/DownBlock/Conv = Conv(x=DCGANDiscriminator/x; out=128, kernel=(4,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGANDiscriminator/DownBlock/Conv/weight) -> DCGANDiscriminator/DownBlock/Conv: [N, 128, 16, 16]
+    param DownBlock/BatchNorm.scale -> DCGANDiscriminator/DownBlock/BatchNorm/scale: [128]
+    param DownBlock/BatchNorm.bias -> DCGANDiscriminator/DownBlock/BatchNorm/bias: [128]
+    state DownBlock/BatchNorm.mean -> DCGANDiscriminator/DownBlock/BatchNorm/mean: [128]
+      doc "Running mean."
+    state DownBlock/BatchNorm.var -> DCGANDiscriminator/DownBlock/BatchNorm/var: [128]
+      doc "Running variance."
+    op DCGANDiscriminator/DownBlock/BatchNorm = BatchNorm(x=DCGANDiscriminator/DownBlock/Conv; eps=1e-5, momentum=0.9) params(scale=DCGANDiscriminator/DownBlock/BatchNorm/scale, bias=DCGANDiscriminator/DownBlock/BatchNorm/bias, mean=DCGANDiscriminator/DownBlock/BatchNorm/mean, var=DCGANDiscriminator/DownBlock/BatchNorm/var) -> DCGANDiscriminator/DownBlock/BatchNorm: [N, 128, 16, 16]
+    op DCGANDiscriminator/DownBlock/y = LeakyReLU(x=DCGANDiscriminator/DownBlock/BatchNorm; slope=0.2) -> DCGANDiscriminator/DownBlock/y: [N, 128, 16, 16]
+  layer DCGANDiscriminator/DownBlock#2 = DownBlock(x=DCGANDiscriminator/DownBlock/y; out=256) -> DCGANDiscriminator/DownBlock#2/y
+    param DownBlock#2/Conv.weight -> DCGANDiscriminator/DownBlock#2/Conv/weight: [256, 128, 4, 4]
+    op DCGANDiscriminator/DownBlock#2/Conv = Conv(x=DCGANDiscriminator/DownBlock/y; out=256, kernel=(4,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGANDiscriminator/DownBlock#2/Conv/weight) -> DCGANDiscriminator/DownBlock#2/Conv: [N, 256, 8, 8]
+    param DownBlock#2/BatchNorm.scale -> DCGANDiscriminator/DownBlock#2/BatchNorm/scale: [256]
+    param DownBlock#2/BatchNorm.bias -> DCGANDiscriminator/DownBlock#2/BatchNorm/bias: [256]
+    state DownBlock#2/BatchNorm.mean -> DCGANDiscriminator/DownBlock#2/BatchNorm/mean: [256]
+      doc "Running mean."
+    state DownBlock#2/BatchNorm.var -> DCGANDiscriminator/DownBlock#2/BatchNorm/var: [256]
+      doc "Running variance."
+    op DCGANDiscriminator/DownBlock#2/BatchNorm = BatchNorm(x=DCGANDiscriminator/DownBlock#2/Conv; eps=1e-5, momentum=0.9) params(scale=DCGANDiscriminator/DownBlock#2/BatchNorm/scale, bias=DCGANDiscriminator/DownBlock#2/BatchNorm/bias, mean=DCGANDiscriminator/DownBlock#2/BatchNorm/mean, var=DCGANDiscriminator/DownBlock#2/BatchNorm/var) -> DCGANDiscriminator/DownBlock#2/BatchNorm: [N, 256, 8, 8]
+    op DCGANDiscriminator/DownBlock#2/y = LeakyReLU(x=DCGANDiscriminator/DownBlock#2/BatchNorm; slope=0.2) -> DCGANDiscriminator/DownBlock#2/y: [N, 256, 8, 8]
+  layer DCGANDiscriminator/DownBlock#3 = DownBlock(x=DCGANDiscriminator/DownBlock#2/y; out=512) -> DCGANDiscriminator/DownBlock#3/y
+    param DownBlock#3/Conv.weight -> DCGANDiscriminator/DownBlock#3/Conv/weight: [512, 256, 4, 4]
+    op DCGANDiscriminator/DownBlock#3/Conv = Conv(x=DCGANDiscriminator/DownBlock#2/y; out=512, kernel=(4,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGANDiscriminator/DownBlock#3/Conv/weight) -> DCGANDiscriminator/DownBlock#3/Conv: [N, 512, 4, 4]
+    param DownBlock#3/BatchNorm.scale -> DCGANDiscriminator/DownBlock#3/BatchNorm/scale: [512]
+    param DownBlock#3/BatchNorm.bias -> DCGANDiscriminator/DownBlock#3/BatchNorm/bias: [512]
+    state DownBlock#3/BatchNorm.mean -> DCGANDiscriminator/DownBlock#3/BatchNorm/mean: [512]
+      doc "Running mean."
+    state DownBlock#3/BatchNorm.var -> DCGANDiscriminator/DownBlock#3/BatchNorm/var: [512]
+      doc "Running variance."
+    op DCGANDiscriminator/DownBlock#3/BatchNorm = BatchNorm(x=DCGANDiscriminator/DownBlock#3/Conv; eps=1e-5, momentum=0.9) params(scale=DCGANDiscriminator/DownBlock#3/BatchNorm/scale, bias=DCGANDiscriminator/DownBlock#3/BatchNorm/bias, mean=DCGANDiscriminator/DownBlock#3/BatchNorm/mean, var=DCGANDiscriminator/DownBlock#3/BatchNorm/var) -> DCGANDiscriminator/DownBlock#3/BatchNorm: [N, 512, 4, 4]
+    op DCGANDiscriminator/DownBlock#3/y = LeakyReLU(x=DCGANDiscriminator/DownBlock#3/BatchNorm; slope=0.2) -> DCGANDiscriminator/DownBlock#3/y: [N, 512, 4, 4]
+  param Conv#2.weight -> DCGANDiscriminator/Conv#2/weight: [1, 512, 4, 4]
+  op DCGANDiscriminator/Conv#2 = Conv(x=DCGANDiscriminator/DownBlock#3/y; out=1, kernel=(4,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=DCGANDiscriminator/Conv#2/weight) -> DCGANDiscriminator/Conv#2: [N, 1, 1, 1]
+  op DCGANDiscriminator/Sigmoid = Sigmoid(x=DCGANDiscriminator/Conv#2) -> DCGANDiscriminator/Sigmoid: [N, 1, 1, 1]
+  op DCGANDiscriminator/p = Reshape(x=DCGANDiscriminator/Sigmoid; shape=[N]) -> DCGANDiscriminator/p: [N]
+  output p = DCGANDiscriminator/p: [N]

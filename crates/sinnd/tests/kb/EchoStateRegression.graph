@@ -1,0 +1,27 @@
+model EchoStateRegression
+  doc "The common form without feedback: a linear readout of the reservoir state at every step."
+  hparam units = 100
+  hparam leak = 0.3
+  hparam outputs = 1
+  input EchoStateRegression/u: [N, T, 1]
+  op EchoStateRegression/x = zeros(; shape=[N, 100]) -> EchoStateRegression/x: [N, 100]
+  scan EchoStateRegression/scan axis=1 reverse=false (u_t=EchoStateRegression/u, x=EchoStateRegression/x) -> EchoStateRegression/scan:x: [N, 100], EchoStateRegression/scan:states: [N, T, 100]
+    element EchoStateRegression/scan/u_t: [N, 1]
+    carry x = EchoStateRegression/scan/x: [N, 100] -> EchoStateRegression/scan/reservoir/next
+    yield EchoStateRegression/scan/reservoir/next
+    layer EchoStateRegression/scan/reservoir = LeakyUnits(x=EchoStateRegression/scan/x, u=EchoStateRegression/scan/u_t, y=nothing; units=100, step=0.3, decay=1.0) shared reservoir -> EchoStateRegression/scan/reservoir/next
+      state reservoir.input_weight -> EchoStateRegression/scan/reservoir/input_weight: [1, 100]
+      state reservoir.recurrent_weight -> EchoStateRegression/scan/reservoir/recurrent_weight: [100, 100]
+      op EchoStateRegression/scan/reservoir/MatMul = MatMul "*"(a=EchoStateRegression/scan/u_t, b=EchoStateRegression/scan/reservoir/input_weight) -> EchoStateRegression/scan/reservoir/MatMul: [N, 100]
+      op EchoStateRegression/scan/reservoir/MatMul#2 = MatMul "*"(a=EchoStateRegression/scan/x, b=EchoStateRegression/scan/reservoir/recurrent_weight) -> EchoStateRegression/scan/reservoir/MatMul#2: [N, 100]
+      op EchoStateRegression/scan/reservoir/drive = Add "+"(a=EchoStateRegression/scan/reservoir/MatMul, b=EchoStateRegression/scan/reservoir/MatMul#2) -> EchoStateRegression/scan/reservoir/drive: [N, 100]
+      const EchoStateRegression/scan/reservoir/Const = 0.7 -> EchoStateRegression/scan/reservoir/Const: []
+      op EchoStateRegression/scan/reservoir/Mul = Mul "*"(a=EchoStateRegression/scan/reservoir/Const, b=EchoStateRegression/scan/x) -> EchoStateRegression/scan/reservoir/Mul: [N, 100]
+      op EchoStateRegression/scan/reservoir/tanh = tanh(x=EchoStateRegression/scan/reservoir/drive) -> EchoStateRegression/scan/reservoir/tanh: [N, 100]
+      const EchoStateRegression/scan/reservoir/Const#2 = 0.3 -> EchoStateRegression/scan/reservoir/Const#2: []
+      op EchoStateRegression/scan/reservoir/Mul#2 = Mul "*"(a=EchoStateRegression/scan/reservoir/Const#2, b=EchoStateRegression/scan/reservoir/tanh) -> EchoStateRegression/scan/reservoir/Mul#2: [N, 100]
+      op EchoStateRegression/scan/reservoir/next = Add "+"(a=EchoStateRegression/scan/reservoir/Mul, b=EchoStateRegression/scan/reservoir/Mul#2) -> EchoStateRegression/scan/reservoir/next: [N, 100]
+  param y.weight -> EchoStateRegression/y/weight: [100, 1]
+  param y.bias -> EchoStateRegression/y/bias: [1]
+  op EchoStateRegression/y = Linear(x=EchoStateRegression/scan:states; out=1, use_bias=true) params(weight=EchoStateRegression/y/weight, bias=EchoStateRegression/y/bias) -> EchoStateRegression/y: [N, T, 1]
+  output y = EchoStateRegression/y: [N, T, 1]

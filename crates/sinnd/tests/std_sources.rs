@@ -149,7 +149,8 @@ fn params_dump(definition: &Definition) -> String {
 	dump(&File { imports: Vec::new(), definitions: vec![holder] })
 }
 
-/// The `@onnx` annotation of a definition and whether it names a minimum opset (`version=`).
+/// The `@onnx` annotation of a definition and whether it is decomposed for some configurations: it
+/// names a minimum opset (`version=`) or has an `@onnx_decompose_if`.
 fn onnx_mapping(definition: &Definition) -> Option<bool> {
 	let annotation =
 		definition.annotations.iter().find(|annotation| annotation.name.name == "onnx")?;
@@ -158,12 +159,14 @@ fn onnx_mapping(definition: &Definition) -> Option<bool> {
 			.iter()
 			.any(|arg| matches!(arg, Arg::Named { name, .. } if name.name == "version"))
 	});
-	Some(versioned)
+	let conditional =
+		definition.annotations.iter().any(|annotation| annotation.name.name == "onnx_decompose_if");
+	Some(versioned || conditional)
 }
 
 /// interop §4.4: a decomposition has the signature and the `param`/`state`s of the op it replaces
-/// (so member paths agree, interop §3.6); every op that ONNX cannot map directly, or only from a
-/// given opset on, has one.
+/// (so member paths agree, interop §3.6); every op that ONNX cannot map directly, only from a
+/// given opset on or not for all hyper-parameters (`@onnx_decompose_if`), has one.
 #[test]
 fn decompositions_match_their_ops_4_4() {
 	let mut ops = BTreeMap::new();
@@ -193,7 +196,7 @@ fn decompositions_match_their_ops_4_4() {
 		assert_eq!(
 			needs_decomposition,
 			decomposed.contains(name),
-			"{name}: an op needs a decomposition exactly if it has no `@onnx` or a `version`"
+			"{name}: an op needs a decomposition exactly if it has no `@onnx`, a `version` or an `@onnx_decompose_if`"
 		);
 	}
 }

@@ -4,7 +4,8 @@
 //! tuple helpers.
 
 use super::eval::MathFunction;
-use super::math;
+use super::float::FloatValue;
+use super::rational::Rational;
 use super::symbolic::ArithError;
 use super::{EvalErrorKind, Int, MAX_TUPLE_LENGTH, RangeValue, ShapeValue, Value};
 use crate::ast::{BinaryOp, UnaryOp};
@@ -16,7 +17,11 @@ pub(super) type OpResult<T> = Result<T, EvalErrorKind>;
 fn operand(value: &Value) -> String {
 	let text = value.to_string();
 	match value {
-		Value::Int(Int::Symbolic(_)) if text.contains(' ') => format!("({text})"),
+		Value::Int(Int::Symbolic(_)) | Value::Float(FloatValue::Symbolic(_))
+			if text.contains(' ') =>
+		{
+			format!("({text})")
+		}
 		_ => text,
 	}
 }
@@ -47,31 +52,28 @@ pub(super) fn not_concrete(context: &str, found: &impl ToString) -> EvalErrorKin
 /// A number: an `int` (possibly symbolic) or a `float`.
 enum Number<'v> {
 	Int(&'v Int),
-	Float(Option<f64>),
+	Float(&'v FloatValue),
 }
 
 fn number(value: &Value) -> Option<Number<'_>> {
 	match value {
 		Value::Int(value) => Some(Number::Int(value)),
-		Value::Float(value) => Some(Number::Float(*value)),
+		Value::Float(value) => Some(Number::Float(value)),
 		_ => None,
 	}
 }
 
-/// spec §5.2: int-to-float; a symbolic int gives a float not known before run time.
-fn to_float(number: &Number<'_>) -> Option<f64> {
+/// spec §5.2: int-to-float; a symbolic int gives a float known at run time (spec §7.4).
+fn to_float(number: &Number<'_>) -> FloatValue {
 	match number {
-		Number::Int(Int::Concrete(value)) => Some(*value as f64),
-		Number::Int(_) => None,
-		Number::Float(value) => *value,
+		Number::Int(int) => FloatValue::from_int(int),
+		Number::Float(value) => (*value).clone(),
 	}
 }
 
-/// Floored remainder of floats with the sign of `b` (spec §6.4).
-fn float_rem(a: f64, b: f64) -> f64 {
-	// `%` of `f64` is `fmod`, which is exact
-	let remainder = a % b;
-	if remainder != 0.0 && (remainder < 0.0) != (b < 0.0) { remainder + b } else { remainder }
+/// The concrete float value of a number.
+fn concrete_float(number: &Number<'_>) -> Option<f64> {
+	to_float(number).concrete()
 }
 
 /// Applies a binary operator to two static values. `&&` and `||` are evaluated with
@@ -154,17 +156,10 @@ fn arithmetic(op: BinaryOp, a: &Value, b: &Value) -> OpResult<Value> {
 			arith_error(error, format!("{} {} {}", operand(a), op.as_str(), operand(b)))
 		});
 	}
-	let (Some(x), Some(y)) = (to_float(&x), to_float(&y)) else { return Ok(Value::Float(None)) };
 	// spec §6.4: static float arithmetic follows IEEE 754
-	Ok(Value::Float(Some(match op {
-		BinaryOp::Add => x + y,
-		BinaryOp::Sub => x - y,
-		BinaryOp::Mul => x * y,
-		BinaryOp::Div => x / y,
-		BinaryOp::FloorDiv => (x / y).floor(),
-		BinaryOp::Rem => float_rem(x, y),
-		_ => math::pow(x, y),
-	})))
+	FloatValue::binary(op, &to_float(&x), &to_float(&y)).map(Value::Float).map_err(|error| {
+		arith_error(error, format!("{} {} {}", operand(a), op.as_str(), operand(b)))
+	})
 }
 
 /// Decides `a == b`; `None` if undecidable.
@@ -176,7 +171,10 @@ pub(super) fn equal(a: &Value, b: &Value) -> OpResult<Option<bool>> {
 		}
 		(Value::Int(x), Value::Int(y)) => x.equals(y),
 		(Value::Int(_) | Value::Float(_), Value::Int(_) | Value::Float(_)) => {
-			match (number(a).as_ref().and_then(to_float), number(b).as_ref().and_then(to_float)) {
+			match (
+				number(a).as_ref().and_then(concrete_float),
+				number(b).as_ref().and_then(concrete_float),
+			) {
 				(Some(x), Some(y)) => Some(x == y),
 				_ => None,
 			}
@@ -226,6 +224,31 @@ fn combine_equalities(equalities: Vec<Option<bool>>) -> Option<bool> {
 	}
 }
 
+/// Decides an ordering from sound bounds of `x - y` where their difference is no constant.
+fn bounded_order(op: BinaryOp, x: &Int, y: &Int) -> Option<bool> {
+	let difference = x.to_poly()?.sub(&y.to_poly()?).ok()?;
+	let (low, high) = difference.bounds();
+	let sign = |bound: Option<Rational>| bound.and_then(|b| b.checked_cmp(Rational::ZERO));
+	let (low, high) = (sign(low), sign(high));
+	let at_least_zero = low.is_some_and(|o| o != Ordering::Less);
+	let above_zero = low == Some(Ordering::Greater);
+	let at_most_zero = high.is_some_and(|o| o != Ordering::Greater);
+	let below_zero = high == Some(Ordering::Less);
+	let (yes, no) = match op {
+		BinaryOp::Less => (below_zero, at_least_zero),
+		BinaryOp::LessEq(_) => (at_most_zero, above_zero),
+		BinaryOp::Greater => (above_zero, at_most_zero),
+		_ => (at_least_zero, below_zero),
+	};
+	if yes {
+		Some(true)
+	} else if no {
+		Some(false)
+	} else {
+		None
+	}
+}
+
 fn order(op: BinaryOp, a: &Value, b: &Value) -> OpResult<Value> {
 	if *a == Value::Unknown || *b == Value::Unknown {
 		return Ok(Value::Bool(None));
@@ -240,9 +263,9 @@ fn order(op: BinaryOp, a: &Value, b: &Value) -> OpResult<Value> {
 		_ => ordering != Ordering::Less,
 	};
 	if let (Number::Int(x), Number::Int(y)) = (&x, &y) {
-		return Ok(Value::Bool(x.compare(y).map(accepts)));
+		return Ok(Value::Bool(x.compare(y).map(accepts).or_else(|| bounded_order(op, x, y))));
 	}
-	Ok(Value::Bool(match (to_float(&x), to_float(&y)) {
+	Ok(Value::Bool(match (concrete_float(&x), concrete_float(&y)) {
 		// IEEE 754: comparisons with NaN are false
 		(Some(x), Some(y)) => Some(x.partial_cmp(&y).is_some_and(accepts)),
 		_ => None,
@@ -258,13 +281,27 @@ pub(super) fn unary(op: UnaryOp, value: &Value) -> OpResult<Value> {
 			.neg()
 			.map(Value::Int)
 			.map_err(|error| arith_error(error, format!("-{}", operand(value)))),
-		(UnaryOp::Neg, Value::Float(x)) => Ok(Value::Float(x.map(|x| -x))),
+		(UnaryOp::Neg, Value::Float(x)) => Ok(Value::Float(x.neg())),
 		(UnaryOp::Plus, Value::Int(_) | Value::Float(_)) => Ok(value.clone()),
 		(UnaryOp::Not, Value::Bool(x)) => Ok(Value::Bool(x.map(|x| !x))),
 		(UnaryOp::Sqrt, Value::Int(_) | Value::Float(_)) => {
 			math_function(MathFunction::Sqrt, std::slice::from_ref(value))
 		}
 		_ => Err(invalid(op.as_str(), &[value])),
+	}
+}
+
+/// Rounds a float to an `int` with `floor`, `ceil` or `round` (spec §6.4). Symbolic and unknown
+/// floats are known only at run time: an unknown `int`.
+fn rounded(function: MathFunction, x: &FloatValue) -> OpResult<Int> {
+	let Some(value) = x.concrete() else { return Ok(Int::Unknown) };
+	// `i64::MAX as f64` is 2^63, which does not fit
+	let limit = 2.0_f64.powi(63);
+	match FloatValue::call(function, std::slice::from_ref(x)) {
+		Some(Ok(FloatValue::Concrete(whole))) if whole >= -limit && whole < limit => {
+			Ok(Int::Concrete(whole as i64))
+		}
+		_ => Err(arith_error(ArithError::Overflow, format!("{}({value})", function.name()))),
 	}
 }
 
@@ -278,7 +315,6 @@ pub(super) fn math_function(function: MathFunction, args: &[Value]) -> OpResult<
 		.iter()
 		.map(|arg| number(arg).ok_or_else(|| type_mismatch(&format!("`{name}`"), "a number", arg)))
 		.collect::<OpResult<_>>()?;
-	let float = |index: usize| numbers.get(index).and_then(to_float);
 	match (function, numbers.as_slice()) {
 		(MathFunction::Abs, [Number::Int(x)]) => {
 			x.abs().map(Value::Int).map_err(|error| arith_error(error, format!("abs({x})")))
@@ -287,22 +323,28 @@ pub(super) fn math_function(function: MathFunction, args: &[Value]) -> OpResult<
 			let result = if function == MathFunction::Min { x.min(y) } else { x.max(y) };
 			result.map(Value::Int).map_err(|error| arith_error(error, format!("{name}({x}, {y})")))
 		}
-		(MathFunction::Min | MathFunction::Max, [_, _]) => Ok(Value::Float(
-			float(0)
-				.zip(float(1))
-				.map(|(x, y)| if function == MathFunction::Min { x.min(y) } else { x.max(y) }),
-		)),
-		(_, [_]) => Ok(Value::Float(float(0).map(|x| match function {
-			MathFunction::Abs => x.abs(),
-			MathFunction::Sqrt => x.sqrt(),
-			MathFunction::Exp => math::exp(x),
-			MathFunction::Log => math::log(x),
-			MathFunction::Sin => math::sin(x),
-			MathFunction::Cos => math::cos(x),
-			MathFunction::Tanh => math::tanh(x),
-			_ => math::sigmoid(x),
-		}))),
-		_ => Err(type_mismatch(&format!("`{name}`"), "one number", &Value::Tuple(args.to_vec()))),
+		(MathFunction::Sign, [Number::Int(x)]) => x
+			.min(&Int::Concrete(1))
+			.and_then(|x| x.max(&Int::Concrete(-1)))
+			.map(Value::Int)
+			.map_err(|error| arith_error(error, format!("sign({x})"))),
+		(MathFunction::Floor | MathFunction::Ceil | MathFunction::Round, [x]) => match x {
+			Number::Int(x) => Ok(Value::Int((*x).clone())),
+			Number::Float(x) => rounded(function, x).map(Value::Int),
+		},
+		_ => {
+			let floats: Vec<FloatValue> = numbers.iter().map(to_float).collect();
+			match FloatValue::call(function, &floats) {
+				Some(result) => result
+					.map(Value::Float)
+					.map_err(|error| arith_error(error, format!("{name}({})", super::join(args)))),
+				None => Err(type_mismatch(
+					&format!("`{name}`"),
+					"one number",
+					&Value::Tuple(args.to_vec()),
+				)),
+			}
+		}
 	}
 }
 
@@ -636,6 +678,48 @@ pub fn broadcast_shapes(shapes: &[ShapeValue]) -> OpResult<ShapeValue> {
 }
 
 /// `remove(s, axes)`: `s` without the dims at `axes` (an `int` or a tuple).
+/// `spread(values, n)` (spec §6.4): a scalar or one value repeated `n` times, `n / 2` values
+/// repeated twice (the begins and ends of `pads`), `n` values unchanged.
+pub(super) fn spread(values: &Value, count: &Value) -> OpResult<Value> {
+	let count = match count {
+		Value::Int(count) => concrete(count, "the length of `spread`")?,
+		Value::Unknown => return Ok(Value::Unknown),
+		other => return Err(type_mismatch("`spread`", "an `int` length", other)),
+	};
+	let items = match values {
+		Value::Tuple(items) => items.clone(),
+		Value::Unknown => return Ok(Value::Unknown),
+		Value::Int(_) | Value::Float(_) | Value::Bool(_) => vec![values.clone()],
+		other => return Err(type_mismatch("`spread`", "a scalar or a tuple", other)),
+	};
+	let length = usize::try_from(count).map_err(|_| EvalErrorKind::TypeMismatch {
+		context: "`spread`".to_owned(),
+		expected: "a length of at least 0".to_owned(),
+		found: count.to_string(),
+	})?;
+	if length > MAX_TUPLE_LENGTH {
+		return Err(EvalErrorKind::TooLong);
+	}
+	let spread = match items.len() {
+		given if given == length => items,
+		1 => vec![items[0].clone(); length],
+		given if given * 2 == length => items.iter().chain(&items).cloned().collect(),
+		_ => {
+			let expected = if length % 2 == 0 && length > 2 {
+				format!("1, {} or {length} values", length / 2)
+			} else {
+				format!("1 or {length} values")
+			};
+			return Err(EvalErrorKind::TypeMismatch {
+				context: "`spread`".to_owned(),
+				expected,
+				found: values.to_string(),
+			});
+		}
+	};
+	Ok(Value::Tuple(spread))
+}
+
 pub(super) fn remove(shape: &Value, axes: &Value) -> OpResult<Value> {
 	let shape = as_dims(shape, "`remove`")?;
 	let axes: Vec<i64> = match axes {

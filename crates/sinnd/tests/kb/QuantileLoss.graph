@@ -1,0 +1,19 @@
+model QuantileLoss
+  doc "The loss of section 3.1. `counted` is 0 for hours after the end of the data."
+  hparam levels = (0.01, 0.25, 0.5, 0.75, 0.99)
+  input QuantileLoss/forecasts: [N, F, K, Q]
+  input QuantileLoss/target: [N, F, K]
+  input QuantileLoss/counted: [N, F, K]
+  op QuantileLoss/Unsqueeze = Unsqueeze(x=QuantileLoss/target; axis=3) -> QuantileLoss/Unsqueeze: [N, F, K, 1]
+  op QuantileLoss/error = Sub ".-"(a=QuantileLoss/Unsqueeze, b=QuantileLoss/forecasts) -> QuantileLoss/error: [N, F, K, Q]
+  op QuantileLoss/const = const(; value=(0.01, 0.25, 0.5, 0.75, 0.99)) -> QuantileLoss/const: [5]
+  op QuantileLoss/Mul = Mul ".*"(a=QuantileLoss/const, b=QuantileLoss/error) -> QuantileLoss/Mul: [N, F, K, _]
+  op QuantileLoss/const#2 = const(; value=(0.01, 0.25, 0.5, 0.75, 0.99)) -> QuantileLoss/const#2: [5]
+  const QuantileLoss/Const = 1.0 -> QuantileLoss/Const: []
+  op QuantileLoss/Sub = Sub ".-"(a=QuantileLoss/const#2, b=QuantileLoss/Const) -> QuantileLoss/Sub: [5]
+  op QuantileLoss/Mul#2 = Mul ".*"(a=QuantileLoss/Sub, b=QuantileLoss/error) -> QuantileLoss/Mul#2: [N, F, K, _]
+  op QuantileLoss/max = max(a=QuantileLoss/Mul, b=QuantileLoss/Mul#2) -> QuantileLoss/max: [N, F, K, _]
+  op QuantileLoss/Unsqueeze#2 = Unsqueeze(x=QuantileLoss/counted; axis=3) -> QuantileLoss/Unsqueeze#2: [N, F, K, 1]
+  op QuantileLoss/Mul#3 = Mul ".*"(a=QuantileLoss/max, b=QuantileLoss/Unsqueeze#2) -> QuantileLoss/Mul#3: [N, F, K, _]
+  op QuantileLoss/loss = Sum(x=QuantileLoss/Mul#3; axes=nothing, keepdims=false) -> QuantileLoss/loss: []
+  output loss = QuantileLoss/loss: []

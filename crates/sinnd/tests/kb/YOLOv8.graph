@@ -1,0 +1,843 @@
+model YOLOv8
+  doc "\n    YOLOv8n at 640 (ultralytics predict path) for one letterboxed RGB image in [0, 1], padded\n    with gray to 640x640. `gain` and `pad` undo the letterbox to the original image of `size`\n    (width, height); boxes are `(x1, y1, x2, y2)` in its pixels, labels from 0.\n    "
+  hparam classes = 80
+  hparam conf = 0.25
+  hparam iou = 0.7
+  hparam max_det = 300
+  hparam gain = 1.0
+  hparam pad = (0.0, 80.0)
+  hparam size = (640.0, 480.0)
+  input YOLOv8/img: [1, 3, 640, 640]
+  layer YOLOv8/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/img; out=16, kernel=3, stride=2) -> YOLOv8/ConvBNSiLU/y#2
+    param ConvBNSiLU/y.weight -> YOLOv8/ConvBNSiLU/y/weight: [16, 3, 3, 3]
+    op YOLOv8/ConvBNSiLU/y = Conv(x=YOLOv8/img; out=16, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/ConvBNSiLU/y/weight) -> YOLOv8/ConvBNSiLU/y: [1, 16, 320, 320]
+    param ConvBNSiLU/BatchNorm.scale -> YOLOv8/ConvBNSiLU/BatchNorm/scale: [16]
+    param ConvBNSiLU/BatchNorm.bias -> YOLOv8/ConvBNSiLU/BatchNorm/bias: [16]
+    state ConvBNSiLU/BatchNorm.mean -> YOLOv8/ConvBNSiLU/BatchNorm/mean: [16]
+      doc "Running mean."
+    state ConvBNSiLU/BatchNorm.var -> YOLOv8/ConvBNSiLU/BatchNorm/var: [16]
+      doc "Running variance."
+    op YOLOv8/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/ConvBNSiLU/BatchNorm/var) -> YOLOv8/ConvBNSiLU/BatchNorm: [1, 16, 320, 320]
+    op YOLOv8/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/ConvBNSiLU/BatchNorm) -> YOLOv8/ConvBNSiLU/y#2: [1, 16, 320, 320]
+  layer YOLOv8/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/ConvBNSiLU/y#2; out=32, kernel=3, stride=2) -> YOLOv8/ConvBNSiLU#2/y#2
+    param ConvBNSiLU#2/y.weight -> YOLOv8/ConvBNSiLU#2/y/weight: [32, 16, 3, 3]
+    op YOLOv8/ConvBNSiLU#2/y = Conv(x=YOLOv8/ConvBNSiLU/y#2; out=32, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/ConvBNSiLU#2/y/weight) -> YOLOv8/ConvBNSiLU#2/y: [1, 32, 160, 160]
+    param ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/ConvBNSiLU#2/BatchNorm/scale: [32]
+    param ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/ConvBNSiLU#2/BatchNorm/bias: [32]
+    state ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/ConvBNSiLU#2/BatchNorm/mean: [32]
+      doc "Running mean."
+    state ConvBNSiLU#2/BatchNorm.var -> YOLOv8/ConvBNSiLU#2/BatchNorm/var: [32]
+      doc "Running variance."
+    op YOLOv8/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/ConvBNSiLU#2/BatchNorm: [1, 32, 160, 160]
+    op YOLOv8/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/ConvBNSiLU#2/BatchNorm) -> YOLOv8/ConvBNSiLU#2/y#2: [1, 32, 160, 160]
+  layer YOLOv8/C2f = C2f(x=YOLOv8/ConvBNSiLU#2/y#2; out=32, blocks=1, shortcut=true) -> YOLOv8/C2f/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/ConvBNSiLU#2/y#2; out=32, kernel=1, stride=1) -> YOLOv8/C2f/ConvBNSiLU/y#2
+      param C2f/ConvBNSiLU/y.weight -> YOLOv8/C2f/ConvBNSiLU/y/weight: [32, 32, 1, 1]
+      op YOLOv8/C2f/ConvBNSiLU/y = Conv(x=YOLOv8/ConvBNSiLU#2/y#2; out=32, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f/ConvBNSiLU/y/weight) -> YOLOv8/C2f/ConvBNSiLU/y: [1, 32, 160, 160]
+      param C2f/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f/ConvBNSiLU/BatchNorm/scale: [32]
+      param C2f/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f/ConvBNSiLU/BatchNorm/bias: [32]
+      state C2f/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f/ConvBNSiLU/BatchNorm/mean: [32]
+        doc "Running mean."
+      state C2f/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f/ConvBNSiLU/BatchNorm/var: [32]
+        doc "Running variance."
+      op YOLOv8/C2f/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f/ConvBNSiLU/BatchNorm: [1, 32, 160, 160]
+      op YOLOv8/C2f/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f/ConvBNSiLU/y#2: [1, 32, 160, 160]
+    op YOLOv8/C2f/Split = Split(x=YOLOv8/C2f/ConvBNSiLU/y#2; sizes=(16, 16), axis=1) -> YOLOv8/C2f/Split:ys[0]: [1, 16, 160, 160], YOLOv8/C2f/Split:ys[1]: [1, 16, 160, 160]
+    for YOLOv8/C2f/for × 1
+      iteration YOLOv8/C2f/for[0]
+        layer YOLOv8/C2f/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f/Split:ys[1]; shortcut=true) -> YOLOv8/C2f/for[0]/Bottleneck/y#2
+          layer YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f/Split:ys[1]; out=16, kernel=3, stride=1) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y/weight: [16, 16, 3, 3]
+            op YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f/Split:ys[1]; out=16, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y: [1, 16, 160, 160]
+            param C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [16]
+            param C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [16]
+            state C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [16]
+              doc "Running mean."
+            state C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [16]
+              doc "Running variance."
+            op YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 16, 160, 160]
+            op YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 16, 160, 160]
+          layer YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y#2; out=16, kernel=3, stride=1) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [16, 16, 3, 3]
+            op YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU/y#2; out=16, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 16, 160, 160]
+            param C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [16]
+            param C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [16]
+            state C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [16]
+              doc "Running mean."
+            state C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [16]
+              doc "Running variance."
+            op YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 16, 160, 160]
+            op YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 16, 160, 160]
+          op YOLOv8/C2f/for[0]/Bottleneck/y#2 = Add "+"(a=YOLOv8/C2f/Split:ys[1], b=YOLOv8/C2f/for[0]/Bottleneck/ConvBNSiLU#2/y#2) -> YOLOv8/C2f/for[0]/Bottleneck/y#2: [1, 16, 160, 160]
+    op YOLOv8/C2f/Concat = Concat(xs=YOLOv8/C2f/Split:ys[0], xs=YOLOv8/C2f/Split:ys[1], xs=YOLOv8/C2f/for[0]/Bottleneck/y#2; axis=1) -> YOLOv8/C2f/Concat: [1, 48, 160, 160]
+    layer YOLOv8/C2f/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f/Concat; out=32, kernel=1, stride=1) -> YOLOv8/C2f/ConvBNSiLU#2/y#2
+      param C2f/ConvBNSiLU#2/y.weight -> YOLOv8/C2f/ConvBNSiLU#2/y/weight: [32, 48, 1, 1]
+      op YOLOv8/C2f/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f/Concat; out=32, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f/ConvBNSiLU#2/y: [1, 32, 160, 160]
+      param C2f/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/scale: [32]
+      param C2f/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/bias: [32]
+      state C2f/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/mean: [32]
+        doc "Running mean."
+      state C2f/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/var: [32]
+        doc "Running variance."
+      op YOLOv8/C2f/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f/ConvBNSiLU#2/BatchNorm: [1, 32, 160, 160]
+      op YOLOv8/C2f/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f/ConvBNSiLU#2/y#2: [1, 32, 160, 160]
+  layer YOLOv8/ConvBNSiLU#3 = ConvBNSiLU(x=YOLOv8/C2f/ConvBNSiLU#2/y#2; out=64, kernel=3, stride=2) -> YOLOv8/ConvBNSiLU#3/y#2
+    param ConvBNSiLU#3/y.weight -> YOLOv8/ConvBNSiLU#3/y/weight: [64, 32, 3, 3]
+    op YOLOv8/ConvBNSiLU#3/y = Conv(x=YOLOv8/C2f/ConvBNSiLU#2/y#2; out=64, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/ConvBNSiLU#3/y/weight) -> YOLOv8/ConvBNSiLU#3/y: [1, 64, 80, 80]
+    param ConvBNSiLU#3/BatchNorm.scale -> YOLOv8/ConvBNSiLU#3/BatchNorm/scale: [64]
+    param ConvBNSiLU#3/BatchNorm.bias -> YOLOv8/ConvBNSiLU#3/BatchNorm/bias: [64]
+    state ConvBNSiLU#3/BatchNorm.mean -> YOLOv8/ConvBNSiLU#3/BatchNorm/mean: [64]
+      doc "Running mean."
+    state ConvBNSiLU#3/BatchNorm.var -> YOLOv8/ConvBNSiLU#3/BatchNorm/var: [64]
+      doc "Running variance."
+    op YOLOv8/ConvBNSiLU#3/BatchNorm = BatchNorm(x=YOLOv8/ConvBNSiLU#3/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/ConvBNSiLU#3/BatchNorm/scale, bias=YOLOv8/ConvBNSiLU#3/BatchNorm/bias, mean=YOLOv8/ConvBNSiLU#3/BatchNorm/mean, var=YOLOv8/ConvBNSiLU#3/BatchNorm/var) -> YOLOv8/ConvBNSiLU#3/BatchNorm: [1, 64, 80, 80]
+    op YOLOv8/ConvBNSiLU#3/y#2 = SiLU(x=YOLOv8/ConvBNSiLU#3/BatchNorm) -> YOLOv8/ConvBNSiLU#3/y#2: [1, 64, 80, 80]
+  layer YOLOv8/C2f#2 = C2f(x=YOLOv8/ConvBNSiLU#3/y#2; out=64, blocks=2, shortcut=true) -> YOLOv8/C2f#2/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f#2/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/ConvBNSiLU#3/y#2; out=64, kernel=1, stride=1) -> YOLOv8/C2f#2/ConvBNSiLU/y#2
+      param C2f#2/ConvBNSiLU/y.weight -> YOLOv8/C2f#2/ConvBNSiLU/y/weight: [64, 64, 1, 1]
+      op YOLOv8/C2f#2/ConvBNSiLU/y = Conv(x=YOLOv8/ConvBNSiLU#3/y#2; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#2/ConvBNSiLU/y/weight) -> YOLOv8/C2f#2/ConvBNSiLU/y: [1, 64, 80, 80]
+      param C2f#2/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/scale: [64]
+      param C2f#2/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/bias: [64]
+      state C2f#2/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/mean: [64]
+        doc "Running mean."
+      state C2f#2/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/C2f#2/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#2/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#2/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#2/ConvBNSiLU/BatchNorm: [1, 64, 80, 80]
+      op YOLOv8/C2f#2/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#2/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#2/ConvBNSiLU/y#2: [1, 64, 80, 80]
+    op YOLOv8/C2f#2/Split = Split(x=YOLOv8/C2f#2/ConvBNSiLU/y#2; sizes=(32, 32), axis=1) -> YOLOv8/C2f#2/Split:ys[0]: [1, 32, 80, 80], YOLOv8/C2f#2/Split:ys[1]: [1, 32, 80, 80]
+    for YOLOv8/C2f#2/for × 2
+      iteration YOLOv8/C2f#2/for[0]
+        layer YOLOv8/C2f#2/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f#2/Split:ys[1]; shortcut=true) -> YOLOv8/C2f#2/for[0]/Bottleneck/y#2
+          layer YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#2/Split:ys[1]; out=32, kernel=3, stride=1) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#2/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y/weight: [32, 32, 3, 3]
+            op YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#2/Split:ys[1]; out=32, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y: [1, 32, 80, 80]
+            param C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [32]
+            param C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [32]
+            state C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [32]
+              doc "Running mean."
+            state C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [32]
+              doc "Running variance."
+            op YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 32, 80, 80]
+            op YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 32, 80, 80]
+          layer YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y#2; out=32, kernel=3, stride=1) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [32, 32, 3, 3]
+            op YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU/y#2; out=32, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 32, 80, 80]
+            param C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [32]
+            param C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [32]
+            state C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [32]
+              doc "Running mean."
+            state C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [32]
+              doc "Running variance."
+            op YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 32, 80, 80]
+            op YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 32, 80, 80]
+          op YOLOv8/C2f#2/for[0]/Bottleneck/y#2 = Add "+"(a=YOLOv8/C2f#2/Split:ys[1], b=YOLOv8/C2f#2/for[0]/Bottleneck/ConvBNSiLU#2/y#2) -> YOLOv8/C2f#2/for[0]/Bottleneck/y#2: [1, 32, 80, 80]
+      iteration YOLOv8/C2f#2/for[1]
+        layer YOLOv8/C2f#2/for[1]/Bottleneck = Bottleneck(x=YOLOv8/C2f#2/for[0]/Bottleneck/y#2; shortcut=true) -> YOLOv8/C2f#2/for[1]/Bottleneck/y#2
+          layer YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#2/for[0]/Bottleneck/y#2; out=32, kernel=3, stride=1) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#2/for[1]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y/weight: [32, 32, 3, 3]
+            op YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#2/for[0]/Bottleneck/y#2; out=32, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y: [1, 32, 80, 80]
+            param C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [32]
+            param C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [32]
+            state C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [32]
+              doc "Running mean."
+            state C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/var: [32]
+              doc "Running variance."
+            op YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 32, 80, 80]
+            op YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y#2: [1, 32, 80, 80]
+          layer YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y#2; out=32, kernel=3, stride=1) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y/weight: [32, 32, 3, 3]
+            op YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU/y#2; out=32, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y: [1, 32, 80, 80]
+            param C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [32]
+            param C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [32]
+            state C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [32]
+              doc "Running mean."
+            state C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [32]
+              doc "Running variance."
+            op YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 32, 80, 80]
+            op YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y#2: [1, 32, 80, 80]
+          op YOLOv8/C2f#2/for[1]/Bottleneck/y#2 = Add "+"(a=YOLOv8/C2f#2/for[0]/Bottleneck/y#2, b=YOLOv8/C2f#2/for[1]/Bottleneck/ConvBNSiLU#2/y#2) -> YOLOv8/C2f#2/for[1]/Bottleneck/y#2: [1, 32, 80, 80]
+    op YOLOv8/C2f#2/Concat = Concat(xs=YOLOv8/C2f#2/Split:ys[0], xs=YOLOv8/C2f#2/Split:ys[1], xs=YOLOv8/C2f#2/for[0]/Bottleneck/y#2, xs=YOLOv8/C2f#2/for[1]/Bottleneck/y#2; axis=1) -> YOLOv8/C2f#2/Concat: [1, 128, 80, 80]
+    layer YOLOv8/C2f#2/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#2/Concat; out=64, kernel=1, stride=1) -> YOLOv8/C2f#2/ConvBNSiLU#2/y#2
+      param C2f#2/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#2/ConvBNSiLU#2/y/weight: [64, 128, 1, 1]
+      op YOLOv8/C2f#2/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#2/Concat; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#2/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#2/ConvBNSiLU#2/y: [1, 64, 80, 80]
+      param C2f#2/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/scale: [64]
+      param C2f#2/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/bias: [64]
+      state C2f#2/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state C2f#2/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#2/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm: [1, 64, 80, 80]
+      op YOLOv8/C2f#2/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#2/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#2/ConvBNSiLU#2/y#2: [1, 64, 80, 80]
+  layer YOLOv8/ConvBNSiLU#4 = ConvBNSiLU(x=YOLOv8/C2f#2/ConvBNSiLU#2/y#2; out=128, kernel=3, stride=2) -> YOLOv8/ConvBNSiLU#4/y#2
+    param ConvBNSiLU#4/y.weight -> YOLOv8/ConvBNSiLU#4/y/weight: [128, 64, 3, 3]
+    op YOLOv8/ConvBNSiLU#4/y = Conv(x=YOLOv8/C2f#2/ConvBNSiLU#2/y#2; out=128, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/ConvBNSiLU#4/y/weight) -> YOLOv8/ConvBNSiLU#4/y: [1, 128, 40, 40]
+    param ConvBNSiLU#4/BatchNorm.scale -> YOLOv8/ConvBNSiLU#4/BatchNorm/scale: [128]
+    param ConvBNSiLU#4/BatchNorm.bias -> YOLOv8/ConvBNSiLU#4/BatchNorm/bias: [128]
+    state ConvBNSiLU#4/BatchNorm.mean -> YOLOv8/ConvBNSiLU#4/BatchNorm/mean: [128]
+      doc "Running mean."
+    state ConvBNSiLU#4/BatchNorm.var -> YOLOv8/ConvBNSiLU#4/BatchNorm/var: [128]
+      doc "Running variance."
+    op YOLOv8/ConvBNSiLU#4/BatchNorm = BatchNorm(x=YOLOv8/ConvBNSiLU#4/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/ConvBNSiLU#4/BatchNorm/scale, bias=YOLOv8/ConvBNSiLU#4/BatchNorm/bias, mean=YOLOv8/ConvBNSiLU#4/BatchNorm/mean, var=YOLOv8/ConvBNSiLU#4/BatchNorm/var) -> YOLOv8/ConvBNSiLU#4/BatchNorm: [1, 128, 40, 40]
+    op YOLOv8/ConvBNSiLU#4/y#2 = SiLU(x=YOLOv8/ConvBNSiLU#4/BatchNorm) -> YOLOv8/ConvBNSiLU#4/y#2: [1, 128, 40, 40]
+  layer YOLOv8/C2f#3 = C2f(x=YOLOv8/ConvBNSiLU#4/y#2; out=128, blocks=2, shortcut=true) -> YOLOv8/C2f#3/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f#3/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/ConvBNSiLU#4/y#2; out=128, kernel=1, stride=1) -> YOLOv8/C2f#3/ConvBNSiLU/y#2
+      param C2f#3/ConvBNSiLU/y.weight -> YOLOv8/C2f#3/ConvBNSiLU/y/weight: [128, 128, 1, 1]
+      op YOLOv8/C2f#3/ConvBNSiLU/y = Conv(x=YOLOv8/ConvBNSiLU#4/y#2; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#3/ConvBNSiLU/y/weight) -> YOLOv8/C2f#3/ConvBNSiLU/y: [1, 128, 40, 40]
+      param C2f#3/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/scale: [128]
+      param C2f#3/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/bias: [128]
+      state C2f#3/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/mean: [128]
+        doc "Running mean."
+      state C2f#3/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/var: [128]
+        doc "Running variance."
+      op YOLOv8/C2f#3/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#3/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#3/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#3/ConvBNSiLU/BatchNorm: [1, 128, 40, 40]
+      op YOLOv8/C2f#3/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#3/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#3/ConvBNSiLU/y#2: [1, 128, 40, 40]
+    op YOLOv8/C2f#3/Split = Split(x=YOLOv8/C2f#3/ConvBNSiLU/y#2; sizes=(64, 64), axis=1) -> YOLOv8/C2f#3/Split:ys[0]: [1, 64, 40, 40], YOLOv8/C2f#3/Split:ys[1]: [1, 64, 40, 40]
+    for YOLOv8/C2f#3/for × 2
+      iteration YOLOv8/C2f#3/for[0]
+        layer YOLOv8/C2f#3/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f#3/Split:ys[1]; shortcut=true) -> YOLOv8/C2f#3/for[0]/Bottleneck/y#2
+          layer YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#3/Split:ys[1]; out=64, kernel=3, stride=1) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#3/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#3/Split:ys[1]; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y: [1, 64, 40, 40]
+            param C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [64]
+            param C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [64]
+            state C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 64, 40, 40]
+          layer YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=3, stride=1) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 64, 40, 40]
+            param C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [64]
+            param C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [64]
+            state C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 64, 40, 40]
+          op YOLOv8/C2f#3/for[0]/Bottleneck/y#2 = Add "+"(a=YOLOv8/C2f#3/Split:ys[1], b=YOLOv8/C2f#3/for[0]/Bottleneck/ConvBNSiLU#2/y#2) -> YOLOv8/C2f#3/for[0]/Bottleneck/y#2: [1, 64, 40, 40]
+      iteration YOLOv8/C2f#3/for[1]
+        layer YOLOv8/C2f#3/for[1]/Bottleneck = Bottleneck(x=YOLOv8/C2f#3/for[0]/Bottleneck/y#2; shortcut=true) -> YOLOv8/C2f#3/for[1]/Bottleneck/y#2
+          layer YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#3/for[0]/Bottleneck/y#2; out=64, kernel=3, stride=1) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#3/for[1]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#3/for[0]/Bottleneck/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y: [1, 64, 40, 40]
+            param C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [64]
+            param C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [64]
+            state C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y#2: [1, 64, 40, 40]
+          layer YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=3, stride=1) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y: [1, 64, 40, 40]
+            param C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [64]
+            param C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [64]
+            state C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y#2: [1, 64, 40, 40]
+          op YOLOv8/C2f#3/for[1]/Bottleneck/y#2 = Add "+"(a=YOLOv8/C2f#3/for[0]/Bottleneck/y#2, b=YOLOv8/C2f#3/for[1]/Bottleneck/ConvBNSiLU#2/y#2) -> YOLOv8/C2f#3/for[1]/Bottleneck/y#2: [1, 64, 40, 40]
+    op YOLOv8/C2f#3/Concat = Concat(xs=YOLOv8/C2f#3/Split:ys[0], xs=YOLOv8/C2f#3/Split:ys[1], xs=YOLOv8/C2f#3/for[0]/Bottleneck/y#2, xs=YOLOv8/C2f#3/for[1]/Bottleneck/y#2; axis=1) -> YOLOv8/C2f#3/Concat: [1, 256, 40, 40]
+    layer YOLOv8/C2f#3/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#3/Concat; out=128, kernel=1, stride=1) -> YOLOv8/C2f#3/ConvBNSiLU#2/y#2
+      param C2f#3/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#3/ConvBNSiLU#2/y/weight: [128, 256, 1, 1]
+      op YOLOv8/C2f#3/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#3/Concat; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#3/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#3/ConvBNSiLU#2/y: [1, 128, 40, 40]
+      param C2f#3/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/scale: [128]
+      param C2f#3/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/bias: [128]
+      state C2f#3/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/mean: [128]
+        doc "Running mean."
+      state C2f#3/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/var: [128]
+        doc "Running variance."
+      op YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#3/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm: [1, 128, 40, 40]
+      op YOLOv8/C2f#3/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#3/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#3/ConvBNSiLU#2/y#2: [1, 128, 40, 40]
+  layer YOLOv8/ConvBNSiLU#5 = ConvBNSiLU(x=YOLOv8/C2f#3/ConvBNSiLU#2/y#2; out=256, kernel=3, stride=2) -> YOLOv8/ConvBNSiLU#5/y#2
+    param ConvBNSiLU#5/y.weight -> YOLOv8/ConvBNSiLU#5/y/weight: [256, 128, 3, 3]
+    op YOLOv8/ConvBNSiLU#5/y = Conv(x=YOLOv8/C2f#3/ConvBNSiLU#2/y#2; out=256, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/ConvBNSiLU#5/y/weight) -> YOLOv8/ConvBNSiLU#5/y: [1, 256, 20, 20]
+    param ConvBNSiLU#5/BatchNorm.scale -> YOLOv8/ConvBNSiLU#5/BatchNorm/scale: [256]
+    param ConvBNSiLU#5/BatchNorm.bias -> YOLOv8/ConvBNSiLU#5/BatchNorm/bias: [256]
+    state ConvBNSiLU#5/BatchNorm.mean -> YOLOv8/ConvBNSiLU#5/BatchNorm/mean: [256]
+      doc "Running mean."
+    state ConvBNSiLU#5/BatchNorm.var -> YOLOv8/ConvBNSiLU#5/BatchNorm/var: [256]
+      doc "Running variance."
+    op YOLOv8/ConvBNSiLU#5/BatchNorm = BatchNorm(x=YOLOv8/ConvBNSiLU#5/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/ConvBNSiLU#5/BatchNorm/scale, bias=YOLOv8/ConvBNSiLU#5/BatchNorm/bias, mean=YOLOv8/ConvBNSiLU#5/BatchNorm/mean, var=YOLOv8/ConvBNSiLU#5/BatchNorm/var) -> YOLOv8/ConvBNSiLU#5/BatchNorm: [1, 256, 20, 20]
+    op YOLOv8/ConvBNSiLU#5/y#2 = SiLU(x=YOLOv8/ConvBNSiLU#5/BatchNorm) -> YOLOv8/ConvBNSiLU#5/y#2: [1, 256, 20, 20]
+  layer YOLOv8/C2f#4 = C2f(x=YOLOv8/ConvBNSiLU#5/y#2; out=256, blocks=1, shortcut=true) -> YOLOv8/C2f#4/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f#4/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/ConvBNSiLU#5/y#2; out=256, kernel=1, stride=1) -> YOLOv8/C2f#4/ConvBNSiLU/y#2
+      param C2f#4/ConvBNSiLU/y.weight -> YOLOv8/C2f#4/ConvBNSiLU/y/weight: [256, 256, 1, 1]
+      op YOLOv8/C2f#4/ConvBNSiLU/y = Conv(x=YOLOv8/ConvBNSiLU#5/y#2; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#4/ConvBNSiLU/y/weight) -> YOLOv8/C2f#4/ConvBNSiLU/y: [1, 256, 20, 20]
+      param C2f#4/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/scale: [256]
+      param C2f#4/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/bias: [256]
+      state C2f#4/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/mean: [256]
+        doc "Running mean."
+      state C2f#4/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/var: [256]
+        doc "Running variance."
+      op YOLOv8/C2f#4/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#4/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#4/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#4/ConvBNSiLU/BatchNorm: [1, 256, 20, 20]
+      op YOLOv8/C2f#4/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#4/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#4/ConvBNSiLU/y#2: [1, 256, 20, 20]
+    op YOLOv8/C2f#4/Split = Split(x=YOLOv8/C2f#4/ConvBNSiLU/y#2; sizes=(128, 128), axis=1) -> YOLOv8/C2f#4/Split:ys[0]: [1, 128, 20, 20], YOLOv8/C2f#4/Split:ys[1]: [1, 128, 20, 20]
+    for YOLOv8/C2f#4/for × 1
+      iteration YOLOv8/C2f#4/for[0]
+        layer YOLOv8/C2f#4/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f#4/Split:ys[1]; shortcut=true) -> YOLOv8/C2f#4/for[0]/Bottleneck/y#2
+          layer YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#4/Split:ys[1]; out=128, kernel=3, stride=1) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#4/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y/weight: [128, 128, 3, 3]
+            op YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#4/Split:ys[1]; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y: [1, 128, 20, 20]
+            param C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [128]
+            param C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [128]
+            state C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [128]
+              doc "Running mean."
+            state C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [128]
+              doc "Running variance."
+            op YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 128, 20, 20]
+            op YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 128, 20, 20]
+          layer YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y#2; out=128, kernel=3, stride=1) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [128, 128, 3, 3]
+            op YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU/y#2; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 128, 20, 20]
+            param C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [128]
+            param C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [128]
+            state C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [128]
+              doc "Running mean."
+            state C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [128]
+              doc "Running variance."
+            op YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 128, 20, 20]
+            op YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 128, 20, 20]
+          op YOLOv8/C2f#4/for[0]/Bottleneck/y#2 = Add "+"(a=YOLOv8/C2f#4/Split:ys[1], b=YOLOv8/C2f#4/for[0]/Bottleneck/ConvBNSiLU#2/y#2) -> YOLOv8/C2f#4/for[0]/Bottleneck/y#2: [1, 128, 20, 20]
+    op YOLOv8/C2f#4/Concat = Concat(xs=YOLOv8/C2f#4/Split:ys[0], xs=YOLOv8/C2f#4/Split:ys[1], xs=YOLOv8/C2f#4/for[0]/Bottleneck/y#2; axis=1) -> YOLOv8/C2f#4/Concat: [1, 384, 20, 20]
+    layer YOLOv8/C2f#4/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#4/Concat; out=256, kernel=1, stride=1) -> YOLOv8/C2f#4/ConvBNSiLU#2/y#2
+      param C2f#4/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#4/ConvBNSiLU#2/y/weight: [256, 384, 1, 1]
+      op YOLOv8/C2f#4/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#4/Concat; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#4/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#4/ConvBNSiLU#2/y: [1, 256, 20, 20]
+      param C2f#4/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/scale: [256]
+      param C2f#4/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/bias: [256]
+      state C2f#4/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/mean: [256]
+        doc "Running mean."
+      state C2f#4/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/var: [256]
+        doc "Running variance."
+      op YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#4/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm: [1, 256, 20, 20]
+      op YOLOv8/C2f#4/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#4/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#4/ConvBNSiLU#2/y#2: [1, 256, 20, 20]
+  layer YOLOv8/SPPF = SPPF(x=YOLOv8/C2f#4/ConvBNSiLU#2/y#2; out=256) -> YOLOv8/SPPF/ConvBNSiLU#2/y#2
+    layer YOLOv8/SPPF/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#4/ConvBNSiLU#2/y#2; out=128, kernel=1, stride=1) -> YOLOv8/SPPF/ConvBNSiLU/y#2
+      param SPPF/ConvBNSiLU/y.weight -> YOLOv8/SPPF/ConvBNSiLU/y/weight: [128, 256, 1, 1]
+      op YOLOv8/SPPF/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#4/ConvBNSiLU#2/y#2; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/SPPF/ConvBNSiLU/y/weight) -> YOLOv8/SPPF/ConvBNSiLU/y: [1, 128, 20, 20]
+      param SPPF/ConvBNSiLU/BatchNorm.scale -> YOLOv8/SPPF/ConvBNSiLU/BatchNorm/scale: [128]
+      param SPPF/ConvBNSiLU/BatchNorm.bias -> YOLOv8/SPPF/ConvBNSiLU/BatchNorm/bias: [128]
+      state SPPF/ConvBNSiLU/BatchNorm.mean -> YOLOv8/SPPF/ConvBNSiLU/BatchNorm/mean: [128]
+        doc "Running mean."
+      state SPPF/ConvBNSiLU/BatchNorm.var -> YOLOv8/SPPF/ConvBNSiLU/BatchNorm/var: [128]
+        doc "Running variance."
+      op YOLOv8/SPPF/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/SPPF/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/SPPF/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/SPPF/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/SPPF/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/SPPF/ConvBNSiLU/BatchNorm/var) -> YOLOv8/SPPF/ConvBNSiLU/BatchNorm: [1, 128, 20, 20]
+      op YOLOv8/SPPF/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/SPPF/ConvBNSiLU/BatchNorm) -> YOLOv8/SPPF/ConvBNSiLU/y#2: [1, 128, 20, 20]
+    op YOLOv8/SPPF/b = MaxPool(x=YOLOv8/SPPF/ConvBNSiLU/y#2; kernel=(5,), stride=(1,), pad=:same, dilation=(1,), ceil=false) -> YOLOv8/SPPF/b: [1, 128, 20, 20]
+    op YOLOv8/SPPF/c = MaxPool(x=YOLOv8/SPPF/b; kernel=(5,), stride=(1,), pad=:same, dilation=(1,), ceil=false) -> YOLOv8/SPPF/c: [1, 128, 20, 20]
+    op YOLOv8/SPPF/d = MaxPool(x=YOLOv8/SPPF/c; kernel=(5,), stride=(1,), pad=:same, dilation=(1,), ceil=false) -> YOLOv8/SPPF/d: [1, 128, 20, 20]
+    op YOLOv8/SPPF/Concat = Concat(xs=YOLOv8/SPPF/ConvBNSiLU/y#2, xs=YOLOv8/SPPF/b, xs=YOLOv8/SPPF/c, xs=YOLOv8/SPPF/d; axis=1) -> YOLOv8/SPPF/Concat: [1, 512, 20, 20]
+    layer YOLOv8/SPPF/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/SPPF/Concat; out=256, kernel=1, stride=1) -> YOLOv8/SPPF/ConvBNSiLU#2/y#2
+      param SPPF/ConvBNSiLU#2/y.weight -> YOLOv8/SPPF/ConvBNSiLU#2/y/weight: [256, 512, 1, 1]
+      op YOLOv8/SPPF/ConvBNSiLU#2/y = Conv(x=YOLOv8/SPPF/Concat; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/SPPF/ConvBNSiLU#2/y/weight) -> YOLOv8/SPPF/ConvBNSiLU#2/y: [1, 256, 20, 20]
+      param SPPF/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/scale: [256]
+      param SPPF/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/bias: [256]
+      state SPPF/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/mean: [256]
+        doc "Running mean."
+      state SPPF/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/var: [256]
+        doc "Running variance."
+      op YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/SPPF/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm: [1, 256, 20, 20]
+      op YOLOv8/SPPF/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/SPPF/ConvBNSiLU#2/BatchNorm) -> YOLOv8/SPPF/ConvBNSiLU#2/y#2: [1, 256, 20, 20]
+  op YOLOv8/Resize = Resize(x=YOLOv8/SPPF/ConvBNSiLU#2/y#2; size=nothing, scale=(2, 2), mode=:nearest, coordinates=:half_pixel, antialias=false) -> YOLOv8/Resize: [1, 256, 40, 40]
+  op YOLOv8/Concat = Concat(xs=YOLOv8/Resize, xs=YOLOv8/C2f#3/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/Concat: [1, 384, 40, 40]
+  layer YOLOv8/C2f#5 = C2f(x=YOLOv8/Concat; out=128, blocks=1, shortcut=false) -> YOLOv8/C2f#5/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f#5/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/Concat; out=128, kernel=1, stride=1) -> YOLOv8/C2f#5/ConvBNSiLU/y#2
+      param C2f#5/ConvBNSiLU/y.weight -> YOLOv8/C2f#5/ConvBNSiLU/y/weight: [128, 384, 1, 1]
+      op YOLOv8/C2f#5/ConvBNSiLU/y = Conv(x=YOLOv8/Concat; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#5/ConvBNSiLU/y/weight) -> YOLOv8/C2f#5/ConvBNSiLU/y: [1, 128, 40, 40]
+      param C2f#5/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/scale: [128]
+      param C2f#5/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/bias: [128]
+      state C2f#5/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/mean: [128]
+        doc "Running mean."
+      state C2f#5/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/var: [128]
+        doc "Running variance."
+      op YOLOv8/C2f#5/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#5/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#5/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#5/ConvBNSiLU/BatchNorm: [1, 128, 40, 40]
+      op YOLOv8/C2f#5/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#5/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#5/ConvBNSiLU/y#2: [1, 128, 40, 40]
+    op YOLOv8/C2f#5/Split = Split(x=YOLOv8/C2f#5/ConvBNSiLU/y#2; sizes=(64, 64), axis=1) -> YOLOv8/C2f#5/Split:ys[0]: [1, 64, 40, 40], YOLOv8/C2f#5/Split:ys[1]: [1, 64, 40, 40]
+    for YOLOv8/C2f#5/for × 1
+      iteration YOLOv8/C2f#5/for[0]
+        layer YOLOv8/C2f#5/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f#5/Split:ys[1]; shortcut=false) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+          layer YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#5/Split:ys[1]; out=64, kernel=3, stride=1) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#5/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#5/Split:ys[1]; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y: [1, 64, 40, 40]
+            param C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [64]
+            param C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [64]
+            state C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 64, 40, 40]
+          layer YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=3, stride=1) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 64, 40, 40]
+            param C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [64]
+            param C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [64]
+            state C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 64, 40, 40]
+    op YOLOv8/C2f#5/Concat = Concat(xs=YOLOv8/C2f#5/Split:ys[0], xs=YOLOv8/C2f#5/Split:ys[1], xs=YOLOv8/C2f#5/for[0]/Bottleneck/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/C2f#5/Concat: [1, 192, 40, 40]
+    layer YOLOv8/C2f#5/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#5/Concat; out=128, kernel=1, stride=1) -> YOLOv8/C2f#5/ConvBNSiLU#2/y#2
+      param C2f#5/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#5/ConvBNSiLU#2/y/weight: [128, 192, 1, 1]
+      op YOLOv8/C2f#5/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#5/Concat; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#5/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#5/ConvBNSiLU#2/y: [1, 128, 40, 40]
+      param C2f#5/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/scale: [128]
+      param C2f#5/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/bias: [128]
+      state C2f#5/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/mean: [128]
+        doc "Running mean."
+      state C2f#5/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/var: [128]
+        doc "Running variance."
+      op YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#5/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm: [1, 128, 40, 40]
+      op YOLOv8/C2f#5/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#5/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#5/ConvBNSiLU#2/y#2: [1, 128, 40, 40]
+  op YOLOv8/Resize#2 = Resize(x=YOLOv8/C2f#5/ConvBNSiLU#2/y#2; size=nothing, scale=(2, 2), mode=:nearest, coordinates=:half_pixel, antialias=false) -> YOLOv8/Resize#2: [1, 128, 80, 80]
+  op YOLOv8/Concat#2 = Concat(xs=YOLOv8/Resize#2, xs=YOLOv8/C2f#2/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/Concat#2: [1, 192, 80, 80]
+  layer YOLOv8/C2f#6 = C2f(x=YOLOv8/Concat#2; out=64, blocks=1, shortcut=false) -> YOLOv8/C2f#6/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f#6/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/Concat#2; out=64, kernel=1, stride=1) -> YOLOv8/C2f#6/ConvBNSiLU/y#2
+      param C2f#6/ConvBNSiLU/y.weight -> YOLOv8/C2f#6/ConvBNSiLU/y/weight: [64, 192, 1, 1]
+      op YOLOv8/C2f#6/ConvBNSiLU/y = Conv(x=YOLOv8/Concat#2; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#6/ConvBNSiLU/y/weight) -> YOLOv8/C2f#6/ConvBNSiLU/y: [1, 64, 80, 80]
+      param C2f#6/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/scale: [64]
+      param C2f#6/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/bias: [64]
+      state C2f#6/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/mean: [64]
+        doc "Running mean."
+      state C2f#6/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/C2f#6/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#6/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#6/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#6/ConvBNSiLU/BatchNorm: [1, 64, 80, 80]
+      op YOLOv8/C2f#6/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#6/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#6/ConvBNSiLU/y#2: [1, 64, 80, 80]
+    op YOLOv8/C2f#6/Split = Split(x=YOLOv8/C2f#6/ConvBNSiLU/y#2; sizes=(32, 32), axis=1) -> YOLOv8/C2f#6/Split:ys[0]: [1, 32, 80, 80], YOLOv8/C2f#6/Split:ys[1]: [1, 32, 80, 80]
+    for YOLOv8/C2f#6/for × 1
+      iteration YOLOv8/C2f#6/for[0]
+        layer YOLOv8/C2f#6/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f#6/Split:ys[1]; shortcut=false) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+          layer YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#6/Split:ys[1]; out=32, kernel=3, stride=1) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#6/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y/weight: [32, 32, 3, 3]
+            op YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#6/Split:ys[1]; out=32, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y: [1, 32, 80, 80]
+            param C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [32]
+            param C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [32]
+            state C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [32]
+              doc "Running mean."
+            state C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [32]
+              doc "Running variance."
+            op YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 32, 80, 80]
+            op YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 32, 80, 80]
+          layer YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y#2; out=32, kernel=3, stride=1) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [32, 32, 3, 3]
+            op YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU/y#2; out=32, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 32, 80, 80]
+            param C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [32]
+            param C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [32]
+            state C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [32]
+              doc "Running mean."
+            state C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [32]
+              doc "Running variance."
+            op YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 32, 80, 80]
+            op YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 32, 80, 80]
+    op YOLOv8/C2f#6/Concat = Concat(xs=YOLOv8/C2f#6/Split:ys[0], xs=YOLOv8/C2f#6/Split:ys[1], xs=YOLOv8/C2f#6/for[0]/Bottleneck/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/C2f#6/Concat: [1, 96, 80, 80]
+    layer YOLOv8/C2f#6/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#6/Concat; out=64, kernel=1, stride=1) -> YOLOv8/C2f#6/ConvBNSiLU#2/y#2
+      param C2f#6/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#6/ConvBNSiLU#2/y/weight: [64, 96, 1, 1]
+      op YOLOv8/C2f#6/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#6/Concat; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#6/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#6/ConvBNSiLU#2/y: [1, 64, 80, 80]
+      param C2f#6/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/scale: [64]
+      param C2f#6/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/bias: [64]
+      state C2f#6/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state C2f#6/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#6/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm: [1, 64, 80, 80]
+      op YOLOv8/C2f#6/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#6/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#6/ConvBNSiLU#2/y#2: [1, 64, 80, 80]
+  layer YOLOv8/ConvBNSiLU#6 = ConvBNSiLU(x=YOLOv8/C2f#6/ConvBNSiLU#2/y#2; out=64, kernel=3, stride=2) -> YOLOv8/ConvBNSiLU#6/y#2
+    param ConvBNSiLU#6/y.weight -> YOLOv8/ConvBNSiLU#6/y/weight: [64, 64, 3, 3]
+    op YOLOv8/ConvBNSiLU#6/y = Conv(x=YOLOv8/C2f#6/ConvBNSiLU#2/y#2; out=64, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/ConvBNSiLU#6/y/weight) -> YOLOv8/ConvBNSiLU#6/y: [1, 64, 40, 40]
+    param ConvBNSiLU#6/BatchNorm.scale -> YOLOv8/ConvBNSiLU#6/BatchNorm/scale: [64]
+    param ConvBNSiLU#6/BatchNorm.bias -> YOLOv8/ConvBNSiLU#6/BatchNorm/bias: [64]
+    state ConvBNSiLU#6/BatchNorm.mean -> YOLOv8/ConvBNSiLU#6/BatchNorm/mean: [64]
+      doc "Running mean."
+    state ConvBNSiLU#6/BatchNorm.var -> YOLOv8/ConvBNSiLU#6/BatchNorm/var: [64]
+      doc "Running variance."
+    op YOLOv8/ConvBNSiLU#6/BatchNorm = BatchNorm(x=YOLOv8/ConvBNSiLU#6/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/ConvBNSiLU#6/BatchNorm/scale, bias=YOLOv8/ConvBNSiLU#6/BatchNorm/bias, mean=YOLOv8/ConvBNSiLU#6/BatchNorm/mean, var=YOLOv8/ConvBNSiLU#6/BatchNorm/var) -> YOLOv8/ConvBNSiLU#6/BatchNorm: [1, 64, 40, 40]
+    op YOLOv8/ConvBNSiLU#6/y#2 = SiLU(x=YOLOv8/ConvBNSiLU#6/BatchNorm) -> YOLOv8/ConvBNSiLU#6/y#2: [1, 64, 40, 40]
+  op YOLOv8/Concat#3 = Concat(xs=YOLOv8/ConvBNSiLU#6/y#2, xs=YOLOv8/C2f#5/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/Concat#3: [1, 192, 40, 40]
+  layer YOLOv8/C2f#7 = C2f(x=YOLOv8/Concat#3; out=128, blocks=1, shortcut=false) -> YOLOv8/C2f#7/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f#7/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/Concat#3; out=128, kernel=1, stride=1) -> YOLOv8/C2f#7/ConvBNSiLU/y#2
+      param C2f#7/ConvBNSiLU/y.weight -> YOLOv8/C2f#7/ConvBNSiLU/y/weight: [128, 192, 1, 1]
+      op YOLOv8/C2f#7/ConvBNSiLU/y = Conv(x=YOLOv8/Concat#3; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#7/ConvBNSiLU/y/weight) -> YOLOv8/C2f#7/ConvBNSiLU/y: [1, 128, 40, 40]
+      param C2f#7/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/scale: [128]
+      param C2f#7/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/bias: [128]
+      state C2f#7/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/mean: [128]
+        doc "Running mean."
+      state C2f#7/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/var: [128]
+        doc "Running variance."
+      op YOLOv8/C2f#7/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#7/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#7/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#7/ConvBNSiLU/BatchNorm: [1, 128, 40, 40]
+      op YOLOv8/C2f#7/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#7/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#7/ConvBNSiLU/y#2: [1, 128, 40, 40]
+    op YOLOv8/C2f#7/Split = Split(x=YOLOv8/C2f#7/ConvBNSiLU/y#2; sizes=(64, 64), axis=1) -> YOLOv8/C2f#7/Split:ys[0]: [1, 64, 40, 40], YOLOv8/C2f#7/Split:ys[1]: [1, 64, 40, 40]
+    for YOLOv8/C2f#7/for × 1
+      iteration YOLOv8/C2f#7/for[0]
+        layer YOLOv8/C2f#7/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f#7/Split:ys[1]; shortcut=false) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+          layer YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#7/Split:ys[1]; out=64, kernel=3, stride=1) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#7/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#7/Split:ys[1]; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y: [1, 64, 40, 40]
+            param C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [64]
+            param C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [64]
+            state C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 64, 40, 40]
+          layer YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=3, stride=1) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [64, 64, 3, 3]
+            op YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 64, 40, 40]
+            param C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [64]
+            param C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [64]
+            state C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [64]
+              doc "Running mean."
+            state C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [64]
+              doc "Running variance."
+            op YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 64, 40, 40]
+            op YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 64, 40, 40]
+    op YOLOv8/C2f#7/Concat = Concat(xs=YOLOv8/C2f#7/Split:ys[0], xs=YOLOv8/C2f#7/Split:ys[1], xs=YOLOv8/C2f#7/for[0]/Bottleneck/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/C2f#7/Concat: [1, 192, 40, 40]
+    layer YOLOv8/C2f#7/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#7/Concat; out=128, kernel=1, stride=1) -> YOLOv8/C2f#7/ConvBNSiLU#2/y#2
+      param C2f#7/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#7/ConvBNSiLU#2/y/weight: [128, 192, 1, 1]
+      op YOLOv8/C2f#7/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#7/Concat; out=128, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#7/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#7/ConvBNSiLU#2/y: [1, 128, 40, 40]
+      param C2f#7/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/scale: [128]
+      param C2f#7/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/bias: [128]
+      state C2f#7/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/mean: [128]
+        doc "Running mean."
+      state C2f#7/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/var: [128]
+        doc "Running variance."
+      op YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#7/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm: [1, 128, 40, 40]
+      op YOLOv8/C2f#7/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#7/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#7/ConvBNSiLU#2/y#2: [1, 128, 40, 40]
+  layer YOLOv8/ConvBNSiLU#7 = ConvBNSiLU(x=YOLOv8/C2f#7/ConvBNSiLU#2/y#2; out=128, kernel=3, stride=2) -> YOLOv8/ConvBNSiLU#7/y#2
+    param ConvBNSiLU#7/y.weight -> YOLOv8/ConvBNSiLU#7/y/weight: [128, 128, 3, 3]
+    op YOLOv8/ConvBNSiLU#7/y = Conv(x=YOLOv8/C2f#7/ConvBNSiLU#2/y#2; out=128, kernel=(3,), stride=(2,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/ConvBNSiLU#7/y/weight) -> YOLOv8/ConvBNSiLU#7/y: [1, 128, 20, 20]
+    param ConvBNSiLU#7/BatchNorm.scale -> YOLOv8/ConvBNSiLU#7/BatchNorm/scale: [128]
+    param ConvBNSiLU#7/BatchNorm.bias -> YOLOv8/ConvBNSiLU#7/BatchNorm/bias: [128]
+    state ConvBNSiLU#7/BatchNorm.mean -> YOLOv8/ConvBNSiLU#7/BatchNorm/mean: [128]
+      doc "Running mean."
+    state ConvBNSiLU#7/BatchNorm.var -> YOLOv8/ConvBNSiLU#7/BatchNorm/var: [128]
+      doc "Running variance."
+    op YOLOv8/ConvBNSiLU#7/BatchNorm = BatchNorm(x=YOLOv8/ConvBNSiLU#7/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/ConvBNSiLU#7/BatchNorm/scale, bias=YOLOv8/ConvBNSiLU#7/BatchNorm/bias, mean=YOLOv8/ConvBNSiLU#7/BatchNorm/mean, var=YOLOv8/ConvBNSiLU#7/BatchNorm/var) -> YOLOv8/ConvBNSiLU#7/BatchNorm: [1, 128, 20, 20]
+    op YOLOv8/ConvBNSiLU#7/y#2 = SiLU(x=YOLOv8/ConvBNSiLU#7/BatchNorm) -> YOLOv8/ConvBNSiLU#7/y#2: [1, 128, 20, 20]
+  op YOLOv8/Concat#4 = Concat(xs=YOLOv8/ConvBNSiLU#7/y#2, xs=YOLOv8/SPPF/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/Concat#4: [1, 384, 20, 20]
+  layer YOLOv8/C2f#8 = C2f(x=YOLOv8/Concat#4; out=256, blocks=1, shortcut=false) -> YOLOv8/C2f#8/ConvBNSiLU#2/y#2
+    layer YOLOv8/C2f#8/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/Concat#4; out=256, kernel=1, stride=1) -> YOLOv8/C2f#8/ConvBNSiLU/y#2
+      param C2f#8/ConvBNSiLU/y.weight -> YOLOv8/C2f#8/ConvBNSiLU/y/weight: [256, 384, 1, 1]
+      op YOLOv8/C2f#8/ConvBNSiLU/y = Conv(x=YOLOv8/Concat#4; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#8/ConvBNSiLU/y/weight) -> YOLOv8/C2f#8/ConvBNSiLU/y: [1, 256, 20, 20]
+      param C2f#8/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/scale: [256]
+      param C2f#8/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/bias: [256]
+      state C2f#8/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/mean: [256]
+        doc "Running mean."
+      state C2f#8/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/var: [256]
+        doc "Running variance."
+      op YOLOv8/C2f#8/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#8/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#8/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#8/ConvBNSiLU/BatchNorm: [1, 256, 20, 20]
+      op YOLOv8/C2f#8/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#8/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#8/ConvBNSiLU/y#2: [1, 256, 20, 20]
+    op YOLOv8/C2f#8/Split = Split(x=YOLOv8/C2f#8/ConvBNSiLU/y#2; sizes=(128, 128), axis=1) -> YOLOv8/C2f#8/Split:ys[0]: [1, 128, 20, 20], YOLOv8/C2f#8/Split:ys[1]: [1, 128, 20, 20]
+    for YOLOv8/C2f#8/for × 1
+      iteration YOLOv8/C2f#8/for[0]
+        layer YOLOv8/C2f#8/for[0]/Bottleneck = Bottleneck(x=YOLOv8/C2f#8/Split:ys[1]; shortcut=false) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+          layer YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#8/Split:ys[1]; out=128, kernel=3, stride=1) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y#2
+            param C2f#8/for[0]/Bottleneck/ConvBNSiLU/y.weight -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y/weight: [128, 128, 3, 3]
+            op YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#8/Split:ys[1]; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y/weight) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y: [1, 128, 20, 20]
+            param C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.scale -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale: [128]
+            param C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.bias -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias: [128]
+            state C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.mean -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean: [128]
+              doc "Running mean."
+            state C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm.var -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var: [128]
+              doc "Running variance."
+            op YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm/var) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm: [1, 128, 20, 20]
+            op YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/BatchNorm) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y#2: [1, 128, 20, 20]
+          layer YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y#2; out=128, kernel=3, stride=1) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y#2
+            param C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y/weight: [128, 128, 3, 3]
+            op YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU/y#2; out=128, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y: [1, 128, 20, 20]
+            param C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale: [128]
+            param C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias: [128]
+            state C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean: [128]
+              doc "Running mean."
+            state C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var: [128]
+              doc "Running variance."
+            op YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm: [1, 128, 20, 20]
+            op YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y#2: [1, 128, 20, 20]
+    op YOLOv8/C2f#8/Concat = Concat(xs=YOLOv8/C2f#8/Split:ys[0], xs=YOLOv8/C2f#8/Split:ys[1], xs=YOLOv8/C2f#8/for[0]/Bottleneck/ConvBNSiLU#2/y#2; axis=1) -> YOLOv8/C2f#8/Concat: [1, 384, 20, 20]
+    layer YOLOv8/C2f#8/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/C2f#8/Concat; out=256, kernel=1, stride=1) -> YOLOv8/C2f#8/ConvBNSiLU#2/y#2
+      param C2f#8/ConvBNSiLU#2/y.weight -> YOLOv8/C2f#8/ConvBNSiLU#2/y/weight: [256, 384, 1, 1]
+      op YOLOv8/C2f#8/ConvBNSiLU#2/y = Conv(x=YOLOv8/C2f#8/Concat; out=256, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/C2f#8/ConvBNSiLU#2/y/weight) -> YOLOv8/C2f#8/ConvBNSiLU#2/y: [1, 256, 20, 20]
+      param C2f#8/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/scale: [256]
+      param C2f#8/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/bias: [256]
+      state C2f#8/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/mean: [256]
+        doc "Running mean."
+      state C2f#8/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/var: [256]
+        doc "Running variance."
+      op YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/C2f#8/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm: [1, 256, 20, 20]
+      op YOLOv8/C2f#8/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/C2f#8/ConvBNSiLU#2/BatchNorm) -> YOLOv8/C2f#8/ConvBNSiLU#2/y#2: [1, 256, 20, 20]
+  layer YOLOv8/DetectLevel = DetectLevel(x=YOLOv8/C2f#6/ConvBNSiLU#2/y#2; classes=80, width=80, stride=8, bins=16) -> YOLOv8/DetectLevel/boxes, YOLOv8/DetectLevel/probs
+    layer YOLOv8/DetectLevel/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#6/ConvBNSiLU#2/y#2; out=64, kernel=3, stride=1) -> YOLOv8/DetectLevel/ConvBNSiLU/y#2
+      param DetectLevel/ConvBNSiLU/y.weight -> YOLOv8/DetectLevel/ConvBNSiLU/y/weight: [64, 64, 3, 3]
+      op YOLOv8/DetectLevel/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#6/ConvBNSiLU#2/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel/ConvBNSiLU/y/weight) -> YOLOv8/DetectLevel/ConvBNSiLU/y: [1, 64, 80, 80]
+      param DetectLevel/ConvBNSiLU/BatchNorm.scale -> YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/scale: [64]
+      param DetectLevel/ConvBNSiLU/BatchNorm.bias -> YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/bias: [64]
+      state DetectLevel/ConvBNSiLU/BatchNorm.mean -> YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/mean: [64]
+        doc "Running mean."
+      state DetectLevel/ConvBNSiLU/BatchNorm.var -> YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm/var) -> YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm: [1, 64, 80, 80]
+      op YOLOv8/DetectLevel/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/DetectLevel/ConvBNSiLU/BatchNorm) -> YOLOv8/DetectLevel/ConvBNSiLU/y#2: [1, 64, 80, 80]
+    layer YOLOv8/DetectLevel/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/DetectLevel/ConvBNSiLU/y#2; out=64, kernel=3, stride=1) -> YOLOv8/DetectLevel/ConvBNSiLU#2/y#2
+      param DetectLevel/ConvBNSiLU#2/y.weight -> YOLOv8/DetectLevel/ConvBNSiLU#2/y/weight: [64, 64, 3, 3]
+      op YOLOv8/DetectLevel/ConvBNSiLU#2/y = Conv(x=YOLOv8/DetectLevel/ConvBNSiLU/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel/ConvBNSiLU#2/y/weight) -> YOLOv8/DetectLevel/ConvBNSiLU#2/y: [1, 64, 80, 80]
+      param DetectLevel/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/scale: [64]
+      param DetectLevel/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/bias: [64]
+      state DetectLevel/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state DetectLevel/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm: [1, 64, 80, 80]
+      op YOLOv8/DetectLevel/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/DetectLevel/ConvBNSiLU#2/BatchNorm) -> YOLOv8/DetectLevel/ConvBNSiLU#2/y#2: [1, 64, 80, 80]
+    param DetectLevel/box.weight -> YOLOv8/DetectLevel/box/weight: [64, 64, 1, 1]
+    param DetectLevel/box.bias -> YOLOv8/DetectLevel/box/bias: [64]
+    op YOLOv8/DetectLevel/box = Conv(x=YOLOv8/DetectLevel/ConvBNSiLU#2/y#2; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=YOLOv8/DetectLevel/box/weight, bias=YOLOv8/DetectLevel/box/bias) -> YOLOv8/DetectLevel/box: [1, 64, 80, 80]
+    layer YOLOv8/DetectLevel/ConvBNSiLU#3 = ConvBNSiLU(x=YOLOv8/C2f#6/ConvBNSiLU#2/y#2; out=80, kernel=3, stride=1) -> YOLOv8/DetectLevel/ConvBNSiLU#3/y#2
+      param DetectLevel/ConvBNSiLU#3/y.weight -> YOLOv8/DetectLevel/ConvBNSiLU#3/y/weight: [80, 64, 3, 3]
+      op YOLOv8/DetectLevel/ConvBNSiLU#3/y = Conv(x=YOLOv8/C2f#6/ConvBNSiLU#2/y#2; out=80, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel/ConvBNSiLU#3/y/weight) -> YOLOv8/DetectLevel/ConvBNSiLU#3/y: [1, 80, 80, 80]
+      param DetectLevel/ConvBNSiLU#3/BatchNorm.scale -> YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/scale: [80]
+      param DetectLevel/ConvBNSiLU#3/BatchNorm.bias -> YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/bias: [80]
+      state DetectLevel/ConvBNSiLU#3/BatchNorm.mean -> YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/mean: [80]
+        doc "Running mean."
+      state DetectLevel/ConvBNSiLU#3/BatchNorm.var -> YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/var: [80]
+        doc "Running variance."
+      op YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel/ConvBNSiLU#3/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/scale, bias=YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/bias, mean=YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/mean, var=YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm/var) -> YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm: [1, 80, 80, 80]
+      op YOLOv8/DetectLevel/ConvBNSiLU#3/y#2 = SiLU(x=YOLOv8/DetectLevel/ConvBNSiLU#3/BatchNorm) -> YOLOv8/DetectLevel/ConvBNSiLU#3/y#2: [1, 80, 80, 80]
+    layer YOLOv8/DetectLevel/ConvBNSiLU#4 = ConvBNSiLU(x=YOLOv8/DetectLevel/ConvBNSiLU#3/y#2; out=80, kernel=3, stride=1) -> YOLOv8/DetectLevel/ConvBNSiLU#4/y#2
+      param DetectLevel/ConvBNSiLU#4/y.weight -> YOLOv8/DetectLevel/ConvBNSiLU#4/y/weight: [80, 80, 3, 3]
+      op YOLOv8/DetectLevel/ConvBNSiLU#4/y = Conv(x=YOLOv8/DetectLevel/ConvBNSiLU#3/y#2; out=80, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel/ConvBNSiLU#4/y/weight) -> YOLOv8/DetectLevel/ConvBNSiLU#4/y: [1, 80, 80, 80]
+      param DetectLevel/ConvBNSiLU#4/BatchNorm.scale -> YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/scale: [80]
+      param DetectLevel/ConvBNSiLU#4/BatchNorm.bias -> YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/bias: [80]
+      state DetectLevel/ConvBNSiLU#4/BatchNorm.mean -> YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/mean: [80]
+        doc "Running mean."
+      state DetectLevel/ConvBNSiLU#4/BatchNorm.var -> YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/var: [80]
+        doc "Running variance."
+      op YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel/ConvBNSiLU#4/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/scale, bias=YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/bias, mean=YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/mean, var=YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm/var) -> YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm: [1, 80, 80, 80]
+      op YOLOv8/DetectLevel/ConvBNSiLU#4/y#2 = SiLU(x=YOLOv8/DetectLevel/ConvBNSiLU#4/BatchNorm) -> YOLOv8/DetectLevel/ConvBNSiLU#4/y#2: [1, 80, 80, 80]
+    param DetectLevel/cls.weight -> YOLOv8/DetectLevel/cls/weight: [80, 80, 1, 1]
+    param DetectLevel/cls.bias -> YOLOv8/DetectLevel/cls/bias: [80]
+    op YOLOv8/DetectLevel/cls = Conv(x=YOLOv8/DetectLevel/ConvBNSiLU#4/y#2; out=80, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=YOLOv8/DetectLevel/cls/weight, bias=YOLOv8/DetectLevel/cls/bias) -> YOLOv8/DetectLevel/cls: [1, 80, 80, 80]
+    op YOLOv8/DetectLevel/Reshape = Reshape(x=YOLOv8/DetectLevel/box; shape=[1, 4, 16, 6400]) -> YOLOv8/DetectLevel/Reshape: [1, 4, 16, 6400]
+    op YOLOv8/DetectLevel/spread = Softmax(x=YOLOv8/DetectLevel/Reshape; axis=2) -> YOLOv8/DetectLevel/spread: [1, 4, 16, 6400]
+    op YOLOv8/DetectLevel/const = const(; value=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0)) -> YOLOv8/DetectLevel/const: [16]
+    op YOLOv8/DetectLevel/Reshape#2 = Reshape(x=YOLOv8/DetectLevel/const; shape=[16, 1]) -> YOLOv8/DetectLevel/Reshape#2: [16, 1]
+    op YOLOv8/DetectLevel/Mul = Mul ".*"(a=YOLOv8/DetectLevel/spread, b=YOLOv8/DetectLevel/Reshape#2) -> YOLOv8/DetectLevel/Mul: [1, 4, 16, 6400]
+    op YOLOv8/DetectLevel/dist = Sum(x=YOLOv8/DetectLevel/Mul; axes=(2,), keepdims=false) -> YOLOv8/DetectLevel/dist: [1, 4, 6400]
+    op YOLOv8/DetectLevel/const#2 = const(; value=(0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5, 67.5, 68.5, 69.5, 70.5, 71.5, 72.5, 73.5, 74.5, 75.5, 76.5, 77.5, 78.5, 79.5)) -> YOLOv8/DetectLevel/const#2: [80]
+    op YOLOv8/DetectLevel/Reshape#3 = Reshape(x=YOLOv8/DetectLevel/const#2; shape=[1, 80]) -> YOLOv8/DetectLevel/Reshape#3: [1, 80]
+    op YOLOv8/DetectLevel/Expand = Expand(x=YOLOv8/DetectLevel/Reshape#3; shape=[80, 80]) -> YOLOv8/DetectLevel/Expand: [80, 80]
+    op YOLOv8/DetectLevel/ax = Reshape(x=YOLOv8/DetectLevel/Expand; shape=[1, 6400]) -> YOLOv8/DetectLevel/ax: [1, 6400]
+    op YOLOv8/DetectLevel/const#3 = const(; value=(0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5, 67.5, 68.5, 69.5, 70.5, 71.5, 72.5, 73.5, 74.5, 75.5, 76.5, 77.5, 78.5, 79.5)) -> YOLOv8/DetectLevel/const#3: [80]
+    op YOLOv8/DetectLevel/Reshape#4 = Reshape(x=YOLOv8/DetectLevel/const#3; shape=[80, 1]) -> YOLOv8/DetectLevel/Reshape#4: [80, 1]
+    op YOLOv8/DetectLevel/Expand#2 = Expand(x=YOLOv8/DetectLevel/Reshape#4; shape=[80, 80]) -> YOLOv8/DetectLevel/Expand#2: [80, 80]
+    op YOLOv8/DetectLevel/ay = Reshape(x=YOLOv8/DetectLevel/Expand#2; shape=[1, 6400]) -> YOLOv8/DetectLevel/ay: [1, 6400]
+    op YOLOv8/DetectLevel/anchors = Concat(xs=YOLOv8/DetectLevel/ax, xs=YOLOv8/DetectLevel/ay; axis=0) -> YOLOv8/DetectLevel/anchors: [2, 6400]
+    index YOLOv8/DetectLevel/Index = YOLOv8/DetectLevel/dist[:, 0:2] -> YOLOv8/DetectLevel/Index: [1, 2, 6400]
+    op YOLOv8/DetectLevel/Sub = Sub ".-"(a=YOLOv8/DetectLevel/anchors, b=YOLOv8/DetectLevel/Index) -> YOLOv8/DetectLevel/Sub: [1, 2, 6400]
+    index YOLOv8/DetectLevel/Index#2 = YOLOv8/DetectLevel/dist[:, 2:4] -> YOLOv8/DetectLevel/Index#2: [1, 2, 6400]
+    op YOLOv8/DetectLevel/Add = Add ".+"(a=YOLOv8/DetectLevel/anchors, b=YOLOv8/DetectLevel/Index#2) -> YOLOv8/DetectLevel/Add: [1, 2, 6400]
+    op YOLOv8/DetectLevel/Concat = Concat(xs=YOLOv8/DetectLevel/Sub, xs=YOLOv8/DetectLevel/Add; axis=1) -> YOLOv8/DetectLevel/Concat: [1, 4, 6400]
+    const YOLOv8/DetectLevel/Const = 8 -> YOLOv8/DetectLevel/Const: []
+    op YOLOv8/DetectLevel/corners = Mul "*"(a=YOLOv8/DetectLevel/Concat, b=YOLOv8/DetectLevel/Const) -> YOLOv8/DetectLevel/corners: [1, 4, 6400]
+    op YOLOv8/DetectLevel/boxes = Transpose "'"(x=YOLOv8/DetectLevel/corners) -> YOLOv8/DetectLevel/boxes: [1, 6400, 4]
+    op YOLOv8/DetectLevel/sigmoid = sigmoid(x=YOLOv8/DetectLevel/cls) -> YOLOv8/DetectLevel/sigmoid: [1, 80, 80, 80]
+    op YOLOv8/DetectLevel/probs = Reshape(x=YOLOv8/DetectLevel/sigmoid; shape=[1, 80, 6400]) -> YOLOv8/DetectLevel/probs: [1, 80, 6400]
+  layer YOLOv8/DetectLevel#2 = DetectLevel(x=YOLOv8/C2f#7/ConvBNSiLU#2/y#2; classes=80, width=80, stride=16, bins=16) -> YOLOv8/DetectLevel#2/boxes, YOLOv8/DetectLevel#2/probs
+    layer YOLOv8/DetectLevel#2/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#7/ConvBNSiLU#2/y#2; out=64, kernel=3, stride=1) -> YOLOv8/DetectLevel#2/ConvBNSiLU/y#2
+      param DetectLevel#2/ConvBNSiLU/y.weight -> YOLOv8/DetectLevel#2/ConvBNSiLU/y/weight: [64, 128, 3, 3]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#7/ConvBNSiLU#2/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#2/ConvBNSiLU/y/weight) -> YOLOv8/DetectLevel#2/ConvBNSiLU/y: [1, 64, 40, 40]
+      param DetectLevel#2/ConvBNSiLU/BatchNorm.scale -> YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/scale: [64]
+      param DetectLevel#2/ConvBNSiLU/BatchNorm.bias -> YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/bias: [64]
+      state DetectLevel#2/ConvBNSiLU/BatchNorm.mean -> YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/mean: [64]
+        doc "Running mean."
+      state DetectLevel#2/ConvBNSiLU/BatchNorm.var -> YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#2/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm/var) -> YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm: [1, 64, 40, 40]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/DetectLevel#2/ConvBNSiLU/BatchNorm) -> YOLOv8/DetectLevel#2/ConvBNSiLU/y#2: [1, 64, 40, 40]
+    layer YOLOv8/DetectLevel#2/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/DetectLevel#2/ConvBNSiLU/y#2; out=64, kernel=3, stride=1) -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/y#2
+      param DetectLevel#2/ConvBNSiLU#2/y.weight -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/y/weight: [64, 64, 3, 3]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#2/y = Conv(x=YOLOv8/DetectLevel#2/ConvBNSiLU/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#2/ConvBNSiLU#2/y/weight) -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/y: [1, 64, 40, 40]
+      param DetectLevel#2/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/scale: [64]
+      param DetectLevel#2/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/bias: [64]
+      state DetectLevel#2/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state DetectLevel#2/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#2/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm: [1, 64, 40, 40]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/DetectLevel#2/ConvBNSiLU#2/BatchNorm) -> YOLOv8/DetectLevel#2/ConvBNSiLU#2/y#2: [1, 64, 40, 40]
+    param DetectLevel#2/box.weight -> YOLOv8/DetectLevel#2/box/weight: [64, 64, 1, 1]
+    param DetectLevel#2/box.bias -> YOLOv8/DetectLevel#2/box/bias: [64]
+    op YOLOv8/DetectLevel#2/box = Conv(x=YOLOv8/DetectLevel#2/ConvBNSiLU#2/y#2; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=YOLOv8/DetectLevel#2/box/weight, bias=YOLOv8/DetectLevel#2/box/bias) -> YOLOv8/DetectLevel#2/box: [1, 64, 40, 40]
+    layer YOLOv8/DetectLevel#2/ConvBNSiLU#3 = ConvBNSiLU(x=YOLOv8/C2f#7/ConvBNSiLU#2/y#2; out=80, kernel=3, stride=1) -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/y#2
+      param DetectLevel#2/ConvBNSiLU#3/y.weight -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/y/weight: [80, 128, 3, 3]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#3/y = Conv(x=YOLOv8/C2f#7/ConvBNSiLU#2/y#2; out=80, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#2/ConvBNSiLU#3/y/weight) -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/y: [1, 80, 40, 40]
+      param DetectLevel#2/ConvBNSiLU#3/BatchNorm.scale -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/scale: [80]
+      param DetectLevel#2/ConvBNSiLU#3/BatchNorm.bias -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/bias: [80]
+      state DetectLevel#2/ConvBNSiLU#3/BatchNorm.mean -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/mean: [80]
+        doc "Running mean."
+      state DetectLevel#2/ConvBNSiLU#3/BatchNorm.var -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/var: [80]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#2/ConvBNSiLU#3/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/scale, bias=YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/bias, mean=YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/mean, var=YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm/var) -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm: [1, 80, 40, 40]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#3/y#2 = SiLU(x=YOLOv8/DetectLevel#2/ConvBNSiLU#3/BatchNorm) -> YOLOv8/DetectLevel#2/ConvBNSiLU#3/y#2: [1, 80, 40, 40]
+    layer YOLOv8/DetectLevel#2/ConvBNSiLU#4 = ConvBNSiLU(x=YOLOv8/DetectLevel#2/ConvBNSiLU#3/y#2; out=80, kernel=3, stride=1) -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/y#2
+      param DetectLevel#2/ConvBNSiLU#4/y.weight -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/y/weight: [80, 80, 3, 3]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#4/y = Conv(x=YOLOv8/DetectLevel#2/ConvBNSiLU#3/y#2; out=80, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#2/ConvBNSiLU#4/y/weight) -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/y: [1, 80, 40, 40]
+      param DetectLevel#2/ConvBNSiLU#4/BatchNorm.scale -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/scale: [80]
+      param DetectLevel#2/ConvBNSiLU#4/BatchNorm.bias -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/bias: [80]
+      state DetectLevel#2/ConvBNSiLU#4/BatchNorm.mean -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/mean: [80]
+        doc "Running mean."
+      state DetectLevel#2/ConvBNSiLU#4/BatchNorm.var -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/var: [80]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#2/ConvBNSiLU#4/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/scale, bias=YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/bias, mean=YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/mean, var=YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm/var) -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm: [1, 80, 40, 40]
+      op YOLOv8/DetectLevel#2/ConvBNSiLU#4/y#2 = SiLU(x=YOLOv8/DetectLevel#2/ConvBNSiLU#4/BatchNorm) -> YOLOv8/DetectLevel#2/ConvBNSiLU#4/y#2: [1, 80, 40, 40]
+    param DetectLevel#2/cls.weight -> YOLOv8/DetectLevel#2/cls/weight: [80, 80, 1, 1]
+    param DetectLevel#2/cls.bias -> YOLOv8/DetectLevel#2/cls/bias: [80]
+    op YOLOv8/DetectLevel#2/cls = Conv(x=YOLOv8/DetectLevel#2/ConvBNSiLU#4/y#2; out=80, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=YOLOv8/DetectLevel#2/cls/weight, bias=YOLOv8/DetectLevel#2/cls/bias) -> YOLOv8/DetectLevel#2/cls: [1, 80, 40, 40]
+    op YOLOv8/DetectLevel#2/Reshape = Reshape(x=YOLOv8/DetectLevel#2/box; shape=[1, 4, 16, 1600]) -> YOLOv8/DetectLevel#2/Reshape: [1, 4, 16, 1600]
+    op YOLOv8/DetectLevel#2/spread = Softmax(x=YOLOv8/DetectLevel#2/Reshape; axis=2) -> YOLOv8/DetectLevel#2/spread: [1, 4, 16, 1600]
+    op YOLOv8/DetectLevel#2/const = const(; value=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0)) -> YOLOv8/DetectLevel#2/const: [16]
+    op YOLOv8/DetectLevel#2/Reshape#2 = Reshape(x=YOLOv8/DetectLevel#2/const; shape=[16, 1]) -> YOLOv8/DetectLevel#2/Reshape#2: [16, 1]
+    op YOLOv8/DetectLevel#2/Mul = Mul ".*"(a=YOLOv8/DetectLevel#2/spread, b=YOLOv8/DetectLevel#2/Reshape#2) -> YOLOv8/DetectLevel#2/Mul: [1, 4, 16, 1600]
+    op YOLOv8/DetectLevel#2/dist = Sum(x=YOLOv8/DetectLevel#2/Mul; axes=(2,), keepdims=false) -> YOLOv8/DetectLevel#2/dist: [1, 4, 1600]
+    op YOLOv8/DetectLevel#2/const#2 = const(; value=(0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5)) -> YOLOv8/DetectLevel#2/const#2: [40]
+    op YOLOv8/DetectLevel#2/Reshape#3 = Reshape(x=YOLOv8/DetectLevel#2/const#2; shape=[1, 40]) -> YOLOv8/DetectLevel#2/Reshape#3: [1, 40]
+    op YOLOv8/DetectLevel#2/Expand = Expand(x=YOLOv8/DetectLevel#2/Reshape#3; shape=[40, 40]) -> YOLOv8/DetectLevel#2/Expand: [40, 40]
+    op YOLOv8/DetectLevel#2/ax = Reshape(x=YOLOv8/DetectLevel#2/Expand; shape=[1, 1600]) -> YOLOv8/DetectLevel#2/ax: [1, 1600]
+    op YOLOv8/DetectLevel#2/const#3 = const(; value=(0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5)) -> YOLOv8/DetectLevel#2/const#3: [40]
+    op YOLOv8/DetectLevel#2/Reshape#4 = Reshape(x=YOLOv8/DetectLevel#2/const#3; shape=[40, 1]) -> YOLOv8/DetectLevel#2/Reshape#4: [40, 1]
+    op YOLOv8/DetectLevel#2/Expand#2 = Expand(x=YOLOv8/DetectLevel#2/Reshape#4; shape=[40, 40]) -> YOLOv8/DetectLevel#2/Expand#2: [40, 40]
+    op YOLOv8/DetectLevel#2/ay = Reshape(x=YOLOv8/DetectLevel#2/Expand#2; shape=[1, 1600]) -> YOLOv8/DetectLevel#2/ay: [1, 1600]
+    op YOLOv8/DetectLevel#2/anchors = Concat(xs=YOLOv8/DetectLevel#2/ax, xs=YOLOv8/DetectLevel#2/ay; axis=0) -> YOLOv8/DetectLevel#2/anchors: [2, 1600]
+    index YOLOv8/DetectLevel#2/Index = YOLOv8/DetectLevel#2/dist[:, 0:2] -> YOLOv8/DetectLevel#2/Index: [1, 2, 1600]
+    op YOLOv8/DetectLevel#2/Sub = Sub ".-"(a=YOLOv8/DetectLevel#2/anchors, b=YOLOv8/DetectLevel#2/Index) -> YOLOv8/DetectLevel#2/Sub: [1, 2, 1600]
+    index YOLOv8/DetectLevel#2/Index#2 = YOLOv8/DetectLevel#2/dist[:, 2:4] -> YOLOv8/DetectLevel#2/Index#2: [1, 2, 1600]
+    op YOLOv8/DetectLevel#2/Add = Add ".+"(a=YOLOv8/DetectLevel#2/anchors, b=YOLOv8/DetectLevel#2/Index#2) -> YOLOv8/DetectLevel#2/Add: [1, 2, 1600]
+    op YOLOv8/DetectLevel#2/Concat = Concat(xs=YOLOv8/DetectLevel#2/Sub, xs=YOLOv8/DetectLevel#2/Add; axis=1) -> YOLOv8/DetectLevel#2/Concat: [1, 4, 1600]
+    const YOLOv8/DetectLevel#2/Const = 16 -> YOLOv8/DetectLevel#2/Const: []
+    op YOLOv8/DetectLevel#2/corners = Mul "*"(a=YOLOv8/DetectLevel#2/Concat, b=YOLOv8/DetectLevel#2/Const) -> YOLOv8/DetectLevel#2/corners: [1, 4, 1600]
+    op YOLOv8/DetectLevel#2/boxes = Transpose "'"(x=YOLOv8/DetectLevel#2/corners) -> YOLOv8/DetectLevel#2/boxes: [1, 1600, 4]
+    op YOLOv8/DetectLevel#2/sigmoid = sigmoid(x=YOLOv8/DetectLevel#2/cls) -> YOLOv8/DetectLevel#2/sigmoid: [1, 80, 40, 40]
+    op YOLOv8/DetectLevel#2/probs = Reshape(x=YOLOv8/DetectLevel#2/sigmoid; shape=[1, 80, 1600]) -> YOLOv8/DetectLevel#2/probs: [1, 80, 1600]
+  layer YOLOv8/DetectLevel#3 = DetectLevel(x=YOLOv8/C2f#8/ConvBNSiLU#2/y#2; classes=80, width=80, stride=32, bins=16) -> YOLOv8/DetectLevel#3/boxes, YOLOv8/DetectLevel#3/probs
+    layer YOLOv8/DetectLevel#3/ConvBNSiLU = ConvBNSiLU(x=YOLOv8/C2f#8/ConvBNSiLU#2/y#2; out=64, kernel=3, stride=1) -> YOLOv8/DetectLevel#3/ConvBNSiLU/y#2
+      param DetectLevel#3/ConvBNSiLU/y.weight -> YOLOv8/DetectLevel#3/ConvBNSiLU/y/weight: [64, 256, 3, 3]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU/y = Conv(x=YOLOv8/C2f#8/ConvBNSiLU#2/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#3/ConvBNSiLU/y/weight) -> YOLOv8/DetectLevel#3/ConvBNSiLU/y: [1, 64, 20, 20]
+      param DetectLevel#3/ConvBNSiLU/BatchNorm.scale -> YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/scale: [64]
+      param DetectLevel#3/ConvBNSiLU/BatchNorm.bias -> YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/bias: [64]
+      state DetectLevel#3/ConvBNSiLU/BatchNorm.mean -> YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/mean: [64]
+        doc "Running mean."
+      state DetectLevel#3/ConvBNSiLU/BatchNorm.var -> YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#3/ConvBNSiLU/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/scale, bias=YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/bias, mean=YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/mean, var=YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm/var) -> YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm: [1, 64, 20, 20]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU/y#2 = SiLU(x=YOLOv8/DetectLevel#3/ConvBNSiLU/BatchNorm) -> YOLOv8/DetectLevel#3/ConvBNSiLU/y#2: [1, 64, 20, 20]
+    layer YOLOv8/DetectLevel#3/ConvBNSiLU#2 = ConvBNSiLU(x=YOLOv8/DetectLevel#3/ConvBNSiLU/y#2; out=64, kernel=3, stride=1) -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/y#2
+      param DetectLevel#3/ConvBNSiLU#2/y.weight -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/y/weight: [64, 64, 3, 3]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#2/y = Conv(x=YOLOv8/DetectLevel#3/ConvBNSiLU/y#2; out=64, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#3/ConvBNSiLU#2/y/weight) -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/y: [1, 64, 20, 20]
+      param DetectLevel#3/ConvBNSiLU#2/BatchNorm.scale -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/scale: [64]
+      param DetectLevel#3/ConvBNSiLU#2/BatchNorm.bias -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/bias: [64]
+      state DetectLevel#3/ConvBNSiLU#2/BatchNorm.mean -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/mean: [64]
+        doc "Running mean."
+      state DetectLevel#3/ConvBNSiLU#2/BatchNorm.var -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/var: [64]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#3/ConvBNSiLU#2/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/scale, bias=YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/bias, mean=YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/mean, var=YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm/var) -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm: [1, 64, 20, 20]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#2/y#2 = SiLU(x=YOLOv8/DetectLevel#3/ConvBNSiLU#2/BatchNorm) -> YOLOv8/DetectLevel#3/ConvBNSiLU#2/y#2: [1, 64, 20, 20]
+    param DetectLevel#3/box.weight -> YOLOv8/DetectLevel#3/box/weight: [64, 64, 1, 1]
+    param DetectLevel#3/box.bias -> YOLOv8/DetectLevel#3/box/bias: [64]
+    op YOLOv8/DetectLevel#3/box = Conv(x=YOLOv8/DetectLevel#3/ConvBNSiLU#2/y#2; out=64, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=YOLOv8/DetectLevel#3/box/weight, bias=YOLOv8/DetectLevel#3/box/bias) -> YOLOv8/DetectLevel#3/box: [1, 64, 20, 20]
+    layer YOLOv8/DetectLevel#3/ConvBNSiLU#3 = ConvBNSiLU(x=YOLOv8/C2f#8/ConvBNSiLU#2/y#2; out=80, kernel=3, stride=1) -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/y#2
+      param DetectLevel#3/ConvBNSiLU#3/y.weight -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/y/weight: [80, 256, 3, 3]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#3/y = Conv(x=YOLOv8/C2f#8/ConvBNSiLU#2/y#2; out=80, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#3/ConvBNSiLU#3/y/weight) -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/y: [1, 80, 20, 20]
+      param DetectLevel#3/ConvBNSiLU#3/BatchNorm.scale -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/scale: [80]
+      param DetectLevel#3/ConvBNSiLU#3/BatchNorm.bias -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/bias: [80]
+      state DetectLevel#3/ConvBNSiLU#3/BatchNorm.mean -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/mean: [80]
+        doc "Running mean."
+      state DetectLevel#3/ConvBNSiLU#3/BatchNorm.var -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/var: [80]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#3/ConvBNSiLU#3/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/scale, bias=YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/bias, mean=YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/mean, var=YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm/var) -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm: [1, 80, 20, 20]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#3/y#2 = SiLU(x=YOLOv8/DetectLevel#3/ConvBNSiLU#3/BatchNorm) -> YOLOv8/DetectLevel#3/ConvBNSiLU#3/y#2: [1, 80, 20, 20]
+    layer YOLOv8/DetectLevel#3/ConvBNSiLU#4 = ConvBNSiLU(x=YOLOv8/DetectLevel#3/ConvBNSiLU#3/y#2; out=80, kernel=3, stride=1) -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/y#2
+      param DetectLevel#3/ConvBNSiLU#4/y.weight -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/y/weight: [80, 80, 3, 3]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#4/y = Conv(x=YOLOv8/DetectLevel#3/ConvBNSiLU#3/y#2; out=80, kernel=(3,), stride=(1,), pad=(1,), dilation=(1,), groups=1, use_bias=false) params(weight=YOLOv8/DetectLevel#3/ConvBNSiLU#4/y/weight) -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/y: [1, 80, 20, 20]
+      param DetectLevel#3/ConvBNSiLU#4/BatchNorm.scale -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/scale: [80]
+      param DetectLevel#3/ConvBNSiLU#4/BatchNorm.bias -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/bias: [80]
+      state DetectLevel#3/ConvBNSiLU#4/BatchNorm.mean -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/mean: [80]
+        doc "Running mean."
+      state DetectLevel#3/ConvBNSiLU#4/BatchNorm.var -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/var: [80]
+        doc "Running variance."
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm = BatchNorm(x=YOLOv8/DetectLevel#3/ConvBNSiLU#4/y; eps=0.001, momentum=0.9) params(scale=YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/scale, bias=YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/bias, mean=YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/mean, var=YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm/var) -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm: [1, 80, 20, 20]
+      op YOLOv8/DetectLevel#3/ConvBNSiLU#4/y#2 = SiLU(x=YOLOv8/DetectLevel#3/ConvBNSiLU#4/BatchNorm) -> YOLOv8/DetectLevel#3/ConvBNSiLU#4/y#2: [1, 80, 20, 20]
+    param DetectLevel#3/cls.weight -> YOLOv8/DetectLevel#3/cls/weight: [80, 80, 1, 1]
+    param DetectLevel#3/cls.bias -> YOLOv8/DetectLevel#3/cls/bias: [80]
+    op YOLOv8/DetectLevel#3/cls = Conv(x=YOLOv8/DetectLevel#3/ConvBNSiLU#4/y#2; out=80, kernel=(1,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=YOLOv8/DetectLevel#3/cls/weight, bias=YOLOv8/DetectLevel#3/cls/bias) -> YOLOv8/DetectLevel#3/cls: [1, 80, 20, 20]
+    op YOLOv8/DetectLevel#3/Reshape = Reshape(x=YOLOv8/DetectLevel#3/box; shape=[1, 4, 16, 400]) -> YOLOv8/DetectLevel#3/Reshape: [1, 4, 16, 400]
+    op YOLOv8/DetectLevel#3/spread = Softmax(x=YOLOv8/DetectLevel#3/Reshape; axis=2) -> YOLOv8/DetectLevel#3/spread: [1, 4, 16, 400]
+    op YOLOv8/DetectLevel#3/const = const(; value=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0)) -> YOLOv8/DetectLevel#3/const: [16]
+    op YOLOv8/DetectLevel#3/Reshape#2 = Reshape(x=YOLOv8/DetectLevel#3/const; shape=[16, 1]) -> YOLOv8/DetectLevel#3/Reshape#2: [16, 1]
+    op YOLOv8/DetectLevel#3/Mul = Mul ".*"(a=YOLOv8/DetectLevel#3/spread, b=YOLOv8/DetectLevel#3/Reshape#2) -> YOLOv8/DetectLevel#3/Mul: [1, 4, 16, 400]
+    op YOLOv8/DetectLevel#3/dist = Sum(x=YOLOv8/DetectLevel#3/Mul; axes=(2,), keepdims=false) -> YOLOv8/DetectLevel#3/dist: [1, 4, 400]
+    op YOLOv8/DetectLevel#3/const#2 = const(; value=(0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5)) -> YOLOv8/DetectLevel#3/const#2: [20]
+    op YOLOv8/DetectLevel#3/Reshape#3 = Reshape(x=YOLOv8/DetectLevel#3/const#2; shape=[1, 20]) -> YOLOv8/DetectLevel#3/Reshape#3: [1, 20]
+    op YOLOv8/DetectLevel#3/Expand = Expand(x=YOLOv8/DetectLevel#3/Reshape#3; shape=[20, 20]) -> YOLOv8/DetectLevel#3/Expand: [20, 20]
+    op YOLOv8/DetectLevel#3/ax = Reshape(x=YOLOv8/DetectLevel#3/Expand; shape=[1, 400]) -> YOLOv8/DetectLevel#3/ax: [1, 400]
+    op YOLOv8/DetectLevel#3/const#3 = const(; value=(0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5)) -> YOLOv8/DetectLevel#3/const#3: [20]
+    op YOLOv8/DetectLevel#3/Reshape#4 = Reshape(x=YOLOv8/DetectLevel#3/const#3; shape=[20, 1]) -> YOLOv8/DetectLevel#3/Reshape#4: [20, 1]
+    op YOLOv8/DetectLevel#3/Expand#2 = Expand(x=YOLOv8/DetectLevel#3/Reshape#4; shape=[20, 20]) -> YOLOv8/DetectLevel#3/Expand#2: [20, 20]
+    op YOLOv8/DetectLevel#3/ay = Reshape(x=YOLOv8/DetectLevel#3/Expand#2; shape=[1, 400]) -> YOLOv8/DetectLevel#3/ay: [1, 400]
+    op YOLOv8/DetectLevel#3/anchors = Concat(xs=YOLOv8/DetectLevel#3/ax, xs=YOLOv8/DetectLevel#3/ay; axis=0) -> YOLOv8/DetectLevel#3/anchors: [2, 400]
+    index YOLOv8/DetectLevel#3/Index = YOLOv8/DetectLevel#3/dist[:, 0:2] -> YOLOv8/DetectLevel#3/Index: [1, 2, 400]
+    op YOLOv8/DetectLevel#3/Sub = Sub ".-"(a=YOLOv8/DetectLevel#3/anchors, b=YOLOv8/DetectLevel#3/Index) -> YOLOv8/DetectLevel#3/Sub: [1, 2, 400]
+    index YOLOv8/DetectLevel#3/Index#2 = YOLOv8/DetectLevel#3/dist[:, 2:4] -> YOLOv8/DetectLevel#3/Index#2: [1, 2, 400]
+    op YOLOv8/DetectLevel#3/Add = Add ".+"(a=YOLOv8/DetectLevel#3/anchors, b=YOLOv8/DetectLevel#3/Index#2) -> YOLOv8/DetectLevel#3/Add: [1, 2, 400]
+    op YOLOv8/DetectLevel#3/Concat = Concat(xs=YOLOv8/DetectLevel#3/Sub, xs=YOLOv8/DetectLevel#3/Add; axis=1) -> YOLOv8/DetectLevel#3/Concat: [1, 4, 400]
+    const YOLOv8/DetectLevel#3/Const = 32 -> YOLOv8/DetectLevel#3/Const: []
+    op YOLOv8/DetectLevel#3/corners = Mul "*"(a=YOLOv8/DetectLevel#3/Concat, b=YOLOv8/DetectLevel#3/Const) -> YOLOv8/DetectLevel#3/corners: [1, 4, 400]
+    op YOLOv8/DetectLevel#3/boxes = Transpose "'"(x=YOLOv8/DetectLevel#3/corners) -> YOLOv8/DetectLevel#3/boxes: [1, 400, 4]
+    op YOLOv8/DetectLevel#3/sigmoid = sigmoid(x=YOLOv8/DetectLevel#3/cls) -> YOLOv8/DetectLevel#3/sigmoid: [1, 80, 20, 20]
+    op YOLOv8/DetectLevel#3/probs = Reshape(x=YOLOv8/DetectLevel#3/sigmoid; shape=[1, 80, 400]) -> YOLOv8/DetectLevel#3/probs: [1, 80, 400]
+  op YOLOv8/found = Concat(xs=YOLOv8/DetectLevel/boxes, xs=YOLOv8/DetectLevel#2/boxes, xs=YOLOv8/DetectLevel#3/boxes; axis=1) -> YOLOv8/found: [1, 8400, 4]
+  op YOLOv8/probs = Concat(xs=YOLOv8/DetectLevel/probs, xs=YOLOv8/DetectLevel#2/probs, xs=YOLOv8/DetectLevel#3/probs; axis=2) -> YOLOv8/probs: [1, 80, 8400]
+  op YOLOv8/best = Max(x=YOLOv8/probs; axes=(1,), keepdims=false) -> YOLOv8/best: [1, 8400]
+  op YOLOv8/label = ArgMax(x=YOLOv8/probs; axis=1, keepdims=false) -> YOLOv8/label: [1, 8400]
+  op YOLOv8/arange = arange(; stop=80, start=0, step=1) -> YOLOv8/arange: [80]
+  op YOLOv8/Reshape = Reshape(x=YOLOv8/arange; shape=[1, 80, 1]) -> YOLOv8/Reshape: [1, 80, 1]
+  op YOLOv8/Unsqueeze = Unsqueeze(x=YOLOv8/label; axis=1) -> YOLOv8/Unsqueeze: [1, 1, 8400]
+  op YOLOv8/Equal = Equal ".=="(a=YOLOv8/Reshape, b=YOLOv8/Unsqueeze) -> YOLOv8/Equal: [1, 80, 8400]
+  op YOLOv8/Unsqueeze#2 = Unsqueeze(x=YOLOv8/best; axis=1) -> YOLOv8/Unsqueeze#2: [1, 1, 8400]
+  const YOLOv8/Const = 0.0 -> YOLOv8/Const: []
+  op YOLOv8/single = Where(condition=YOLOv8/Equal, a=YOLOv8/Unsqueeze#2, b=YOLOv8/Const) -> YOLOv8/single: [1, 80, 8400]
+  op YOLOv8/kept = NonMaxSuppression(boxes=YOLOv8/found, scores=YOLOv8/single; max_boxes=8400, iou_threshold=0.7, score_threshold=0.25, center=false) -> YOLOv8/kept: [_, 3]
+  op YOLOv8/Reshape#2 = Reshape(x=YOLOv8/best; shape=[8400]) -> YOLOv8/Reshape#2: [8400]
+  index YOLOv8/Index = YOLOv8/kept[:, 2] -> YOLOv8/Index: [_]
+  op YOLOv8/s = Gather(x=YOLOv8/Reshape#2, indices=YOLOv8/Index; axis=0) -> YOLOv8/s: [_]
+  index YOLOv8/Index#2 = YOLOv8/found[0] -> YOLOv8/Index#2: [8400, 4]
+  index YOLOv8/Index#3 = YOLOv8/kept[:, 2] -> YOLOv8/Index#3: [_]
+  op YOLOv8/Gather = Gather(x=YOLOv8/Index#2, indices=YOLOv8/Index#3; axis=0) -> YOLOv8/Gather: [_, 4]
+  op YOLOv8/Unsqueeze#3 = Unsqueeze(x=YOLOv8/Gather; axis=0) -> YOLOv8/Unsqueeze#3: [1, _, 4]
+  op YOLOv8/Reshape#3 = Reshape(x=YOLOv8/s; shape=[1, 1, _]) -> YOLOv8/Reshape#3: [1, 1, _]
+  op YOLOv8/top = NonMaxSuppression(boxes=YOLOv8/Unsqueeze#3, scores=YOLOv8/Reshape#3; max_boxes=300, iou_threshold=1.0, score_threshold=nothing, center=false) -> YOLOv8/top: [_, 3]
+  index YOLOv8/Index#4 = YOLOv8/kept[:, 2] -> YOLOv8/Index#4: [_]
+  index YOLOv8/Index#5 = YOLOv8/top[:, 2] -> YOLOv8/Index#5: [_]
+  op YOLOv8/picked = Gather(x=YOLOv8/Index#4, indices=YOLOv8/Index#5; axis=0) -> YOLOv8/picked: [_]
+  op YOLOv8/shift = const(; value=(0.0, 80.0, 0.0, 80.0)) -> YOLOv8/shift: [4]
+  op YOLOv8/limits = const(; value=(640.0, 480.0, 640.0, 480.0)) -> YOLOv8/limits: [4]
+  index YOLOv8/Index#6 = YOLOv8/found[0] -> YOLOv8/Index#6: [8400, 4]
+  op YOLOv8/Gather#2 = Gather(x=YOLOv8/Index#6, indices=YOLOv8/picked; axis=0) -> YOLOv8/Gather#2: [_, 4]
+  op YOLOv8/Sub = Sub ".-"(a=YOLOv8/Gather#2, b=YOLOv8/shift) -> YOLOv8/Sub: [_, 4]
+  const YOLOv8/Const#2 = 1.0 -> YOLOv8/Const#2: []
+  op YOLOv8/Div = Div "/"(a=YOLOv8/Sub, b=YOLOv8/Const#2) -> YOLOv8/Div: [_, 4]
+  op YOLOv8/min = min(a=YOLOv8/Div, b=YOLOv8/limits) -> YOLOv8/min: [_, 4]
+  const YOLOv8/Const#3 = 0.0 -> YOLOv8/Const#3: []
+  op YOLOv8/boxes = max(a=YOLOv8/min, b=YOLOv8/Const#3) -> YOLOv8/boxes: [_, 4]
+  index YOLOv8/Index#7 = YOLOv8/top[:, 2] -> YOLOv8/Index#7: [_]
+  op YOLOv8/scores = Gather(x=YOLOv8/s, indices=YOLOv8/Index#7; axis=0) -> YOLOv8/scores: [_]
+  op YOLOv8/Reshape#4 = Reshape(x=YOLOv8/label; shape=[8400]) -> YOLOv8/Reshape#4: [8400]
+  op YOLOv8/labels = Gather(x=YOLOv8/Reshape#4, indices=YOLOv8/picked; axis=0) -> YOLOv8/labels: [_]
+  output boxes = YOLOv8/boxes: [_, 4]
+  output scores = YOLOv8/scores: [_]
+  output labels = YOLOv8/labels: [_]

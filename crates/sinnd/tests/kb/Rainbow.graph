@@ -1,0 +1,61 @@
+model Rainbow
+  doc "\n    Rainbow predicts the probability of `atoms` returns between `low` and `high` for every action\n    and takes the action with the largest mean. `noise` replaces random actions in training.\n    "
+  hparam actions = 18
+  hparam atoms = 51
+  hparam low = -10.0
+  hparam high = 10.0
+  hparam noise = false
+  input Rainbow/frames: [N, 4, 84, 84]
+  layer Rainbow/Torso = Torso(frames=Rainbow/frames; pad=0) -> Rainbow/Torso/x#3
+    param Torso/Conv.weight -> Rainbow/Torso/Conv/weight: [32, 4, 8, 8]
+    param Torso/Conv.bias -> Rainbow/Torso/Conv/bias: [32]
+    op Rainbow/Torso/Conv = Conv(x=Rainbow/frames; out=32, kernel=(8,), stride=(4,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=Rainbow/Torso/Conv/weight, bias=Rainbow/Torso/Conv/bias) -> Rainbow/Torso/Conv: [N, 32, 20, 20]
+    op Rainbow/Torso/x = ReLU(x=Rainbow/Torso/Conv) -> Rainbow/Torso/x: [N, 32, 20, 20]
+    param Torso/Conv#2.weight -> Rainbow/Torso/Conv#2/weight: [64, 32, 4, 4]
+    param Torso/Conv#2.bias -> Rainbow/Torso/Conv#2/bias: [64]
+    op Rainbow/Torso/Conv#2 = Conv(x=Rainbow/Torso/x; out=64, kernel=(4,), stride=(2,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=Rainbow/Torso/Conv#2/weight, bias=Rainbow/Torso/Conv#2/bias) -> Rainbow/Torso/Conv#2: [N, 64, 9, 9]
+    op Rainbow/Torso/x#2 = ReLU(x=Rainbow/Torso/Conv#2) -> Rainbow/Torso/x#2: [N, 64, 9, 9]
+    param Torso/Conv#3.weight -> Rainbow/Torso/Conv#3/weight: [64, 64, 3, 3]
+    param Torso/Conv#3.bias -> Rainbow/Torso/Conv#3/bias: [64]
+    op Rainbow/Torso/Conv#3 = Conv(x=Rainbow/Torso/x#2; out=64, kernel=(3,), stride=(1,), pad=(0,), dilation=(1,), groups=1, use_bias=true) params(weight=Rainbow/Torso/Conv#3/weight, bias=Rainbow/Torso/Conv#3/bias) -> Rainbow/Torso/Conv#3: [N, 64, 7, 7]
+    op Rainbow/Torso/ReLU = ReLU(x=Rainbow/Torso/Conv#3) -> Rainbow/Torso/ReLU: [N, 64, 7, 7]
+    op Rainbow/Torso/x#3 = Flatten(x=Rainbow/Torso/ReLU; axis=1) -> Rainbow/Torso/x#3: [N, 3136]
+  layer Rainbow/Dueling = Dueling(x=Rainbow/Torso/x#3; actions=18, atoms=51, hidden=512, noise=false) -> Rainbow/Dueling/y
+    layer Rainbow/Dueling/NoisyLinear = NoisyLinear(x=Rainbow/Torso/x#3; out=512, noise=false) -> Rainbow/Dueling/NoisyLinear/y
+      param Dueling/NoisyLinear.weight -> Rainbow/Dueling/NoisyLinear/weight: [3136, 512]
+      param Dueling/NoisyLinear.bias -> Rainbow/Dueling/NoisyLinear/bias: [512]
+      op Rainbow/Dueling/NoisyLinear/MatMul = MatMul "*"(a=Rainbow/Torso/x#3, b=Rainbow/Dueling/NoisyLinear/weight) -> Rainbow/Dueling/NoisyLinear/MatMul: [N, 512]
+      op Rainbow/Dueling/NoisyLinear/y = Add ".+"(a=Rainbow/Dueling/NoisyLinear/MatMul, b=Rainbow/Dueling/NoisyLinear/bias) -> Rainbow/Dueling/NoisyLinear/y: [N, 512]
+    op Rainbow/Dueling/ReLU = ReLU(x=Rainbow/Dueling/NoisyLinear/y) -> Rainbow/Dueling/ReLU: [N, 512]
+    layer Rainbow/Dueling/NoisyLinear#2 = NoisyLinear(x=Rainbow/Dueling/ReLU; out=51, noise=false) -> Rainbow/Dueling/NoisyLinear#2/y
+      param Dueling/NoisyLinear#2.weight -> Rainbow/Dueling/NoisyLinear#2/weight: [512, 51]
+      param Dueling/NoisyLinear#2.bias -> Rainbow/Dueling/NoisyLinear#2/bias: [51]
+      op Rainbow/Dueling/NoisyLinear#2/MatMul = MatMul "*"(a=Rainbow/Dueling/ReLU, b=Rainbow/Dueling/NoisyLinear#2/weight) -> Rainbow/Dueling/NoisyLinear#2/MatMul: [N, 51]
+      op Rainbow/Dueling/NoisyLinear#2/y = Add ".+"(a=Rainbow/Dueling/NoisyLinear#2/MatMul, b=Rainbow/Dueling/NoisyLinear#2/bias) -> Rainbow/Dueling/NoisyLinear#2/y: [N, 51]
+    layer Rainbow/Dueling/NoisyLinear#3 = NoisyLinear(x=Rainbow/Torso/x#3; out=512, noise=false) -> Rainbow/Dueling/NoisyLinear#3/y
+      param Dueling/NoisyLinear#3.weight -> Rainbow/Dueling/NoisyLinear#3/weight: [3136, 512]
+      param Dueling/NoisyLinear#3.bias -> Rainbow/Dueling/NoisyLinear#3/bias: [512]
+      op Rainbow/Dueling/NoisyLinear#3/MatMul = MatMul "*"(a=Rainbow/Torso/x#3, b=Rainbow/Dueling/NoisyLinear#3/weight) -> Rainbow/Dueling/NoisyLinear#3/MatMul: [N, 512]
+      op Rainbow/Dueling/NoisyLinear#3/y = Add ".+"(a=Rainbow/Dueling/NoisyLinear#3/MatMul, b=Rainbow/Dueling/NoisyLinear#3/bias) -> Rainbow/Dueling/NoisyLinear#3/y: [N, 512]
+    op Rainbow/Dueling/ReLU#2 = ReLU(x=Rainbow/Dueling/NoisyLinear#3/y) -> Rainbow/Dueling/ReLU#2: [N, 512]
+    layer Rainbow/Dueling/NoisyLinear#4 = NoisyLinear(x=Rainbow/Dueling/ReLU#2; out=918, noise=false) -> Rainbow/Dueling/NoisyLinear#4/y
+      param Dueling/NoisyLinear#4.weight -> Rainbow/Dueling/NoisyLinear#4/weight: [512, 918]
+      param Dueling/NoisyLinear#4.bias -> Rainbow/Dueling/NoisyLinear#4/bias: [918]
+      op Rainbow/Dueling/NoisyLinear#4/MatMul = MatMul "*"(a=Rainbow/Dueling/ReLU#2, b=Rainbow/Dueling/NoisyLinear#4/weight) -> Rainbow/Dueling/NoisyLinear#4/MatMul: [N, 918]
+      op Rainbow/Dueling/NoisyLinear#4/y = Add ".+"(a=Rainbow/Dueling/NoisyLinear#4/MatMul, b=Rainbow/Dueling/NoisyLinear#4/bias) -> Rainbow/Dueling/NoisyLinear#4/y: [N, 918]
+    rearrange Rainbow/Dueling/advantage#2 = Rainbow/Dueling/NoisyLinear#4/y [N=N, (actions=18, atoms=51)] -> [N=N, actions=18, atoms=51] -> Rainbow/Dueling/advantage#2: [N, 18, 51]
+    op Rainbow/Dueling/Unsqueeze = Unsqueeze(x=Rainbow/Dueling/NoisyLinear#2/y; axis=1) -> Rainbow/Dueling/Unsqueeze: [N, 1, 51]
+    op Rainbow/Dueling/Mean = Mean(x=Rainbow/Dueling/advantage#2; axes=(1,), keepdims=true) -> Rainbow/Dueling/Mean: [N, 1, 51]
+    op Rainbow/Dueling/Sub = Sub ".-"(a=Rainbow/Dueling/advantage#2, b=Rainbow/Dueling/Mean) -> Rainbow/Dueling/Sub: [N, 18, 51]
+    op Rainbow/Dueling/y = Add ".+"(a=Rainbow/Dueling/Unsqueeze, b=Rainbow/Dueling/Sub) -> Rainbow/Dueling/y: [N, 18, 51]
+  op Rainbow/probs = Softmax(x=Rainbow/Dueling/y; axis=-1) -> Rainbow/probs: [N, 18, 51]
+  op Rainbow/arange = arange(; stop=51, start=0, step=1.0) -> Rainbow/arange: [51]
+  const Rainbow/Const = 0.4 -> Rainbow/Const: []
+  op Rainbow/Mul = Mul "*"(a=Rainbow/arange, b=Rainbow/Const) -> Rainbow/Mul: [51]
+  const Rainbow/Const#2 = -10.0 -> Rainbow/Const#2: []
+  op Rainbow/returns = Add "+"(a=Rainbow/Const#2, b=Rainbow/Mul) -> Rainbow/returns: [51]
+  op Rainbow/q = MatMul "*"(a=Rainbow/probs, b=Rainbow/returns) -> Rainbow/q: [N, 18]
+  op Rainbow/action = ArgMax(x=Rainbow/q; axis=1, keepdims=false) -> Rainbow/action: [N]
+  output action = Rainbow/action: [N]
+  output q = Rainbow/q: [N, 18]
+  output probs = Rainbow/probs: [N, 18, 51]

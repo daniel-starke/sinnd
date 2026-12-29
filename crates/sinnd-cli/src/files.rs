@@ -55,6 +55,54 @@ pub fn read_input(path: &str) -> Result<Vec<u8>, IoError> {
 	result.map_err(|error| IoError { path: path.to_owned(), writing: false, error })
 }
 
+/// Reads `length` bytes from `offset` of a file (ONNX external data); stdin and a file that ends
+/// before are errors.
+///
+/// @param[in] path - file name
+/// @param[in] offset - first byte
+/// @param[in] length - number of bytes
+pub fn read_input_range(path: &str, offset: u64, length: u64) -> Result<Vec<u8>, IoError> {
+	use std::io::{Seek, SeekFrom};
+	let error = |error| IoError { path: path.to_owned(), writing: false, error };
+	if path == STDIO {
+		return Err(error(std::io::Error::new(
+			std::io::ErrorKind::Unsupported,
+			"a range cannot be read from stdin",
+		)));
+	}
+	let mut file = std::fs::File::open(path).map_err(error)?;
+	let size = file.metadata().map_err(error)?.len();
+	if offset.checked_add(length).is_none_or(|end| end > size) {
+		return Err(short_file(path, size, offset, length));
+	}
+	file.seek(SeekFrom::Start(offset)).map_err(error)?;
+	let mut data = Vec::new();
+	file.take(length).read_to_end(&mut data).map_err(error)?;
+	if data.len() as u64 != length {
+		return Err(short_file(path, offset + data.len() as u64, offset, length));
+	}
+	Ok(data)
+}
+
+/// The bytes `offset .. offset + length` of `data`; `None` if `data` ends before.
+pub fn byte_range(data: &[u8], offset: u64, length: u64) -> Option<&[u8]> {
+	let start = usize::try_from(offset).ok()?;
+	let end = start.checked_add(usize::try_from(length).ok()?)?;
+	data.get(start..end)
+}
+
+/// The error of a range read beyond the end of a file of `size` bytes.
+pub fn short_file(path: &str, size: u64, offset: u64, length: u64) -> IoError {
+	IoError {
+		path: path.to_owned(),
+		writing: false,
+		error: std::io::Error::new(
+			std::io::ErrorKind::UnexpectedEof,
+			format!("the file has {size} bytes, {length} bytes from byte {offset} were requested"),
+		),
+	}
+}
+
 /// Writes `data` as the whole content of an output file, or to stdout for `-`.
 ///
 /// @param[in] path - file name
@@ -84,6 +132,23 @@ mod tests {
 		write_output(&name, b"layer A\r\n").unwrap();
 		assert_eq!(read_input(&name).unwrap(), b"layer A\r\n");
 		std::fs::remove_file(&path).unwrap();
+	}
+
+	#[test]
+	fn reads_ranges_within_the_file() {
+		let path = temp_path("range.bin");
+		let name = path.to_string_lossy().into_owned();
+		write_output(&name, b"0123456789").unwrap();
+		assert_eq!(read_input_range(&name, 2, 3).unwrap(), b"234");
+		assert_eq!(read_input_range(&name, 10, 0).unwrap(), b"");
+		let error = read_input_range(&name, 8, 3).unwrap_err();
+		assert_eq!(error.error.kind(), std::io::ErrorKind::UnexpectedEof);
+		assert!(read_input_range(&name, u64::MAX, 2).is_err());
+		assert!(read_input_range(STDIO, 0, 1).is_err());
+		std::fs::remove_file(&path).unwrap();
+		assert_eq!(byte_range(b"abc", 1, 2), Some(&b"bc"[..]));
+		assert_eq!(byte_range(b"abc", 2, 2), None);
+		assert_eq!(byte_range(b"abc", u64::MAX, 1), None);
 	}
 
 	#[test]

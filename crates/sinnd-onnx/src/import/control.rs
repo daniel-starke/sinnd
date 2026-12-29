@@ -15,7 +15,7 @@ use crate::onnx::{AttributeProto, GraphProto, NodeProto};
 use sinnd::ast::*;
 use sinnd::diag::Code;
 use sinnd::statics::{Int, ShapeValue};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn graph_attribute<'p>(proto: &'p NodeProto, name: &str) -> Option<&'p GraphProto> {
 	proto.attribute.iter().find(|a| a.name == name).and_then(|a| a.g.as_deref())
@@ -749,8 +749,7 @@ impl Importer<'_> {
 				{
 					return None;
 				}
-				let mut names =
-					super::emit::BodyNames { exprs: BTreeMap::new(), vars: BTreeMap::new() };
+				let mut names = super::emit::BodyNames::default();
 				for (position, input) in producer.inputs.iter().enumerate() {
 					let Some(input) = input else { continue };
 					if super::build::value_use(body, producer, position)
@@ -762,7 +761,7 @@ impl Importer<'_> {
 					names.exprs.insert(*input, expr);
 				}
 				// the formatter adds the parentheses that precedence needs
-				self.node_expr(body, producer, &names).ok().flatten()
+				self.node_expr(body, producer, &names, None).ok().flatten()
 			}
 			_ => None,
 		}
@@ -860,18 +859,107 @@ impl Importer<'_> {
 					..Default::default()
 				})
 				.collect(),
-			value_info: function.value_info.clone(),
 			..GraphProto::default()
 		};
 		if self.layer_bodies.contains_key(&layer) {
 			let body = self.layer_bodies.get(&layer).cloned().unwrap_or_default();
-			return Ok(body.outputs.iter().map(|&v| Self::value_shape(&body, Some(v))).collect());
+			return Ok(Self::call_shapes(&body, shapes));
 		}
-		// a function body sees no values around it (interop §3.1)
-		let body = self.build_graph(&graph, &Scope { outer: Vec::new() }, false, shapes)?;
-		let outputs = body.outputs.iter().map(|&v| Self::value_shape(&body, Some(v))).collect();
+		let mut declared: BTreeMap<String, ShapeValue> = BTreeMap::new();
+		for info in &function.value_info {
+			let what = format!("the value `{}`", info.name);
+			if let Ok((shape, _)) = self.type_of(info.r#type.as_ref(), &what) {
+				declared.insert(info.name.clone(), shape);
+			}
+		}
+		let inputs = self.layer_input_shapes(&function.input, &declared, shapes);
+		// the body can only name the symbols its inputs bind
+		let mut symbols = BTreeSet::new();
+		for dim in inputs.iter().filter_map(ShapeValue::dims).flatten() {
+			dim.collect_symbols(&mut symbols);
+		}
+		for shape in declared.values_mut() {
+			*shape = super::output_shape(shape, &symbols);
+		}
+		// a function body sees no values around it (interop §3.1), and its value names are its own
+		let outer = std::mem::replace(&mut self.declared_shapes, declared);
+		let body = self.build_graph(&graph, &Scope { outer: Vec::new() }, false, &inputs);
+		self.declared_shapes = outer;
+		let body = body?;
+		let outputs = Self::call_shapes(&body, shapes);
 		self.layer_bodies.insert(layer, body);
 		Ok(outputs)
+	}
+
+	/// The input shapes of a layer: the numbers and symbols the function declares, else those of
+	/// its first call. Any other dim gets a symbol of its own, since only whole dims bind symbols
+	/// (spec §7.2). Equal dims get the same one, dims `_` never.
+	fn layer_input_shapes(
+		&mut self,
+		names: &[String],
+		declared: &BTreeMap<String, ShapeValue>,
+		shapes: &[ShapeValue],
+	) -> Vec<ShapeValue> {
+		let is_whole = |dim: &Int| dim.concrete().is_some() || dim.symbol_name().is_some();
+		let mut known: Vec<(Int, Int)> = Vec::new();
+		let mut inputs = Vec::with_capacity(names.len());
+		for (index, name) in names.iter().enumerate() {
+			let own = declared.get(name).and_then(ShapeValue::dims);
+			let given = shapes.get(index).and_then(ShapeValue::dims);
+			let Some(dims) = given.or(own) else {
+				inputs.push(ShapeValue::unknown());
+				continue;
+			};
+			let own = own.filter(|own| own.len() == dims.len());
+			let base = base_name(name, "x");
+			let mut local = Vec::with_capacity(dims.len());
+			for (axis, dim) in dims.iter().enumerate() {
+				let own = own.and_then(|own| own.get(axis)).filter(|dim| is_whole(dim));
+				if let Some(whole) = own.or(Some(dim).filter(|dim| is_whole(dim))) {
+					local.push(whole.clone());
+					continue;
+				}
+				let found = known.iter().find(|(other, _)| !dim.is_unknown() && other == dim);
+				if let Some((_, symbol)) = found {
+					local.push(symbol.clone());
+					continue;
+				}
+				let symbol = Int::symbol(&self.namespace.claim(&format!("{base}_dim{axis}")));
+				known.push((dim.clone(), symbol.clone()));
+				local.push(symbol);
+			}
+			inputs.push(ShapeValue::Ranked(local));
+		}
+		inputs
+	}
+
+	/// The output shapes of a layer for a call with the input shapes `shapes`: the symbols of its
+	/// inputs are the dims of the call, unknown if the call does not know them.
+	fn call_shapes(body: &Body, shapes: &[ShapeValue]) -> Vec<ShapeValue> {
+		let mut bound: BTreeMap<String, Int> = BTreeMap::new();
+		for (&input, shape) in body.inputs.iter().zip(shapes) {
+			let declared = Self::value_shape(body, Some(input));
+			let (Some(declared), Some(actual)) = (declared.dims(), shape.dims()) else { continue };
+			for (dim, actual) in declared.iter().zip(actual) {
+				if let Some(name) = dim.symbol_name() {
+					bound.entry(name.to_owned()).or_insert_with(|| actual.clone());
+				}
+			}
+		}
+		let of_call = |dim: &Int| {
+			let value = |name: &str| Some(bound.get(name).cloned().unwrap_or(Int::Unknown));
+			dim.substitute(&value).unwrap_or(Int::Unknown)
+		};
+		let outputs = body.outputs.iter().map(|&value| Self::value_shape(body, Some(value)));
+		outputs
+			.map(|shape| match shape {
+				ShapeValue::Ranked(dims) => ShapeValue::Ranked(dims.iter().map(of_call).collect()),
+				ShapeValue::Unranked { head, tail } => ShapeValue::Unranked {
+					head: head.iter().map(of_call).collect(),
+					tail: tail.iter().map(of_call).collect(),
+				},
+			})
+			.collect()
 	}
 
 	pub fn layer_definitions(&mut self) -> Lower<Vec<Definition>> {

@@ -266,15 +266,11 @@ impl<'a> Field<'a> {
 		match self.value {
 			WireValue::Fixed32(bits) => out.push(f32::from_bits(bits)),
 			WireValue::LengthDelimited(bytes) => {
-				let chunks = bytes.chunks_exact(4);
-				if !chunks.remainder().is_empty() {
+				let (words, rest) = bytes.as_chunks::<4>();
+				if !rest.is_empty() {
 					return Err(self.truncated_at_end(bytes));
 				}
-				for chunk in chunks {
-					let mut word = [0; 4];
-					word.copy_from_slice(chunk);
-					out.push(f32::from_le_bytes(word));
-				}
+				out.extend(words.iter().map(|word| f32::from_le_bytes(*word)));
 			}
 			_ => return Err(self.unexpected()),
 		}
@@ -286,15 +282,11 @@ impl<'a> Field<'a> {
 		match self.value {
 			WireValue::Fixed64(bits) => out.push(f64::from_bits(bits)),
 			WireValue::LengthDelimited(bytes) => {
-				let chunks = bytes.chunks_exact(8);
-				if !chunks.remainder().is_empty() {
+				let (words, rest) = bytes.as_chunks::<8>();
+				if !rest.is_empty() {
 					return Err(self.truncated_at_end(bytes));
 				}
-				for chunk in chunks {
-					let mut word = [0; 8];
-					word.copy_from_slice(chunk);
-					out.push(f64::from_le_bytes(word));
-				}
+				out.extend(words.iter().map(|word| f64::from_le_bytes(*word)));
 			}
 			_ => return Err(self.unexpected()),
 		}

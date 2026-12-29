@@ -12,4 +12,12 @@ pub trait Host {
 	fn write(&mut self, path: &str, data: &[u8]) -> Result<(), IoError>;
 	/// Reads imported files.
 	fn loader(&mut self) -> &mut dyn SourceLoader;
+	/// Reads `length` bytes from `offset` of a file (ONNX external data); a file that ends before
+	/// is an error. The default reads the whole file with [`Host::read`].
+	fn read_range(&mut self, path: &str, offset: u64, length: u64) -> Result<Vec<u8>, IoError> {
+		let data = self.read(path)?;
+		crate::files::byte_range(&data, offset, length)
+			.map(<[u8]>::to_vec)
+			.ok_or_else(|| crate::files::short_file(path, data.len() as u64, offset, length))
+	}
 }

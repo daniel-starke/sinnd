@@ -1,0 +1,223 @@
+model Tacotron2
+  doc "\n    Spectrogram prediction network of Tacotron 2 with the correct last frame at every step\n    (teacher forcing). `mel[:, i]` and the logit `stop[:, i]` belong to the frame `frames[:, i]`,\n    predicted from the ones before it.\n    "
+  hparam symbols = 148
+  hparam dim = 512
+  hparam convolutions = 3
+  hparam kernel = 5
+  hparam prenet = 256
+  hparam hidden = 1024
+  hparam keys = 128
+  hparam filters = 32
+  hparam attention_kernel = 31
+  hparam postnet = 512
+  hparam post_convolutions = 5
+  hparam drop = false
+  input Tacotron2/text: [N, T] @dtype(:int64)
+  input Tacotron2/frames: [N, S, 80]
+  layer Tacotron2/Encoder = Encoder(text=Tacotron2/text; symbols=148, dim=512, convolutions=3, kernel=5) -> Tacotron2/Encoder/LSTM:ys
+    param Encoder/Embedding.weight -> Tacotron2/Encoder/Embedding/weight: [148, 512]
+    op Tacotron2/Encoder/Embedding = Embedding(tokens=Tacotron2/text; num=148, dim=512) params(weight=Tacotron2/Encoder/Embedding/weight) -> Tacotron2/Encoder/Embedding: [N, T, 512]
+    op Tacotron2/Encoder/x = Transpose "'"(x=Tacotron2/Encoder/Embedding) -> Tacotron2/Encoder/x: [N, 512, T]
+    for Tacotron2/Encoder/for × 3
+      iteration Tacotron2/Encoder/for[0]
+        layer Tacotron2/Encoder/for[0]/ConvNorm = ConvNorm(x=Tacotron2/Encoder/x; out=512, kernel=5) -> Tacotron2/Encoder/for[0]/ConvNorm/y
+          param Encoder/for[0]/ConvNorm/Conv.weight -> Tacotron2/Encoder/for[0]/ConvNorm/Conv/weight: [512, 512, 5]
+          param Encoder/for[0]/ConvNorm/Conv.bias -> Tacotron2/Encoder/for[0]/ConvNorm/Conv/bias: [512]
+          op Tacotron2/Encoder/for[0]/ConvNorm/Conv = Conv(x=Tacotron2/Encoder/x; out=512, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/Encoder/for[0]/ConvNorm/Conv/weight, bias=Tacotron2/Encoder/for[0]/ConvNorm/Conv/bias) -> Tacotron2/Encoder/for[0]/ConvNorm/Conv: [N, 512, T]
+          param Encoder/for[0]/ConvNorm/y.scale -> Tacotron2/Encoder/for[0]/ConvNorm/y/scale: [512]
+          param Encoder/for[0]/ConvNorm/y.bias -> Tacotron2/Encoder/for[0]/ConvNorm/y/bias: [512]
+          state Encoder/for[0]/ConvNorm/y.mean -> Tacotron2/Encoder/for[0]/ConvNorm/y/mean: [512]
+            doc "Running mean."
+          state Encoder/for[0]/ConvNorm/y.var -> Tacotron2/Encoder/for[0]/ConvNorm/y/var: [512]
+            doc "Running variance."
+          op Tacotron2/Encoder/for[0]/ConvNorm/y = BatchNorm(x=Tacotron2/Encoder/for[0]/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/Encoder/for[0]/ConvNorm/y/scale, bias=Tacotron2/Encoder/for[0]/ConvNorm/y/bias, mean=Tacotron2/Encoder/for[0]/ConvNorm/y/mean, var=Tacotron2/Encoder/for[0]/ConvNorm/y/var) -> Tacotron2/Encoder/for[0]/ConvNorm/y: [N, 512, T]
+        op Tacotron2/Encoder/for[0]/ReLU = ReLU(x=Tacotron2/Encoder/for[0]/ConvNorm/y) -> Tacotron2/Encoder/for[0]/ReLU: [N, 512, T]
+        op Tacotron2/Encoder/for[0]/x = Dropout(x=Tacotron2/Encoder/for[0]/ReLU; p=0.5) -> Tacotron2/Encoder/for[0]/x: [N, 512, T]
+      iteration Tacotron2/Encoder/for[1]
+        layer Tacotron2/Encoder/for[1]/ConvNorm = ConvNorm(x=Tacotron2/Encoder/for[0]/x; out=512, kernel=5) -> Tacotron2/Encoder/for[1]/ConvNorm/y
+          param Encoder/for[1]/ConvNorm/Conv.weight -> Tacotron2/Encoder/for[1]/ConvNorm/Conv/weight: [512, 512, 5]
+          param Encoder/for[1]/ConvNorm/Conv.bias -> Tacotron2/Encoder/for[1]/ConvNorm/Conv/bias: [512]
+          op Tacotron2/Encoder/for[1]/ConvNorm/Conv = Conv(x=Tacotron2/Encoder/for[0]/x; out=512, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/Encoder/for[1]/ConvNorm/Conv/weight, bias=Tacotron2/Encoder/for[1]/ConvNorm/Conv/bias) -> Tacotron2/Encoder/for[1]/ConvNorm/Conv: [N, 512, T]
+          param Encoder/for[1]/ConvNorm/y.scale -> Tacotron2/Encoder/for[1]/ConvNorm/y/scale: [512]
+          param Encoder/for[1]/ConvNorm/y.bias -> Tacotron2/Encoder/for[1]/ConvNorm/y/bias: [512]
+          state Encoder/for[1]/ConvNorm/y.mean -> Tacotron2/Encoder/for[1]/ConvNorm/y/mean: [512]
+            doc "Running mean."
+          state Encoder/for[1]/ConvNorm/y.var -> Tacotron2/Encoder/for[1]/ConvNorm/y/var: [512]
+            doc "Running variance."
+          op Tacotron2/Encoder/for[1]/ConvNorm/y = BatchNorm(x=Tacotron2/Encoder/for[1]/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/Encoder/for[1]/ConvNorm/y/scale, bias=Tacotron2/Encoder/for[1]/ConvNorm/y/bias, mean=Tacotron2/Encoder/for[1]/ConvNorm/y/mean, var=Tacotron2/Encoder/for[1]/ConvNorm/y/var) -> Tacotron2/Encoder/for[1]/ConvNorm/y: [N, 512, T]
+        op Tacotron2/Encoder/for[1]/ReLU = ReLU(x=Tacotron2/Encoder/for[1]/ConvNorm/y) -> Tacotron2/Encoder/for[1]/ReLU: [N, 512, T]
+        op Tacotron2/Encoder/for[1]/x = Dropout(x=Tacotron2/Encoder/for[1]/ReLU; p=0.5) -> Tacotron2/Encoder/for[1]/x: [N, 512, T]
+      iteration Tacotron2/Encoder/for[2]
+        layer Tacotron2/Encoder/for[2]/ConvNorm = ConvNorm(x=Tacotron2/Encoder/for[1]/x; out=512, kernel=5) -> Tacotron2/Encoder/for[2]/ConvNorm/y
+          param Encoder/for[2]/ConvNorm/Conv.weight -> Tacotron2/Encoder/for[2]/ConvNorm/Conv/weight: [512, 512, 5]
+          param Encoder/for[2]/ConvNorm/Conv.bias -> Tacotron2/Encoder/for[2]/ConvNorm/Conv/bias: [512]
+          op Tacotron2/Encoder/for[2]/ConvNorm/Conv = Conv(x=Tacotron2/Encoder/for[1]/x; out=512, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/Encoder/for[2]/ConvNorm/Conv/weight, bias=Tacotron2/Encoder/for[2]/ConvNorm/Conv/bias) -> Tacotron2/Encoder/for[2]/ConvNorm/Conv: [N, 512, T]
+          param Encoder/for[2]/ConvNorm/y.scale -> Tacotron2/Encoder/for[2]/ConvNorm/y/scale: [512]
+          param Encoder/for[2]/ConvNorm/y.bias -> Tacotron2/Encoder/for[2]/ConvNorm/y/bias: [512]
+          state Encoder/for[2]/ConvNorm/y.mean -> Tacotron2/Encoder/for[2]/ConvNorm/y/mean: [512]
+            doc "Running mean."
+          state Encoder/for[2]/ConvNorm/y.var -> Tacotron2/Encoder/for[2]/ConvNorm/y/var: [512]
+            doc "Running variance."
+          op Tacotron2/Encoder/for[2]/ConvNorm/y = BatchNorm(x=Tacotron2/Encoder/for[2]/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/Encoder/for[2]/ConvNorm/y/scale, bias=Tacotron2/Encoder/for[2]/ConvNorm/y/bias, mean=Tacotron2/Encoder/for[2]/ConvNorm/y/mean, var=Tacotron2/Encoder/for[2]/ConvNorm/y/var) -> Tacotron2/Encoder/for[2]/ConvNorm/y: [N, 512, T]
+        op Tacotron2/Encoder/for[2]/ReLU = ReLU(x=Tacotron2/Encoder/for[2]/ConvNorm/y) -> Tacotron2/Encoder/for[2]/ReLU: [N, 512, T]
+        op Tacotron2/Encoder/for[2]/x = Dropout(x=Tacotron2/Encoder/for[2]/ReLU; p=0.5) -> Tacotron2/Encoder/for[2]/x: [N, 512, T]
+    op Tacotron2/Encoder/Transpose = Transpose "'"(x=Tacotron2/Encoder/for[2]/x) -> Tacotron2/Encoder/Transpose: [N, T, 512]
+    param Encoder/LSTM.weight_ih -> Tacotron2/Encoder/LSTM/weight_ih: [512, 1024]
+    param Encoder/LSTM.weight_hh -> Tacotron2/Encoder/LSTM/weight_hh: [256, 1024]
+    param Encoder/LSTM.bias_ih -> Tacotron2/Encoder/LSTM/bias_ih: [1024]
+    param Encoder/LSTM.bias_hh -> Tacotron2/Encoder/LSTM/bias_hh: [1024]
+    param Encoder/LSTM.weight_ih_reverse -> Tacotron2/Encoder/LSTM/weight_ih_reverse: [512, 1024]
+    param Encoder/LSTM.weight_hh_reverse -> Tacotron2/Encoder/LSTM/weight_hh_reverse: [256, 1024]
+    param Encoder/LSTM.bias_ih_reverse -> Tacotron2/Encoder/LSTM/bias_ih_reverse: [1024]
+    param Encoder/LSTM.bias_hh_reverse -> Tacotron2/Encoder/LSTM/bias_hh_reverse: [1024]
+    op Tacotron2/Encoder/LSTM = LSTM(x=Tacotron2/Encoder/Transpose, h0=nothing, c0=nothing; hidden=256, use_bias=true, direction=:bidirectional) params(weight_ih=Tacotron2/Encoder/LSTM/weight_ih, weight_hh=Tacotron2/Encoder/LSTM/weight_hh, bias_ih=Tacotron2/Encoder/LSTM/bias_ih, bias_hh=Tacotron2/Encoder/LSTM/bias_hh, weight_ih_reverse=Tacotron2/Encoder/LSTM/weight_ih_reverse, weight_hh_reverse=Tacotron2/Encoder/LSTM/weight_hh_reverse, bias_ih_reverse=Tacotron2/Encoder/LSTM/bias_ih_reverse, bias_hh_reverse=Tacotron2/Encoder/LSTM/bias_hh_reverse) -> Tacotron2/Encoder/LSTM:ys: [N, T, 512], Tacotron2/Encoder/LSTM:h: [N, 512], Tacotron2/Encoder/LSTM:c: [N, 512]
+  param k.weight -> Tacotron2/k/weight: [512, 128]
+  op Tacotron2/k = Linear(x=Tacotron2/Encoder/LSTM:ys; out=128, use_bias=false) params(weight=Tacotron2/k/weight) -> Tacotron2/k: [N, T, 128]
+  op Tacotron2/cells = zeros(; shape=[4, N, 1024]) -> Tacotron2/cells: [4, N, 1024]
+  op Tacotron2/context = zeros(; shape=[N, 512]) -> Tacotron2/context: [N, 512]
+  op Tacotron2/last = zeros(; shape=[N, T]) -> Tacotron2/last: [N, T]
+  op Tacotron2/total = zeros(; shape=[N, T]) -> Tacotron2/total: [N, T]
+  op Tacotron2/Pad = Pad(x=Tacotron2/frames; pads=(0, 1, 0, 0, 0, 0), mode=:constant, value=0.0) -> Tacotron2/Pad: [N, S + 1, 80]
+  index Tacotron2/before = Tacotron2/Pad[:, 0:(S)] -> Tacotron2/before: [N, S, 80]
+  scan Tacotron2/scan axis=1 reverse=false (frame=Tacotron2/before, cells=Tacotron2/cells, context=Tacotron2/context, last=Tacotron2/last, total=Tacotron2/total) -> Tacotron2/scan:cells: [4, N, 1024], Tacotron2/scan:context: [N, 512], Tacotron2/scan:last: [N, T], Tacotron2/scan:total: [N, T], Tacotron2/scan:coarse: [N, S, 80], Tacotron2/scan:stop: [N, S], Tacotron2/scan:alignment: [N, S, T]
+    element Tacotron2/scan/frame: [N, 80]
+    carry cells = Tacotron2/scan/cells: [4, N, 1024] -> Tacotron2/scan/DecoderStep/next_cells
+    carry context = Tacotron2/scan/context: [N, 512] -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/context
+    carry last = Tacotron2/scan/last: [N, T] -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights
+    carry total = Tacotron2/scan/total: [N, T] -> Tacotron2/scan/DecoderStep/next_total
+    yield Tacotron2/scan/DecoderStep/next_frame
+    yield Tacotron2/scan/DecoderStep/stop
+    yield Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights
+    layer Tacotron2/scan/DecoderStep = DecoderStep(frame=Tacotron2/scan/frame, cells=Tacotron2/scan/cells, context=Tacotron2/scan/context, last=Tacotron2/scan/last, total=Tacotron2/scan/total, memory=Tacotron2/Encoder/LSTM:ys, keys=Tacotron2/k; prenet=256, filters=32, kernel=31, drop=false) -> Tacotron2/scan/DecoderStep/next_frame, Tacotron2/scan/DecoderStep/stop, Tacotron2/scan/DecoderStep/next_cells, Tacotron2/scan/DecoderStep/LocationSensitiveAttention/context, Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights, Tacotron2/scan/DecoderStep/next_total
+      layer Tacotron2/scan/DecoderStep/PreNet = PreNet(frame=Tacotron2/scan/frame; width=256, drop=false) -> Tacotron2/scan/DecoderStep/PreNet/for[1]/y
+        for Tacotron2/scan/DecoderStep/PreNet/for × 2
+          iteration Tacotron2/scan/DecoderStep/PreNet/for[0]
+            param scan/DecoderStep/PreNet/for[0]/Linear.weight -> Tacotron2/scan/DecoderStep/PreNet/for[0]/Linear/weight: [80, 256]
+            op Tacotron2/scan/DecoderStep/PreNet/for[0]/Linear = Linear(x=Tacotron2/scan/frame; out=256, use_bias=false) params(weight=Tacotron2/scan/DecoderStep/PreNet/for[0]/Linear/weight) -> Tacotron2/scan/DecoderStep/PreNet/for[0]/Linear: [N, 256]
+            op Tacotron2/scan/DecoderStep/PreNet/for[0]/y = ReLU(x=Tacotron2/scan/DecoderStep/PreNet/for[0]/Linear) -> Tacotron2/scan/DecoderStep/PreNet/for[0]/y: [N, 256]
+          iteration Tacotron2/scan/DecoderStep/PreNet/for[1]
+            param scan/DecoderStep/PreNet/for[1]/Linear.weight -> Tacotron2/scan/DecoderStep/PreNet/for[1]/Linear/weight: [256, 256]
+            op Tacotron2/scan/DecoderStep/PreNet/for[1]/Linear = Linear(x=Tacotron2/scan/DecoderStep/PreNet/for[0]/y; out=256, use_bias=false) params(weight=Tacotron2/scan/DecoderStep/PreNet/for[1]/Linear/weight) -> Tacotron2/scan/DecoderStep/PreNet/for[1]/Linear: [N, 256]
+            op Tacotron2/scan/DecoderStep/PreNet/for[1]/y = ReLU(x=Tacotron2/scan/DecoderStep/PreNet/for[1]/Linear) -> Tacotron2/scan/DecoderStep/PreNet/for[1]/y: [N, 256]
+      op Tacotron2/scan/DecoderStep/x = Concat(xs=Tacotron2/scan/DecoderStep/PreNet/for[1]/y, xs=Tacotron2/scan/context; axis=1) -> Tacotron2/scan/DecoderStep/x: [N, 768]
+      index Tacotron2/scan/DecoderStep/Index = Tacotron2/scan/cells[0] -> Tacotron2/scan/DecoderStep/Index: [N, 1024]
+      index Tacotron2/scan/DecoderStep/Index#2 = Tacotron2/scan/cells[1] -> Tacotron2/scan/DecoderStep/Index#2: [N, 1024]
+      param scan/DecoderStep/LSTMCell.weight_ih -> Tacotron2/scan/DecoderStep/LSTMCell/weight_ih: [768, 4096]
+      param scan/DecoderStep/LSTMCell.weight_hh -> Tacotron2/scan/DecoderStep/LSTMCell/weight_hh: [1024, 4096]
+      param scan/DecoderStep/LSTMCell.bias_ih -> Tacotron2/scan/DecoderStep/LSTMCell/bias_ih: [4096]
+      param scan/DecoderStep/LSTMCell.bias_hh -> Tacotron2/scan/DecoderStep/LSTMCell/bias_hh: [4096]
+      op Tacotron2/scan/DecoderStep/LSTMCell = LSTMCell(x=Tacotron2/scan/DecoderStep/x, h=Tacotron2/scan/DecoderStep/Index, c=Tacotron2/scan/DecoderStep/Index#2; hidden=1024, use_bias=true) params(weight_ih=Tacotron2/scan/DecoderStep/LSTMCell/weight_ih, weight_hh=Tacotron2/scan/DecoderStep/LSTMCell/weight_hh, bias_ih=Tacotron2/scan/DecoderStep/LSTMCell/bias_ih, bias_hh=Tacotron2/scan/DecoderStep/LSTMCell/bias_hh) -> Tacotron2/scan/DecoderStep/LSTMCell:h: [N, 1024], Tacotron2/scan/DecoderStep/LSTMCell:c: [N, 1024]
+      layer Tacotron2/scan/DecoderStep/LocationSensitiveAttention = LocationSensitiveAttention(s=Tacotron2/scan/DecoderStep/LSTMCell:h, memory=Tacotron2/Encoder/LSTM:ys, keys=Tacotron2/k, last=Tacotron2/scan/last, total=Tacotron2/scan/total; filters=32, kernel=31) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/context, Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Stack = Stack(xs=Tacotron2/scan/last, xs=Tacotron2/scan/total; axis=1) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Stack: [N, 2, T]
+        param scan/DecoderStep/LocationSensitiveAttention/location.weight -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/location/weight: [32, 2, 31]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/location = Conv(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Stack; out=32, kernel=(31,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/location/weight) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/location: [N, 32, T]
+        param scan/DecoderStep/LocationSensitiveAttention/Linear.weight -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear/weight: [1024, 128]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear = Linear(x=Tacotron2/scan/DecoderStep/LSTMCell:h; out=128, use_bias=false) params(weight=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear/weight) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear: [N, 128]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/query = Unsqueeze(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear; axis=1) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/query: [N, 1, 128]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Transpose = Transpose "'"(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/location) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Transpose: [N, T, 32]
+        param scan/DecoderStep/LocationSensitiveAttention/Linear#2.weight -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#2/weight: [32, 128]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#2 = Linear(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Transpose; out=128, use_bias=false) params(weight=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#2/weight) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#2: [N, T, 128]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Add = Add ".+"(a=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/query, b=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#2) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Add: [N, T, 128]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Add#2 = Add "+"(a=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Add, b=Tacotron2/k) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Add#2: [N, T, 128]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/energy = Tanh(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Add#2) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/energy: [N, T, 128]
+        param scan/DecoderStep/LocationSensitiveAttention/Linear#3.weight -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#3/weight: [128, 1]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#3 = Linear(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/energy; out=1, use_bias=false) params(weight=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#3/weight) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#3: [N, T, 1]
+        index Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Index = Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Linear#3[:, :, 0] -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Index: [N, T]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights = Softmax(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Index; axis=1) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights: [N, T]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Unsqueeze = Unsqueeze(x=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights; axis=1) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Unsqueeze: [N, 1, T]
+        op Tacotron2/scan/DecoderStep/LocationSensitiveAttention/MatMul = MatMul "*"(a=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/Unsqueeze, b=Tacotron2/Encoder/LSTM:ys) -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/MatMul: [N, 1, 512]
+        index Tacotron2/scan/DecoderStep/LocationSensitiveAttention/context = Tacotron2/scan/DecoderStep/LocationSensitiveAttention/MatMul[:, 0] -> Tacotron2/scan/DecoderStep/LocationSensitiveAttention/context: [N, 512]
+      op Tacotron2/scan/DecoderStep/next_total = Add "+"(a=Tacotron2/scan/total, b=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/weights) -> Tacotron2/scan/DecoderStep/next_total: [N, T]
+      op Tacotron2/scan/DecoderStep/Concat = Concat(xs=Tacotron2/scan/DecoderStep/LSTMCell:h, xs=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/context; axis=1) -> Tacotron2/scan/DecoderStep/Concat: [N, 1536]
+      index Tacotron2/scan/DecoderStep/Index#3 = Tacotron2/scan/cells[2] -> Tacotron2/scan/DecoderStep/Index#3: [N, 1024]
+      index Tacotron2/scan/DecoderStep/Index#4 = Tacotron2/scan/cells[3] -> Tacotron2/scan/DecoderStep/Index#4: [N, 1024]
+      param scan/DecoderStep/LSTMCell#2.weight_ih -> Tacotron2/scan/DecoderStep/LSTMCell#2/weight_ih: [1536, 4096]
+      param scan/DecoderStep/LSTMCell#2.weight_hh -> Tacotron2/scan/DecoderStep/LSTMCell#2/weight_hh: [1024, 4096]
+      param scan/DecoderStep/LSTMCell#2.bias_ih -> Tacotron2/scan/DecoderStep/LSTMCell#2/bias_ih: [4096]
+      param scan/DecoderStep/LSTMCell#2.bias_hh -> Tacotron2/scan/DecoderStep/LSTMCell#2/bias_hh: [4096]
+      op Tacotron2/scan/DecoderStep/LSTMCell#2 = LSTMCell(x=Tacotron2/scan/DecoderStep/Concat, h=Tacotron2/scan/DecoderStep/Index#3, c=Tacotron2/scan/DecoderStep/Index#4; hidden=1024, use_bias=true) params(weight_ih=Tacotron2/scan/DecoderStep/LSTMCell#2/weight_ih, weight_hh=Tacotron2/scan/DecoderStep/LSTMCell#2/weight_hh, bias_ih=Tacotron2/scan/DecoderStep/LSTMCell#2/bias_ih, bias_hh=Tacotron2/scan/DecoderStep/LSTMCell#2/bias_hh) -> Tacotron2/scan/DecoderStep/LSTMCell#2:h: [N, 1024], Tacotron2/scan/DecoderStep/LSTMCell#2:c: [N, 1024]
+      op Tacotron2/scan/DecoderStep/y = Concat(xs=Tacotron2/scan/DecoderStep/LSTMCell#2:h, xs=Tacotron2/scan/DecoderStep/LocationSensitiveAttention/context; axis=1) -> Tacotron2/scan/DecoderStep/y: [N, 1536]
+      param scan/DecoderStep/next_frame.weight -> Tacotron2/scan/DecoderStep/next_frame/weight: [1536, 80]
+      param scan/DecoderStep/next_frame.bias -> Tacotron2/scan/DecoderStep/next_frame/bias: [80]
+      op Tacotron2/scan/DecoderStep/next_frame = Linear(x=Tacotron2/scan/DecoderStep/y; out=80, use_bias=true) params(weight=Tacotron2/scan/DecoderStep/next_frame/weight, bias=Tacotron2/scan/DecoderStep/next_frame/bias) -> Tacotron2/scan/DecoderStep/next_frame: [N, 80]
+      param scan/DecoderStep/Linear.weight -> Tacotron2/scan/DecoderStep/Linear/weight: [1536, 1]
+      param scan/DecoderStep/Linear.bias -> Tacotron2/scan/DecoderStep/Linear/bias: [1]
+      op Tacotron2/scan/DecoderStep/Linear = Linear(x=Tacotron2/scan/DecoderStep/y; out=1, use_bias=true) params(weight=Tacotron2/scan/DecoderStep/Linear/weight, bias=Tacotron2/scan/DecoderStep/Linear/bias) -> Tacotron2/scan/DecoderStep/Linear: [N, 1]
+      index Tacotron2/scan/DecoderStep/stop = Tacotron2/scan/DecoderStep/Linear[:, 0] -> Tacotron2/scan/DecoderStep/stop: [N]
+      op Tacotron2/scan/DecoderStep/next_cells = Stack(xs=Tacotron2/scan/DecoderStep/LSTMCell:h, xs=Tacotron2/scan/DecoderStep/LSTMCell:c, xs=Tacotron2/scan/DecoderStep/LSTMCell#2:h, xs=Tacotron2/scan/DecoderStep/LSTMCell#2:c; axis=0) -> Tacotron2/scan/DecoderStep/next_cells: [4, N, 1024]
+  layer Tacotron2/PostNet = PostNet(mel=Tacotron2/scan:coarse; width=512, convolutions=5, kernel=5) -> Tacotron2/PostNet/y
+    op Tacotron2/PostNet/h = Transpose "'"(x=Tacotron2/scan:coarse) -> Tacotron2/PostNet/h: [N, 80, S]
+    for Tacotron2/PostNet/for × 4
+      iteration Tacotron2/PostNet/for[0]
+        layer Tacotron2/PostNet/for[0]/ConvNorm = ConvNorm(x=Tacotron2/PostNet/h; out=512, kernel=5) -> Tacotron2/PostNet/for[0]/ConvNorm/y
+          param PostNet/for[0]/ConvNorm/Conv.weight -> Tacotron2/PostNet/for[0]/ConvNorm/Conv/weight: [512, 80, 5]
+          param PostNet/for[0]/ConvNorm/Conv.bias -> Tacotron2/PostNet/for[0]/ConvNorm/Conv/bias: [512]
+          op Tacotron2/PostNet/for[0]/ConvNorm/Conv = Conv(x=Tacotron2/PostNet/h; out=512, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/PostNet/for[0]/ConvNorm/Conv/weight, bias=Tacotron2/PostNet/for[0]/ConvNorm/Conv/bias) -> Tacotron2/PostNet/for[0]/ConvNorm/Conv: [N, 512, S]
+          param PostNet/for[0]/ConvNorm/y.scale -> Tacotron2/PostNet/for[0]/ConvNorm/y/scale: [512]
+          param PostNet/for[0]/ConvNorm/y.bias -> Tacotron2/PostNet/for[0]/ConvNorm/y/bias: [512]
+          state PostNet/for[0]/ConvNorm/y.mean -> Tacotron2/PostNet/for[0]/ConvNorm/y/mean: [512]
+            doc "Running mean."
+          state PostNet/for[0]/ConvNorm/y.var -> Tacotron2/PostNet/for[0]/ConvNorm/y/var: [512]
+            doc "Running variance."
+          op Tacotron2/PostNet/for[0]/ConvNorm/y = BatchNorm(x=Tacotron2/PostNet/for[0]/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/PostNet/for[0]/ConvNorm/y/scale, bias=Tacotron2/PostNet/for[0]/ConvNorm/y/bias, mean=Tacotron2/PostNet/for[0]/ConvNorm/y/mean, var=Tacotron2/PostNet/for[0]/ConvNorm/y/var) -> Tacotron2/PostNet/for[0]/ConvNorm/y: [N, 512, S]
+        op Tacotron2/PostNet/for[0]/Tanh = Tanh(x=Tacotron2/PostNet/for[0]/ConvNorm/y) -> Tacotron2/PostNet/for[0]/Tanh: [N, 512, S]
+        op Tacotron2/PostNet/for[0]/h = Dropout(x=Tacotron2/PostNet/for[0]/Tanh; p=0.5) -> Tacotron2/PostNet/for[0]/h: [N, 512, S]
+      iteration Tacotron2/PostNet/for[1]
+        layer Tacotron2/PostNet/for[1]/ConvNorm = ConvNorm(x=Tacotron2/PostNet/for[0]/h; out=512, kernel=5) -> Tacotron2/PostNet/for[1]/ConvNorm/y
+          param PostNet/for[1]/ConvNorm/Conv.weight -> Tacotron2/PostNet/for[1]/ConvNorm/Conv/weight: [512, 512, 5]
+          param PostNet/for[1]/ConvNorm/Conv.bias -> Tacotron2/PostNet/for[1]/ConvNorm/Conv/bias: [512]
+          op Tacotron2/PostNet/for[1]/ConvNorm/Conv = Conv(x=Tacotron2/PostNet/for[0]/h; out=512, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/PostNet/for[1]/ConvNorm/Conv/weight, bias=Tacotron2/PostNet/for[1]/ConvNorm/Conv/bias) -> Tacotron2/PostNet/for[1]/ConvNorm/Conv: [N, 512, S]
+          param PostNet/for[1]/ConvNorm/y.scale -> Tacotron2/PostNet/for[1]/ConvNorm/y/scale: [512]
+          param PostNet/for[1]/ConvNorm/y.bias -> Tacotron2/PostNet/for[1]/ConvNorm/y/bias: [512]
+          state PostNet/for[1]/ConvNorm/y.mean -> Tacotron2/PostNet/for[1]/ConvNorm/y/mean: [512]
+            doc "Running mean."
+          state PostNet/for[1]/ConvNorm/y.var -> Tacotron2/PostNet/for[1]/ConvNorm/y/var: [512]
+            doc "Running variance."
+          op Tacotron2/PostNet/for[1]/ConvNorm/y = BatchNorm(x=Tacotron2/PostNet/for[1]/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/PostNet/for[1]/ConvNorm/y/scale, bias=Tacotron2/PostNet/for[1]/ConvNorm/y/bias, mean=Tacotron2/PostNet/for[1]/ConvNorm/y/mean, var=Tacotron2/PostNet/for[1]/ConvNorm/y/var) -> Tacotron2/PostNet/for[1]/ConvNorm/y: [N, 512, S]
+        op Tacotron2/PostNet/for[1]/Tanh = Tanh(x=Tacotron2/PostNet/for[1]/ConvNorm/y) -> Tacotron2/PostNet/for[1]/Tanh: [N, 512, S]
+        op Tacotron2/PostNet/for[1]/h = Dropout(x=Tacotron2/PostNet/for[1]/Tanh; p=0.5) -> Tacotron2/PostNet/for[1]/h: [N, 512, S]
+      iteration Tacotron2/PostNet/for[2]
+        layer Tacotron2/PostNet/for[2]/ConvNorm = ConvNorm(x=Tacotron2/PostNet/for[1]/h; out=512, kernel=5) -> Tacotron2/PostNet/for[2]/ConvNorm/y
+          param PostNet/for[2]/ConvNorm/Conv.weight -> Tacotron2/PostNet/for[2]/ConvNorm/Conv/weight: [512, 512, 5]
+          param PostNet/for[2]/ConvNorm/Conv.bias -> Tacotron2/PostNet/for[2]/ConvNorm/Conv/bias: [512]
+          op Tacotron2/PostNet/for[2]/ConvNorm/Conv = Conv(x=Tacotron2/PostNet/for[1]/h; out=512, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/PostNet/for[2]/ConvNorm/Conv/weight, bias=Tacotron2/PostNet/for[2]/ConvNorm/Conv/bias) -> Tacotron2/PostNet/for[2]/ConvNorm/Conv: [N, 512, S]
+          param PostNet/for[2]/ConvNorm/y.scale -> Tacotron2/PostNet/for[2]/ConvNorm/y/scale: [512]
+          param PostNet/for[2]/ConvNorm/y.bias -> Tacotron2/PostNet/for[2]/ConvNorm/y/bias: [512]
+          state PostNet/for[2]/ConvNorm/y.mean -> Tacotron2/PostNet/for[2]/ConvNorm/y/mean: [512]
+            doc "Running mean."
+          state PostNet/for[2]/ConvNorm/y.var -> Tacotron2/PostNet/for[2]/ConvNorm/y/var: [512]
+            doc "Running variance."
+          op Tacotron2/PostNet/for[2]/ConvNorm/y = BatchNorm(x=Tacotron2/PostNet/for[2]/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/PostNet/for[2]/ConvNorm/y/scale, bias=Tacotron2/PostNet/for[2]/ConvNorm/y/bias, mean=Tacotron2/PostNet/for[2]/ConvNorm/y/mean, var=Tacotron2/PostNet/for[2]/ConvNorm/y/var) -> Tacotron2/PostNet/for[2]/ConvNorm/y: [N, 512, S]
+        op Tacotron2/PostNet/for[2]/Tanh = Tanh(x=Tacotron2/PostNet/for[2]/ConvNorm/y) -> Tacotron2/PostNet/for[2]/Tanh: [N, 512, S]
+        op Tacotron2/PostNet/for[2]/h = Dropout(x=Tacotron2/PostNet/for[2]/Tanh; p=0.5) -> Tacotron2/PostNet/for[2]/h: [N, 512, S]
+      iteration Tacotron2/PostNet/for[3]
+        layer Tacotron2/PostNet/for[3]/ConvNorm = ConvNorm(x=Tacotron2/PostNet/for[2]/h; out=512, kernel=5) -> Tacotron2/PostNet/for[3]/ConvNorm/y
+          param PostNet/for[3]/ConvNorm/Conv.weight -> Tacotron2/PostNet/for[3]/ConvNorm/Conv/weight: [512, 512, 5]
+          param PostNet/for[3]/ConvNorm/Conv.bias -> Tacotron2/PostNet/for[3]/ConvNorm/Conv/bias: [512]
+          op Tacotron2/PostNet/for[3]/ConvNorm/Conv = Conv(x=Tacotron2/PostNet/for[2]/h; out=512, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/PostNet/for[3]/ConvNorm/Conv/weight, bias=Tacotron2/PostNet/for[3]/ConvNorm/Conv/bias) -> Tacotron2/PostNet/for[3]/ConvNorm/Conv: [N, 512, S]
+          param PostNet/for[3]/ConvNorm/y.scale -> Tacotron2/PostNet/for[3]/ConvNorm/y/scale: [512]
+          param PostNet/for[3]/ConvNorm/y.bias -> Tacotron2/PostNet/for[3]/ConvNorm/y/bias: [512]
+          state PostNet/for[3]/ConvNorm/y.mean -> Tacotron2/PostNet/for[3]/ConvNorm/y/mean: [512]
+            doc "Running mean."
+          state PostNet/for[3]/ConvNorm/y.var -> Tacotron2/PostNet/for[3]/ConvNorm/y/var: [512]
+            doc "Running variance."
+          op Tacotron2/PostNet/for[3]/ConvNorm/y = BatchNorm(x=Tacotron2/PostNet/for[3]/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/PostNet/for[3]/ConvNorm/y/scale, bias=Tacotron2/PostNet/for[3]/ConvNorm/y/bias, mean=Tacotron2/PostNet/for[3]/ConvNorm/y/mean, var=Tacotron2/PostNet/for[3]/ConvNorm/y/var) -> Tacotron2/PostNet/for[3]/ConvNorm/y: [N, 512, S]
+        op Tacotron2/PostNet/for[3]/Tanh = Tanh(x=Tacotron2/PostNet/for[3]/ConvNorm/y) -> Tacotron2/PostNet/for[3]/Tanh: [N, 512, S]
+        op Tacotron2/PostNet/for[3]/h = Dropout(x=Tacotron2/PostNet/for[3]/Tanh; p=0.5) -> Tacotron2/PostNet/for[3]/h: [N, 512, S]
+    layer Tacotron2/PostNet/ConvNorm = ConvNorm(x=Tacotron2/PostNet/for[3]/h; out=80, kernel=5) -> Tacotron2/PostNet/ConvNorm/y
+      param PostNet/ConvNorm/Conv.weight -> Tacotron2/PostNet/ConvNorm/Conv/weight: [80, 512, 5]
+      param PostNet/ConvNorm/Conv.bias -> Tacotron2/PostNet/ConvNorm/Conv/bias: [80]
+      op Tacotron2/PostNet/ConvNorm/Conv = Conv(x=Tacotron2/PostNet/for[3]/h; out=80, kernel=(5,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=true) params(weight=Tacotron2/PostNet/ConvNorm/Conv/weight, bias=Tacotron2/PostNet/ConvNorm/Conv/bias) -> Tacotron2/PostNet/ConvNorm/Conv: [N, 80, S]
+      param PostNet/ConvNorm/y.scale -> Tacotron2/PostNet/ConvNorm/y/scale: [80]
+      param PostNet/ConvNorm/y.bias -> Tacotron2/PostNet/ConvNorm/y/bias: [80]
+      state PostNet/ConvNorm/y.mean -> Tacotron2/PostNet/ConvNorm/y/mean: [80]
+        doc "Running mean."
+      state PostNet/ConvNorm/y.var -> Tacotron2/PostNet/ConvNorm/y/var: [80]
+        doc "Running variance."
+      op Tacotron2/PostNet/ConvNorm/y = BatchNorm(x=Tacotron2/PostNet/ConvNorm/Conv; eps=1e-5, momentum=0.9) params(scale=Tacotron2/PostNet/ConvNorm/y/scale, bias=Tacotron2/PostNet/ConvNorm/y/bias, mean=Tacotron2/PostNet/ConvNorm/y/mean, var=Tacotron2/PostNet/ConvNorm/y/var) -> Tacotron2/PostNet/ConvNorm/y: [N, 80, S]
+    op Tacotron2/PostNet/Dropout = Dropout(x=Tacotron2/PostNet/ConvNorm/y; p=0.5) -> Tacotron2/PostNet/Dropout: [N, 80, S]
+    op Tacotron2/PostNet/Transpose = Transpose "'"(x=Tacotron2/PostNet/Dropout) -> Tacotron2/PostNet/Transpose: [N, S, 80]
+    op Tacotron2/PostNet/y = Add "+"(a=Tacotron2/scan:coarse, b=Tacotron2/PostNet/Transpose) -> Tacotron2/PostNet/y: [N, S, 80]
+  output mel = Tacotron2/PostNet/y: [N, S, 80]
+  output stop = Tacotron2/scan:stop: [N, S]
+  output alignment = Tacotron2/scan:alignment: [N, S, T]

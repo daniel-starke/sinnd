@@ -1,0 +1,23 @@
+model SimpleRecurrentNetwork
+  doc "Word prediction network of Elman (1990): 31 localist inputs, 150 hidden units."
+  hparam hidden = 150
+  input SimpleRecurrentNetwork/words: [N, T, 31]
+  layer SimpleRecurrentNetwork/SimpleRecurrentLayer = SimpleRecurrentLayer(x=SimpleRecurrentNetwork/words; hidden=150) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan:ys
+    param SimpleRecurrentLayer.input_weight -> SimpleRecurrentNetwork/SimpleRecurrentLayer/input_weight: [31, 150]
+    param SimpleRecurrentLayer.context_weight -> SimpleRecurrentNetwork/SimpleRecurrentLayer/context_weight: [150, 150]
+    param SimpleRecurrentLayer.bias -> SimpleRecurrentNetwork/SimpleRecurrentLayer/bias: [150]
+    op SimpleRecurrentNetwork/SimpleRecurrentLayer/context = full(; shape=[N, 150], value=0.5) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/context: [N, 150]
+    scan SimpleRecurrentNetwork/SimpleRecurrentLayer/scan axis=1 reverse=false (xt=SimpleRecurrentNetwork/words, context=SimpleRecurrentNetwork/SimpleRecurrentLayer/context) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan:context: [N, 150], SimpleRecurrentNetwork/SimpleRecurrentLayer/scan:ys: [N, T, 150]
+      element SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/xt: [N, 31]
+      carry context = SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/context: [N, 150] -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/context#2
+      yield SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/context#2
+      op SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/MatMul = MatMul "*"(a=SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/xt, b=SimpleRecurrentNetwork/SimpleRecurrentLayer/input_weight) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/MatMul: [N, 150]
+      op SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/MatMul#2 = MatMul "*"(a=SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/context, b=SimpleRecurrentNetwork/SimpleRecurrentLayer/context_weight) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/MatMul#2: [N, 150]
+      op SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/Add = Add "+"(a=SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/MatMul, b=SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/MatMul#2) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/Add: [N, 150]
+      op SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/Add#2 = Add ".+"(a=SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/Add, b=SimpleRecurrentNetwork/SimpleRecurrentLayer/bias) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/Add#2: [N, 150]
+      op SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/context#2 = sigmoid(x=SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/Add#2) -> SimpleRecurrentNetwork/SimpleRecurrentLayer/scan/context#2: [N, 150]
+  param Linear.weight -> SimpleRecurrentNetwork/Linear/weight: [150, 31]
+  param Linear.bias -> SimpleRecurrentNetwork/Linear/bias: [31]
+  op SimpleRecurrentNetwork/Linear = Linear(x=SimpleRecurrentNetwork/SimpleRecurrentLayer/scan:ys; out=31, use_bias=true) params(weight=SimpleRecurrentNetwork/Linear/weight, bias=SimpleRecurrentNetwork/Linear/bias) -> SimpleRecurrentNetwork/Linear: [N, T, 31]
+  op SimpleRecurrentNetwork/next = Sigmoid(x=SimpleRecurrentNetwork/Linear) -> SimpleRecurrentNetwork/next: [N, T, 31]
+  output next = SimpleRecurrentNetwork/next: [N, T, 31]

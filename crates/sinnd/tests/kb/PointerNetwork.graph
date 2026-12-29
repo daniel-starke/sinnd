@@ -1,0 +1,47 @@
+model PointerNetwork
+  doc "Greedy decoding of T pointers (a TSP tour) with single-layer LSTMs of 256 units."
+  hparam hidden = 256
+  input PointerNetwork/points: [N, T, 2]
+  param LSTM.weight_ih -> PointerNetwork/LSTM/weight_ih: [2, 1024]
+  param LSTM.weight_hh -> PointerNetwork/LSTM/weight_hh: [256, 1024]
+  param LSTM.bias_ih -> PointerNetwork/LSTM/bias_ih: [1024]
+  param LSTM.bias_hh -> PointerNetwork/LSTM/bias_hh: [1024]
+  op PointerNetwork/LSTM = LSTM(x=PointerNetwork/points, h0=nothing, c0=nothing; hidden=256, use_bias=true, direction=:forward) params(weight_ih=PointerNetwork/LSTM/weight_ih, weight_hh=PointerNetwork/LSTM/weight_hh, bias_ih=PointerNetwork/LSTM/bias_ih, bias_hh=PointerNetwork/LSTM/bias_hh) -> PointerNetwork/LSTM:ys: [N, T, 256], PointerNetwork/LSTM:h: [N, 256], PointerNetwork/LSTM:c: [N, 256]
+  param keys.weight -> PointerNetwork/keys/weight: [256, 256]
+  op PointerNetwork/keys = Linear(x=PointerNetwork/LSTM:ys; out=256, use_bias=false) params(weight=PointerNetwork/keys/weight) -> PointerNetwork/keys: [N, T, 256]
+  param start -> PointerNetwork/start: [2]
+    doc "Input of the first decoder step, the paper's ⇒ symbol."
+  op PointerNetwork/zeros = zeros(; shape=[N, 2]) -> PointerNetwork/zeros: [N, 2]
+  op PointerNetwork/input = Add ".+"(a=PointerNetwork/zeros, b=PointerNetwork/start) -> PointerNetwork/input: [N, 2]
+  op PointerNetwork/arange = arange(; stop=T, start=0, step=1) -> PointerNetwork/arange: [T]
+  op PointerNetwork/positions = Unsqueeze(x=PointerNetwork/arange; axis=0) -> PointerNetwork/positions: [1, T]
+  scan PointerNetwork/scan axis=1 reverse=false (step=PointerNetwork/points, h=PointerNetwork/LSTM:h, c=PointerNetwork/LSTM:c, input=PointerNetwork/input) -> PointerNetwork/scan:h: [N, 256], PointerNetwork/scan:c: [N, 256], PointerNetwork/scan:input: [N, 2], PointerNetwork/scan:pointers: [N, T, T]
+    element PointerNetwork/scan/step: [N, 2]
+    carry h = PointerNetwork/scan/h: [N, 256] -> PointerNetwork/scan/LSTMCell:h
+    carry c = PointerNetwork/scan/c: [N, 256] -> PointerNetwork/scan/LSTMCell:c
+    carry input = PointerNetwork/scan/input: [N, 2] -> PointerNetwork/scan/input#2
+    yield PointerNetwork/scan/Softmax
+    param scan/LSTMCell.weight_ih -> PointerNetwork/scan/LSTMCell/weight_ih: [2, 1024]
+    param scan/LSTMCell.weight_hh -> PointerNetwork/scan/LSTMCell/weight_hh: [256, 1024]
+    param scan/LSTMCell.bias_ih -> PointerNetwork/scan/LSTMCell/bias_ih: [1024]
+    param scan/LSTMCell.bias_hh -> PointerNetwork/scan/LSTMCell/bias_hh: [1024]
+    op PointerNetwork/scan/LSTMCell = LSTMCell(x=PointerNetwork/scan/input, h=PointerNetwork/scan/h, c=PointerNetwork/scan/c; hidden=256, use_bias=true) params(weight_ih=PointerNetwork/scan/LSTMCell/weight_ih, weight_hh=PointerNetwork/scan/LSTMCell/weight_hh, bias_ih=PointerNetwork/scan/LSTMCell/bias_ih, bias_hh=PointerNetwork/scan/LSTMCell/bias_hh) -> PointerNetwork/scan/LSTMCell:h: [N, 256], PointerNetwork/scan/LSTMCell:c: [N, 256]
+    layer PointerNetwork/scan/Pointer = Pointer(keys=PointerNetwork/keys, d=PointerNetwork/scan/LSTMCell:h) -> PointerNetwork/scan/Pointer/scores
+      param scan/Pointer/Linear.weight -> PointerNetwork/scan/Pointer/Linear/weight: [256, 256]
+      op PointerNetwork/scan/Pointer/Linear = Linear(x=PointerNetwork/scan/LSTMCell:h; out=256, use_bias=false) params(weight=PointerNetwork/scan/Pointer/Linear/weight) -> PointerNetwork/scan/Pointer/Linear: [N, 256]
+      op PointerNetwork/scan/Pointer/query = Unsqueeze(x=PointerNetwork/scan/Pointer/Linear; axis=1) -> PointerNetwork/scan/Pointer/query: [N, 1, 256]
+      op PointerNetwork/scan/Pointer/Add = Add ".+"(a=PointerNetwork/keys, b=PointerNetwork/scan/Pointer/query) -> PointerNetwork/scan/Pointer/Add: [N, T, 256]
+      op PointerNetwork/scan/Pointer/tanh = tanh(x=PointerNetwork/scan/Pointer/Add) -> PointerNetwork/scan/Pointer/tanh: [N, T, 256]
+      param scan/Pointer/Linear#2.weight -> PointerNetwork/scan/Pointer/Linear#2/weight: [256, 1]
+      op PointerNetwork/scan/Pointer/Linear#2 = Linear(x=PointerNetwork/scan/Pointer/tanh; out=1, use_bias=false) params(weight=PointerNetwork/scan/Pointer/Linear#2/weight) -> PointerNetwork/scan/Pointer/Linear#2: [N, T, 1]
+      op PointerNetwork/scan/Pointer/scores = Squeeze(x=PointerNetwork/scan/Pointer/Linear#2; axis=-1) -> PointerNetwork/scan/Pointer/scores: [N, T]
+    op PointerNetwork/scan/chosen = ArgMax(x=PointerNetwork/scan/Pointer/scores; axis=-1, keepdims=true) -> PointerNetwork/scan/chosen: [N, 1]
+    op PointerNetwork/scan/Equal = Equal ".=="(a=PointerNetwork/positions, b=PointerNetwork/scan/chosen) -> PointerNetwork/scan/Equal: [N, T]
+    const PointerNetwork/scan/Const = 1.0 -> PointerNetwork/scan/Const: []
+    const PointerNetwork/scan/Const#2 = 0.0 -> PointerNetwork/scan/Const#2: []
+    op PointerNetwork/scan/selected = Where(condition=PointerNetwork/scan/Equal, a=PointerNetwork/scan/Const, b=PointerNetwork/scan/Const#2) -> PointerNetwork/scan/selected: [N, T]
+    op PointerNetwork/scan/Unsqueeze = Unsqueeze(x=PointerNetwork/scan/selected; axis=-1) -> PointerNetwork/scan/Unsqueeze: [N, T, 1]
+    op PointerNetwork/scan/Mul = Mul ".*"(a=PointerNetwork/scan/Unsqueeze, b=PointerNetwork/points) -> PointerNetwork/scan/Mul: [N, T, 2]
+    op PointerNetwork/scan/input#2 = Sum(x=PointerNetwork/scan/Mul; axes=(1,), keepdims=false) -> PointerNetwork/scan/input#2: [N, 2]
+    op PointerNetwork/scan/Softmax = Softmax(x=PointerNetwork/scan/Pointer/scores; axis=-1) -> PointerNetwork/scan/Softmax: [N, T]
+  output pointers = PointerNetwork/scan:pointers: [N, T, T]

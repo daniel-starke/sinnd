@@ -15,14 +15,19 @@ use crate::ast::{
 use crate::diag::{Code, Diagnostic, Severity};
 use crate::graph::NodeId;
 use crate::modules::{DefinitionId, Lookup, ModuleKey, QualifiedLookup, StdModule};
+use crate::rearrange::{self, Patterns};
 use crate::semantics::builtins::Builtin;
 use crate::semantics::signature::SignatureInfo;
 use crate::semantics::types::TypeSpec;
 use crate::source::Span;
+
+/// The largest axis of a tensor of unknown rank that `size` gives a run-time dim (spec §7.4);
+/// beyond it the dim stays `_`, so absurd axes cannot grow the shape.
+const MAX_RUNTIME_AXIS: u64 = 64;
 use crate::statics::{
-	CallArg, CallKind, Env, EvalError, EvalErrorKind, EvalWarning, Evaluator, Function, Int,
-	LayerRef, MathFunction, Resolved, ShapeValue, TensorIndex, TensorOperator, TensorRef, Value,
-	elements,
+	CallArg, CallKind, Env, EvalError, EvalErrorKind, EvalWarning, Evaluator, FloatValue, Function,
+	Int, LayerRef, MathFunction, Resolved, ShapeValue, TensorIndex, TensorOperator, TensorRef,
+	Value, elements,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -41,6 +46,9 @@ pub(crate) struct Walker<'c, 'p> {
 	pub locals: BTreeSet<String>,
 	/// While applying a signature: the span of the call, where errors of the callee are reported.
 	pub call: Option<Span>,
+	/// The names that a shared instance keeps from its first application (spec §9.2), without the
+	/// hyper-parameters given where it was made.
+	pub kept_names: BTreeSet<String>,
 	pub params: BTreeMap<String, ShapeValue>,
 	/// Output shapes declared in an `op` body (`y: shape`, spec §5.3).
 	pub declared_outputs: BTreeMap<String, ShapeValue>,
@@ -61,6 +69,8 @@ pub(crate) struct Walker<'c, 'p> {
 	pub last_item: Option<NodeId>,
 	/// The kinds of the `param`s and `state`s of the body, in declaration order.
 	pub param_kinds: Vec<(String, ParamKind)>,
+	/// The number of the next opaque dim of the definition view (spec §7.4).
+	pub next_opaque: u32,
 	/// While elaborating: the tensors bound to the inputs, before the body rebinds them.
 	pub input_tensors: Vec<(String, Vec<Option<TensorRef>>)>,
 }
@@ -86,6 +96,7 @@ impl<'c, 'p> Walker<'c, 'p> {
 			pending: BTreeMap::new(),
 			locals: BTreeSet::new(),
 			call,
+			kept_names: BTreeSet::new(),
 			params: BTreeMap::new(),
 			declared_outputs: BTreeMap::new(),
 			variadic_shapes: None,
@@ -98,6 +109,7 @@ impl<'c, 'p> Walker<'c, 'p> {
 			last_item: None,
 			param_kinds: Vec::new(),
 			input_tensors: Vec::new(),
+			next_opaque: 0,
 		})
 	}
 
@@ -310,7 +322,7 @@ impl<'c, 'p> Walker<'c, 'p> {
 			(Value::Int(x), Value::Int(y)) => {
 				Value::Int(if x.equals(y) == Some(true) { x.clone() } else { Int::Unknown })
 			}
-			(Value::Float(_), Value::Float(_)) => Value::Float(None),
+			(Value::Float(_), Value::Float(_)) => Value::Float(FloatValue::Unknown),
 			(Value::Bool(_), Value::Bool(_)) => Value::Bool(None),
 			(Value::Shape(x), Value::Shape(y)) => Value::Shape(merge_shapes(x, y)),
 			(Value::Tuple(x), Value::Tuple(y)) if x.len() == y.len() => {
@@ -336,7 +348,7 @@ impl<'c, 'p> Walker<'c, 'p> {
 		match value {
 			Value::Tensor(_) => self.new_tensor(ShapeValue::unknown()),
 			Value::Int(_) => Value::Int(Int::Unknown),
-			Value::Float(_) => Value::Float(None),
+			Value::Float(_) => Value::Float(FloatValue::Unknown),
 			Value::Bool(_) => Value::Bool(None),
 			_ => Value::Unknown,
 		}
@@ -348,11 +360,19 @@ impl<'c, 'p> Walker<'c, 'p> {
 	/// while elaborating (spec §7.4). Warnings of the evaluation are reported.
 	pub fn evaluate<T>(&mut self, f: impl FnOnce(&mut Evaluator<'_>) -> T) -> T {
 		let lenient = !self.elaborating();
+		// spec §7.4: only the dims written in the definition itself become opaque, not those of
+		// its callees
+		let opaque = (lenient && self.depth == 0).then_some(self.next_opaque);
 		let mut evaluator = Evaluator::new(self);
 		evaluator.set_lenient(lenient);
+		evaluator.set_opaque_dims(opaque);
 		let result = f(&mut evaluator);
 		let warnings = evaluator.take_warnings();
+		let next_opaque = evaluator.next_opaque_dim();
 		drop(evaluator);
+		if let Some(next) = next_opaque {
+			self.next_opaque = next;
+		}
 		self.report_warnings(warnings);
 		result
 	}
@@ -460,8 +480,8 @@ impl<'c, 'p> Walker<'c, 'p> {
 			return Value::Unknown;
 		}
 		match spec {
-			TypeSpec::Int => Value::Int(Int::symbol(name)),
-			TypeSpec::Float => Value::Float(None),
+			TypeSpec::Int => Value::Int(Int::parameter(name)),
+			TypeSpec::Float => Value::Float(FloatValue::Unknown),
 			TypeSpec::Bool => Value::Bool(None),
 			TypeSpec::Shape => Value::Shape(ShapeValue::unknown()),
 			TypeSpec::Layer => self.new_layer(None, Vec::new()),
@@ -1231,6 +1251,48 @@ impl Env for Walker<'_, '_> {
 		self.shape(tensor)
 	}
 
+	fn runtime_size(&mut self, tensor: TensorRef, axis: i64) -> Option<Int> {
+		if axis.unsigned_abs() > MAX_RUNTIME_AXIS {
+			return None;
+		}
+		let builder = self.store.graph.as_mut()?;
+		let value = builder.value_of(tensor)?;
+		let mut shape = self.store.tensors.get(tensor.0 as usize)?.clone();
+		// spec §7.4: a dim of unknown rank the program reads exists, so the shape gets it
+		let slot = match &mut shape {
+			ShapeValue::Ranked(dims) => {
+				let rank = i64::try_from(dims.len()).ok()?;
+				dims.get_mut(usize::try_from(if axis < 0 { axis + rank } else { axis }).ok()?)?
+			}
+			ShapeValue::Unranked { head, .. } if axis >= 0 => {
+				let at = usize::try_from(axis).ok()?;
+				if head.len() <= at {
+					head.resize(at + 1, Int::Unknown);
+				}
+				head.get_mut(at)?
+			}
+			ShapeValue::Unranked { tail, .. } => {
+				let from_end = usize::try_from(axis.checked_neg()?).ok()?;
+				if tail.len() < from_end {
+					let missing = from_end - tail.len();
+					tail.splice(0..0, std::iter::repeat_n(Int::Unknown, missing));
+				}
+				let at = tail.len() - from_end;
+				tail.get_mut(at)?
+			}
+		};
+		if *slot != Int::Unknown {
+			return None;
+		}
+		let dim = builder.runtime_dim();
+		*slot = dim.clone();
+		builder.set_shape(value, shape.clone());
+		if let Some(stored) = self.store.tensors.get_mut(tensor.0 as usize) {
+			*stored = shape;
+		}
+		Some(dim)
+	}
+
 	fn call(
 		&mut self,
 		definition: DefinitionId,
@@ -1321,6 +1383,54 @@ impl Env for Walker<'_, '_> {
 		let result = self.new_tensor(shape);
 		if self.elaborating() {
 			self.index_node(tensor, indices, &result, span);
+		}
+		Ok(result)
+	}
+
+	fn rearrange(
+		&mut self,
+		tensor: TensorRef,
+		patterns: Patterns,
+		span: Span,
+	) -> Result<Value, EvalError> {
+		// spec §7.5: names bound before name the axis and give its size
+		let mut known = BTreeMap::new();
+		for ident in patterns.names() {
+			let value = match self.lookup(&ident.name) {
+				Some(value) => Some(value.clone()),
+				None => self
+					.pending
+					.remove(ident.name.as_str())
+					.map(|default| self.default_value(&ident.name, default)),
+			};
+			if let Some(value) = value {
+				known.insert(ident.name.clone(), value);
+			}
+		}
+		let input = self.shape(tensor);
+		let solution = match rearrange::solve(&patterns, &input, &known) {
+			Ok(solution) => solution,
+			Err(diagnostic) => {
+				self.report(*diagnostic);
+				// the names stay usable, of unknown value
+				for ident in patterns.names() {
+					if !known.contains_key(&ident.name) {
+						let value = match patterns.is_splat(&ident.name) {
+							true => Value::Shape(ShapeValue::unknown()),
+							false => Value::Int(Int::Unknown),
+						};
+						self.bind(&ident.name, value);
+					}
+				}
+				return Ok(self.new_tensor(ShapeValue::unknown()));
+			}
+		};
+		for (name, value) in solution.bound {
+			self.bind(&name, value);
+		}
+		let result = self.new_tensor(solution.output);
+		if self.elaborating() {
+			self.rearrange_node(tensor, solution.from, solution.to, &result, span);
 		}
 		Ok(result)
 	}

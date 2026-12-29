@@ -22,20 +22,175 @@ layer Embedding(tokens: [S...]; num: int, dim: int) -> (y: [S..., dim]) {
     y = Gather(weight, tokens, axis=0)
 }
 
-layer GlobalAvgPool2d(x: [N, C, H, W]) -> (y: [N, C]) {
+# --- convolution and pooling ---
+
+@dims(len(S))
+layer DeformConv(x: [N, C, S...], offset: [N, P, R...], mask: [N, M, R...] = nothing;
+                 out: int, kernel: (int...), stride: (int...) = 1,
+                 pad: (int...) | enum(:same) = 0, dilation: (int...) = 1, groups: int = 1,
+                 offset_groups: int = 1, use_bias: bool = true)
+    -> (y: [N, out, R...]) {
+    """
+    Deformable 2-D convolution from `MatMul` (opset < 19, 2 spatial dims only). Bilinear
+    sampling with zeros outside the input weights every input row and column by the tent
+    `max(1 - |p - q|, 0)` of its distance to the sampling point; the samples of all taps then
+    meet the weight in one product per group.
+    """
+    assert len(S) == 2, "the decomposition of `DeformConv` supports only 2 spatial dims"
+    assert C % groups == 0 && out % groups == 0, "`groups` must divide the channel counts"
+    assert C % offset_groups == 0, "`offset_groups` must divide the input channels"
+    let H = S[0]
+    let W = S[1]
+    let Ho = R[0]
+    let Wo = R[1]
+    let k = spread(kernel, 2)
+    let s = spread(stride, 2)
+    let d = spread(dilation, 2)
+    if pad == :same {
+        let p = for i in 0:4 {
+            let total = d[i % 2] * (k[i % 2] - 1)
+            yield ifelse(i < 2, total ÷ 2, total - total ÷ 2)
+        }
+    } else {
+        let p = spread(pad, 4)
+    }
+    assert p[0] == p[2] && p[1] == p[3],
+        "the decomposition of `DeformConv` supports only symmetric padding"
+    let G = offset_groups
+    let T = k[0] * k[1]
+    assert P == 2 * G * T, "`offset` needs two channels per offset group and kernel tap"
+    param weight: [out, C / groups, k...]
+    # regular sampling grid of every tap (row-major) and output position
+    let tap_rows = for t in 0:T {
+        yield (t ÷ k[1]) * d[0] - p[0]
+    }
+    let tap_cols = for t in 0:T {
+        yield (t % k[1]) * d[1] - p[1]
+    }
+    grid_rows = Reshape(arange(Ho) * s[0], [1, Ho, 1]) .+ Reshape(const(tap_rows), [T, 1, 1])
+    grid_cols = Reshape(arange(Wo) * s[1], [1, 1, Wo]) .+ Reshape(const(tap_cols), [T, 1, 1])
+    shifts = Reshape(offset, [N, G, T, 2, Ho, Wo])
+    rows = Unsqueeze(shifts[:, :, :, 0] .+ grid_rows, axis=-1)        # [N, G, T, Ho, Wo, 1]
+    cols = Unsqueeze(shifts[:, :, :, 1] .+ grid_cols, axis=-1)
+    row_weights = max(1.0 - abs(rows .- arange(H)), 0.0)              # [N, G, T, Ho, Wo, H]
+    col_weights = max(1.0 - abs(cols .- arange(W)), 0.0)              # [N, G, T, Ho, Wo, W]
+    let Cg = C / G
+    let L = T * Ho * Wo
+    planes = Reshape(Permute(Reshape(x, [N, G, Cg, H, W]), (0, 1, 3, 2, 4)), [N, G, H, Cg * W])
+    picked = Reshape(Reshape(row_weights, [N, G, L, H]) * planes, [N, G, L, Cg, W])
+    samples = Sum(picked .* Reshape(col_weights, [N, G, L, 1, W]), axes=(4,))
+    samples = Reshape(samples, [N, G, T, Ho, Wo, Cg])
+    if !isnothing(mask) {
+        assert M == G * T, "`mask` needs one channel per offset group and kernel tap"
+        samples = samples .* Reshape(mask, [N, G, T, Ho, Wo, 1])
+    }
+    # columns ordered like the weight: channel, then tap
+    let Ci = C / groups * T
+    columns = Reshape(Permute(samples, (0, 3, 4, 1, 5, 2)), [N, Ho, Wo, groups, 1, Ci])
+    kernels = Permute(Reshape(weight, [groups, out / groups, Ci]), (0, 2, 1))
+    y = Permute(Reshape(columns * kernels, [N, Ho, Wo, out]), (0, 3, 1, 2))
+    if use_bias {
+        param bias: [out]
+        y = y .+ Reshape(bias, [out, 1, 1])
+    }
+}
+
+@dims(len(S))
+layer GridSample(x: [N, C, S...], grid: [N, R..., D];
+                 mode: enum(:linear, :nearest, :cubic) = :linear,
+                 padding: enum(:zeros, :border, :reflection) = :zeros,
+                 align_corners: bool = false)
+    -> (y: [N, C, R...]) {
+    """
+    Bilinear sampling from `MatMul` (opset < 20, whose `GridSample` spells the modes
+    differently; 2 spatial dims only). Every input row and column is weighted by the tent
+    `max(1 - |p - q|, 0)` of its distance to the sampling point, which is zero outside the input.
+    """
+    assert len(S) == 2 && len(R) == 2 && D == 2,
+        "the decomposition of `GridSample` supports only 2 spatial dims"
+    let H = S[0]
+    let W = S[1]
+    let Ho = R[0]
+    let Wo = R[1]
+    assert mode == :linear, "the decomposition of `GridSample` supports only `mode=:linear`"
+    assert padding != :reflection,
+        "the decomposition of `GridSample` supports only `padding=:zeros` and `:border`"
+    # pixel coordinates of the points
+    if align_corners {
+        cols = (grid[..., 0] + 1.0) * (0.5 * (W - 1))
+        rows = (grid[..., 1] + 1.0) * (0.5 * (H - 1))
+    } else {
+        cols = ((grid[..., 0] + 1.0) * W - 1.0) * 0.5
+        rows = ((grid[..., 1] + 1.0) * H - 1.0) * 0.5
+    }
+    if padding == :border {
+        cols = min(max(cols, 0.0), 1.0 * (W - 1))
+        rows = min(max(rows, 0.0), 1.0 * (H - 1))
+    }
+    let P = Ho * Wo
+    row_weights = max(1.0 - abs(Reshape(rows, [N, P, 1]) .- arange(H)), 0.0)    # [N, P, H]
+    col_weights = max(1.0 - abs(Reshape(cols, [N, P, 1, 1]) .- arange(W)), 0.0) # [N, P, 1, W]
+    planes = Reshape(Permute(x, (0, 2, 1, 3)), [N, H, C * W])
+    picked = Reshape(row_weights * planes, [N, P, C, W])
+    samples = Sum(picked .* col_weights, axes=(3,))                             # [N, P, C]
+    y = Reshape(Permute(samples, (0, 2, 1)), [N, C, Ho, Wo])
+}
+
+@dims(len(S))
+layer MaxUnpool(x: [N, C, S...], indices: [N, C, S...]; size: (int...)) -> (y: [N, C, R...]) {
+    """
+    `ScatterND` of the values to their flat indices in a zero tensor. ONNX `MaxUnpool` would do,
+    but onnxruntime rejects an output smaller than its default size, which ceil pooling needs.
+    """
+    let R = spread(size, len(S))
+    let L = N * C * prod(S)
+    flat = ScatterND(zeros([N * C * prod(R)]), Reshape(indices, [L, 1]), Reshape(x, [L]))
+    y = Reshape(flat, [N, C, R...])
+}
+
+@dims(len(S))
+layer GlobalAvgPool(x: [N, C, S...]) -> (y: [N, C]) {
     """`Mean` over the spatial dims."""
-    y = Mean(x, axes=(2, 3))
+    let axes = for i in 0:len(S) {
+        yield i + 2
+    }
+    y = Mean(x, axes=axes)
 }
 
 # --- normalization ---
 
-layer LayerNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
-    """Normalization over the last dim from `Mean`, `Sub`, `Sqrt` and `Div` (opset < 17)."""
-    param scale: [D]
-    param bias: [D]
-    centered = x .- Unsqueeze(Mean(x, axes=-1), axis=-1)
-    variance = Unsqueeze(Mean(centered .* centered, axes=-1), axis=-1)
-    y = centered ./ sqrt(variance + eps) .* scale .+ bias
+layer LayerNorm(x: [S...]; axis: int = -1, eps: float = 1e-5, affine: bool = true,
+                use_bias: bool = true)
+    -> (y: [S...]) {
+    """
+    Normalization over the dim `axis` from `Mean`, `Sub`, `Sqrt` and `Div` (opset < 17, a dim
+    other than the last, or without `affine`).
+    """
+    let a = ifelse(axis < 0, axis + len(S), axis)
+    let D = S[a]
+    centered = x .- Mean(x, axes=(axis,), keepdims=true)
+    variance = Mean(centered .* centered, axes=(axis,), keepdims=true)
+    y = centered ./ sqrt(variance + eps)
+    if affine {
+        # scale and shift broadcast over the dims after `axis`
+        let trailing = for i in a + 1:len(S) {
+            yield 1
+        }
+        param scale: [D]
+        if a == len(S) - 1 {
+            y = y .* scale
+        } else {
+            y = y .* Reshape(scale, [D, trailing...])
+        }
+        if use_bias {
+            param bias: [D]
+            if a == len(S) - 1 {
+                y = y .+ bias
+            } else {
+                y = y .+ Reshape(bias, [D, trailing...])
+            }
+        }
+    }
 }
 
 layer GroupNorm(x: [N, C, S...]; groups: int, eps: float = 1e-5) -> (y: [N, C, S...]) {
@@ -51,6 +206,23 @@ layer GroupNorm(x: [N, C, S...]; groups: int, eps: float = 1e-5) -> (y: [N, C, S
     variance = Unsqueeze(Mean(centered .* centered, axes=-1), axis=-1)
     normalized = Reshape(centered ./ sqrt(variance + eps), [N, C, S...])
     y = normalized .* Reshape(scale, [C, unit_dims...]) .+ Reshape(bias, [C, unit_dims...])
+}
+
+layer InstanceNorm(x: [N, C, S...]; eps: float = 1e-5, affine: bool = true)
+    -> (y: [N, C, S...]) {
+    """Normalization over the spatial dims through a `[N, C, _]` reshape (without `affine`)."""
+    flat = Reshape(x, [N, C, _])
+    centered = flat .- Unsqueeze(Mean(flat, axes=-1), axis=-1)
+    variance = Unsqueeze(Mean(centered .* centered, axes=-1), axis=-1)
+    y = Reshape(centered ./ sqrt(variance + eps), [N, C, S...])
+    if affine {
+        let unit_dims = for i in 0:len(S) {
+            yield 1
+        }
+        param scale: [C]
+        param bias: [C]
+        y = y .* Reshape(scale, [C, unit_dims...]) .+ Reshape(bias, [C, unit_dims...])
+    }
 }
 
 layer RMSNorm(x: [S..., D]; eps: float = 1e-5) -> (y: [S..., D]) {
@@ -78,19 +250,46 @@ layer SiLU(x: [S...]) -> (y: [S...]) {
 
 # --- attention ---
 
-layer ScaledDotProductAttention(q: [N, T, D], k: [N, S, D], v: [N, S, E], mask = nothing;
-                                heads: int = 1, causal: bool = false)
+layer ScaledDotProductAttention(q: [N, T, D], k: [N, S, Dk], v: [N, S, Ek], mask = nothing;
+                                heads: int = 1, kv_heads: int = heads, causal: bool = false,
+                                scale: float = nothing, softcap: float = 0.0,
+                                window: int = nothing)
     -> (y: [N, T, E]) {
-    """Attention per head from `MatMul` and `Softmax` (opset < 23)."""
-    assert D % heads == 0 && E % heads == 0, "`heads` must divide the feature dims"
+    """
+    Attention per head from `MatMul` and `Softmax` (opset < 23, sliding windows, and soft-capped
+    scores under a mask, which ONNX `Attention` caps after masking).
+    """
     let Dh = D / heads
-    let Eh = E / heads
+    let Eh = Ek / kv_heads
+    let E = heads * Eh
     qh = Permute(Reshape(q, [N, T, heads, Dh]), (0, 2, 1, 3))
-    kh = Permute(Reshape(k, [N, S, heads, Dh]), (0, 2, 1, 3))
-    vh = Permute(Reshape(v, [N, S, heads, Eh]), (0, 2, 1, 3))
-    scores = qh * kh' / √Dh                            # [N, heads, T, S]
+    kh = Permute(Reshape(k, [N, S, kv_heads, Dh]), (0, 2, 1, 3))
+    vh = Permute(Reshape(v, [N, S, kv_heads, Eh]), (0, 2, 1, 3))
+    if kv_heads < heads {
+        # every key and value head serves `repeats` consecutive query heads
+        let repeats = heads / kv_heads
+        kh = Reshape(Expand(Unsqueeze(kh, axis=2), [N, kv_heads, repeats, S, Dh]), [N, heads, S, Dh])
+        vh = Reshape(Expand(Unsqueeze(vh, axis=2), [N, kv_heads, repeats, S, Eh]), [N, heads, S, Eh])
+    }
+    if isnothing(scale) {
+        scores = qh * kh' / √Dh                        # [N, heads, T, S]
+    } else {
+        scores = qh * kh' * scale
+    }
+    if softcap > 0.0 {
+        scores = softcap * tanh(scores / softcap)
+    }
     if causal {
         scores = scores .+ nn.CausalMask(T, S)
+    }
+    if !isnothing(window) {
+        distances = Reshape(arange(S), [1, S]) .- Reshape(arange(T), [T, 1])     # key - query
+        if causal {
+            visible = distances .> -window
+        } else {
+            visible = abs(distances) .<= window ÷ 2
+        }
+        scores = scores .+ Where(visible, 0.0, -inf)
     }
     if !isnothing(mask) {
         scores = scores .+ mask
@@ -99,9 +298,89 @@ layer ScaledDotProductAttention(q: [N, T, D], k: [N, S, D], v: [N, S, E], mask =
     y = Reshape(Permute(a, (0, 2, 1, 3)), [N, T, E])
 }
 
+layer RotaryEmbedding(x: [N, T, D], cos_cache: [N, T, R], sin_cache: [N, T, R];
+                      heads: int, interleaved: bool = false, dim: int = nothing)
+    -> (y: [N, T, D]) {
+    """The rotation from `Mul`, `Sub`, `Add` and `Concat` per head (opset < 23)."""
+    let Dh = D / heads
+    let rotary = 2R
+    xh = Reshape(x, [N, T, heads, Dh])
+    c = Unsqueeze(cos_cache, axis=2)                   # [N, T, 1, R]
+    s = Unsqueeze(sin_cache, axis=2)
+    if interleaved {
+        pairs = Reshape(xh[..., 0:rotary], [N, T, heads, R, 2])
+        x1 = pairs[..., 0]
+        x2 = pairs[..., 1]
+        real = Unsqueeze(x1 .* c - x2 .* s, axis=-1)
+        imag = Unsqueeze(x1 .* s + x2 .* c, axis=-1)
+        rotated = Reshape(Concat(real, imag, axis=-1), [N, T, heads, rotary])
+    } else {
+        x1 = xh[..., 0:R]
+        x2 = xh[..., R:rotary]
+        rotated = Concat(x1 .* c - x2 .* s, x1 .* s + x2 .* c, axis=-1)
+    }
+    if rotary < Dh {
+        rotated = Concat(rotated, xh[..., rotary:Dh], axis=-1)
+    }
+    y = Reshape(rotated, [N, T, D])
+}
+
 layer CausalMask(; rows: int, cols: int = rows) -> (y: [rows, cols]) {
     """The strict upper triangle of a `-inf` matrix."""
     y = Trilu(full([rows, cols], -inf), upper=true, k=1)
+}
+
+layer AlibiBias(; heads: int, rows: int, cols: int = rows) -> (y: [heads, rows, cols]) {
+    """The constant slopes times the distances `col - row` from `arange`."""
+    let powers = for e in 1:heads + 1 {
+        yield ifelse(2^e <= heads, 1, 0)
+    }
+    let closest = 2^sum(powers)                        # largest power of 2 not above `heads`
+    let slopes = for h in 0:heads {
+        yield ifelse(h < closest, 2.0^(-8.0 * (h + 1) / closest),
+                     2.0^(-4.0 * (2 * (h - closest) + 1) / closest))
+    }
+    distances = Reshape(arange(cols), [1, 1, cols]) .- Reshape(arange(rows), [1, rows, 1])
+    y = Reshape(const(slopes), [heads, 1, 1]) .* distances
+}
+
+# --- Fourier transforms ---
+
+layer DFT(x: [S..., P]; axis: int = -2, length: int = nothing, inverse: bool = false,
+          onesided: bool = false)
+    -> (y: [R..., 2]) {
+    """
+    Products with the matrices `cos(2π k n / L)` and `sin(2π k n / L)` (opset < 20). The integer
+    remainder `Mod(k n, L)` keeps the angles below a full turn, so long signals stay precise.
+    """
+    let a = ifelse(axis < 0, axis + len(S) + 1, axis)
+    let L = ifelse(isnothing(length), S[a], length)
+    let bins = ifelse(!onesided, L, L ÷ 2 + 1)
+    let used = ifelse(isnothing(length), L, min(S[a], L))             # padded zeros add nothing
+    let head = S[0:a]
+    let tail = S[a + 1:end]
+    let R = [head..., bins, tail...]
+    turns = Mod(Unsqueeze(arange(bins), axis=1) .* arange(used), L)   # [bins, used]
+    angles = turns * (6.283185307179586 / L)
+    signal = Reshape(x, [prod(head), S[a], prod(tail) * P])
+    if !isnothing(length) {
+        signal = signal[:, 0:used]
+    }
+    along_cos = Reshape(cos(angles) * signal, [R..., P])
+    along_sin = Reshape(sin(angles) * signal, [R..., P])
+    if !inverse {
+        along_sin = -along_sin
+    }
+    if P == 2 {
+        re = along_cos[..., 0:1] - along_sin[..., 1:2]
+        im = along_cos[..., 1:2] + along_sin[..., 0:1]
+        y = Concat(re, im, axis=-1)
+    } else {
+        y = Concat(along_cos, along_sin, axis=-1)
+    }
+    if inverse {
+        y = y * (1.0 / L)
+    }
 }
 
 # --- recurrent ---

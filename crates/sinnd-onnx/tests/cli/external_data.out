@@ -1,0 +1,50 @@
+exit: 0
+--- stderr
+model.sinnd:9:9: warning[W0004]: `Gather` needs `int64` here; casting `tokens` from `float`
+  |
+9 |     x = Embedding(tokens, num=vocab, dim=dim)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+--- file out/out.onnx
+ir_version: 11, opset_import: ["": 23]
+producer_name: "sinnd-onnx"
+producer_version: "1.1.0"
+
+graph Tagger (
+    tokens: float[N, T]
+) => (
+    logits: float[N, T, 64]
+) {
+    doc_string: "Tags every token."
+    initializer x.weight: float[64, 8] external(location: "weights/out.onnx.data", offset: "0", length: "2048")
+    initializer Block/Linear.weight: float[8, 16] {-0.029323878, 0.020696772, -0.04130275, 0.0054466785, -0.010727187, -0.0012017178, -0.012740746, 0.009059333, ... (128 values, fnv1a e0abd36d7c393413)}
+    initializer Block/Linear.bias: float[16] {-0.038612116, -0.010971659, 0.011739001, -0.010044028, 0.045840167, -0.02683423, -0.008369287, -0.00046239028, 0.017526256, -0.040982973, -0.008348198, 0.013485946, 0.0047678594, 0.016643519, -0.023881601, -0.0016314577}
+    initializer Block/Linear#2.weight: float[16, 8] {0.022969509, -0.02486306, 0.0063733417, -0.009343183, -0.0015345012, 0.001638113, 0.021148285, 0.015090077, ... (128 values, fnv1a 4f66e667871b53d5)}
+    initializer Block/Linear#2.bias: float[8] {-0.0013950607, -0.012082052, -0.0041613663, 0.018512273, -0.0026613781, 0.00474233, 0.015203782, -0.0014014749}
+    initializer logits.weight: float[8, 64] external(location: "weights/out.onnx.data", offset: "2048", length: "2048")
+    initializer logits.bias: float[64] {-0.0033993486, 0.022636212, -0.025033705, 0.039201323, -0.002064411, 0.011872982, -0.0038379917, 0.0037803522, ... (64 values, fnv1a 7bab7ef01025cbd2)}
+    ["tokens~cast"] "tokens~cast" = Cast<to: 7>(tokens)
+    [Tagger/x/y] Tagger/x/y = Gather<axis: 0>(x.weight, "tokens~cast")
+    ["~const"] "~const" = Constant<value: float[] {0.1}>()
+    [Tagger/x#2] Tagger/x#2 = Dropout(Tagger/x/y, "~const")
+    ["tokens~shape"] "tokens~shape" = Shape(tokens)
+    ["~const~2"] "~const~2" = Constant<value: int64[1] {0}>()
+    ["~N"] "~N" = Gather("tokens~shape", "~const~2")
+    ["~const~3"] "~const~3" = Constant<value: int64[1] {1}>()
+    ["~T"] "~T" = Gather("tokens~shape", "~const~3")
+    ["~dim_mul"] "~dim_mul" = Mul("~N", "~T")
+    ["~const~4"] "~const~4" = Constant<value: int64[1] {8}>()
+    ["~dims"] "~dims" = Concat<axis: 0>("~dim_mul", "~const~4")
+    [Tagger/Reshape] Tagger/Reshape = Reshape(Tagger/x#2, "~dims")
+    [Tagger/Block/Linear/y] Tagger/Block/Linear/y = MatMul(Tagger/Reshape, Block/Linear.weight)
+    [Tagger/Block/Linear/y#2] Tagger/Block/Linear/y#2 = Add(Tagger/Block/Linear/y, Block/Linear.bias)
+    [Tagger/Block/GELU] Tagger/Block/GELU = Gelu<approximate: "none">(Tagger/Block/Linear/y#2)
+    [Tagger/Block/Linear#2/y] Tagger/Block/Linear#2/y = MatMul(Tagger/Block/GELU, Block/Linear#2.weight)
+    [Tagger/Block/Linear#2/y#2] Tagger/Block/Linear#2/y#2 = Add(Tagger/Block/Linear#2/y, Block/Linear#2.bias)
+    [Tagger/Block/y] Tagger/Block/y = Add(Tagger/Reshape, Tagger/Block/Linear#2/y#2)
+    ["~dims~2"] "~dims~2" = Concat<axis: 0>("~N", "~T", "~const~4")
+    [Tagger/x#3] Tagger/x#3 = Reshape(Tagger/Block/y, "~dims~2")
+    [Tagger/logits/y] Tagger/logits/y = MatMul(Tagger/x#3, logits.weight)
+    [Tagger/logits/y#2] logits = Add(Tagger/logits/y, logits.bias)
+}
+--- file out/weights/out.onnx.data
+4096 bytes of external data

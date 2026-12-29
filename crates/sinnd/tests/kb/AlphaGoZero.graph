@@ -1,0 +1,516 @@
+model AlphaGoZero
+  doc "\n    One network for policy and value, for Go. `board` has the stones of both players in the last 8\n    positions and the color to play. The last of the `moves` is to pass. `blocks=39` is the large\n    network.\n    "
+  hparam planes = 17
+  hparam size = 19
+  hparam blocks = 19
+  hparam filters = 256
+  input AlphaGoZero/board: [N, 17, 19, 19]
+  layer AlphaGoZero/Body = Body(board=AlphaGoZero/board; blocks=19, filters=256) -> AlphaGoZero/Body/for[18]/ResidualBlock/y
+    layer AlphaGoZero/Body/ConvBlock = ConvBlock(x=AlphaGoZero/board; filters=256, kernel=3) -> AlphaGoZero/Body/ConvBlock/y
+      param Body/ConvBlock/Conv.weight -> AlphaGoZero/Body/ConvBlock/Conv/weight: [256, 17, 3, 3]
+      op AlphaGoZero/Body/ConvBlock/Conv = Conv(x=AlphaGoZero/board; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/ConvBlock/Conv/weight) -> AlphaGoZero/Body/ConvBlock/Conv: [N, 256, 19, 19]
+      param Body/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/ConvBlock/BatchNorm/scale: [256]
+      param Body/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/ConvBlock/BatchNorm/bias: [256]
+      state Body/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/ConvBlock/BatchNorm/mean: [256]
+        doc "Running mean."
+      state Body/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/ConvBlock/BatchNorm/var: [256]
+        doc "Running variance."
+      op AlphaGoZero/Body/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/ConvBlock/BatchNorm: [N, 256, 19, 19]
+      op AlphaGoZero/Body/ConvBlock/y = ReLU(x=AlphaGoZero/Body/ConvBlock/BatchNorm) -> AlphaGoZero/Body/ConvBlock/y: [N, 256, 19, 19]
+    for AlphaGoZero/Body/for × 19
+      iteration AlphaGoZero/Body/for[0]
+        layer AlphaGoZero/Body/for[0]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/ConvBlock/y) -> AlphaGoZero/Body/for[0]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/ConvBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/y
+            param Body/for[0]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[0]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[0]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[0]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[0]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[0]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[0]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[0]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[0]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[0]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[0]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[0]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[0]/ResidualBlock/h/scale: [256]
+          param Body/for[0]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[0]/ResidualBlock/h/bias: [256]
+          state Body/for[0]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[0]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[0]/ResidualBlock/h.var -> AlphaGoZero/Body/for[0]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[0]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[0]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[0]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[0]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[0]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[0]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[0]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[0]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[0]/ResidualBlock/h, b=AlphaGoZero/Body/ConvBlock/y) -> AlphaGoZero/Body/for[0]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[0]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[0]/ResidualBlock/Add) -> AlphaGoZero/Body/for[0]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[1]
+        layer AlphaGoZero/Body/for[1]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[0]/ResidualBlock/y) -> AlphaGoZero/Body/for[1]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[0]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/y
+            param Body/for[1]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[0]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[1]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[1]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[1]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[1]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[1]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[1]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[1]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[1]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[1]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[1]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[1]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[1]/ResidualBlock/h/scale: [256]
+          param Body/for[1]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[1]/ResidualBlock/h/bias: [256]
+          state Body/for[1]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[1]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[1]/ResidualBlock/h.var -> AlphaGoZero/Body/for[1]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[1]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[1]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[1]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[1]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[1]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[1]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[1]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[1]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[1]/ResidualBlock/h, b=AlphaGoZero/Body/for[0]/ResidualBlock/y) -> AlphaGoZero/Body/for[1]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[1]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[1]/ResidualBlock/Add) -> AlphaGoZero/Body/for[1]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[2]
+        layer AlphaGoZero/Body/for[2]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[1]/ResidualBlock/y) -> AlphaGoZero/Body/for[2]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[1]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/y
+            param Body/for[2]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[1]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[2]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[2]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[2]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[2]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[2]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[2]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[2]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[2]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[2]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[2]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[2]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[2]/ResidualBlock/h/scale: [256]
+          param Body/for[2]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[2]/ResidualBlock/h/bias: [256]
+          state Body/for[2]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[2]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[2]/ResidualBlock/h.var -> AlphaGoZero/Body/for[2]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[2]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[2]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[2]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[2]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[2]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[2]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[2]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[2]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[2]/ResidualBlock/h, b=AlphaGoZero/Body/for[1]/ResidualBlock/y) -> AlphaGoZero/Body/for[2]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[2]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[2]/ResidualBlock/Add) -> AlphaGoZero/Body/for[2]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[3]
+        layer AlphaGoZero/Body/for[3]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[2]/ResidualBlock/y) -> AlphaGoZero/Body/for[3]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[2]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/y
+            param Body/for[3]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[2]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[3]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[3]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[3]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[3]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[3]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[3]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[3]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[3]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[3]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[3]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[3]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[3]/ResidualBlock/h/scale: [256]
+          param Body/for[3]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[3]/ResidualBlock/h/bias: [256]
+          state Body/for[3]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[3]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[3]/ResidualBlock/h.var -> AlphaGoZero/Body/for[3]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[3]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[3]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[3]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[3]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[3]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[3]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[3]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[3]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[3]/ResidualBlock/h, b=AlphaGoZero/Body/for[2]/ResidualBlock/y) -> AlphaGoZero/Body/for[3]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[3]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[3]/ResidualBlock/Add) -> AlphaGoZero/Body/for[3]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[4]
+        layer AlphaGoZero/Body/for[4]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[3]/ResidualBlock/y) -> AlphaGoZero/Body/for[4]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[3]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/y
+            param Body/for[4]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[3]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[4]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[4]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[4]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[4]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[4]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[4]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[4]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[4]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[4]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[4]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[4]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[4]/ResidualBlock/h/scale: [256]
+          param Body/for[4]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[4]/ResidualBlock/h/bias: [256]
+          state Body/for[4]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[4]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[4]/ResidualBlock/h.var -> AlphaGoZero/Body/for[4]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[4]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[4]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[4]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[4]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[4]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[4]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[4]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[4]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[4]/ResidualBlock/h, b=AlphaGoZero/Body/for[3]/ResidualBlock/y) -> AlphaGoZero/Body/for[4]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[4]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[4]/ResidualBlock/Add) -> AlphaGoZero/Body/for[4]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[5]
+        layer AlphaGoZero/Body/for[5]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[4]/ResidualBlock/y) -> AlphaGoZero/Body/for[5]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[4]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/y
+            param Body/for[5]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[4]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[5]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[5]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[5]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[5]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[5]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[5]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[5]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[5]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[5]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[5]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[5]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[5]/ResidualBlock/h/scale: [256]
+          param Body/for[5]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[5]/ResidualBlock/h/bias: [256]
+          state Body/for[5]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[5]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[5]/ResidualBlock/h.var -> AlphaGoZero/Body/for[5]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[5]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[5]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[5]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[5]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[5]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[5]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[5]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[5]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[5]/ResidualBlock/h, b=AlphaGoZero/Body/for[4]/ResidualBlock/y) -> AlphaGoZero/Body/for[5]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[5]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[5]/ResidualBlock/Add) -> AlphaGoZero/Body/for[5]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[6]
+        layer AlphaGoZero/Body/for[6]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[5]/ResidualBlock/y) -> AlphaGoZero/Body/for[6]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[5]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/y
+            param Body/for[6]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[5]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[6]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[6]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[6]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[6]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[6]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[6]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[6]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[6]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[6]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[6]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[6]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[6]/ResidualBlock/h/scale: [256]
+          param Body/for[6]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[6]/ResidualBlock/h/bias: [256]
+          state Body/for[6]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[6]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[6]/ResidualBlock/h.var -> AlphaGoZero/Body/for[6]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[6]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[6]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[6]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[6]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[6]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[6]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[6]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[6]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[6]/ResidualBlock/h, b=AlphaGoZero/Body/for[5]/ResidualBlock/y) -> AlphaGoZero/Body/for[6]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[6]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[6]/ResidualBlock/Add) -> AlphaGoZero/Body/for[6]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[7]
+        layer AlphaGoZero/Body/for[7]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[6]/ResidualBlock/y) -> AlphaGoZero/Body/for[7]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[6]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/y
+            param Body/for[7]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[6]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[7]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[7]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[7]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[7]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[7]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[7]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[7]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[7]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[7]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[7]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[7]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[7]/ResidualBlock/h/scale: [256]
+          param Body/for[7]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[7]/ResidualBlock/h/bias: [256]
+          state Body/for[7]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[7]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[7]/ResidualBlock/h.var -> AlphaGoZero/Body/for[7]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[7]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[7]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[7]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[7]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[7]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[7]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[7]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[7]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[7]/ResidualBlock/h, b=AlphaGoZero/Body/for[6]/ResidualBlock/y) -> AlphaGoZero/Body/for[7]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[7]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[7]/ResidualBlock/Add) -> AlphaGoZero/Body/for[7]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[8]
+        layer AlphaGoZero/Body/for[8]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[7]/ResidualBlock/y) -> AlphaGoZero/Body/for[8]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[7]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/y
+            param Body/for[8]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[7]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[8]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[8]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[8]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[8]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[8]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[8]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[8]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[8]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[8]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[8]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[8]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[8]/ResidualBlock/h/scale: [256]
+          param Body/for[8]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[8]/ResidualBlock/h/bias: [256]
+          state Body/for[8]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[8]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[8]/ResidualBlock/h.var -> AlphaGoZero/Body/for[8]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[8]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[8]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[8]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[8]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[8]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[8]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[8]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[8]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[8]/ResidualBlock/h, b=AlphaGoZero/Body/for[7]/ResidualBlock/y) -> AlphaGoZero/Body/for[8]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[8]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[8]/ResidualBlock/Add) -> AlphaGoZero/Body/for[8]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[9]
+        layer AlphaGoZero/Body/for[9]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[8]/ResidualBlock/y) -> AlphaGoZero/Body/for[9]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[8]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/y
+            param Body/for[9]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[8]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[9]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[9]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[9]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[9]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[9]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[9]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[9]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[9]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[9]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[9]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[9]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[9]/ResidualBlock/h/scale: [256]
+          param Body/for[9]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[9]/ResidualBlock/h/bias: [256]
+          state Body/for[9]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[9]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[9]/ResidualBlock/h.var -> AlphaGoZero/Body/for[9]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[9]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[9]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[9]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[9]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[9]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[9]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[9]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[9]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[9]/ResidualBlock/h, b=AlphaGoZero/Body/for[8]/ResidualBlock/y) -> AlphaGoZero/Body/for[9]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[9]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[9]/ResidualBlock/Add) -> AlphaGoZero/Body/for[9]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[10]
+        layer AlphaGoZero/Body/for[10]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[9]/ResidualBlock/y) -> AlphaGoZero/Body/for[10]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[9]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/y
+            param Body/for[10]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[9]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[10]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[10]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[10]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[10]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[10]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[10]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[10]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[10]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[10]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[10]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[10]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[10]/ResidualBlock/h/scale: [256]
+          param Body/for[10]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[10]/ResidualBlock/h/bias: [256]
+          state Body/for[10]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[10]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[10]/ResidualBlock/h.var -> AlphaGoZero/Body/for[10]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[10]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[10]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[10]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[10]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[10]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[10]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[10]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[10]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[10]/ResidualBlock/h, b=AlphaGoZero/Body/for[9]/ResidualBlock/y) -> AlphaGoZero/Body/for[10]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[10]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[10]/ResidualBlock/Add) -> AlphaGoZero/Body/for[10]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[11]
+        layer AlphaGoZero/Body/for[11]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[10]/ResidualBlock/y) -> AlphaGoZero/Body/for[11]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[10]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/y
+            param Body/for[11]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[10]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[11]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[11]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[11]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[11]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[11]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[11]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[11]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[11]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[11]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[11]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[11]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[11]/ResidualBlock/h/scale: [256]
+          param Body/for[11]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[11]/ResidualBlock/h/bias: [256]
+          state Body/for[11]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[11]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[11]/ResidualBlock/h.var -> AlphaGoZero/Body/for[11]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[11]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[11]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[11]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[11]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[11]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[11]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[11]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[11]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[11]/ResidualBlock/h, b=AlphaGoZero/Body/for[10]/ResidualBlock/y) -> AlphaGoZero/Body/for[11]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[11]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[11]/ResidualBlock/Add) -> AlphaGoZero/Body/for[11]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[12]
+        layer AlphaGoZero/Body/for[12]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[11]/ResidualBlock/y) -> AlphaGoZero/Body/for[12]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[11]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/y
+            param Body/for[12]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[11]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[12]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[12]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[12]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[12]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[12]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[12]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[12]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[12]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[12]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[12]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[12]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[12]/ResidualBlock/h/scale: [256]
+          param Body/for[12]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[12]/ResidualBlock/h/bias: [256]
+          state Body/for[12]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[12]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[12]/ResidualBlock/h.var -> AlphaGoZero/Body/for[12]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[12]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[12]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[12]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[12]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[12]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[12]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[12]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[12]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[12]/ResidualBlock/h, b=AlphaGoZero/Body/for[11]/ResidualBlock/y) -> AlphaGoZero/Body/for[12]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[12]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[12]/ResidualBlock/Add) -> AlphaGoZero/Body/for[12]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[13]
+        layer AlphaGoZero/Body/for[13]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[12]/ResidualBlock/y) -> AlphaGoZero/Body/for[13]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[12]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/y
+            param Body/for[13]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[12]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[13]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[13]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[13]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[13]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[13]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[13]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[13]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[13]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[13]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[13]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[13]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[13]/ResidualBlock/h/scale: [256]
+          param Body/for[13]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[13]/ResidualBlock/h/bias: [256]
+          state Body/for[13]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[13]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[13]/ResidualBlock/h.var -> AlphaGoZero/Body/for[13]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[13]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[13]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[13]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[13]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[13]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[13]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[13]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[13]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[13]/ResidualBlock/h, b=AlphaGoZero/Body/for[12]/ResidualBlock/y) -> AlphaGoZero/Body/for[13]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[13]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[13]/ResidualBlock/Add) -> AlphaGoZero/Body/for[13]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[14]
+        layer AlphaGoZero/Body/for[14]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[13]/ResidualBlock/y) -> AlphaGoZero/Body/for[14]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[13]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/y
+            param Body/for[14]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[13]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[14]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[14]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[14]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[14]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[14]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[14]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[14]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[14]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[14]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[14]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[14]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[14]/ResidualBlock/h/scale: [256]
+          param Body/for[14]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[14]/ResidualBlock/h/bias: [256]
+          state Body/for[14]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[14]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[14]/ResidualBlock/h.var -> AlphaGoZero/Body/for[14]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[14]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[14]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[14]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[14]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[14]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[14]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[14]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[14]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[14]/ResidualBlock/h, b=AlphaGoZero/Body/for[13]/ResidualBlock/y) -> AlphaGoZero/Body/for[14]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[14]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[14]/ResidualBlock/Add) -> AlphaGoZero/Body/for[14]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[15]
+        layer AlphaGoZero/Body/for[15]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[14]/ResidualBlock/y) -> AlphaGoZero/Body/for[15]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[14]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/y
+            param Body/for[15]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[14]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[15]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[15]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[15]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[15]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[15]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[15]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[15]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[15]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[15]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[15]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[15]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[15]/ResidualBlock/h/scale: [256]
+          param Body/for[15]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[15]/ResidualBlock/h/bias: [256]
+          state Body/for[15]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[15]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[15]/ResidualBlock/h.var -> AlphaGoZero/Body/for[15]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[15]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[15]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[15]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[15]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[15]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[15]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[15]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[15]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[15]/ResidualBlock/h, b=AlphaGoZero/Body/for[14]/ResidualBlock/y) -> AlphaGoZero/Body/for[15]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[15]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[15]/ResidualBlock/Add) -> AlphaGoZero/Body/for[15]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[16]
+        layer AlphaGoZero/Body/for[16]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[15]/ResidualBlock/y) -> AlphaGoZero/Body/for[16]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[15]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/y
+            param Body/for[16]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[15]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[16]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[16]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[16]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[16]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[16]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[16]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[16]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[16]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[16]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[16]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[16]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[16]/ResidualBlock/h/scale: [256]
+          param Body/for[16]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[16]/ResidualBlock/h/bias: [256]
+          state Body/for[16]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[16]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[16]/ResidualBlock/h.var -> AlphaGoZero/Body/for[16]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[16]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[16]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[16]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[16]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[16]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[16]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[16]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[16]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[16]/ResidualBlock/h, b=AlphaGoZero/Body/for[15]/ResidualBlock/y) -> AlphaGoZero/Body/for[16]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[16]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[16]/ResidualBlock/Add) -> AlphaGoZero/Body/for[16]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[17]
+        layer AlphaGoZero/Body/for[17]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[16]/ResidualBlock/y) -> AlphaGoZero/Body/for[17]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[16]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/y
+            param Body/for[17]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[16]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[17]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[17]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[17]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[17]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[17]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[17]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[17]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[17]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[17]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[17]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[17]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[17]/ResidualBlock/h/scale: [256]
+          param Body/for[17]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[17]/ResidualBlock/h/bias: [256]
+          state Body/for[17]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[17]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[17]/ResidualBlock/h.var -> AlphaGoZero/Body/for[17]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[17]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[17]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[17]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[17]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[17]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[17]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[17]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[17]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[17]/ResidualBlock/h, b=AlphaGoZero/Body/for[16]/ResidualBlock/y) -> AlphaGoZero/Body/for[17]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[17]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[17]/ResidualBlock/Add) -> AlphaGoZero/Body/for[17]/ResidualBlock/y: [N, 256, 19, 19]
+      iteration AlphaGoZero/Body/for[18]
+        layer AlphaGoZero/Body/for[18]/ResidualBlock = ResidualBlock(x=AlphaGoZero/Body/for[17]/ResidualBlock/y) -> AlphaGoZero/Body/for[18]/ResidualBlock/y
+          layer AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[17]/ResidualBlock/y; filters=256, kernel=3) -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/y
+            param Body/for[18]/ResidualBlock/ConvBlock/Conv.weight -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/Conv/weight: [256, 256, 3, 3]
+            op AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[17]/ResidualBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/Conv/weight) -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/Conv: [N, 256, 19, 19]
+            param Body/for[18]/ResidualBlock/ConvBlock/BatchNorm.scale -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/scale: [256]
+            param Body/for[18]/ResidualBlock/ConvBlock/BatchNorm.bias -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/bias: [256]
+            state Body/for[18]/ResidualBlock/ConvBlock/BatchNorm.mean -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/mean: [256]
+              doc "Running mean."
+            state Body/for[18]/ResidualBlock/ConvBlock/BatchNorm.var -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/var: [256]
+              doc "Running variance."
+            op AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/mean, var=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm/var) -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm: [N, 256, 19, 19]
+            op AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/y = ReLU(x=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/BatchNorm) -> AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/y: [N, 256, 19, 19]
+          param Body/for[18]/ResidualBlock/Conv.weight -> AlphaGoZero/Body/for[18]/ResidualBlock/Conv/weight: [256, 256, 3, 3]
+          op AlphaGoZero/Body/for[18]/ResidualBlock/Conv = Conv(x=AlphaGoZero/Body/for[18]/ResidualBlock/ConvBlock/y; out=256, kernel=(3,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/Body/for[18]/ResidualBlock/Conv/weight) -> AlphaGoZero/Body/for[18]/ResidualBlock/Conv: [N, 256, 19, 19]
+          param Body/for[18]/ResidualBlock/h.scale -> AlphaGoZero/Body/for[18]/ResidualBlock/h/scale: [256]
+          param Body/for[18]/ResidualBlock/h.bias -> AlphaGoZero/Body/for[18]/ResidualBlock/h/bias: [256]
+          state Body/for[18]/ResidualBlock/h.mean -> AlphaGoZero/Body/for[18]/ResidualBlock/h/mean: [256]
+            doc "Running mean."
+          state Body/for[18]/ResidualBlock/h.var -> AlphaGoZero/Body/for[18]/ResidualBlock/h/var: [256]
+            doc "Running variance."
+          op AlphaGoZero/Body/for[18]/ResidualBlock/h = BatchNorm(x=AlphaGoZero/Body/for[18]/ResidualBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/Body/for[18]/ResidualBlock/h/scale, bias=AlphaGoZero/Body/for[18]/ResidualBlock/h/bias, mean=AlphaGoZero/Body/for[18]/ResidualBlock/h/mean, var=AlphaGoZero/Body/for[18]/ResidualBlock/h/var) -> AlphaGoZero/Body/for[18]/ResidualBlock/h: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[18]/ResidualBlock/Add = Add "+"(a=AlphaGoZero/Body/for[18]/ResidualBlock/h, b=AlphaGoZero/Body/for[17]/ResidualBlock/y) -> AlphaGoZero/Body/for[18]/ResidualBlock/Add: [N, 256, 19, 19]
+          op AlphaGoZero/Body/for[18]/ResidualBlock/y = ReLU(x=AlphaGoZero/Body/for[18]/ResidualBlock/Add) -> AlphaGoZero/Body/for[18]/ResidualBlock/y: [N, 256, 19, 19]
+  layer AlphaGoZero/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[18]/ResidualBlock/y; filters=2, kernel=1) -> AlphaGoZero/ConvBlock/y
+    param ConvBlock/Conv.weight -> AlphaGoZero/ConvBlock/Conv/weight: [2, 256, 1, 1]
+    op AlphaGoZero/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[18]/ResidualBlock/y; out=2, kernel=(1,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/ConvBlock/Conv/weight) -> AlphaGoZero/ConvBlock/Conv: [N, 2, 19, 19]
+    param ConvBlock/BatchNorm.scale -> AlphaGoZero/ConvBlock/BatchNorm/scale: [2]
+    param ConvBlock/BatchNorm.bias -> AlphaGoZero/ConvBlock/BatchNorm/bias: [2]
+    state ConvBlock/BatchNorm.mean -> AlphaGoZero/ConvBlock/BatchNorm/mean: [2]
+      doc "Running mean."
+    state ConvBlock/BatchNorm.var -> AlphaGoZero/ConvBlock/BatchNorm/var: [2]
+      doc "Running variance."
+    op AlphaGoZero/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/ConvBlock/BatchNorm/mean, var=AlphaGoZero/ConvBlock/BatchNorm/var) -> AlphaGoZero/ConvBlock/BatchNorm: [N, 2, 19, 19]
+    op AlphaGoZero/ConvBlock/y = ReLU(x=AlphaGoZero/ConvBlock/BatchNorm) -> AlphaGoZero/ConvBlock/y: [N, 2, 19, 19]
+  op AlphaGoZero/Flatten = Flatten(x=AlphaGoZero/ConvBlock/y; axis=1) -> AlphaGoZero/Flatten: [N, 722]
+  param Linear.weight -> AlphaGoZero/Linear/weight: [722, 362]
+  param Linear.bias -> AlphaGoZero/Linear/bias: [362]
+  op AlphaGoZero/Linear = Linear(x=AlphaGoZero/Flatten; out=362, use_bias=true) params(weight=AlphaGoZero/Linear/weight, bias=AlphaGoZero/Linear/bias) -> AlphaGoZero/Linear: [N, 362]
+  op AlphaGoZero/policy = Softmax(x=AlphaGoZero/Linear; axis=-1) -> AlphaGoZero/policy: [N, 362]
+  layer AlphaGoZero/ValueHead = ValueHead(x=AlphaGoZero/Body/for[18]/ResidualBlock/y; hidden=256) -> AlphaGoZero/ValueHead/value
+    layer AlphaGoZero/ValueHead/ConvBlock = ConvBlock(x=AlphaGoZero/Body/for[18]/ResidualBlock/y; filters=1, kernel=1) -> AlphaGoZero/ValueHead/ConvBlock/y
+      param ValueHead/ConvBlock/Conv.weight -> AlphaGoZero/ValueHead/ConvBlock/Conv/weight: [1, 256, 1, 1]
+      op AlphaGoZero/ValueHead/ConvBlock/Conv = Conv(x=AlphaGoZero/Body/for[18]/ResidualBlock/y; out=1, kernel=(1,), stride=(1,), pad=:same, dilation=(1,), groups=1, use_bias=false) params(weight=AlphaGoZero/ValueHead/ConvBlock/Conv/weight) -> AlphaGoZero/ValueHead/ConvBlock/Conv: [N, 1, 19, 19]
+      param ValueHead/ConvBlock/BatchNorm.scale -> AlphaGoZero/ValueHead/ConvBlock/BatchNorm/scale: [1]
+      param ValueHead/ConvBlock/BatchNorm.bias -> AlphaGoZero/ValueHead/ConvBlock/BatchNorm/bias: [1]
+      state ValueHead/ConvBlock/BatchNorm.mean -> AlphaGoZero/ValueHead/ConvBlock/BatchNorm/mean: [1]
+        doc "Running mean."
+      state ValueHead/ConvBlock/BatchNorm.var -> AlphaGoZero/ValueHead/ConvBlock/BatchNorm/var: [1]
+        doc "Running variance."
+      op AlphaGoZero/ValueHead/ConvBlock/BatchNorm = BatchNorm(x=AlphaGoZero/ValueHead/ConvBlock/Conv; eps=1e-5, momentum=0.9) params(scale=AlphaGoZero/ValueHead/ConvBlock/BatchNorm/scale, bias=AlphaGoZero/ValueHead/ConvBlock/BatchNorm/bias, mean=AlphaGoZero/ValueHead/ConvBlock/BatchNorm/mean, var=AlphaGoZero/ValueHead/ConvBlock/BatchNorm/var) -> AlphaGoZero/ValueHead/ConvBlock/BatchNorm: [N, 1, 19, 19]
+      op AlphaGoZero/ValueHead/ConvBlock/y = ReLU(x=AlphaGoZero/ValueHead/ConvBlock/BatchNorm) -> AlphaGoZero/ValueHead/ConvBlock/y: [N, 1, 19, 19]
+    op AlphaGoZero/ValueHead/Flatten = Flatten(x=AlphaGoZero/ValueHead/ConvBlock/y; axis=1) -> AlphaGoZero/ValueHead/Flatten: [N, 361]
+    param ValueHead/Linear.weight -> AlphaGoZero/ValueHead/Linear/weight: [361, 256]
+    param ValueHead/Linear.bias -> AlphaGoZero/ValueHead/Linear/bias: [256]
+    op AlphaGoZero/ValueHead/Linear = Linear(x=AlphaGoZero/ValueHead/Flatten; out=256, use_bias=true) params(weight=AlphaGoZero/ValueHead/Linear/weight, bias=AlphaGoZero/ValueHead/Linear/bias) -> AlphaGoZero/ValueHead/Linear: [N, 256]
+    op AlphaGoZero/ValueHead/h = ReLU(x=AlphaGoZero/ValueHead/Linear) -> AlphaGoZero/ValueHead/h: [N, 256]
+    param ValueHead/Linear#2.weight -> AlphaGoZero/ValueHead/Linear#2/weight: [256, 1]
+    param ValueHead/Linear#2.bias -> AlphaGoZero/ValueHead/Linear#2/bias: [1]
+    op AlphaGoZero/ValueHead/Linear#2 = Linear(x=AlphaGoZero/ValueHead/h; out=1, use_bias=true) params(weight=AlphaGoZero/ValueHead/Linear#2/weight, bias=AlphaGoZero/ValueHead/Linear#2/bias) -> AlphaGoZero/ValueHead/Linear#2: [N, 1]
+    op AlphaGoZero/ValueHead/Tanh = Tanh(x=AlphaGoZero/ValueHead/Linear#2) -> AlphaGoZero/ValueHead/Tanh: [N, 1]
+    op AlphaGoZero/ValueHead/value = Squeeze(x=AlphaGoZero/ValueHead/Tanh; axis=1) -> AlphaGoZero/ValueHead/value: [N]
+  output policy = AlphaGoZero/policy: [N, 362]
+  output value = AlphaGoZero/ValueHead/value: [N]

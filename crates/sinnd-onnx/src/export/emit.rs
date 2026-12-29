@@ -4,9 +4,10 @@
 //! (indices, conditions) get their type.
 
 use super::lower::{GraphCx, Slot};
-use super::types::{self, Rule};
-use super::weights::{self, Values, is_float};
+use super::types::{self, Rule, Whole};
+use super::weights::{self, Values, is_float, is_integer};
 use super::{Exporter, Lower};
+use crate::import::tensor::Elements;
 use crate::onnx::{
 	AttributeProto, DataType, GraphProto, NodeProto, StringStringEntryProto, TensorProto,
 	ValueInfoProto,
@@ -14,7 +15,7 @@ use crate::onnx::{
 use sinnd::diag::Code;
 use sinnd::graph::ValueId;
 use sinnd::source::Span;
-use sinnd::statics::{Int, ShapeValue, Value};
+use sinnd::statics::{FloatValue, Int, ShapeValue, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// An ONNX value: its name, element type and the SiNND shape it has.
@@ -39,6 +40,18 @@ pub(crate) struct Body {
 	pub produced: BTreeSet<String>,
 	/// Helper values computed in this body, by key; visible in nested bodies too.
 	pub cache: BTreeMap<String, Emitted>,
+	/// The types of values of this body that a consumer cannot infer (interop §3.3), by name.
+	pub declared: BTreeMap<String, ValueInfoProto>,
+}
+
+impl Body {
+	/// The `value_info` of the graph: the declared types of values other than its `outputs`,
+	/// which have theirs.
+	pub fn value_info(&mut self, outputs: &[ValueInfoProto]) -> Vec<ValueInfoProto> {
+		let mut declared = std::mem::take(&mut self.declared);
+		declared.retain(|name, _| !outputs.iter().any(|output| output.name == *name));
+		declared.into_values().collect()
+	}
 }
 
 /// What the nodes of the IR node being lowered carry (interop §3.5).
@@ -91,7 +104,11 @@ impl Exporter<'_> {
 	}
 
 	pub fn pop_body(&mut self) -> Body {
-		self.bodies.pop().unwrap_or_default()
+		let body = self.bodies.pop().unwrap_or_default();
+		// tensors of the closed body cannot be the run-time source of a dim outside it
+		let depth = self.bodies.len();
+		self.dim_sources.retain(|_, source| source.depth <= depth);
+		body
 	}
 
 	fn cached(&self, key: &str) -> Option<Emitted> {
@@ -206,7 +223,10 @@ impl Exporter<'_> {
 				let scalar = self.dim_scalar(int, span)?;
 				return Ok(self.convert(&scalar, dtype));
 			}
-			Value::Float(Some(float)) => Values::Float(vec![*float]),
+			Value::Float(FloatValue::Concrete(float)) => Values::Float(vec![*float]),
+			Value::Float(FloatValue::Symbolic(expr)) => {
+				return self.float_scalar(expr, dtype, span);
+			}
 			Value::Bool(Some(flag)) => Values::Bool(vec![*flag]),
 			other => {
 				return Err(self.error(
@@ -279,6 +299,55 @@ impl Exporter<'_> {
 		Emitted { name, dtype: value.dtype, shape: value.shape.clone() }
 	}
 
+	/// Returns `true` if a cast of `value` to `dtype` only changes how whole numbers are stored,
+	/// as the model means it (interop §2.3): a rounded float to an index, an integer position to a
+	/// float.
+	fn converts_whole(&self, value: &Emitted, dtype: DataType, index: bool) -> bool {
+		self.whole.get(&value.name) == Some(&Whole::Convertible)
+			&& match is_float(value.dtype) {
+				true => index && dtype == DataType::INT64,
+				false => is_integer(value.dtype) && is_float(dtype),
+			}
+	}
+
+	/// What is known about the first output of an operator from its inputs.
+	fn whole_output(
+		&self,
+		op_type: &str,
+		inputs: &[Option<Slot>],
+		attribute: &[AttributeProto],
+	) -> Option<Whole> {
+		if matches!(op_type, "Constant" | "ConstantOfShape") {
+			let value = attribute.iter().find(|a| a.name == "value")?.t.as_ref()?;
+			return match crate::import::tensor::read(value)?.elements {
+				Elements::Int(_) => true,
+				Elements::Float(values) => values.iter().all(|value| value.fract() == 0.0),
+				Elements::Bool(_) => false,
+			}
+			.then_some(Whole::Number);
+		}
+		let needed = types::whole_inputs(op_type, inputs.len())?;
+		if needed.is_empty() {
+			return Some(Whole::Convertible);
+		}
+		let mut result = Whole::Number;
+		for index in needed {
+			result = result.max(match inputs.get(index)?.as_ref()? {
+				Slot::Value(value) => match self.whole.get(&value.name) {
+					Some(&whole) => whole,
+					None if is_integer(value.dtype) => Whole::Number,
+					None => return None,
+				},
+				Slot::Const(Value::Int(_)) => Whole::Number,
+				Slot::Const(Value::Float(FloatValue::Concrete(float))) if float.fract() == 0.0 => {
+					Whole::Number
+				}
+				Slot::Const(_) => return None,
+			});
+		}
+		Some(result)
+	}
+
 	// --- typed emission ---
 
 	/// The value of an IR value: emitted, or a static scalar made a constant of `dtype` (the
@@ -338,10 +407,10 @@ impl Exporter<'_> {
 		for &index in &group {
 			match inputs.get(index) {
 				Some(Some(Slot::Value(emitted))) => known.push(emitted.dtype),
-				Some(Some(Slot::Const(Value::Float(Some(float))))) => {
+				Some(Some(Slot::Const(Value::Float(FloatValue::Concrete(float))))) => {
 					fractional |= float.fract() != 0.0
 				}
-				Some(Some(Slot::Const(Value::Float(None)))) => fractional = true,
+				Some(Some(Slot::Const(Value::Float(_)))) => fractional = true,
 				_ => {}
 			}
 		}
@@ -350,14 +419,22 @@ impl Exporter<'_> {
 		if fractional && !is_float(joined) {
 			joined = real;
 		}
-		// a constant with only constant partners keeps its own kind (interop §2.2)
+		// constants with only constant partners keep their own kind: floats if any is a float,
+		// else ints if any is an int (interop §2.3)
 		if known.is_empty() && rule != Rule::Float && rule != Rule::Logical {
-			let constant = group.iter().find_map(|&index| match inputs.get(index) {
-				Some(Some(Slot::Const(value))) => Some(value.clone()),
-				_ => None,
-			});
+			let constant = group
+				.iter()
+				.filter_map(|&index| match inputs.get(index) {
+					Some(Some(Slot::Const(value))) => Some(value),
+					_ => None,
+				})
+				.min_by_key(|value| match value {
+					Value::Bool(_) => 2,
+					Value::Int(_) => 1,
+					_ => 0,
+				});
 			if let Some(constant) = constant {
-				joined = self.default_dtype(&constant);
+				joined = self.default_dtype(constant);
 				if rule == Rule::Numeric && joined == DataType::BOOL {
 					joined = real;
 				}
@@ -367,6 +444,10 @@ impl Exporter<'_> {
 			// interop §2.3: boolean reductions run on integers
 			joined = DataType::INT64;
 		}
+		let whole = match domain.is_empty() {
+			true => self.whole_output(op_type, &inputs, &attribute),
+			false => None,
+		};
 		let mut names = Vec::with_capacity(inputs.len());
 		let mut reduced_bool = false;
 		for (index, input) in inputs.into_iter().enumerate() {
@@ -384,15 +465,21 @@ impl Exporter<'_> {
 						None if in_group => Some(joined),
 						None => None,
 					};
-					match target {
+					let value = match target {
 						Some(target) if target != emitted.dtype => {
 							reduced_bool |= rule == Rule::Reduce && emitted.dtype == DataType::BOOL;
 							// interop §2.3: boolean reductions run on integers by design
-							let quiet = cx.quiet(&emitted) || reduced_bool;
-							self.cast(&emitted, target, op_type, quiet, span).name
+							let quiet = cx.quiet(&emitted)
+								|| reduced_bool
+								|| self.converts_whole(&emitted, target, fixed.is_some());
+							self.cast(&emitted, target, op_type, quiet, span)
 						}
-						_ => emitted.name,
+						_ => emitted,
+					};
+					if domain.is_empty() && types::needs_declared_shape(op_type, index) {
+						self.declare_type(&value);
 					}
+					value.name
 				}
 			};
 			names.push(name);
@@ -402,6 +489,10 @@ impl Exporter<'_> {
 			_ => types::output(rule, joined),
 		};
 		let output_names: Vec<String> = outputs.iter().map(|(name, _)| name.clone()).collect();
+		if let Some(whole) = whole {
+			let outputs = output_names.iter().map(|name| (name.clone(), whole));
+			self.whole.extend(outputs);
+		}
 		if reduced_bool {
 			// reduce under helper names, then cast back to `bool` under the output names
 			let reduced: Vec<String> =
@@ -417,12 +508,31 @@ impl Exporter<'_> {
 			return Ok(emitted);
 		}
 		self.push_node(op_type, domain, name, names, output_names, attribute);
-		Ok(outputs.into_iter().map(|(name, shape)| Emitted { name, dtype, shape }).collect())
+		Ok(outputs
+			.into_iter()
+			.enumerate()
+			.map(|(index, (name, shape))| {
+				let fixed = types::fixed_output(op_type, index).filter(|_| domain.is_empty());
+				Emitted { name, dtype: fixed.unwrap_or(dtype), shape }
+			})
+			.collect())
 	}
 
 	/// A `ValueInfoProto` of an emitted value.
 	pub fn value_info(&self, value: &Emitted) -> ValueInfoProto {
 		ValueInfoProto::tensor(&value.name, value.dtype, self.shape_proto(&value.shape))
+	}
+
+	/// Writes the type of a value to the `value_info` of the body whose node computes it (interop
+	/// §3.3); graph inputs and initializers have their type already.
+	fn declare_type(&mut self, value: &Emitted) {
+		let info = self.value_info(value);
+		let computes = |body: &&mut Body| {
+			body.nodes.iter().rev().any(|node| node.output.contains(&value.name))
+		};
+		if let Some(body) = self.bodies.iter_mut().rev().find(computes) {
+			body.declared.insert(value.name.clone(), info);
+		}
 	}
 
 	/// Closes the current body as a subgraph with the outputs `outputs`: values produced outside
@@ -448,8 +558,16 @@ impl Exporter<'_> {
 			infos.push(self.value_info(&output));
 		}
 		let input = inputs.iter().map(|input| self.value_info(input)).collect();
-		let body = self.pop_body();
-		GraphProto { node: body.nodes, name, input, output: infos, ..GraphProto::default() }
+		let mut body = self.pop_body();
+		let value_info = body.value_info(&infos);
+		GraphProto {
+			node: body.nodes,
+			name,
+			input,
+			output: infos,
+			value_info,
+			..GraphProto::default()
+		}
 	}
 }
 

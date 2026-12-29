@@ -20,6 +20,9 @@ the code follows them. NNEF, which the interop document also describes, is out o
 | `doc/sinnd-spec.md` | Language specification. |
 | `doc/sinnd-interop.md` | ONNX (and NNEF) mapping. Only the ONNX parts are implemented. |
 | `doc/sinnd-diagnostics.md` | Table of all diagnostic codes with message, cause and spec section. |
+| `doc/model-sheet.md` | Template and conventions of the model sheets in `kb/`. |
+| `doc/model-notes.md` | How to find facts for model sheets, check blocks against references, and known traps. |
+| `kb/` | Knowledge base: one model sheet per architecture family (`<slug>.md`), index `README.md`. |
 | `crates/sinnd` | Language library: lexer, parser, AST, formatter, modules, static semantics, shapes, elaboration, graph IR, graph rewriting, diagnostics, syntax highlighting. |
 | `crates/sinnd/src/text/` | Generic byte scanner `parser.rs`, `charset.rs` and `tst.rs` (`SymbolMap`, ternary search tree). |
 | `crates/sinnd/std/` | Standard library written in SiNND (`core.sinnd`, `nn.sinnd`, `decomp/*.sinnd`), embedded with `include_str!`. |
@@ -30,7 +33,7 @@ the code follows them. NNEF, which the interop document also describes, is out o
 | `crates/sinnd-check` | Validator app `sinnd-check`: parses, resolves and elaborates, reports diagnostics. |
 | `crates/sinnd-viz` | Visualizer app `sinnd-viz`: SVG output, PNG through `resvg` (feature `png`). |
 | `crates/sinnd-onnx` | Converter app `sinnd-onnx`: own protobuf codec, SiNND → ONNX export and ONNX → SiNND import. |
-| `crates/sinnd-testing` | Dev-dependency only: deterministic `Lcg` and `for_each_case`, which runs random test cases on all cores. |
+| `crates/sinnd-testing` | Dev-dependency only: deterministic `Lcg` and `for_each_case`, which runs random test cases on all cores, and `map_on_all_cores` for a list of test inputs. |
 | `crates/xtask` | Development tasks run with `cargo xtask`. |
 
 Every app crate is a thin `main.rs` (argument parsing, I/O, exit code) over a `lib.rs` of the same
@@ -112,6 +115,9 @@ limits the threads. Use it for any random test whose cases take more than a few 
 
 Golden files (expected diagnostics, formatter output, SVGs, ONNX dumps) live next to their tests in
 `crates/<crate>/tests/`. `SINND_BLESS=1 cargo test` rewrites them; review every blessed diff.
+Graph dumps of kb models above 1 MiB (`crates/sinnd/tests/kb/<model>.graph`) are stored as one
+line with FNV-1a hash, byte count and line count; to review such a change, compare the
+`sinnd-check --dump graph -m <model>` output of the old and the new block.
 
 Development tasks:
 
@@ -260,8 +266,10 @@ App specifics:
 - `sinnd-onnx <in> -o <out>`: the direction comes from the input extension (`.sinnd` exports,
   `.onnx` imports). Export options follow interop: `--opset`, `--weights inputs|zeros|random`,
   `--dtype <input>=<type>`, `--real-type`, `--functions`, `--no-custom-ops`, `--drop-dropout`,
-  `--dim-names unnamed|generated`. Imports write SiNND text (stdout without `-o`); `--raise`
-  raises std decompositions (interop §5.3). Options of the other direction are command-line
+  `--dim-names unnamed|generated`, `--external-data <file>` (initializers of at least 1 KiB in a
+  data file next to the model, for models beyond protobuf's 2 GiB). External data of ONNX inputs
+  and checkpoints is read relative to their directory. Imports write SiNND text (stdout without
+  `-o`); `--raise` raises std decompositions (interop §5.3). Options of the other direction are command-line
   warnings.
 
 ## Adding a standard library op
@@ -307,5 +315,10 @@ App specifics:
   ranges, `param` shapes) needs concrete values; `assert` on undecidable symbolic conditions only
   warns. Undecidable symbolic equalities are accepted, optionally with a warning (spec §7.3), so
   the symbolic normal form must be sound (never prove a false equality) but need not be complete.
+- `Rearrange(x, from, to)` (spec §7.5) is a builtin op, not a std definition: `sinnd::rearrange`
+  reads and solves its patterns, the static semantics and the walker bind the new names of
+  `from` (the patterns are no values), the graph has `NodeKind::Rearrange`, and the exporter
+  lowers it in Rust. A bare name after `;` in a call is `name=name` (`Arg::Named { punned }`),
+  printed back as written.
 - Stable ids (spec §15.1) are part of the output contract: node names in SVG and ONNX and member
   paths of parameters derive from them, and round-trip tests compare them.
